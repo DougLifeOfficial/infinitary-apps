@@ -551,7 +551,7 @@ A pull request with no check registered, or with only skipped ones, reads pendin
 A project recorded as running no checks needs no declaration for each version: its readings where no check ran say no checks at once and let the offer up (INF-2114; `docs/forge.md`, "A project with no checks").
 A failed reading lets the offer up with Merge anyway beside the merge in two cases (`CrewmateCards.pendingCiGate`): every failed check at that version carries the crewmate's diagnosis, or the default branch's newest run of every failed check failed too (`TaskDelivery.mainChecks`, INF-1915 fix 1), which the card states from that fact under its Checks cell.
 In the second case the crewmate spends no rerun and asks for no reopening: the captain decides on that card, merging now with Merge anyway or waiting for main's fix, which the app watches (`docs/forge.md`, "A main failure's wake").
-The captain's click on Merge anyway passes the checks hold for that version.
+The captain's click on Merge anyway passes the checks hold for that version. For a pushed branch with no pull request of its own, the click admits that branch to its project's batch despite the named failures. It does not pass unfinished checks, another branch's or version's checks, or the batch's own checks. Merge after fixing errors records no such exception.
 Normal check replies carry current facts and unresolved repair identities, not the whole historical ledger; the task record retains declaration history.
 A settlement declaration identifies its repair, version, outcome and evidence; a raw reading cannot silently settle or supersede it.
 The durable record keeps declarations and older repair history, but legacy count and cap fields no longer hold a task or produce a count on its card.
