@@ -83,7 +83,7 @@ export function inheritedOverride(
     parent = parent.parentId ? tasks.get(parent.parentId) : undefined
   ) {
     seen.add(parent.id);
-    const override = standingOverride(parent.delivery, parent.delivery?.headSha);
+    const override = standingOverride(parent.delivery, parent.delivery?.headSha, "citation");
     if (override) return { from: { key: parent.key || parent.id, title: parent.title }, override };
   }
   return undefined;
@@ -107,7 +107,7 @@ export function keptYeses(
   head = record.delivery?.headSha,
   directions?: Pick<StandingDirections, "standing">,
 ): (ValidationAllowance & Pick<CaptainAllowance, "words">)[] {
-  const override = standingOverride(record.delivery, head);
+  const override = standingOverride(record.delivery, head, "citation");
   const crewDirections =
     directions?.standing({ kind: "crewmate", taskId: record.id, repoId: record.repoId ?? "" }) ??
     [];

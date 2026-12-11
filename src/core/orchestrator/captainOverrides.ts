@@ -586,7 +586,7 @@ export class CaptainOverrides {
     const handle = record.key || record.id;
     const cited = from.trim();
     if (cited === STANDING_WORDS_FROM) {
-      const standing = standingOverride(record.delivery, record.delivery?.headSha);
+      const standing = standingOverride(record.delivery, record.delivery?.headSha, "citation");
       // Words a direction's override stands on keep citing it, so the new
       // override ends with that direction too (INF-7021).
       if (standing)
@@ -676,7 +676,7 @@ export class CaptainOverrides {
         return this.typedWords(record.id, CREWMATE_TAB_VIA).ok
           ? { ok: true, heard: { from: "crewmate-tab", task: handle } }
           : directionRefused(DIRECTION_WHY.noTabWords(handle));
-      const standing = standingOverride(record.delivery, record.delivery?.headSha);
+      const standing = standingOverride(record.delivery, record.delivery?.headSha, "citation");
       if (!standing) return directionRefused(DIRECTION_WHY.noStanding(handle));
       if (standing.mergeClick) return directionRefused(DIRECTION_WHY.mergeClick);
       // A direction's own words never hear a direction change, or a

@@ -7,6 +7,7 @@ import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ow
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { appPathsFor } from "../paths";
 import { CardStore } from "../storage/cardStore";
+import { alreadyAllowed, keptYeses } from "../tasks/alreadyAllowed";
 import { WorkspaceService } from "../workspace/workspaceService";
 
 // The batched-branch exception in docs/forge.md admits only the version and failures the card offered.
@@ -124,6 +125,20 @@ describe("the checks exception on a batch branch", () => {
     expect(h.at.open()?.hold).toMatchObject({ reason: "checks", checks: [CHECK] });
   });
 
+  it("reports the branch exception at its version without making its click a general-purpose allowance", async () => {
+    const h = await restored();
+    h.supervisor.cardActions.act(CARD, h.exception());
+    const record = h.at.tasks.get(TASK);
+    if (!record) throw new Error("Missing branch task");
+    expect(alreadyAllowed(h.at.tasks, record, HEAD).override).toMatchObject({
+      holds: ["checks"],
+      until: "version",
+    });
+    expect(alreadyAllowed(h.at.tasks, record, MOVED).override).toBeUndefined();
+    expect(keptYeses(h.at.tasks, record, HEAD).some((yes) => yes.card === "standing")).toBe(false);
+    expect(h.supervisor.overrides.citedCaptainWords(TASK, "standing").ok).toBe(false);
+  });
+
   it("keeps a plain click as approval, not permission to pass a failed branch check", async () => {
     const h = await restored();
     h.supervisor.cardActions.act(CARD, "merge");
@@ -155,6 +170,7 @@ describe("the checks exception on a batch branch", () => {
     const stale = h.exception();
     h.at.forge.pushed = MOVED;
     await h.at.service.checks.run(TASK);
+    expect(h.card()?.actions.some((action) => action.passes === "checks")).toBe(false);
     expect(() => h.supervisor.cardActions.act(CARD, stale)).toThrow();
     expect(h.delivery()?.override).toBeUndefined();
   });

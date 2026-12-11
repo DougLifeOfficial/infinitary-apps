@@ -89,8 +89,8 @@ Klick darauf, und Infinitary führt zusammen, sobald sie erfolgreich sind.
 Wenn die Überprüfungen fehlgeschlagen sind, heißt die Schaltfläche **Nach dem Beheben der Fehler zusammenführen**.
 Klick darauf, und Infinitary führt zusammen, sobald die Fehler behoben sind und die Überprüfungen erfolgreich waren.
 
-Soll eine Änderung in einen Stapel aufgenommen werden, kannst du mit **Trotzdem zusammenführen** die auf der Karte genannten fehlgeschlagenen Prüfungen nur für diesen Stand des Branches akzeptieren.
-Der Stapel durchläuft weiterhin seine eigenen Prüfungen.
+Soll eine Änderung in ein Bündel aufgenommen werden, kannst du mit **Trotzdem zusammenführen** die auf der Karte genannten fehlgeschlagenen Überprüfungen nur für diese Version des Branches akzeptieren.
+Das Bündel durchläuft weiterhin seine eigenen Überprüfungen.
 
 Um stattdessen eine Änderung zu verlangen, tipp ins Feld der Karte, das „noch etwas hinzuzufügen?“ zeigt, und drück **Chat**.
 Das Crewmitglied antwortet in einem Verlauf neben der Karte und aktualisiert die Karte, wenn es fertig ist.

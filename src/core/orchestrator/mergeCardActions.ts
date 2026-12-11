@@ -270,14 +270,8 @@ export class MergeCardActions {
   }
 
   /**
-   * Whether a completion card offers Merge anyway beside its merge
-   * (INF-1137 friction 6): on an offer a click would approve, while the
-   * pull request is still at the card's version and its checks failed,
-   * and the captain's override does not already pass them.
-   * It goes when the checks no longer fail or a new version comes. Never
-   * beside a failed batch check of a change that merges in a batch: no
-   * checks override passes a batch, so it could do nothing a fix does not
-   * (INF-3208).
+   * The exception action for the offered pull request or batch branch, absent when its
+   * failures no longer need consent. A batch's own checks never belong to this offer.
    */
   mergeAnyway(card: Card): string | undefined {
     const target = this.checkExceptionTarget(card);
