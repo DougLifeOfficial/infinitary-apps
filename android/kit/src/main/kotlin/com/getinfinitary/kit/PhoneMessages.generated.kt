@@ -7157,7 +7157,6 @@ object PhoneMessages {
     fun `shareReportSend`(): String = PhoneWords.format("shareReportSend", listOf())
     fun `shareReportTaken`(): String = PhoneWords.format("shareReportTaken", listOf())
     fun `shareSayWhy`(): String = PhoneWords.format("shareSayWhy", listOf())
-    fun `shareScriptsOff`(): String = PhoneWords.format("shareScriptsOff", listOf())
     fun `shareSharedBy`(`name`: String): String = PhoneWords.format("shareSharedBy", listOf(`name`))
     fun `shareSharedCard`(): String = PhoneWords.format("shareSharedCard", listOf())
     fun `shareTakeItBack`(): String = PhoneWords.format("shareTakeItBack", listOf())
