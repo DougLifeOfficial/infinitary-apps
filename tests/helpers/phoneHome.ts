@@ -3132,8 +3132,11 @@ export async function startPhoneHome(
           result = updateTaskList(core.services.tasks, await controlBody(request));
           break;
         case "POST row-moves-fixture":
-          result = await seedRowMoves(core.services.tasks, "phone-work", () =>
-            core.dispatch("inf:tasks:board", []),
+          result = await seedRowMoves(
+            core.services.tasks,
+            "phone-work",
+            () => core.dispatch("inf:tasks:board", []),
+            homeName,
           );
           break;
         case "POST row-moves-dropped":
