@@ -119,11 +119,13 @@ describe("follows the hours and conditions in standing directions", () => {
                       : id === "because"
                         ? "directiona"
                         : when;
-                  return value ? [[id, { outcome: "answered" as const, value }]] : [];
+                  return value
+                    ? [[id, { outcome: "answered" as const, value, version: "cc17-x" }]]
+                    : [];
                 }),
               );
             },
-          } as Parameters<typeof computerChooser>[0],
+          },
           {
             applying: () => [{ text: only }],
           } as unknown as Parameters<typeof computerChooser>[1],
