@@ -471,15 +471,16 @@ export function route(input: RoutingInput): RoutingDecision {
           : undefined;
       if (row && allowanceSpent(row)) {
         const ref = { provider: piProvider, id: pin.id };
+        // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
         reasons.push(`skipped the named ${piProvider}/${pin.id}: its allowance is spent`);
         return {
           bucket,
           unserveable: true,
           reasons,
-          // The status the ladder gives a spent model, which `spentAtLevel` reads.
           candidates: [
             {
               ...readingFact(row, ref, levelsOf(ref).levels),
+              // i18n-exempt: the status the ladder saves for a spent model, which `spentAtLevel` reads; never shown
               status: `skipped: exhausted at ${bucket}`,
               outcome: "used-up",
             },

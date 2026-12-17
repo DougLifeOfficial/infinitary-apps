@@ -11,12 +11,12 @@ import { DecisionStore } from "../storage/decisionStore";
 import { SettingsStore } from "../storage/settingsStore";
 import { computerPool } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
+import { PlacedWorkScores } from "./placedWork";
 import {
   evaluatePlacement,
   type PlacementCandidate,
   resolvePlacementRequirements,
 } from "./placementEngine";
-import { PlacedWorkScores } from "./placedWork";
 import { Router } from "./router";
 
 // Intent, a bug fix: a task named Claude Fable 5.2 read "Automatic chose MacBook Pro: it can run
