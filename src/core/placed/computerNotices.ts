@@ -65,6 +65,7 @@ export function attachComputerNotices(
   });
   const resourcePressure = new ResourcePressure({
     taskKey: (id) => tasks.resolve(id)?.key ?? id,
+    task: (id) => tasks.get(id),
     leftovers: (computerId) => recordedPressureLeftovers(tasks, computerId),
     leftBehind,
     notify: options.notify,
