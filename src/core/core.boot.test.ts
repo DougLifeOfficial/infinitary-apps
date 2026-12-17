@@ -366,14 +366,18 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
           booted.dispatch("inf:devices:invite", [{ kind: "mac", command: "another-mac" }]),
         ).resolves.toMatchObject({ kind: "mac", command: { for: "another-mac" } });
         // INF-14705: this link's announcement ran the stand-in, never macOS's own dns-sd.
-        const args = join(dirname(SYSTEM_DNS_SD), "args");
-        await vi.waitFor(
-          () =>
-            expect(existsSync(args) ? readFileSync(args, "utf8") : "").toMatch(
-              new RegExp(`^-R .+ _infinitary\\._tcp local\\. ${CONNECTION_PORT}$`, "m"),
-            ),
-          { timeout: 10_000, interval: 50 },
-        );
+        // Only a Mac's packaged core picks that program, so this file is on the Mac lane's
+        // list (scripts/mac-unit-tests.ts).
+        if (process.platform === "darwin") {
+          const args = join(dirname(SYSTEM_DNS_SD), "args");
+          await vi.waitFor(
+            () =>
+              expect(existsSync(args) ? readFileSync(args, "utf8") : "").toMatch(
+                new RegExp(`^-R .+ _infinitary\\._tcp local\\. ${CONNECTION_PORT}$`, "m"),
+              ),
+            { timeout: 10_000, interval: 50 },
+          );
+        }
       } else
         await expect(
           booted.dispatch("inf:devices:invite", [{ kind: "mac", command: "another-mac" }]),
