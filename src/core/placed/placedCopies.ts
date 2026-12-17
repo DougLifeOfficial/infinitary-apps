@@ -498,9 +498,12 @@ export class PlacedCopies {
     const repoDir = await this.options.homeRepo(repoId);
     if (!repoDir) throw new Error("The source work has no repository here.");
     const named = ref.startsWith("refs/") ? ref : `refs/heads/${ref}`;
-    const cannotGet = `${this.options.deviceName(deviceId)} cannot get ${this.options.tasks.resolve(sourceId)?.key || sourceId}'s work`;
+    const there = this.options.deviceName(deviceId);
+    const whose = this.options.tasks.resolve(sourceId)?.key || sourceId;
     const missing = () =>
-      new Error(`${cannotGet}: its starting ref ${named} is missing on ${HERE.this}.`);
+      new Error(
+        `${there} cannot get ${whose}'s work: its starting ref ${named} is missing on ${HERE.this}.`,
+      );
     // Read before a stand-in is made from it, whose git error would name neither.
     if (!(await commitOf(repoDir, named))) throw missing();
     const infinitary = speaksInfinitaryNames(
@@ -538,7 +541,7 @@ export class PlacedCopies {
       if (!made.sha) throw missing();
       if (!made.bundle)
         throw new Error(
-          `${cannotGet}: its starting ref ${named} is at ${made.sha} on ${HERE.this}, but its bundle came out empty.`,
+          `${there} cannot get ${whose}'s work: its starting ref ${named} is at ${made.sha} on ${HERE.this}, but its bundle came out empty.`,
         );
       await sendSourceFile(this.options.devices, deviceId, taskId, name, file);
       const to = sourceRefFor(taskId, sourceId, infinitary);
