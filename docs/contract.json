@@ -151278,6 +151278,14 @@
                           "delivery"
                         ],
                         "additionalProperties": false
+                      },
+                      "checkedAgain": {
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
                       }
                     },
                     "required": [
@@ -151412,6 +151420,14 @@
                           "delivery"
                         ],
                         "additionalProperties": false
+                      },
+                      "checkedAgain": {
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
                       }
                     },
                     "required": [
@@ -151584,6 +151600,10 @@
                         ]
                       },
                       "inPlace": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "firstInPlace": {
                         "type": "boolean",
                         "const": true
                       }
