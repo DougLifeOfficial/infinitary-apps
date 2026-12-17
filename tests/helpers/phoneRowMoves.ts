@@ -35,8 +35,8 @@ type BoardRead = {
 export async function seedRowMoves(
   tasks: TaskService,
   waitsOn: string,
-  board: () => Promise<BoardRead>,
   home: string,
+  board: () => Promise<BoardRead>,
 ) {
   const row = seedTask(tasks, {
     id: "row-moves",
