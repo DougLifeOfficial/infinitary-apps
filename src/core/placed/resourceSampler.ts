@@ -243,6 +243,15 @@ export class ResourceSampler {
       });
   }
 
+  /** Optional beside the reading: a failed one is unknown, and never costs the computer its sample. */
+  private readSomeoneUsing(): boolean | undefined {
+    try {
+      return this.options.someoneUsing?.();
+    } catch {
+      return undefined;
+    }
+  }
+
   private async sample(): Promise<ResourceObservation> {
     this.lastProcesses = null;
     this.processWindow = undefined;
@@ -342,7 +351,7 @@ export class ResourceSampler {
           ? this.daemon.reading
           : undefined;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
-      const someoneUsing = this.options.someoneUsing?.();
+      const someoneUsing = this.readSomeoneUsing();
       return {
         ...stamp,
         status: "sampled",

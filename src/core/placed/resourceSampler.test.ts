@@ -81,6 +81,14 @@ describe("ResourceSampler carries whether someone is using the computer", () => 
     expect(await sampled(() => undefined)).not.toHaveProperty("someoneUsing");
     expect(await sampled()).not.toHaveProperty("someoneUsing");
   });
+
+  it("keeps the reading, with nothing said of it, when reading it fails", async () => {
+    const failed = await sampled(() => {
+      throw new Error("The system did not say how long it was idle.");
+    });
+    expect(failed).toMatchObject({ status: "sampled", cpu: { logicalCpus: 1 } });
+    expect(failed).not.toHaveProperty("someoneUsing");
+  });
 });
 
 /** INF-1685: cover every refresh interval, retaining the short window after a quiet spell.
