@@ -2,8 +2,8 @@ import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   SECRET_APPROVAL_CARD_WORDS,
-  type SecretDecisionNotKept,
   SECRETS_WORDS,
+  type SecretDecisionNotKept,
 } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
 import { fixture, INPUT } from "../../../tests/helpers/settingsHome";
