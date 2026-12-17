@@ -615,16 +615,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
         timeout-minutes: 20
       - name: Read what the account may do
-        run: whoami //groups | grep -i 'S-1-5-32-544' ; powercfg.exe //requests
+        shell: pwsh
+        run: |
+          (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole('Administrators')
+          powercfg /requests
       - name: Keep Windows awake while work runs, three rounds
+        if: ${{ !cancelled() }}
         run: for i in 1 2 3; do echo "round $i"; pnpm exec vitest run --retry 0 --reporter verbose src/main/awakeHold.windows.integration.test.ts || exit 1; done
       - name: Break 1, a stop that never lets go
+        if: ${{ !cancelled() }}
         run: |
           sed -i 's/if (blocker !== undefined) electron.powerSaveBlocker.stop(blocker);//' src/main/awakeHold.ts
           git diff --stat -- src/main/awakeHold.ts | grep awakeHold
           if pnpm exec vitest run --retry 0 src/main/awakeHold.windows.integration.test.ts; then echo 'the break was not caught'; exit 1; fi
           git checkout -- src/main/awakeHold.ts
       - name: Break 2, a hold that keeps the display on
+        if: ${{ !cancelled() }}
         run: |
           sed -i 's/start("prevent-app-suspension")/start("prevent-display-sleep")/' src/main/awakeHold.ts
           git diff --stat -- src/main/awakeHold.ts | grep awakeHold
