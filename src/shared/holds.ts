@@ -222,12 +222,9 @@ export function mergeClickRefusal(words: string): string {
 export function standingOverride(
   delivery: { override?: HoldOverride } | null | undefined,
   head?: string,
-  use: "record" | "citation" = "record",
 ): HoldOverride | undefined {
   const override = delivery?.override;
   if (!override || override.mergeClick) return undefined;
-  // Status and precedence see the click; citing it cannot shed its branch and failure binding.
-  if (override.branchChecks && use === "citation") return undefined;
   const version = override.branchChecks?.head ?? override.head;
   return override.until === "task" || (head !== undefined && head === version)
     ? override

@@ -125,18 +125,24 @@ describe("the checks exception on a batch branch", () => {
     expect(h.at.open()?.hold).toMatchObject({ reason: "checks", checks: [CHECK] });
   });
 
-  it("reports the branch exception at its version without making its click a general-purpose allowance", async () => {
+  // The captain's pick "treat it like a pull request's click" on the review of this change.
+  it("serves and cites the branch click as standing at its version only, like a pull request's", async () => {
     const h = await restored();
     h.supervisor.cardActions.act(CARD, h.exception());
     const record = h.at.tasks.get(TASK);
     if (!record) throw new Error("Missing branch task");
-    expect(alreadyAllowed(h.at.tasks, record, HEAD).override).toMatchObject({
+    const words = `Merge anyway, on the card "${STORY.title}"`;
+    expect(alreadyAllowed(h.at.tasks, record, HEAD).override).toEqual({
+      words,
       holds: ["checks"],
       until: "version",
     });
+    expect(keptYeses(h.at.tasks, record, HEAD)).toContainEqual(
+      expect.objectContaining({ card: "standing", words }),
+    );
+    expect(h.supervisor.overrides.citedCaptainWords(TASK, "standing")).toEqual({ ok: true, words });
     expect(alreadyAllowed(h.at.tasks, record, MOVED).override).toBeUndefined();
-    expect(keptYeses(h.at.tasks, record, HEAD).some((yes) => yes.card === "standing")).toBe(false);
-    expect(h.supervisor.overrides.citedCaptainWords(TASK, "standing").ok).toBe(false);
+    expect(keptYeses(h.at.tasks, record, MOVED).some((yes) => yes.card === "standing")).toBe(false);
   });
 
   it("keeps a plain click as approval, not permission to pass a failed branch check", async () => {
