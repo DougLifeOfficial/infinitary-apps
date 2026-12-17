@@ -86,7 +86,9 @@ test("a seeded home's core finds no Claude Code or Claude login of this computer
 // home's throwaway home folder as left behind: the page guard's Chromium,
 // started while that home booted, took the boot's HOME and wrote its font
 // cache there after the boot had removed the folder. A launch after the boot
-// stands for a start that outlasts it.
+// stands for a start that outlasts it. A boot and a Chromium start: its
+// fastest Linux run took 1.46 s, so its budget is 10 s (docs/test-cohorts.md,
+// "Budgets").
 test("a Chromium a browser command starts during a seeded home's boot keeps out of that boot's home folder", async () => {
   const seen: { bootHome?: string; options?: { headless: boolean; env: Record<string, string> } } =
     {};
@@ -100,4 +102,4 @@ test("a Chromium a browser command starts during a seeded home's boot keeps out 
   const browser = await chromium.launch(seen.options);
   await browser.close();
   expect(existsSync(seen.bootHome ?? "")).toBe(false);
-});
+}, 10_000);
