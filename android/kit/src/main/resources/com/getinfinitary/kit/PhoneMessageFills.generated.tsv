@@ -3931,8 +3931,12 @@ phoneWorkStateWorking
 phoneWorkspaceShow		
 phoneWorkspaceTabs		
 placeAs	user	
+placeDirectedAwayWait	computer,direction	
+placeDirectedHoldWait	computer,direction	
+placeDirectedRoomWait	computer,direction	
 placeHeldRoomWait		
 placeHere		
+placeHoldWait	computer	
 placeModelWait		
 placeNamedModelWait	model	
 placeOn	computer	
@@ -5113,6 +5117,9 @@ settingsDevicesCopied
 settingsDevicesCopyCommandFailed		
 settingsDevicesCopyLastSwitch	device	
 settingsDevicesCopyLinkFailed		
+settingsDevicesDirectedAvoid	direction	
+settingsDevicesDirectedNotNow	direction	
+settingsDevicesDirectedUse	direction	
 settingsDevicesDone		
 settingsDevicesExpiredCommand		
 settingsDevicesExpiredComputerReady		

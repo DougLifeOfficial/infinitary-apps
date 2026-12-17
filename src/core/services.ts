@@ -829,7 +829,7 @@ export async function createServices(
   // A computer connected on an older Firstmate takes no new work: answered
   // by the devices list, which is made after the supervisor.
   const { takesNoWorkUntilUpdated } = homeDevices;
-  const automaticPlacement = startHomeAutomaticPlacement({
+  const { placement: automaticPlacement, directed: computerDirections } = startHomeAutomaticPlacement({
     homeDevices,
     tasks,
     router,
@@ -1606,6 +1606,7 @@ export async function createServices(
     loadLine,
     computerLoads,
     automaticPlacement,
+    computerDirections,
     placed,
     keptRunning: keptRunningAt(placed.keptJobs, workDevices, devices, homeName),
     leftovers: leftoverPrograms,

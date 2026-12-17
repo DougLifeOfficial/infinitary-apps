@@ -176,6 +176,7 @@ import type {
   RepoView,
 } from "./repos";
 import type { ResetAnswer, ResetScope } from "./reset";
+import type { ComputerDirected } from "./placement";
 import type { ComputerResourcesView } from "./resources";
 import type { RunbookView } from "./runbooks";
 import type { KeptOutsideData, OutsideDataDeleted } from "./savedOutsideData";
@@ -697,6 +698,8 @@ export type FirstmateApi = {
     /** Your devices, whole, after any change. */
     onDevices: (listener: (devices: DeviceView[]) => void) => () => void;
     onResources: (listener: (resources: ComputerResourcesView) => void) => () => void;
+    /** What the standing directions said of each computer, for its row. */
+    directions: () => Promise<ComputerDirected[]>;
     /** Macs nearby with Remote Login on: `true` looks for another minute, `false` stops. */
     nearby: (watching: boolean) => Promise<NearbyMacsView>;
     /** Macs nearby, whole, whenever the list reads differently. */

@@ -17,7 +17,7 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "2c794a85692c30a0"
+    "6a53f3432e4321da"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -181,6 +181,13 @@ Luego dale un proyecto.
 
 En Configuración → **Proyectos**, abre un proyecto y define **Se ejecuta en**: **Automático**, **Esta computadora**, que es la computadora donde vive tu primer oficial, o una de **Tus computadoras**.
 Mientras esa computadora está fuera de alcance, las tareas del proyecto esperan, y nunca se ejecutan en la computadora donde vive tu primer oficial en su lugar.
+
+Con **Automático**, tus directrices permanentes pueden decir qué computadora toma trabajo, y cuándo, como «usa la MacBook solo de 2 a 8 de la mañana» o «no mientras la estoy usando».
+Automático las contrasta con tu hora local y con si alguien está usando cada computadora, y una tarea espera al horario de una computadora cuando una directriz mantiene el trabajo nuevo fuera de ella por ahora.
+Una computadora con Linux no puede saber si alguien la está usando.
+Una tarea que inicias con **Empezar ahora** empieza de todos modos.
+Configuración → **Dispositivos** cita la directriz en la fila de cada computadora, y la **Actividad** de la tarea dice qué directriz siguió.
+La app solo sigue las directrices sobre dónde y cuándo empieza el trabajo; cuando una pide otra cosa, como cuántas tareas toma una computadora, tu primer oficial te dice que nada la sigue por sí solo.
 
 Una computadora también puede hacer trabajo como otro usuario en la computadora donde vive tu primer oficial.
 Presiona **+ Como otro usuario** para crear su comando.

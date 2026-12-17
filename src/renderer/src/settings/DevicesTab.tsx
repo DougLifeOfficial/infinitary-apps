@@ -36,6 +36,7 @@ import {
   type RemoteLoginUpdateOptions,
   remoteLoginRefusalLines,
 } from "@shared/remoteLogin";
+import type { ComputerDirected } from "@shared/placement";
 import type { DeviceSignIns } from "@shared/signIns";
 import type { DeviceTailscale, TailscaleStatus } from "@shared/tailscale";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -47,6 +48,7 @@ import { thisDesktop } from "../design/core/desktop";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { isView, updateThereWords } from "../devices/viewWords";
 import { ControllingTab } from "./ControllingTab";
+import { DirectedLine } from "./DirectedLine";
 import { DeviceAbilities, type FirstMateSwitches, HOME_ABILITIES } from "./DeviceAbilities";
 import { RenameQuestion, THIS_ROW } from "./DeviceRename";
 import { AddressChange, CarryQuestion, DeviceRow, RemoveQuestion } from "./DeviceRow";
@@ -336,6 +338,11 @@ function HomeDevicesTab({
   /** The "could not reach" refusal in `problem`, with what it was about: that line goes when the computer answers again. */
   const [problemAbout, setProblemAbout] = useState<ReachRefusal | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [directions, setDirections] = useState<ComputerDirected[]>([]);
+  // Read again on each tick, so a line that held only for a quarter hour goes.
+  useEffect(() => {
+    void window.infinitary.devices.directions().then(setDirections, () => undefined);
+  }, [now]);
   const { panel, show, clear } = usePanel();
   // The joined note says "no sign-ins yet" until that Mac has one, even if the
   // sign-in event was missed while this tab was closed.
@@ -1112,6 +1119,7 @@ function HomeDevicesTab({
       selection={selected}
       onSelect={setSelected}
       devices={devices}
+      directions={directions}
       signIns={signIns}
       addresses={addresses}
       panel={shown}
@@ -1438,6 +1446,7 @@ export function DevicesTabView(
         <span className="fm-devices-text">
           <span className="fm-devices-name">{home}</span>
           <span className="fm-devices-detail">{thisFacts(fromAView, ownNames)}</span>
+          <DirectedLine directions={props.directions} computerId={null} />
         </span>
         {ownNames && (
           <RowMenu

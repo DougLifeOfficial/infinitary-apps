@@ -1,4 +1,5 @@
 import type { AccountBudget } from "@shared/budget";
+import type { ComputerDirected } from "@shared/placement";
 import type { ClaudeCrewMode } from "@shared/claudeCrewMode";
 import type { AppCostLimitView, CostLimit } from "@shared/costLimit";
 import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from "@shared/devices";
@@ -379,6 +380,8 @@ export type CoreServices = {
   loadLine: LoadLine;
   computerLoads: ComputerLoads;
   automaticPlacement: AutomaticPlacement;
+  /** What the standing directions said of each computer, for its Devices row. */
+  computerDirections: () => ComputerDirected[];
   /**
    * Each computer that runs work signing in to its own subscriptions, as
    * Settings -> Intelligence draws it (docs/helper.md, "Its own sign-ins").

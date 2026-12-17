@@ -37,6 +37,8 @@ export type ResourceSamplerOptions = {
   /** The host supplies memory facts; core never reaches into Electron. A Mac read is async. */
   memory?: () => ResourceMemory | null | Promise<ResourceMemory | null>;
   cpus?: () => CpuInfo[];
+  /** Whether someone uses this computer now; undefined where the host cannot tell. */
+  someoneUsing?: () => boolean | undefined;
   /** A pass carries when it began and ended, which the process window is measured from. */
   processes?: () => Promise<ProcessPass>;
   fseventsd?: () => Promise<FseventsdReading | undefined>;
@@ -340,6 +342,7 @@ export class ResourceSampler {
           ? this.daemon.reading
           : undefined;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
+      const someoneUsing = this.options.someoneUsing?.();
       return {
         ...stamp,
         status: "sampled",
@@ -349,6 +352,7 @@ export class ResourceSampler {
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
         ...(fseventsd ? { fseventsd } : {}),
+        ...(someoneUsing !== undefined ? { someoneUsing } : {}),
       };
     } catch {
       return unknown("unavailable");

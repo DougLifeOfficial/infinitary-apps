@@ -638,7 +638,12 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "the captain's Start applies his directions, then starts",
     home: { wake: "captain start" },
-    says: "Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then update_task start_now. Never decline their Start",
+    says: "Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then update_task start_now.",
+  },
+  {
+    rule: "the captain's Start does not pin a computer for a direction Automatic follows",
+    home: { wake: "captain start" },
+    says: "A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Never decline their Start",
   },
   {
     rule: "a task the captain queued gets its directions and no start",
@@ -648,7 +653,13 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "a queued task's first start gets the directions, held only on a direction about when",
     home: { wake: "ready start" },
-    says: "Hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on.",
+    says: "Otherwise hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on.",
+  },
+  // INF-14679: Automatic reads the directions with the local time, so a pin would stop it following them.
+  {
+    rule: "a direction about where or when work runs keeps runs_on automatic",
+    home: { tool: "update_task", parameter: "runs_on" },
+    says: "Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it.",
   },
   // INF-547's closing sentence: settle_task and the core no longer restate each other.
   {

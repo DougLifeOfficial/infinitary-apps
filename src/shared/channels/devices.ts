@@ -63,6 +63,7 @@ import {
   remoteLoginRefusedAnswerSchema,
   remoteLoginUpdateOptionsSchema,
 } from "../remoteLogin";
+import { computerDirectedSchema } from "../placement";
 import { repoViewSchema } from "../repos";
 import { computerResourcesSchema } from "../resources";
 import {
@@ -103,6 +104,15 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([]),
     response: computerResourcesSchema,
+  },
+  // What the standing directions said of each computer, for its Devices row
+  // (`computer-directions-hours.md`).
+  "inf:computers:directions": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(computerDirectedSchema),
   },
   // Devices and pairing (docs/devices.md). A paired view asks them too, as
   // the captain at another computer (`DEVICES_FROM_A_VIEW`): the invite's
