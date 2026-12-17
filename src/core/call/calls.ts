@@ -251,8 +251,7 @@ export class Calls {
     else if (event.type === "firstmate_reply" && event.askId && !event.withdrawn) {
       const answered = this.send(call, call.bridge.replied(event.askId, event.words ?? event.text));
       if (answered.length > 0) this.options.firstMate.spokenOnCall(answered);
-    }
-    else if (event.type === "turn_failed" && event.taskId === "firstmate")
+    } else if (event.type === "turn_failed" && event.taskId === "firstmate")
       this.send(call, call.bridge.failed());
   }
 
