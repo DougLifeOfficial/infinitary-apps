@@ -623,6 +623,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           dataDir,
           policy,
           tasks: placedTasks,
+          ...(options.commandFolders ? { commandFolders: options.commandFolders } : {}),
           ...(placedClaudePolicy ? { placedClaudePolicy } : {}),
           ...(orgTelemetry
             ? {

@@ -151721,6 +151721,10 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "inPlace": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
