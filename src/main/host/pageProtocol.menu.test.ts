@@ -18,8 +18,8 @@ import {
  * answer, and INF-13300 found the same race inside a frame from another site.
  *
  * The rule, checked in every order the engine may run and deliver things in:
- * a right click's release answers `menu` exactly when the page left that
- * click's menu to the browser. The engine is a stand-in that keeps only what
+ * a right click's release answers `menu` exactly when the document under the
+ * pointer left that click's menu to the browser. The engine is a stand-in that keeps only what
  * Chromium keeps: the page runs inputs in the order they came and protocol
  * commands in the order they came, in any interleaving of the two; what the
  * page tells and answers on its protocol channel arrives in the order the page
@@ -44,11 +44,16 @@ import {
 
 type Sent = { method: string; params: Record<string, unknown>; answer: () => void };
 
+/** The page's own document, or a frame from another site on it. */
+type Doc = "page" | "frame";
+
+const FRAME_SESSION = "frame-session";
+
 /**
  * One move the engine can make next: a document runs an input or a command,
  * or the host hears a channel's next message or an input's answer. `kind`
- * names the queue whose head it takes, which stays the same move until it
- * is made.
+ * names the queue whose head it takes, so a move kept asleep is the same
+ * move for as long as that head stays.
  */
 type Move = { name: string; kind: string; doc?: Doc; delivers: boolean; make: () => void };
 
@@ -58,11 +63,6 @@ function commute(a: Pick<Move, "doc" | "delivers">, b: Pick<Move, "doc" | "deliv
   if (!a.delivers && !b.delivers) return a.doc !== b.doc;
   return true;
 }
-
-/** The page's own document, or a frame from another site on it. */
-type Doc = "page" | "frame";
-
-const FRAME_SESSION = "frame-session";
 
 /** Where the page fires `contextmenu`: at the press on Linux and the Mac, at the release on Windows. */
 type MenuAt = "mousePressed" | "mouseReleased";
@@ -133,7 +133,8 @@ async function run(scenario: Scenario, choices: number[]): Promise<Run> {
   let inputsRun = 0;
   let sends = 0;
   let answered = 0;
-  // The frame is attached and prepared before the engine's moves begin.
+  // Until the clicks begin, every command answers at once, so the frame is
+  // attached and prepared as the host prepares one.
   let moving = false;
   const grants = new AskGrants();
   // The captain holds the browser, so each press first lets the site write the clipboard.
@@ -248,7 +249,8 @@ async function run(scenario: Scenario, choices: number[]): Promise<Run> {
 
   const widths: number[] = [];
   const steps: string[] = [];
-  // The moves a sibling order already took from here, while nothing made since was heard before them.
+  // Moves an earlier order took from a state on this path, each commuting with
+  // every move made since: taking one now reaches an order already walked.
   let sleeping: Move[] = [];
   for (;;) {
     await settle(() => sends + answered);
@@ -269,8 +271,8 @@ async function run(scenario: Scenario, choices: number[]): Promise<Run> {
 
 /**
  * The first order of the engine's moves in which a right click answers other
- * than the page left it, trying each choice at each step in turn, and how
- * many orders it tried.
+ * than the document under the pointer left it, trying each choice at each
+ * step in turn, and how many whole orders it tried.
  */
 async function firstWrongOrder(scenario: Scenario): Promise<{ wrong?: string; orders: number }> {
   let choices: number[] = [];
