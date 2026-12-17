@@ -94,6 +94,7 @@ export type FirstmateWakeKind =
   | "firstmate-task-handed"
   | "event-watch-gone"
   | "dead-gate"
+  | "captain-hold-ended"
   | "nothing-merged"
   | "plan-unfiled"
   | "plan-parts-wait"

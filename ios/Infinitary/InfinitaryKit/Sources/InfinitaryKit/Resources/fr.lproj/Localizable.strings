@@ -7095,6 +7095,8 @@
 "taskPostureReview" = "Attend la revue de %1$@";
 "taskPostureReviewUnnamed" = "Attend une revue requise";
 "taskPostureWaitingFor" = "Attend %1$@";
+"taskQueueWaitCouldNotStart" = "Démarrage impossible. %1$@";
+"taskQueueWaitCouldNotStartRetries" = "Démarrage impossible. %1$@ Elle redémarre d’elle-même dès qu’un abonnement y a de la marge.";
 "taskQueueWaitEvent" = "Attend %1$@";
 "taskQueueWaitFilingUnread" = "Votre second ne l’a pas encore examinée";
 "taskQueueWaitFilingYours" = "Attend que vous appuyiez sur Démarrer";
@@ -7105,8 +7107,10 @@
 "taskRecordCrashHeldGuidance" = "Son tour est peut-être ce qui a fait tomber l'app : l'app a donc cessé de l'exécuter et garde son message. Votre second choisit s'il faut l'orienter, la relancer dans une nouvelle conversation ou la déplacer vers un autre modèle.";
 "taskRecordCrashHeldNote" = "Retenue au lieu de reprendre, car l'app s'est arrêtée de façon inattendue deux fois pendant son tour.";
 "taskRecordCrewRefusedNote" = "Votre second a lu le rapport de cette tâche comme un refus de son compte par %1$@. Ce compte ne prend aucun nouveau travail de l’équipage, et celui qui y tourne déjà attend, tant que vous ne le reprenez pas.";
+"taskRecordHoldEnded" = "Votre mise en attente a pris fin à la fermeture de %1$@. Votre second vous demande s’il faut la démarrer.";
 "taskRecordLeftBacklogHeldFirstmate" = "Votre second a relancé cette tâche depuis la réserve. L'app s'est arrêtée de façon inattendue deux fois pendant son tour, donc le tour reste retenu jusqu'à ce que votre second l'oriente, le relance ou le déplace.";
 "taskRecordLeftBacklogHeldYou" = "Vous avez relancé cette tâche depuis la réserve. L'app s'est arrêtée de façon inattendue deux fois pendant son tour, donc le tour reste retenu jusqu'à ce que votre second l'oriente, le relance ou le déplace.";
+"taskRecordStartAgainRoom" = "Redémarre d’elle-même : un abonnement là où elle s’exécute a maintenant de la marge";
 "taskStartWaitsTag" = "Impossible de démarrer %1$@ pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.";
 "taskStartWithFirstmate" = "%1$@ est déjà chez votre second : il fait le travail avec ses propres outils, donc aucun membre d’équipage ne la démarre.";
 "taskStatusComputerCatchingUp" = "Rattrapage depuis %2$@ : %1$@";
