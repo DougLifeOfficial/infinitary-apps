@@ -19,7 +19,7 @@
       "picture": {
         "dark": "failed-task-says-what-happened-dark.webp",
         "light": "failed-task-says-what-happened-light.webp",
-        "alt": "Two failed lines in Activity, one naming why a review could not move to the builder's newer version and one saying the first mate is told"
+        "alt": "Activity with a failed review's hover box: its branch holds another commit, so it could not move to the builder's newer version - your first mate is told"
       },
       "noDocsSite": "The docs site does not quote a failed task's Activity line.",
       "provenance": { "origin": "change" }
