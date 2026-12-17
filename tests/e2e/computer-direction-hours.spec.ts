@@ -4,7 +4,11 @@ import { openDatabase } from "../../src/core/storage/db";
 import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
 import { HERE } from "../../src/shared/deviceNames";
 import * as m from "../../src/shared/i18n/messages.generated";
-import { AUTOMATIC_COMPUTER, placementDirectedHoldWait } from "../../src/shared/placement";
+import {
+  AUTOMATIC_COMPUTER,
+  directionQuote,
+  placementDirectedHoldWait,
+} from "../../src/shared/placement";
 import type { TaskDetail } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
 import { openDevices } from "./deviceFixtures";
@@ -36,6 +40,8 @@ import { DIRECTION_HOURS_MARKER, directionHours } from "./scenarios/directionHou
 const PROJECT = "ledger";
 const PROJECT_ID = "repo-ledger";
 const DIRECTION = "Run ledger work on this computer only between 2 and 8 AM.";
+// Quotes drop the direction's closing period.
+const QUOTED = "Run ledger work on this computer only between 2 and 8 AM";
 const TITLE = `ledger footer ${DIRECTION_HOURS_MARKER}`;
 
 let launched: LaunchedApp;
@@ -114,13 +120,11 @@ test("a task the directions keep off the only computer for now waits, quoting th
   const waiting = await detail();
   expect(waiting).toMatchObject({ status: "open", startedAt: null });
   // Activity says the wait in the same words.
-  expect(waiting.events.map((event) => event.text)).toContainEqual(
-    expect.stringContaining(DIRECTION),
-  );
+  expect(waiting.events.map((event) => event.text)).toContainEqual(expect.stringContaining(held));
 
   await openDevices(page);
   const row = page.locator('[data-device-row="this-mac"]');
-  await expect(row.locator('[data-device-directed="notnow"]')).toHaveText(
-    m.settingsDevicesDirectedNotNow({ direction: DIRECTION }),
+  await expect(row.locator('[data-device-directed="not-now"]')).toHaveText(
+    m.settingsDevicesDirectedNotNow({ direction: QUOTED }),
   );
 });
