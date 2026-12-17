@@ -3783,6 +3783,7 @@
 "phoneWorkspaceTabs" = "Abas";
 "placeAs" = "como %1$@";
 "placeDirectedAwayWait" = "Aguardando %1$@ voltar, como diz sua diretriz permanente: “%2$@”. O trabalho existente fica onde começou.";
+"placeDirectedChose" = "O Automático escolheu %1$@, seguindo sua diretriz permanente “%2$@”.";
 "placeDirectedHoldWait" = "Aguardando sua diretriz permanente deixar %1$@ assumir: “%2$@”. O trabalho existente fica onde começou.";
 "placeDirectedRoomWait" = "Aguardando espaço em %1$@, como diz sua diretriz permanente: “%2$@”. O trabalho existente fica onde começou.";
 "placeHeldRoomWait" = "Aguardando espaço reservado para outras tarefas que estão começando. O trabalho existente fica onde começou.";

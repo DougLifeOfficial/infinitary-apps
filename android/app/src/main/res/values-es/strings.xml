@@ -4536,6 +4536,7 @@
     <string name="phoneWorkspaceTabs">Pestañas</string>
     <string name="placeAs">como %1$s</string>
     <string name="placeDirectedAwayWait">Esperando a que %1$s vuelva, como dice tu directriz permanente: «%2$s». El trabajo existente se queda donde empezó.</string>
+    <string name="placeDirectedChose">Automático eligió %1$s, siguiendo tu directriz permanente «%2$s».</string>
     <string name="placeDirectedHoldWait">Esperando a que tu directriz permanente deje que %1$s la tome: «%2$s». El trabajo existente se queda donde empezó.</string>
     <string name="placeDirectedRoomWait">Esperando espacio en %1$s, como dice tu directriz permanente: «%2$s». El trabajo existente se queda donde empezó.</string>
     <string name="placeHeldRoomWait">Esperando espacio reservado para otras tareas que están empezando. El trabajo existente se queda donde empezó.</string>

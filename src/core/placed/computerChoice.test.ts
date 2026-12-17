@@ -172,12 +172,7 @@ describe("the computer signals", () => {
       "because",
       "when",
     ]);
-    expect(Object.keys(questions.canmini?.criteria ?? {})).toEqual([
-      "yes",
-      "only",
-      "no",
-      "unsure",
-    ]);
+    expect(Object.keys(questions.canmini?.criteria ?? {})).toEqual(["yes", "only", "no", "unsure"]);
     expect(Object.keys(questions.dirmini?.criteria ?? {})).toEqual([
       "use",
       "avoid",
@@ -270,9 +265,7 @@ describe("the computer signals", () => {
       mode: "start",
     });
     // The captain's Start now is never held: with none allowed, the usual rules choose.
-    expect(
-      pick([macBook, mini], { dirmacbook: "avoid", dirmini: "notnow" }, true),
-    ).toBeUndefined();
+    expect(pick([macBook, mini], { dirmacbook: "avoid", dirmini: "notnow" }, true)).toBeUndefined();
     // The task's own words need the Mac mini: it starts there whatever the hours say.
     expect(
       pick([macBook, mini], { canmini: "only", dirmacbook: "use", dirmini: "notnow" }),
@@ -599,7 +592,11 @@ describe("what the directions said of each computer", () => {
     );
     await chooser.pick(record, repo, { kind: "fix" }, [macBook, macMini]);
     expect(chooser.directed()).toEqual([
-      { computerId: macMini.computerId, says: "not-now", direction: "Use the Mac mini only after 6 PM" },
+      {
+        computerId: macMini.computerId,
+        says: "not-now",
+        direction: "Use the Mac mini only after 6 PM",
+      },
     ]);
     // 2:00 UTC is the next local quarter hour: an answer read from the clock no longer holds.
     at += 10 * 60_000;

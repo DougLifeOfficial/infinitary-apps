@@ -135,6 +135,7 @@ import type {
 } from "./personal/manifest";
 import type { PanelMounts } from "./personal/mounts";
 import type { OffPanel, PanelRemoveAnswer } from "./personal/panelRemoval";
+import type { ComputerDirected } from "./placement";
 import type { MediatedFetchCall, MediatedFetchResult } from "./plugins/fetch";
 import type { FrameMountAnswer, FrameMountRequest } from "./plugins/frameDocument";
 import type {
@@ -176,7 +177,6 @@ import type {
   RepoView,
 } from "./repos";
 import type { ResetAnswer, ResetScope } from "./reset";
-import type { ComputerDirected } from "./placement";
 import type { ComputerResourcesView } from "./resources";
 import type { RunbookView } from "./runbooks";
 import type { KeptOutsideData, OutsideDataDeleted } from "./savedOutsideData";

@@ -1,11 +1,11 @@
 import type { AbilityChoice, DeviceAbility } from "@shared/deviceAbilities";
-import type { ComputerDirected } from "@shared/placement";
 import { deviceJoinedOnlySaid } from "@shared/deviceJoined";
 import type { DeviceAddresses, DeviceInvite, DeviceRemoveWhen, DeviceView } from "@shared/devices";
 import { deviceJoinedLine, deviceRunsWork } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { Said } from "@shared/i18n/said";
 import type { NearbyMacsView } from "@shared/nearbyMacs";
+import type { ComputerDirected } from "@shared/placement";
 import {
   type RemoteLoginAddAnswer,
   type RemoteLoginConfirmQuestion,

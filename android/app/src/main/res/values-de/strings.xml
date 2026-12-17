@@ -4386,6 +4386,7 @@
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">als %1$s</string>
     <string name="placeDirectedAwayWait">Wartet, bis %1$s zurück ist, wie deine dauerhafte Vorgabe sagt: „%2$s“. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
+    <string name="placeDirectedChose">Automatisch hat %1$s gewählt, nach deiner dauerhaften Vorgabe „%2$s“.</string>
     <string name="placeDirectedHoldWait">Wartet, bis deine dauerhafte Vorgabe %1$s die Aufgabe erlaubt: „%2$s“. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
     <string name="placeDirectedRoomWait">Wartet auf Platz auf %1$s, wie deine dauerhafte Vorgabe sagt: „%2$s“. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
     <string name="placeHeldRoomWait">Wartet auf Platz, der für andere startende Aufgaben reserviert ist. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>

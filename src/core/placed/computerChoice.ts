@@ -6,6 +6,7 @@ import type {
   DecisionState,
 } from "@shared/decisions";
 import type { DecisionUseId } from "@shared/decisionUses";
+import { servedDateTime } from "@shared/i18n/format";
 import { type ComputerDirected, directionQuote } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import type { Deliverable, WorkShape } from "@shared/routingPolicy";
@@ -457,9 +458,7 @@ export function readSignalPick(
   const needed = rows.filter((row) => row.can === CAN.only);
   const capable = rows.filter((row) => row.can !== CAN.no);
   const able = capable.length ? capable : rows;
-  const allowed = able.filter(
-    (row) => row.says !== DIRECTS.avoid && row.says !== DIRECTS.notNow,
-  );
+  const allowed = able.filter((row) => row.says !== DIRECTS.avoid && row.says !== DIRECTS.notNow);
   const later = able.filter((row) => row.says === DIRECTS.notNow);
   if (!needed.length && !allowed.length && later.length && !reading.captainStart) {
     const waitFor =
@@ -521,17 +520,19 @@ export function readDirected(
   answers: Record<string, DecisionAnswer | undefined>,
 ): { computerId: string | null; says: DirectedSays }[] {
   const names = shortNames(computers);
-  return computers.flatMap((computer, index): { computerId: string | null; says: DirectedSays }[] => {
-    const can = answers[`can${names[index] as string}`];
-    if (can?.outcome === "answered" && can.value === CAN.only) return [];
-    const said = answers[`dir${names[index] as string}`];
-    const says = said?.outcome === "answered" ? said.value : undefined;
-    return says === DIRECTS.use || says === DIRECTS.avoid
-      ? [{ computerId: computer.computerId, says }]
-      : says === DIRECTS.notNow
-        ? [{ computerId: computer.computerId, says: "not-now" as const }]
-        : [];
-  });
+  return computers.flatMap(
+    (computer, index): { computerId: string | null; says: DirectedSays }[] => {
+      const can = answers[`can${names[index] as string}`];
+      if (can?.outcome === "answered" && can.value === CAN.only) return [];
+      const said = answers[`dir${names[index] as string}`];
+      const says = said?.outcome === "answered" ? said.value : undefined;
+      return says === DIRECTS.use || says === DIRECTS.avoid
+        ? [{ computerId: computer.computerId, says }]
+        : says === DIRECTS.notNow
+          ? [{ computerId: computer.computerId, says: "not-now" as const }]
+          : [];
+    },
+  );
 }
 
 /** One computer as a question reads it. */
@@ -579,13 +580,13 @@ export function priorityWords(priority: number): string {
  */
 function clockFact(at: number, zone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return servedDateTime(at, {
       timeZone: zone,
       weekday: "long",
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(at).replace(",", "");
+    }).replace(",", "");
   } catch {
     return new Date(at).toISOString().slice(11, 16);
   }

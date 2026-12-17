@@ -4236,6 +4236,7 @@
     <string name="phoneWorkspaceTabs">标签页</string>
     <string name="placeAs">以 %1$s 身份</string>
     <string name="placeDirectedAwayWait">按你的长期指引等待 %1$s 回来：“%2$s”。已有的工作留在开始的地方。</string>
+    <string name="placeDirectedChose">自动按照你的长期指引“%2$s”选择了 %1$s。</string>
     <string name="placeDirectedHoldWait">等待你的长期指引允许 %1$s 接手：“%2$s”。已有的工作留在开始的地方。</string>
     <string name="placeDirectedRoomWait">按你的长期指引等待 %1$s 上的空间：“%2$s”。已有的工作留在开始的地方。</string>
     <string name="placeHeldRoomWait">等待为其他正在开始的任务预留的空间。已有的工作留在开始的地方。</string>

@@ -3783,6 +3783,7 @@
 "phoneWorkspaceTabs" = "Tabs";
 "placeAs" = "as %1$@";
 "placeDirectedAwayWait" = "Waiting for %1$@ to come back, as your standing direction says: “%2$@”. Existing work stays where it started.";
+"placeDirectedChose" = "Automatic chose %1$@, following your standing direction “%2$@”.";
 "placeDirectedHoldWait" = "Waiting until your standing direction lets %1$@ take it: “%2$@”. Existing work stays where it started.";
 "placeDirectedRoomWait" = "Waiting for room on %1$@, as your standing direction says: “%2$@”. Existing work stays where it started.";
 "placeHeldRoomWait" = "Waiting for room set aside for other tasks that are starting. Existing work stays where it started.";

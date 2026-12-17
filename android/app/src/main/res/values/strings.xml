@@ -4386,6 +4386,7 @@
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">as %1$s</string>
     <string name="placeDirectedAwayWait">Waiting for %1$s to come back, as your standing direction says: “%2$s”. Existing work stays where it started.</string>
+    <string name="placeDirectedChose">Automatic chose %1$s, following your standing direction “%2$s”.</string>
     <string name="placeDirectedHoldWait">Waiting until your standing direction lets %1$s take it: “%2$s”. Existing work stays where it started.</string>
     <string name="placeDirectedRoomWait">Waiting for room on %1$s, as your standing direction says: “%2$s”. Existing work stays where it started.</string>
     <string name="placeHeldRoomWait">Waiting for room set aside for other tasks that are starting. Existing work stays where it started.</string>

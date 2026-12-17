@@ -4686,6 +4686,7 @@
     <string name="phoneWorkspaceTabs">Zakładki</string>
     <string name="placeAs">jako %1$s</string>
     <string name="placeDirectedAwayWait">Oczekiwanie na powrót komputera %1$s, zgodnie z twoją stałą wytyczną: „%2$s”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
+    <string name="placeDirectedChose">Automatycznie wybrano %1$s zgodnie z twoją stałą wytyczną „%2$s”.</string>
     <string name="placeDirectedHoldWait">Oczekiwanie, aż twoja stała wytyczna pozwoli komputerowi %1$s je przejąć: „%2$s”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
     <string name="placeDirectedRoomWait">Oczekiwanie na miejsce na komputerze %1$s, zgodnie z twoją stałą wytyczną: „%2$s”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>
     <string name="placeHeldRoomWait">Oczekiwanie na miejsce zarezerwowane dla innych uruchamianych zadań. Rozpoczęta praca zostaje tam, gdzie się zaczęła.</string>

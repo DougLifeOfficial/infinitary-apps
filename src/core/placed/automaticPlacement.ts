@@ -6,16 +6,16 @@ import { type ComputerReach, type DeviceView, deviceLabel, deviceTakesWork } fro
 import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
 import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
+  directionQuote,
   PLACEMENT_FACT_MAX_AGE_MS,
   PLACEMENT_FACTS_ORDER,
   PLACEMENT_FACTS_SINCE,
   type PlacementFacts,
   type PlacementSnapshot,
   type PlacementWait,
+  placementDirectedHoldWait,
   placementFactsAnswerSchema,
   placementNamedModelWait,
-  directionQuote,
-  placementDirectedHoldWait,
   placementPickedWait,
   placementReason,
   placementWait,
@@ -504,8 +504,7 @@ export class AutomaticPlacement {
       // it. A committed task is never asked about.
       if (!existing && !current && allowed) {
         const choices = this.choices(record, requirements, computers, candidates);
-        const alone =
-          !reading.captainStart && (this.options.chooser?.alone?.(repo) ?? false);
+        const alone = !reading.captainStart && (this.options.chooser?.alone?.(repo) ?? false);
         if (choices.length >= (alone ? 1 : 2)) {
           ask = choices;
           return undefined;
@@ -787,7 +786,9 @@ export class AutomaticPlacement {
     const current = this.options.tasks.get(record.id);
     const continued = current ? this.continuedOn(current) : undefined;
     const live = this.options.resources.snapshot().computers;
-    const using = new Map(computers.map(({ computerId }) => [computerId, usingOf(live, computerId)]));
+    const using = new Map(
+      computers.map(({ computerId }) => [computerId, usingOf(live, computerId)]),
+    );
     return decision.candidates.flatMap((row, index): ComputerChoiceComputer[] => {
       const computer = computers[index];
       if (!computer) return [];

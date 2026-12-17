@@ -3783,6 +3783,7 @@
 "phoneWorkspaceTabs" = "Thẻ mục";
 "placeAs" = "dưới tên người dùng %1$@";
 "placeDirectedAwayWait" = "Đang chờ %1$@ quay lại, theo chỉ dẫn cố định của bạn: “%2$@”. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.";
+"placeDirectedChose" = "Tự động đã chọn %1$@, theo chỉ dẫn cố định của bạn “%2$@”.";
 "placeDirectedHoldWait" = "Đang chờ đến khi chỉ dẫn cố định của bạn cho phép %1$@ nhận việc: “%2$@”. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.";
 "placeDirectedRoomWait" = "Đang chờ chỗ trên %1$@, theo chỉ dẫn cố định của bạn: “%2$@”. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.";
 "placeHeldRoomWait" = "Đang chờ chỗ đang được giữ cho các tác vụ khác đang bắt đầu. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.";

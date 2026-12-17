@@ -20,6 +20,7 @@ import { switches } from "@shared/firstMates";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { NEARBY_OFF, NEARBY_RENEW_MS, type NearbyMacsView } from "@shared/nearbyMacs";
+import type { ComputerDirected } from "@shared/placement";
 import {
   allowedRemoteKinds,
   type RemoteKind,
@@ -36,7 +37,6 @@ import {
   type RemoteLoginUpdateOptions,
   remoteLoginRefusalLines,
 } from "@shared/remoteLogin";
-import type { ComputerDirected } from "@shared/placement";
 import type { DeviceSignIns } from "@shared/signIns";
 import type { DeviceTailscale, TailscaleStatus } from "@shared/tailscale";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -48,7 +48,6 @@ import { thisDesktop } from "../design/core/desktop";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { isView, updateThereWords } from "../devices/viewWords";
 import { ControllingTab } from "./ControllingTab";
-import { DirectedLine } from "./DirectedLine";
 import { DeviceAbilities, type FirstMateSwitches, HOME_ABILITIES } from "./DeviceAbilities";
 import { RenameQuestion, THIS_ROW } from "./DeviceRename";
 import { AddressChange, CarryQuestion, DeviceRow, RemoveQuestion } from "./DeviceRow";
@@ -69,6 +68,7 @@ import {
   WaysSection,
 } from "./DevicesLinks";
 import { DeviceTopology } from "./DeviceTopology";
+import { DirectedLine } from "./DirectedLine";
 import { readTailnets } from "./deviceTailnet";
 import { FirstMatesSection } from "./FirstMatesSection";
 import { HomeMoveQuestion, useHomeMove } from "./HomeMove";
@@ -339,7 +339,7 @@ function HomeDevicesTab({
   const [problemAbout, setProblemAbout] = useState<ReachRefusal | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [directions, setDirections] = useState<ComputerDirected[]>([]);
-  // Read again on each tick, so a line that held only for a quarter hour goes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each tick reads again, so a line that held only for a quarter hour goes.
   useEffect(() => {
     void window.infinitary.devices.directions().then(setDirections, () => undefined);
   }, [now]);

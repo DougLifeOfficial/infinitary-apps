@@ -829,21 +829,22 @@ export async function createServices(
   // A computer connected on an older Firstmate takes no new work: answered
   // by the devices list, which is made after the supervisor.
   const { takesNoWorkUntilUpdated } = homeDevices;
-  const { placement: automaticPlacement, directed: computerDirections } = startHomeAutomaticPlacement({
-    homeDevices,
-    tasks,
-    router,
-    repos,
-    quotaCatalogModels,
-    slots,
-    laid: laidBudgets,
-    homeRouting,
-    supervisor: () => supervisor,
-    forgeSignIns,
-    homeName,
-    decisions,
-    knowledge,
-  });
+  const { placement: automaticPlacement, directed: computerDirections } =
+    startHomeAutomaticPlacement({
+      homeDevices,
+      tasks,
+      router,
+      repos,
+      quotaCatalogModels,
+      slots,
+      laid: laidBudgets,
+      homeRouting,
+      supervisor: () => supervisor,
+      forgeSignIns,
+      homeName,
+      decisions,
+      knowledge,
+    });
   // What a closed task left running on this Mac stops at its close, before
   // its working copy and temporary folder go (docs/leftover-programs.md).
   const leftoverPrograms = leftoverProgramsAt(paths.crewmatesDir, placed.keptJobs, tasks);

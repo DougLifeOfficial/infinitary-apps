@@ -15952,7 +15952,8 @@
             },
             "direction": {
               "type": "string",
-              "maxLength": 161
+              "minLength": 1,
+              "maxLength": 4000
             }
           },
           "required": [
@@ -87073,7 +87074,8 @@
                   },
                   "direction": {
                     "type": "string",
-                    "maxLength": 161
+                    "minLength": 1,
+                    "maxLength": 4000
                   }
                 }
               },

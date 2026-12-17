@@ -3932,6 +3932,7 @@ phoneWorkspaceShow
 phoneWorkspaceTabs		
 placeAs	user	
 placeDirectedAwayWait	computer,direction	
+placeDirectedChose	computer,direction	
 placeDirectedHoldWait	computer,direction	
 placeDirectedRoomWait	computer,direction	
 placeHeldRoomWait		

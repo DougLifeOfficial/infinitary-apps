@@ -4536,6 +4536,7 @@
     <string name="phoneWorkspaceTabs">Onglets</string>
     <string name="placeAs">sous l’utilisateur %1$s</string>
     <string name="placeDirectedAwayWait">En attente du retour de %1$s, comme le dit votre consigne permanente : « %2$s ». Le travail existant reste là où il a commencé.</string>
+    <string name="placeDirectedChose">Automatique a choisi %1$s, selon votre consigne permanente « %2$s ».</string>
     <string name="placeDirectedHoldWait">En attente que votre consigne permanente laisse %1$s la prendre : « %2$s ». Le travail existant reste là où il a commencé.</string>
     <string name="placeDirectedRoomWait">En attente de place sur %1$s, comme le dit votre consigne permanente : « %2$s ». Le travail existant reste là où il a commencé.</string>
     <string name="placeHeldRoomWait">En attente de place réservée à d’autres tâches qui démarrent. Le travail existant reste là où il a commencé.</string>

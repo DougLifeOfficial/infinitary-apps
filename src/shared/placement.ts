@@ -8,8 +8,8 @@ import {
   deviceSystemSchema,
   servedAwayWord,
 } from "./devices";
+import { directionChangeTextSchema } from "./directionText";
 import { englishOf, type Said, type SaidPart, said, saidPart, saidPartSchema } from "./i18n/said";
-import { directionChangeTextSchema } from "./knowledge";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -381,7 +381,6 @@ export function placementDirectedHoldWait(computer: string, direction?: string):
       )
     : waitSaid("other", saidPart("placeHoldWait", { computer }));
 }
-
 
 /**
  * What a wait waits for, as Activity tells waits apart: a model, room on a

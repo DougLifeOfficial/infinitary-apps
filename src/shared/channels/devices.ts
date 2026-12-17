@@ -53,6 +53,7 @@ import {
 import { managedPolicySchema } from "../managedPolicy";
 import { nearbyMacsViewSchema } from "../nearbyMacs";
 import { phonePushAnswerSchema, phonePushRegistrationSchema } from "../phonePush";
+import { computerDirectedSchema } from "../placement";
 import {
   packageUpdateAddressQuestionSchema,
   remoteLoginAddAnswerSchema,
@@ -63,7 +64,6 @@ import {
   remoteLoginRefusedAnswerSchema,
   remoteLoginUpdateOptionsSchema,
 } from "../remoteLogin";
-import { computerDirectedSchema } from "../placement";
 import { repoViewSchema } from "../repos";
 import { computerResourcesSchema } from "../resources";
 import {

@@ -4536,6 +4536,7 @@
     <string name="phoneWorkspaceTabs">Abas</string>
     <string name="placeAs">como %1$s</string>
     <string name="placeDirectedAwayWait">Aguardando %1$s voltar, como diz sua diretriz permanente: “%2$s”. O trabalho existente fica onde começou.</string>
+    <string name="placeDirectedChose">O Automático escolheu %1$s, seguindo sua diretriz permanente “%2$s”.</string>
     <string name="placeDirectedHoldWait">Aguardando sua diretriz permanente deixar %1$s assumir: “%2$s”. O trabalho existente fica onde começou.</string>
     <string name="placeDirectedRoomWait">Aguardando espaço em %1$s, como diz sua diretriz permanente: “%2$s”. O trabalho existente fica onde começou.</string>
     <string name="placeHeldRoomWait">Aguardando espaço reservado para outras tarefas que estão começando. O trabalho existente fica onde começou.</string>

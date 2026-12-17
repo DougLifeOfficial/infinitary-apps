@@ -3783,6 +3783,7 @@
 "phoneWorkspaceTabs" = "Onglets";
 "placeAs" = "sous l’utilisateur %1$@";
 "placeDirectedAwayWait" = "En attente du retour de %1$@, comme le dit votre consigne permanente : « %2$@ ». Le travail existant reste là où il a commencé.";
+"placeDirectedChose" = "Automatique a choisi %1$@, selon votre consigne permanente « %2$@ ».";
 "placeDirectedHoldWait" = "En attente que votre consigne permanente laisse %1$@ la prendre : « %2$@ ». Le travail existant reste là où il a commencé.";
 "placeDirectedRoomWait" = "En attente de place sur %1$@, comme le dit votre consigne permanente : « %2$@ ». Le travail existant reste là où il a commencé.";
 "placeHeldRoomWait" = "En attente de place réservée à d’autres tâches qui démarrent. Le travail existant reste là où il a commencé.";

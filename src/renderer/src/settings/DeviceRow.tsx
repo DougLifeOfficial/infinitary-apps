@@ -28,8 +28,8 @@ import { sshMustBeOn } from "../devices/NearbyList";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
 import { TailscaleWayRow } from "./DevicesLinks";
-import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import { DirectedLine } from "./DirectedLine";
+import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import {
   addingWords,
   deviceIdentity,
