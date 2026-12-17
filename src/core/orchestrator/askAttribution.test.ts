@@ -333,9 +333,9 @@ describe("a filing's one source", () => {
 // for the messages its ask_id names; for none when it gives ask_id "", or an
 // origin and no ask_id; and for every message the turn read only when it
 // names neither. The take-back gate counts a call for the same messages, a
-// list-form ask_id's included (INF-14119). Checked in every combination of
-// three tools, up to two read messages, one run or one card choice read,
-// seven ask_id forms and four origin forms.
+// list-form ask_id's included. Checked in every combination of three tools,
+// up to two read messages, one run or one card choice read, seven ask_id
+// forms and four origin forms.
 describe("the messages an action's delivery is saved for", () => {
   const run: TurnOrigin = {
     origin: { kind: "automation", ruleId: "91e2cfe0", name: "Outside intake", run: 1277 },
