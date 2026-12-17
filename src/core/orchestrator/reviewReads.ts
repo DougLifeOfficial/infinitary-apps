@@ -161,10 +161,7 @@ export class ReviewReads {
       if (review.deviceId) {
         await this.host.options.machines?.prepare(review.deviceId, review.id, review.repoId, base);
       } else {
-        const copy =
-          review.worktreeDir && review.workspaceState === "present"
-            ? review.worktreeDir
-            : undefined;
+        const copy = review.workspaceState === "present" ? review.worktreeDir : undefined;
         task.workspace = await this.host.options.workspace.createTaskWorktree(
           review.id,
           review.repoDir,
