@@ -23753,6 +23753,32 @@ ${events}` : prompt;
     pressed: literal(true).optional()
   });
   strictObject({ deviceId: string().min(1).max(64) });
+  const AWAKE_SAYS = ["keep", "sleep", "usual"];
+  const awakeSaySchema = _enum(AWAKE_SAYS);
+  const awakePowerSchema = _enum(["plugged", "battery"]);
+  const AWAKE_DIRECTION_MAX = 500;
+  const awakeRuleSchema = strictObject({
+    plugged: awakeSaySchema,
+    battery: awakeSaySchema,
+    /** The standing direction that decided, whole or cut to its first words. */
+    direction: string().min(1).max(AWAKE_DIRECTION_MAX).optional()
+  });
+  const awakeLineSchema = strictObject({
+    keeps: boolean(),
+    power: awakePowerSchema,
+    can: boolean(),
+    direction: string().min(1).max(AWAKE_DIRECTION_MAX).optional()
+  });
+  strictObject({
+    power: awakePowerSchema,
+    can: boolean()
+  });
+  const AWAKE_ORDER = "inf:computer:awake";
+  ({
+    [AWAKE_ORDER]: {
+      request: tuple([awakeRuleSchema])
+    }
+  });
   object({
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
@@ -24703,7 +24729,13 @@ ${events}` : prompt;
      * finished setting up"). Absent otherwise, and for a Mac whose window has
      * not said.
      */
-    workSetup: deviceWorkSetupSchema.optional()
+    workSetup: deviceWorkSetupSchema.optional(),
+    /**
+     * Whether it stays awake while it works, from the last time the home told
+     * it (`computer-awake.md`); absent before then, and on a computer without
+     * the change.
+     */
+    awake: awakeLineSchema.optional()
   });
   strictObject({
     moving: number().int().nonnegative(),
@@ -24791,7 +24823,9 @@ ${events}` : prompt;
   }
   strictObject({
     name: string().min(1).max(256),
-    chosen: deviceNameSchema.optional()
+    chosen: deviceNameSchema.optional(),
+    /** Whether this computer stays awake while its crew works (`computer-awake.md`). */
+    awake: awakeLineSchema.optional()
   });
   const bytes$1 = number().int().nonnegative();
   const growth = number().int().positive();

@@ -4905,6 +4905,8 @@ settingsCrewActionsFull
 settingsCrewActionsRunsAs	mode	
 settingsDecisionUseActionReviewName		
 settingsDecisionUseActionReviewReads		
+settingsDecisionUseAwakeName		
+settingsDecisionUseAwakeReads		
 settingsDecisionUseCardReaderChoice		
 settingsDecisionUseCardReaderCost		
 settingsDecisionUseCardReaderName		
@@ -4940,6 +4942,13 @@ settingsDecisionsAnswerActionData
 settingsDecisionsAnswerActionHardDeny		
 settingsDecisionsAnswerActionSignIn		
 settingsDecisionsAnswerActionSoftDeny		
+settingsDecisionsAnswerAwakeAnyTime		
+settingsDecisionsAnswerAwakeKeep		
+settingsDecisionsAnswerAwakeNamed		
+settingsDecisionsAnswerAwakeNone		
+settingsDecisionsAnswerAwakeSleep		
+settingsDecisionsAnswerAwakeTimed		
+settingsDecisionsAnswerAwakeUsual		
 settingsDecisionsAnswerComputerKeep		
 settingsDecisionsAnswerComputerNamed		
 settingsDecisionsAnswerComputerOther		
@@ -5082,6 +5091,11 @@ settingsDevicesAddressOnlyHere
 settingsDevicesAddressSay	sshOn	
 settingsDevicesAddressTitle		
 settingsDevicesAnotherUserHere		
+settingsDevicesAwakeBattery		
+settingsDevicesAwakeCannot		
+settingsDevicesAwakeKeeps		
+settingsDevicesAwakeKeepsDirection	direction	
+settingsDevicesAwakeSleepsDirection	direction	
 settingsDevicesBringingWork		
 settingsDevicesBringingWorkOf	projects	
 settingsDevicesCancel		
