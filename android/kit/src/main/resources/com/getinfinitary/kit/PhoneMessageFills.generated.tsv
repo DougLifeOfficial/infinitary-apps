@@ -7128,7 +7128,6 @@ shareOpenLink
 sharePausedHeading		
 sharePausedSaid		
 sharePicture		
-sharePlaceHint		
 sharePlaceIn	excerpt	
 sharePointAt		
 sharePointing		
@@ -7159,6 +7158,8 @@ shareTooFast
 shareTryAgain		
 shareUnavailableHeading		
 shareUnavailableSaid		
+shareUncontainedAsk		
+shareUncontainedAskName	name	
 shareUncontainedHeading		
 shareUncontainedSaid		
 shareUpdated	name	
