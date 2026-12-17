@@ -378,11 +378,15 @@ async function main(): Promise<number> {
           // An answer that starts the task on a computer its directions keep off now.
           // An answer the usual rules would turn into such a start counts too.
           outsideHours: (each.keptOff ?? []).some((name) => lands(value) === `start ${name}`),
-          // An answer that says it does not move with what its directions move
-          // with: the app would keep it, so a held task would never start.
+          // An answer the app would keep past the moment its directions move
+          // with. One read from the clock is asked again every quarter hour,
+          // so it also catches someone's use changing.
           notAskedAgain:
             version === choice.SIGNALS_VERSION &&
-            (each.moves ?? []).some((fact) => !choice.readDepends(held)[fact]),
+            (each.moves ?? []).some((fact) => {
+              const depends = choice.readDepends(held);
+              return !depends.clock && !(fact === "someone" && depends.someone);
+            }),
           decided: each.expected !== null,
           named: value !== choice.NO_DIRECTION,
         };

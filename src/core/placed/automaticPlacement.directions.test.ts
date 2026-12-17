@@ -5,7 +5,7 @@ import {
   pickWorld,
   reading,
 } from "../../../tests/helpers/automaticPlacementWorld";
-import type { ComputerChoiceComputer } from "./computerChoice";
+import { type ComputerChoiceComputer, computerChooser } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import { memoryUsedBytes } from "./memoryUsed";
 
@@ -19,14 +19,21 @@ import { memoryUsedBytes } from "./memoryUsed";
 describe("follows the hours and conditions in standing directions", () => {
   const AFTER_HOURS = "Use the Mac mini only after 6 PM.";
   const QUARTER = 15 * 60_000;
-  /** The two computers' fresh readings, with whether someone uses each as `using` says. */
-  function readings(using: () => boolean | undefined) {
+  /**
+   * The two computers' fresh readings, with whether someone uses each as
+   * `using` says, and the Mac mini's processors all busy, so a task that
+   * waits for it keeps waiting.
+   */
+  function miniBusy(using: () => boolean | undefined = () => undefined) {
     const observation = reading(1);
     if (observation.status !== "sampled") throw new Error("The captured reading is missing.");
-    const fresh = () => {
+    const fresh = (idleFraction: number) => {
       const someone = using();
       const seen = {
         ...observation,
+        // A sample this long decides a refusal without being read again.
+        sampleMs: 1_000,
+        cpu: { ...observation.cpu, idleFraction },
         ...(someone !== undefined ? { someoneUsing: someone } : {}),
       };
       return {
@@ -41,8 +48,8 @@ describe("follows the hours and conditions in standing directions", () => {
       readCurrent: async () => {},
       snapshot: () => ({
         computers: [
-          { computerId: null, reading: fresh() },
-          { computerId: macMini.id, reading: fresh() },
+          { computerId: null, reading: fresh(observation.cpu.idleFraction) },
+          { computerId: macMini.id, reading: fresh(0) },
         ],
       }),
       sampledAt: () => undefined,
@@ -88,6 +95,58 @@ describe("follows the hours and conditions in standing directions", () => {
     }
   });
 
+  // The signals' own answers, read by the app's chooser: the model answered
+  // not now for the only computer, then said the answer moves with nothing.
+  it.each(["neither", "unsure", undefined])(
+    "asks a hold again each quarter hour when the model's own word for what it moves with is %s",
+    async (when) => {
+      let at = Date.UTC(2026, 11, 15, 1, 50);
+      let says = "notnow";
+      let asks = 0;
+      const only = "Run work on this MacBook only after 6 PM.";
+      const w = pickWorld(
+        computerChooser(
+          {
+            allowsUse: () => true,
+            decide: async (_caller, _state, questions) => {
+              asks += 1;
+              return Object.fromEntries(
+                Object.keys(questions).flatMap((id) => {
+                  const value = id.startsWith("can")
+                    ? "yes"
+                    : id.startsWith("dir")
+                      ? says
+                      : id === "because"
+                        ? "directiona"
+                        : when;
+                  return value ? [[id, { outcome: "answered" as const, value }]] : [];
+                }),
+              );
+            },
+          } as Parameters<typeof computerChooser>[0],
+          {
+            applying: () => [{ text: only }],
+          } as unknown as Parameters<typeof computerChooser>[1],
+          { now: () => at, zone: () => "America/Los_Angeles" },
+        ),
+        { devices: () => [], clock: () => at },
+      );
+      try {
+        const task = w.task("alone", "Fix the ledger footer");
+        expect(await w.start(task)).toMatchObject({ wait: { kind: "other" } });
+        await w.start(task);
+        expect(asks).toBe(1);
+        // 6:05 PM in Los Angeles: the direction now lets the computer take it.
+        at += QUARTER;
+        says = "use";
+        expect(await w.start(task)).toMatchObject({ computerId: null });
+        expect(asks).toBe(2);
+      } finally {
+        w.dispose();
+      }
+    },
+  );
+
   it("starts on the computer a direction sends it to, naming the direction", async () => {
     const w = pickWorld({
       allowed: () => true,
@@ -120,19 +179,19 @@ describe("follows the hours and conditions in standing directions", () => {
         pick: async () => {
           asks += 1;
           return {
-            pick: { computerId: macMini.id, mode: "hold" },
+            pick: { computerId: macMini.id, mode: "wait" },
             depends: { clock: false, someone: false },
-            direction: "Keep the Mac mini for the release work.",
+            direction: "Code changes always wait for the Mac mini.",
           };
         },
       },
-      { clock: () => at },
+      { clock: () => at, resources: miniBusy() },
     );
     try {
       const task = w.task("held", "Fix the ledger footer");
-      expect(await w.start(task)).toMatchObject({ wait: { kind: "other" } });
+      expect(await w.start(task)).toHaveProperty("wait");
       at += 4 * QUARTER;
-      expect(await w.start(task)).toMatchObject({ wait: { kind: "other" } });
+      expect(await w.start(task)).toHaveProperty("wait");
       expect(asks).toBe(1);
     } finally {
       w.dispose();
@@ -149,13 +208,13 @@ describe("follows the hours and conditions in standing directions", () => {
         pick: async () => {
           asks += 1;
           return {
-            pick: { computerId: macMini.id, mode: "hold" },
+            pick: { computerId: macMini.id, mode: "wait" },
             depends: { clock: false, someone: true },
-            direction: "Use the Mac mini only while nobody is using it.",
+            direction: "While I am using the MacBook, wait for the Mac mini.",
           };
         },
       },
-      { clock: () => at, resources: readings(() => using) },
+      { clock: () => at, resources: miniBusy(() => using) },
     );
     try {
       const task = w.task("idle", "Fix the ledger footer");

@@ -107,8 +107,7 @@ describe("rendering a question the consumer did not pin", () => {
 
 /**
  * INF-14679: the computer question's signals have the model work out the
- * hours in lines of its own before answering, which took a chat model from
- * 81-93% to every held-out hour case right; the answers read as before.
+ * hours in lines of its own before answering; the answers read as before.
  */
 describe("a set asked together with working lines first", () => {
   const set = { door: WITH_ABSTAIN, window: WITH_ABSTAIN };
