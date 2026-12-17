@@ -270,6 +270,12 @@ async function cancelOwnRun(
   }
 }
 
+/** Whether the app's job led by `leader` is the one a crewmate shell claimed, born when the claim says. */
+function claimedShellJob(leader: number, shellGroups: ShellGroups): boolean {
+  const claimed = shellGroups.of(leader)?.started;
+  return claimed !== undefined && claimed === windowsJobs.started(leader);
+}
+
 /**
  * Reads a running heavy run's payload (`pid`, in the run's own job
  * `loadGroup`) through the loopback caller check while it holds a connection
@@ -303,7 +309,9 @@ async function heavyRunCaller(
     asTheDoorAsks: await loopbackCaller(ends, { shells }),
     // System (4) is above no program a shell starts.
     descentRuledOut: await loopbackCaller(ends, { appPid: 4, shells }),
-    ownGroupIsCrewShell: shells(loadGroup) !== undefined,
+    // A shell claim outlives its shell while the task is open, and Windows soon gives its
+    // number to another program, so only the birth tells the run's job from a claimed shell's.
+    ownGroupIsCrewShell: claimedShellJob(loadGroup, shellGroups),
     descendsFromApp: descendsFrom(pid, process.pid, byPid),
   };
   const crew = JSON.stringify({ status: "checked", crew: true });
@@ -702,7 +710,9 @@ export async function verifyPowerShellTaskCommands(options: {
         const crewShellJobs = [...(members?.entries() ?? [])]
           .filter(
             ([jobLeader, pids]) =>
-              pids.includes(pid) && shellGroups.of(jobLeader)?.owner === "ps-task",
+              pids.includes(pid) &&
+              shellGroups.of(jobLeader)?.owner === "ps-task" &&
+              claimedShellJob(jobLeader, shellGroups),
           )
           .map(([jobLeader]) => jobLeader);
         if (crewShellJobs.length === 0) {
