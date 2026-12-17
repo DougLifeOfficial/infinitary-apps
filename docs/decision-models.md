@@ -197,7 +197,7 @@ Settings words each row from the catalog in the window's language (`DecisionsGro
 Each entry has a kind:
 
 - `always-on`: Infinitary needs it to work; its switch shows on and locked (task classification).
-- `default-on`: on until the person turns it off (reply checks, which Settings names Propose standing direction, the computer question, the reviewer question, the saved-reset question, the merge question and the action review).
+- `default-on`: on until the person turns it off (reply checks, which Settings names Propose standing direction, the computer question, the awake question, the reviewer question, the saved-reset question, the merge question and the action review).
 - `needs-ok`: off until the person agrees to its own disclosure in the consent dialog, once (the event screen, the reader check and requests inside a job, below).
 
 The person's switches are their own settings row, `decision-uses`, holding only the uses they switched.
@@ -209,6 +209,9 @@ The listed uses are:
 - `computer`, Choose a computer for new work: when two or more computers can run a new Automatic task, the questions read the task with its priority and the standing directions that apply to its project, and answer for each computer whether it can run the task and whether the directions send it there, keep it off or say nothing; the app combines those answers with each computer's room, so a direction can keep work off a computer; an answerer that has not passed the scored gate answers the earlier two questions instead (`docs/helper.md`, "Which computer a new task starts on").
   Off, nothing is asked and the ordinary rules choose.
   It is on by default because, like the reply checks, it reaches only the person's own models or a decision model they approved.
+- `awake`, Keep a computer awake while it works: when work starts on a computer, the questions read the local time, whether that computer is plugged in or on battery and every current standing direction, and answer for plugged in and for battery whether the directions say to keep it awake, let it sleep or say nothing, whether that depends on the time, and which direction decided (`docs/helper.md`, "Staying awake while it works").
+  Nothing is asked while there is no standing direction; off, nothing is asked and a computer stays awake while it works plugged in only.
+  It is on by default for the same reason as the computer question.
 - `reviewer`, Choose a model for reviews: before an independent review starts with no model named for it, the question reads the builder's task, how the review started, the usual pick, the standing directions that apply to its project and each placed model, and answers usual or a model a direction calls for, and, when that model cannot review now, whether to wait for it (`docs/delivery-rigor.md`, "The review").
   It is on by default for the same reason as the computer question.
 - `event-screen`, Screen automation events: a new event of an automation that says what it waits for is asked `match`, `unrelated` or `unclear`, and only `unrelated` keeps it from the first mate (`docs/automation.md`, "The event screen").
@@ -263,6 +266,9 @@ With `--decision-model jev` it asks Jev with no threshold and applies the catalo
 `--question cc13` scores the two questions and `--question cc16` the signals, asked in one call as the app asks them; without it, the version the app asks that answerer.
 A case may name a computer a direction keeps for urgent and high priority work (`reserved`); the report scores the ordinary cases and the reserved ones apart, counting the answers that name a computer yet land a task wrong (`confidentWrong`) and the normal and low priority tasks an answer starts on the reserved computer (`reservedStarted`).
 An answerer gets the signals (`QUESTION_FOR` in `src/core/placed/computerChoice.ts`) only when, on the ordinary held-out cases, it lands at least as many tasks right as the two questions with no more confident wrong picks, and lands at least 95% of the reserved-computer held-out cases right with no normal or low priority task started on the reserved computer.
+
+`pnpm score:awake --cases <cases.jsonl> [--split <name>] [--model <Claude model>] [--out report.json]` scores the awake question through the real low-tier Claude adapter, over labeled cases of a computer, its power source, the local time and the standing directions, each labeled keep, sleep or usual for plugged in and for battery and with the direction that decided.
+A decided power source is the positive class: precision counts decided answers that match the label, recall the labeled decisions answered right, F1 combines them, and accuracy needs both power sources and the deciding direction right.
 
 `pnpm score:reviewers --cases <cases.jsonl> --decision-model jev --provider <p> --model <m>` scores the reviewer question the same way, over labeled cases of a builder's task, how its review started, the usual pick, the standing directions and the placed models, each with whether it can review now; the expected answer is usual, a model to prefer or a model to wait for.
 A case of a plan's critique also carries the words sent with the Critique press, which the question reads as a direction when they name a model, and is asked even with no standing direction.

@@ -92,7 +92,7 @@ import {
   useSetups,
 } from "./devicesState";
 import type { DevicePanelMake } from "./devicesWords";
-import { thisFacts, useOwnComputerNames } from "./ownComputerNames";
+import { awakeWords, thisFacts, useOwnComputerNames } from "./ownComputerNames";
 import { SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
 import { useManagedPolicyRead } from "./useManagedPolicy";
 
@@ -1438,6 +1438,15 @@ export function DevicesTabView(
         <span className="fm-devices-text">
           <span className="fm-devices-name">{home}</span>
           <span className="fm-devices-detail">{thisFacts(fromAView, ownNames)}</span>
+          {ownNames?.awake && (
+            <span
+              className="fm-devices-summary"
+              data-device-awake=""
+              title={ownNames.awake.direction}
+            >
+              {awakeWords(ownNames.awake)}
+            </span>
+          )}
         </span>
         {ownNames && (
           <RowMenu
