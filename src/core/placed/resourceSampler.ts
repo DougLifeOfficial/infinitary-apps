@@ -19,6 +19,7 @@ import type { VolumeRead } from "./diskVolumes";
 import { DiskWatch, type DiskWatchOptions } from "./diskWatch";
 import { readMachinePrograms } from "./machinePrograms";
 import { machineOwners } from "./machineTies";
+import { withMachineTrees } from "./machineTrees";
 import {
   ProcessAttribution,
   type ProcessPass,
@@ -202,6 +203,7 @@ export class ResourceSampler {
    * ever stops a machine by this tie.
    */
   private async withMachines(
+    rows: readonly ProcessReading[],
     owners: Map<number, string>,
     diskTasks: readonly DiskTaskFolders[],
     names?: ReadonlyMap<number, string>,
@@ -219,9 +221,7 @@ export class ResourceSampler {
     );
     const tied = machineOwners(machines, tasks);
     if (tied.size === 0) return owners;
-    const merged = new Map(owners);
-    for (const [pid, taskId] of tied) if (!merged.has(pid)) merged.set(pid, taskId);
-    return merged;
+    return withMachineTrees(rows, owners, tied);
   }
 
   private diskTasks(): readonly DiskTaskFolders[] {
@@ -338,7 +338,12 @@ export class ResourceSampler {
           ? processResources(
               firstProcesses,
               lastProcesses,
-              await this.withMachines(diskAndProcessOwners, diskTasks, lastPass?.names),
+              await this.withMachines(
+                lastProcesses,
+                diskAndProcessOwners,
+                diskTasks,
+                lastPass?.names,
+              ),
               processMs,
               firstAt,
             )
