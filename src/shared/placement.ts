@@ -163,16 +163,26 @@ const demandSchema = z.object({
 });
 const modelSchema = z.object({ provider: z.string().max(256), id: z.string().max(256) });
 
+/** How many characters of a direction a line quotes; the list of directions holds the whole text. */
+const DIRECTION_QUOTE_CHARS = 160;
+
 /**
- * A standing direction as a line quotes it: whole, on one line, so it reads
- * in a wait, Details and a Devices row as it does in the list of directions,
- * less one closing full stop, which the line's own sentence supplies.
+ * A standing direction as a wait, Details, Activity and a Devices row quote
+ * it: on one line, less one closing full stop, which the line's own sentence
+ * supplies. A direction can run to a page, so a longer one is quoted by its
+ * opening, cut after a whole word where its language spaces words.
  */
 export function directionQuote(direction: string): string {
-  return direction
+  const line = direction
     .replace(/\s+/g, " ")
     .trim()
     .replace(/(?<!\.)[.。]$/, "");
+  const characters = [...line];
+  if (characters.length <= DIRECTION_QUOTE_CHARS) return line;
+  const opening = characters.slice(0, DIRECTION_QUOTE_CHARS - 1).join("");
+  const space = opening.lastIndexOf(" ");
+  const whole = space > opening.length - 40 ? opening.slice(0, space) : opening;
+  return `${whole.replace(/[\s,;:，、；：]+$/, "")}…`;
 }
 
 /**
