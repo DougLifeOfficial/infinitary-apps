@@ -124,7 +124,7 @@ describe("a set asked together with working lines first", () => {
   it("reads the answers and passes over the working", () => {
     const reply = [
       "working: the door faces the hall, so left.",
-      "working: right: the window is away from it.",
+      "working: window: left looked likely, but it is away from the hall.",
       "door: left",
       "window: right",
     ].join("\n");
