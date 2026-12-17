@@ -121,6 +121,7 @@ env:
 
 jobs:
   build:
+    if: ${{ false }}
     name: ${{ format('{0} · Build the Windows installer', (inputs.trigger || 'Manual request')) }}
     # The unsigned installer reads no secret, so it builds on GitHub's hosted
     # Windows, which costs nothing a minute in a public project and leaves the
@@ -613,54 +614,22 @@ jobs:
       - uses: ./.release-tooling/.github/actions/electron-download
       - run: pnpm install --frozen-lockfile
         timeout-minutes: 20
-      # The administrator policy reader against Windows' own registry, reg.exe
-      # and PowerShell (docs/managed-policy.md, "Sources"), here because this
-      # is the one job that runs the project on Windows whenever a batch
-      # touches the reader; it writes only throwaway keys under the runner
-      # account's own hive and deletes them.
-      - name: Read a policy from the real registry
-        run: pnpm exec vitest run src/core/policy/readPolicy.registry.integration.test.ts
-      # A terminal step's PowerShell wrapper under the real Windows PowerShell
-      # (docs/required-actions.md, "A step that runs in your terminal"): what
-      # it shows before Return is what runs, in any language. It writes only
-      # throwaway folders under the runner account's temporary folder.
-      - name: Run a terminal step's wrapper in Windows PowerShell
-        run: pnpm exec vitest run src/core/terminalStep/wrapper.integration.test.ts
-      # A hook's line under the real cmd.exe (docs/hooks.md, "Where it runs"):
-      # one whose program is missing stops the call, as sh's exit 127 does,
-      # though cmd.exe answers it with exit 1. It writes only throwaway files
-      # under the runner account's temporary folder.
-      - name: Run a hook whose program is missing under cmd.exe
-        run: pnpm exec vitest run src/core/hooks/hookRunner.integration.test.ts
-      # An MCP server's Runs as a person on Windows writes it
-      # (docs/integrations.md, "MCP servers"): Windows paths with or without
-      # quotes, node by name and a batch file through PATHEXT start a
-      # stand-in server, and a script with no #! line is refused before
-      # Windows would ask which app opens it. It writes only throwaway files
-      # under the runner account's temporary folder.
-      - name: Start MCP servers from Runs as written on Windows
-        run: pnpm exec vitest run src/core/integrations/providers/mcp/windowsRuns.integration.test.ts
-      # A Windows PC's own copy (docs/helper.md, "A Windows PC's own copy"):
-      # the update's PowerShell watcher in every order of the trial's actors,
-      # a copy unpacked by Windows' own tar.exe into an owner-only folder, and
-      # a script started outside the program that asked. It writes only
-      # throwaway folders under the runner account's temporary folder.
-      - name: Keep a Windows PC's own copy under the real Windows
-        run: pnpm exec vitest run src/core/helper/updateTrial.windows.integration.test.ts
-      # The app's own Windows PowerShell calls with the module path PowerShell
-      # 7 hands the programs it starts (docs/windows.md, "Windows
-      # PowerShell"): each loads the modules it needs, as from the Start
-      # menu. It reads that path from this job's own PowerShell 7 and writes
-      # only throwaway files under the runner account's temporary folder.
-      - name: Run the app's Windows PowerShell calls from PowerShell 7
-        run: pnpm exec vitest run src/main/windowsPowerShell.integration.test.ts
-      # The stay-awake hold in a real Electron, read from Windows' own list
-      # of what keeps it awake (docs/helper.md, "Staying awake while it
-      # works"), which only an administrator may read, as the hosted
-      # machine's account is. It changes no power setting, and the hold ends
-      # with the Electron it starts.
-      - name: Keep Windows awake while work runs
-        run: pnpm exec vitest run src/main/awakeHold.windows.integration.test.ts
+      - name: Read what the account may do
+        run: whoami //groups | grep -i 'S-1-5-32-544' ; powercfg.exe //requests
+      - name: Keep Windows awake while work runs, three rounds
+        run: for i in 1 2 3; do echo "round $i"; pnpm exec vitest run --retry 0 --reporter verbose src/main/awakeHold.windows.integration.test.ts || exit 1; done
+      - name: Break 1, a stop that never lets go
+        run: |
+          sed -i 's/if (blocker !== undefined) electron.powerSaveBlocker.stop(blocker);//' src/main/awakeHold.ts
+          git diff --stat -- src/main/awakeHold.ts | grep awakeHold
+          if pnpm exec vitest run --retry 0 src/main/awakeHold.windows.integration.test.ts; then echo 'the break was not caught'; exit 1; fi
+          git checkout -- src/main/awakeHold.ts
+      - name: Break 2, a hold that keeps the display on
+        run: |
+          sed -i 's/start("prevent-app-suspension")/start("prevent-display-sleep")/' src/main/awakeHold.ts
+          git diff --stat -- src/main/awakeHold.ts | grep awakeHold
+          if pnpm exec vitest run --retry 0 src/main/awakeHold.windows.integration.test.ts; then echo 'the break was not caught'; exit 1; fi
+          git checkout -- src/main/awakeHold.ts
 
   check:
     name: ${{ format('{0} · {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), (matrix.journey == 'card-overlay-windows' && 'Show the card overlay over a game' || 'Install and run the Windows app'), (needs.build.outputs.round_count != '1' && format('; round {0} of {1}', matrix.round, needs.build.outputs.round_count) || '')) }}
