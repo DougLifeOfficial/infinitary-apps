@@ -562,8 +562,8 @@ describe("a task that runs on a computer that runs work", () => {
   // INF-13480: a move of the home left closed tasks' kept refs behind, and
   // every start built on one failed saying only that the starting ref could
   // not be bundled. The error names the ref, whose work it is and that the
-  // ref is missing here.
-  it("refuses starting work whose kept ref is missing here, naming the ref and whose work it is", async () => {
+  // ref is missing on the computer where the first mate lives.
+  it("refuses starting work whose kept ref the home lacks, naming the ref and whose work it is", async () => {
     const project = await gitProject();
     const at = await world(() => project.forge(Buffer.alloc(0)), {
       changes: ["placed-project-address"],
@@ -584,7 +584,7 @@ describe("a task that runs on a computer that runs work", () => {
     await expect(
       home.placed.sourceRef(at.deviceId, "t-redraft", repo.id, saved.id, kept),
     ).rejects.toThrow(
-      `Mac mini cannot get ${saved.key}'s work: its starting ref ${kept} is missing here.`,
+      `Mac mini cannot get ${saved.key}'s work: its starting ref ${kept} is missing on this computer.`,
     );
     expect(await git(at.folders("t-redraft").work, ["for-each-ref", "refs/infinitary/"])).toBe("");
   });
