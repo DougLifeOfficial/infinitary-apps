@@ -266,11 +266,10 @@ export function computerChoiceQuestions(
  * when, on the held-out cases, it lands at least as many tasks right as
  * `cc13` with no more confident wrong picks, keeps normal work off a reserved
  * computer, and lands at least 95% of the hour and presence cases right with
- * no task started outside its hours. Claude Haiku 5.5 passed with the
+ * no task started outside its hours. Claude Haiku 5.5 passes only with the
  * questions asked in one call after working out the hours in lines of its
- * own (`SIGNALS_WORKING`); without them it landed 81% to 93% of the hour
- * cases. Jev did not pass, so native answerers keep `cc13`, which reads no
- * time.
+ * own (`SIGNALS_WORKING`). Jev does not pass, so native answerers keep
+ * `cc13`, which reads no time.
  */
 export const QUESTION_FOR: {
   chat: QuestionVersion;
@@ -288,8 +287,8 @@ export const SIGNALS_VERSION = "cc17";
 
 /**
  * What the signals work out before answering: a chat model answering in one
- * word each read a range past midnight, or a weekday, wrong about one time
- * in ten, and starting work outside a direction's hours is the costly miss.
+ * word each misreads ranges past midnight and weekdays too often, and
+ * starting work outside a direction's hours is the costly miss.
  */
 // i18n-exempt: served only to the decision model, never shown to a person
 export const SIGNALS_WORKING =
@@ -487,14 +486,23 @@ export function readSignalPick(
   return waitFor ? at(waitFor.computer, "wait") : undefined;
 }
 
-/** What the `when` answer says the signals depend on; unsure or no answer depends on neither. */
+/**
+ * What the signals depend on: what the `when` answer says, unsure or no
+ * answer being neither, and the clock too once any computer is answered not
+ * now. Such an answer holds only for now, so kept as fixed it would hold a
+ * task past its hours for good.
+ */
 export function readDepends(
   answers: Record<string, DecisionAnswer | undefined>,
 ): ComputerAnswerDepends {
   const when = answers.when;
   const value = when?.outcome === "answered" ? when.value : undefined;
+  const notNow = Object.entries(answers).some(
+    ([id, answer]) =>
+      id.startsWith("dir") && answer?.outcome === "answered" && answer.value === DIRECTS.notNow,
+  );
   return {
-    clock: value === DEPENDS.clock || value === DEPENDS.both,
+    clock: notNow || value === DEPENDS.clock || value === DEPENDS.both,
     someone: value === DEPENDS.someone || value === DEPENDS.both,
   };
 }
@@ -695,6 +703,20 @@ export type ComputerChoiceModels = {
   active?(): { readonly native: boolean };
 };
 
+function versionFor(models: Pick<ComputerChoiceModels, "active">): QuestionVersion {
+  return models.active?.().native ? QUESTION_FOR.native : QUESTION_FOR.chat;
+}
+
+/**
+ * Whether Automatic follows the hours in a standing direction now: the
+ * computer use on, with an answerer that is given the signals, the only
+ * version that reads the time. The first mate is told to leave such a
+ * direction to Automatic only then.
+ */
+export function readsHours(models: Pick<ComputerChoiceModels, "active" | "allowsUse">): boolean {
+  return models.allowsUse("computer") && versionFor(models) === SIGNALS_VERSION;
+}
+
 /**
  * Asks the question once. The service bounds the call and never throws, so
  * any failure is no pick, and the ordinary rules choose. Only the signals
@@ -708,7 +730,7 @@ export async function askComputerChoice(
 ): Promise<ComputerAnswer> {
   const none: ComputerAnswer = { pick: undefined, depends: { clock: false, someone: false } };
   if (input.computers.length < 1 || !models.allowsUse("computer")) return none;
-  const version = models.active?.().native ? QUESTION_FOR.native : QUESTION_FOR.chat;
+  const version = versionFor(models);
   if (version !== SIGNALS_VERSION && input.computers.length < 2) return none;
   const ask = computerChoiceAsk(input, version);
   const answers = await models.decide(
@@ -865,15 +887,17 @@ export function computerChooser(
           said.set(row.computerId, {
             says: row.says,
             direction: answer.direction,
-            ...(answer.depends.clock ? { quarter: quarterHourOf(at) } : {}),
+            ...(answer.depends.clock || answer.depends.someone
+              ? { quarter: quarterHourOf(at) }
+              : {}),
             repoId: repo.id,
           });
       return answer;
     },
     /**
      * Each computer's newest line while it still holds: its direction still
-     * applies word for word, and one that depends on the clock only in the
-     * quarter hour it was answered.
+     * applies word for word, and one that depends on the clock or on who uses
+     * a computer only in the quarter hour it was answered.
      */
     directed: (): ComputerDirected[] => {
       const quarter = quarterHourOf(clock.now());

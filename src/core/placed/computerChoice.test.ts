@@ -16,6 +16,7 @@ import {
   readDepends,
   readDirected,
   readSignalPick,
+  readsHours,
   SIGNALS_VERSION,
   signalQuestions,
 } from "./computerChoice";
@@ -287,6 +288,11 @@ describe("the computer signals", () => {
     expect(readDepends(answers({ when: "both" }))).toEqual({ clock: true, someone: true });
     expect(readDepends(answers({ when: "neither" }))).toEqual({ clock: false, someone: false });
     expect(readDepends(answers({ when: "unsure" }))).toEqual({ clock: false, someone: false });
+    // Not now holds only for now, whatever the when answer says.
+    expect(readDepends(answers({ dirmini: "notnow", when: "neither" }))).toEqual({
+      clock: true,
+      someone: false,
+    });
     const sent = ["Code changes run on the Mac mini.", "Use the MacBook only after 6 PM."];
     expect(readBecause(answers({ because: "directionb" }), sent)).toBe(
       "Use the MacBook only after 6 PM.",
@@ -358,6 +364,8 @@ describe("the computer signals", () => {
    * (27 x 25^3 x 2 = 843,750 cases). Rule: no task starts on a computer the
    * current answer keeps it off - answered no, avoid or not now, unless the
    * task's own words need it - while another computer is not kept off; none
+   * starts on a computer answered not now unless its words need that computer
+   * or the captain started it, even when every computer is kept off; none
    * starts out of reach; and a captain's Start is never held.
    */
   it("never starts a task where the current answer keeps it off while another computer is left, nor out of reach", () => {
@@ -391,6 +399,9 @@ describe("the computer signals", () => {
           const at = computers.findIndex((computer) => computer.computerId === pick.computerId);
           expect(computers[at]?.status, seen).not.toBe("away");
           if (kept.some((each) => !each)) expect(kept[at], seen).toBe(false);
+          const id = ids[at] as string;
+          if (!captainStart && values[`can${id}`] !== "only")
+            expect(values[`dir${id}`], seen).not.toBe("notnow");
         }
       }
     }
@@ -438,6 +449,17 @@ describe("the computer signals", () => {
     expect(earlier.computer_1).toBe(
       "Kun's MacBook Pro (this computer, the one Infinitary's window runs on); has room for about 3 more tasks like this; best model here anthropic-claude/claude-opus-5-5",
     );
+  });
+
+  it("says it reads a direction's hours only with the use on and an answerer given the time", () => {
+    const models = (on: boolean, native?: boolean) => ({
+      allowsUse: () => on,
+      ...(native === undefined ? {} : { active: () => ({ native }) }),
+    });
+    expect(readsHours(models(true, false))).toBe(true);
+    expect(readsHours(models(true))).toBe(true);
+    expect(readsHours(models(true, true))).toBe(false);
+    expect(readsHours(models(false, false))).toBe(false);
   });
 
   it("asks chat models the signals in one call, and native models the two questions", async () => {
@@ -575,12 +597,13 @@ describe("what the directions said of each computer", () => {
     let at = Date.UTC(2026, 11, 15, 1, 50);
     let texts = ["Use the Mac mini only after 6 PM."];
     let when = "clock";
+    let mini = "notnow";
     const models: ComputerChoiceModels = {
       allowsUse: () => true,
       active: () => ({ native: false }),
       decide: async () => ({
         dirmacbook: answered("none"),
-        dirmini: answered("notnow"),
+        dirmini: answered(mini),
         because: answered("directiona"),
         when: answered(when),
       }),
@@ -600,6 +623,14 @@ describe("what the directions said of each computer", () => {
     ]);
     // 2:00 UTC is the next local quarter hour: an answer read from the clock no longer holds.
     at += 10 * 60_000;
+    expect(chooser.directed()).toEqual([]);
+    // So does one read from who uses a computer alone.
+    texts = ["While I am using the MacBook, run work on the Mac mini."];
+    mini = "use";
+    when = "someone";
+    await chooser.pick(record, repo, { kind: "fix" }, [macBook, macMini]);
+    expect(chooser.directed()).toHaveLength(1);
+    at += 15 * 60_000;
     expect(chooser.directed()).toEqual([]);
     // A fixed answer holds until the direction is revised or retired.
     when = "neither";

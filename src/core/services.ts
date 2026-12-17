@@ -1203,6 +1203,7 @@ export async function createServices(
   const firstmate = startHomeFirstmate({
     step,
     corrections,
+    decisions,
     workDevices,
     computers,
     ownKeyAt: (address) => devices.ownKeyPlacedIn(address),

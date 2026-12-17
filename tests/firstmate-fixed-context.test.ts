@@ -207,6 +207,7 @@ const WAKES = {
     task: { ...BUILDER, key: "FI3-8" },
     move: "start",
     at: 0,
+    automaticReadsHours: true,
   },
   "captain queue": {
     kind: "captain-start",
@@ -215,7 +216,12 @@ const WAKES = {
     at: 0,
   },
   // INF-9500's plan, part queued-start-go: the ready sweep's first start asks for the go.
-  "ready start": { kind: "ready-start", task: { ...BUILDER, key: "FI3-8" }, at: 0 },
+  "ready start": {
+    kind: "ready-start",
+    task: { ...BUILDER, key: "FI3-8" },
+    at: 0,
+    automaticReadsHours: true,
+  },
   "ci cap": { kind: "ci-cap", task: BUILDER, rounds: 3, cap: 3, head: "0123456789ab" },
   // INF-6987's approved plan, piece P: the one ask to confirm the directions
   // saved before heard marks were kept.
@@ -659,7 +665,7 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "a direction about where or when work runs keeps runs_on automatic",
     home: { tool: "update_task", parameter: "runs_on" },
-    says: "Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it.",
+    says: "Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it unless the directions served say it reads no hours now.",
   },
   // INF-547's closing sentence: settle_task and the core no longer restate each other.
   {
