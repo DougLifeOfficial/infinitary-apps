@@ -19,7 +19,7 @@ source:
   "#choose-which-account-does-what":
     "6a1e6a723f6a7bfc"
   "#new-models":
-    "3ea6a11ce25fb668"
+    "90a694ffbd954c35"
   "#when-an-allowance-runs-out":
     "16dffff33b0481de"
   "#saved-codex-resets":
@@ -223,8 +223,8 @@ Una revisión no envía ningún prompt, así que no gasta nada de tu asignación
 Las conexiones de Amazon Bedrock y de API personalizada no se revisan así.
 Para comprobar una cuenta al momento, abre su menú **⋯** y elige **Buscar modelos nuevos**.
 No usa asignación, y la fila dice después **Comprobado ahora mismo** o por qué no se pudo comprobar.
-En una cuenta de Codex, la fila dice la versión de Codex con la que preguntó Infinitary.
-En una cuenta de Codex o Grok, también da la fecha de la lista de modelos que Infinitary puede usar y nombra cualquier modelo que tu cuenta ofrece y que Infinitary aún no puede usar.
+En una cuenta de Codex o Grok, la fila también da la fecha de la lista de modelos que Infinitary puede usar.
+En una cuenta de Codex, dice la versión de Codex con la que preguntó Infinitary, cualquier modelo que tu cuenta ofrece y que Infinitary aún no puede usar, y cualquiera que nunca funciona con una cuenta de ChatGPT, como GPT-5.5.
 
 ## Cuando se agota una asignación {#when-an-allowance-runs-out}
 

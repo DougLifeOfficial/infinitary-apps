@@ -19,7 +19,7 @@ source:
   "#choose-which-account-does-what":
     "6a1e6a723f6a7bfc"
   "#new-models":
-    "3ea6a11ce25fb668"
+    "90a694ffbd954c35"
   "#when-an-allowance-runs-out":
     "16dffff33b0481de"
   "#saved-codex-resets":
@@ -223,8 +223,8 @@ description: كيف تضيف اشتراكاتك في الذكاء الاصطنا
 لا تُفحص اتصالات Amazon Bedrock وAPI المخصصة بهذه الطريقة.
 للتحقق من حساب واحد فورًا، افتح قائمة **⋯** الخاصة به واختر **التحقق من نماذج جديدة**.
 لا يستهلك ذلك من الرصيد، ويعرض الصف بعدها **تم التحقق الآن** أو سبب تعذّر التحقق.
-في حساب Codex يذكر الصف إصدار Codex الذي سأل به Infinitary.
-وفي حساب Codex أو Grok يذكر أيضًا تاريخ قائمة النماذج التي يستطيع Infinitary تشغيلها، وأي نموذج يقدّمه حسابك ولا يستطيع Infinitary تشغيله بعد.
+في حساب Codex أو Grok يذكر الصف أيضًا تاريخ قائمة النماذج التي يستطيع Infinitary تشغيلها.
+وفي حساب Codex يذكر إصدار Codex الذي سأل به Infinitary، وأي نموذج يقدّمه حسابك ولا يستطيع Infinitary تشغيله بعد، وأي نموذج لا يعمل أبدًا مع حساب ChatGPT، مثل GPT-5.5.
 
 ## حين ينفد رصيد {#when-an-allowance-runs-out}
 
