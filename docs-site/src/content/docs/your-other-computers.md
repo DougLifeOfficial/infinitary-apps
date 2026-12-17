@@ -148,7 +148,7 @@ Automatic reads them against your local time and whether someone is using each c
 A Linux computer cannot tell whether someone is using it.
 A task you start with **Start now** starts anyway.
 Settings → **Devices** quotes the direction on each computer's row, and the task's **Activity** says which direction it followed.
-The app follows directions only for where and when work starts; when one asks for anything else, such as how many tasks a computer takes, your first mate tells you nothing follows it on its own.
+When a direction asks for something about your computers that nothing can follow, such as how many tasks one takes, your first mate tells you.
 
 A computer can also run work as another user on the computer where your first mate lives.
 Press **+ Running as another user** to make its command.

@@ -17,7 +17,7 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "6a53f3432e4321da"
+    "4d15d2c5c879f1e9"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -187,7 +187,7 @@ Tự động đối chiếu chúng với giờ địa phương của bạn và v
 Máy tính Linux không biết được có ai đang dùng nó hay không.
 Một tác vụ bạn bắt đầu bằng **Bắt đầu ngay** vẫn bắt đầu.
 Cài đặt → **Thiết bị** trích dẫn chỉ dẫn trên hàng của từng máy tính, và **Hoạt động** của tác vụ cho biết nó đã theo chỉ dẫn nào.
-Ứng dụng chỉ làm theo chỉ dẫn về nơi và lúc công việc bắt đầu; khi một chỉ dẫn yêu cầu điều gì khác, chẳng hạn một máy tính nhận bao nhiêu tác vụ, thuyền phó của bạn sẽ cho bạn biết không có gì tự làm theo nó.
+Khi một chỉ dẫn yêu cầu điều gì đó về các máy tính của bạn mà không gì có thể làm theo, chẳng hạn một máy nhận bao nhiêu tác vụ, thuyền phó của bạn sẽ cho bạn biết.
 
 Một máy tính cũng có thể chạy công việc dưới tên một người dùng khác trên máy tính nơi thuyền phó của bạn sống.
 Nhấn **+ Chạy dưới tên người dùng khác** để tạo lệnh của nó.

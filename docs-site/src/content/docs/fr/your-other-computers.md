@@ -17,7 +17,7 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "6a53f3432e4321da"
+    "4d15d2c5c879f1e9"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -187,7 +187,7 @@ Ce réglage les confronte à votre heure locale et au fait que quelqu’un utili
 Un ordinateur Linux ne peut pas savoir si quelqu’un l’utilise.
 Une tâche que vous lancez avec **Démarrer maintenant** démarre quand même.
 Réglages → **Appareils** cite la consigne sur la ligne de chaque ordinateur, et l’**Activité** de la tâche indique quelle consigne elle a suivie.
-L’app ne suit les consignes que pour l’endroit et le moment où le travail démarre ; quand une consigne demande autre chose, comme le nombre de tâches qu’un ordinateur prend, votre second vous dit que rien ne la suit de lui-même.
+Quand une consigne demande, au sujet de vos ordinateurs, quelque chose que rien ne peut suivre, comme le nombre de tâches que l’un d’eux prend, votre second vous le dit.
 
 Un ordinateur peut aussi exécuter le travail sous un autre utilisateur de l’ordinateur où vit votre second.
 Appuyez sur **+ Sous un autre utilisateur** pour créer sa commande.

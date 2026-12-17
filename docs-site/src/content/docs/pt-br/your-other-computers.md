@@ -17,7 +17,7 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "6a53f3432e4321da"
+    "4d15d2c5c879f1e9"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -187,7 +187,7 @@ O Automático as compara com o seu horário local e com se alguém está usando 
 Um computador com Linux não consegue saber se alguém está usando ele.
 Uma tarefa que você começa com **Começar agora** começa mesmo assim.
 Ajustes → **Dispositivos** cita a diretriz na linha de cada computador, e a **Atividade** da tarefa diz qual diretriz ela seguiu.
-O app só segue diretrizes sobre onde e quando o trabalho começa; quando uma pede qualquer outra coisa, como quantas tarefas um computador pega, seu imediato avisa que nada a segue por conta própria.
+Quando uma diretriz pede algo sobre seus computadores que nada consegue seguir, como quantas tarefas um deles pega, seu imediato avisa você.
 
 Um computador também pode rodar trabalho como outro usuário no computador onde seu imediato mora.
 Pressione **+ Rodando como outro usuário** para criar o comando dele.

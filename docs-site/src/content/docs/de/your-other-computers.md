@@ -17,7 +17,7 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "6a53f3432e4321da"
+    "4d15d2c5c879f1e9"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -187,7 +187,7 @@ Automatisch prüft sie anhand deiner Ortszeit und daran, ob gerade jemand den je
 Ein Linux-Computer kann nicht erkennen, ob ihn gerade jemand benutzt.
 Eine Aufgabe, die du mit **Jetzt starten** startest, startet trotzdem.
 Einstellungen → **Geräte** zitiert die Vorgabe in der Zeile jedes Computers, und die **Aktivität** der Aufgabe sagt, welcher Vorgabe sie gefolgt ist.
-Die App befolgt Vorgaben nur dafür, wo und wann Arbeit startet; verlangt eine etwas anderes, etwa wie viele Aufgaben ein Computer übernimmt, sagt dir dein erster Offizier, dass nichts sie von selbst befolgt.
+Verlangt eine Vorgabe etwas zu deinen Computern, das nichts befolgen kann, etwa wie viele Aufgaben einer übernimmt, sagt es dir dein erster Offizier.
 
 Ein Computer kann auch als anderer Benutzer auf dem Computer Arbeit ausführen, auf dem dein erster Offizier lebt.
 Drück **+ Als anderer Benutzer**, um seinen Befehl zu erstellen.
