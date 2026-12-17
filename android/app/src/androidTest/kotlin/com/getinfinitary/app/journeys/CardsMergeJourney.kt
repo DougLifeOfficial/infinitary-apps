@@ -550,11 +550,12 @@ class CardsMergeJourney : Journey() {
      * control pushed wholly past the scroller's foot reads with empty bounds, or not at all once Compose drops it, and
      * the choices sit last in the scroller, so the card scrolls down to it.
      *
-     * It is answered only once it stands still: its bounds and its drawing the same on two readings in a row. A scroll
-     * that reaches the card's end stretches what the card draws, and the stretch eases back after the lift with no
-     * accessibility event and no change to the bounds UiAutomator reads, so `waitForIdle` returns while the card still
-     * moves. Compose's scroller takes a press that lands while it moves as the stop of that move, and the control under
-     * it never hears the press.
+     * It is answered only once it stands still: its bounds and its drawing the same on two readings in a row, a quarter
+     * second apart. A swipe leaves the card's scroller or the row's pager settling for a moment after the lift with no
+     * accessibility event (docs/android.md, "Home"), so `waitForIdle` returns while it settles, and the one settling
+     * takes a press that lands then as the stop of its settle: the control under it never hears the press. A card still
+     * moving past that moment draws the control elsewhere on the next reading, even where the bounds UiAutomator reads
+     * leave the motion out, as a stretch at the card's end does.
      */
     private fun pressable(page: String, tag: String, what: String): UiObject2 {
         reveal(inCard(page, tag), what)
