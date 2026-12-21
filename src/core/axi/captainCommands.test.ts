@@ -27,6 +27,7 @@ import { type Core, startCore } from "../index";
 import { INBOX_COMMAND, INFINITARY_COMMAND } from "../integrations/commandWords";
 import { INBOX_ID } from "../integrations/providers/inbox";
 import { catalogRefreshesSettled } from "../pi/modelRuntime";
+import { processRoots } from "../placed/processRoots";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
@@ -251,8 +252,15 @@ async function leftRunning(
     },
     path: grant.path,
   };
-  if (by === "claude") expect(await asClaudeRuns(command, dir, shell)).toBe(0);
-  else
+  if (by === "claude") {
+    // This process stands in for the owner's Claude client, the root its shells descend from; a claim from a shell under no root of its task is refused.
+    const release = processRoots.add(process.pid, owner);
+    try {
+      expect(await asClaudeRuns(command, dir, shell)).toBe(0);
+    } finally {
+      release();
+    }
+  } else
     expect(
       await core.services.jobs.run({ ownerId: owner, command, cwd: dir, shell }),
     ).toMatchObject({ kind: "done", exitCode: 0 });

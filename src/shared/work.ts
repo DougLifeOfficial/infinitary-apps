@@ -2,6 +2,7 @@ import { z } from "zod";
 import { gateActionSchema, gateVerdictSchema } from "./actionGate";
 import { crewApprovalSchema } from "./approvalMode";
 import { auditComputerSchema, auditEventSchema } from "./auditEvents";
+import { callerProofWire } from "./callerProof";
 import {
   CARD_MEDIA_KINDS,
   CARD_MEDIA_PIECE_BYTES,
@@ -656,6 +657,8 @@ export const workRequests = {
         action: z.string(),
         input: z.unknown(),
         reason: z.string().optional(),
+        /** The computer's reading of the caller (`integration-caller-proof.md`); absent from an older computer. */
+        proof: callerProofWire.optional(),
       }),
     }),
     response: integrationAnswerSchema,

@@ -44,7 +44,12 @@ import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { CardFileReads } from "../files/cardFileReads";
 import { saveIntoDownloads } from "../files/downloadsSave";
 import * as hostEnvironment from "../hostEnv";
-import { CREWMATE_INTEGRATIONS_LINE, INTEGRATIONS_COMMAND } from "../integrations";
+import {
+  CREWMATE_INTEGRATIONS_LINE,
+  INTEGRATIONS_COMMAND,
+  type IntegrationCaller,
+  IntegrationsService,
+} from "../integrations";
 import { READ_HOUR_MS } from "../integrations/outsideReads";
 import { renderWake } from "../orchestrator/wakes";
 import { crewmatePlacedDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
@@ -108,6 +113,8 @@ function onlyFixtureTools(): void {
   // withTaskShell still adds the real command path when the task is granted it.
   const bin = scratchDir("infinitary-placed-host-bin-");
   symlinkSync("/usr/bin/git", join(bin, "git"));
+  // The caller proof reads the process table, whose reader runs getconf (`linuxPass`).
+  if (existsSync("/usr/bin/getconf")) symlinkSync("/usr/bin/getconf", join(bin, "getconf"));
   const inheritedHostEnv = hostEnvironment.hostEnv;
   const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => ({
     ...inheritedHostEnv(extra),
@@ -281,6 +288,39 @@ describe("the integrations command on a computer that runs work", () => {
     const card = home.supervisor.cards.snapshot().find((one) => one.taskId === "t-ahead");
     expect(card?.title).toBe(AHEAD_CARD_WORDS.title("GitHub"));
     expect(github.seen).toEqual([]);
+  });
+
+  // INA-6 part 1: the computer reads who called its own task channel and sends the
+  // proof with the call; the home names the task from its own placed-conversation record.
+  it("sends the proof its channel read with a call, and the home names the task itself", async () => {
+    const github = await standInGitHub();
+    const at = await world(undefined, {
+      jobs: true,
+      taskChannel: entry,
+      github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
+    });
+    const callers: IntegrationCaller[] = [];
+    const call = IntegrationsService.prototype.call;
+    vi.spyOn(IntegrationsService.prototype, "call").mockImplementation(function (
+      this: IntegrationsService,
+      caller,
+      ...rest
+    ) {
+      callers.push(caller);
+      return call.call(this, caller, ...rest);
+    });
+    at.home().integrations?.setRule("github", "read", true);
+    const answers = collectEach(
+      [`${INTEGRATIONS_COMMAND} call GitHub read '{"path":"/user"}'`],
+      INTEGRATIONS_KEPT,
+      "The read ran.",
+    );
+    await at.start("t-proof");
+    await expect.poll(() => at.home().tasks.get("t-proof")?.outcome).toBe("The read ran.");
+    expect(answers[0]?.exit).toBe(0);
+    expect(callers).toEqual([
+      { kind: "task", taskId: "t-proof", proof: { status: "proven", taskId: "t-proof" } },
+    ]);
   });
 
   it("starts no integrations work on an older major and supplies the command after updating", async () => {

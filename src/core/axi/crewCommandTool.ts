@@ -23,6 +23,7 @@ import {
 import { type AppToolWordsMode, appTool, withAppToolWords } from "./appToolWords";
 import { answerTaskAxiLine, parseAxiArguments, quoteArgument } from "./cli";
 import { NotPlainCommand, type PlainCommand, shellCommands } from "./commandLine";
+import { inProcessKeys } from "./inProcessKeys";
 import {
   APP_COMMAND_TOOL_NAME,
   AXI_ADDRESS_ENV,
@@ -357,6 +358,7 @@ function commandTool(carrier: Carrier, where: string, files: string): BoundTool 
 
 /** The command tool over the task channel `shell` names; relative paths read from `cwd`. */
 export function crewCommandTool(shell: TaskShell, cwd: string): BoundTool {
+  if (shell.env[AXI_KEY_ENV]) inProcessKeys.add(shell.env[AXI_KEY_ENV]);
   return commandTool(
     {
       answer: (words, signal) => send(shell, cwd, words, signal),

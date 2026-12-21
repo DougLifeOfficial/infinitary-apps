@@ -1,5 +1,6 @@
 import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { proofFromWire } from "@shared/callerProof";
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, WorkInvokeChannel } from "@shared/ipc";
 import { withAppToolWords } from "../axi/appToolWords";
@@ -214,6 +215,8 @@ async function answerInWords(
         input.input,
         undefined,
         input.reason,
+        // The home names the task from its own record of the placed conversation.
+        proofFromWire(placed.task, input.proof),
       );
     }
     case "inf:work:ask-integrations-ahead": {

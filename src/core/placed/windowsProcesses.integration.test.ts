@@ -17,10 +17,12 @@ import { hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import { proveCaller } from "./callerProof";
 import { endHolder, findFolderHolders } from "./folderHolders";
 import { JOURNAL_FILE, LoadLine } from "./loadLine";
 import { loopbackCaller } from "./loopbackCaller";
 import { descendsFrom, readProcesses } from "./processResources";
+import { processRoots } from "./processRoots";
 import { ShellGroups } from "./shellGroups";
 import {
   readWindowsImages,
@@ -352,6 +354,15 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       expect(
         await loopbackCaller(ends, { appPid: 4, shells: (group) => shells.of(group) }),
       ).toEqual({ status: "checked", crew: true });
+      // INA-6 part 1: the same program is proven for its own task through the job's birth, and is another task's for any other key.
+      const proof = (task: string) =>
+        proveCaller(ends, task, {
+          appPid: 4,
+          roots: () => processRoots.read(),
+          shells: (group) => shells.of(group),
+        });
+      expect(await proof("task")).toEqual({ status: "proven", taskId: "task" });
+      expect(await proof("other")).toEqual({ status: "unproven", reason: "another-task" });
     } finally {
       if (left) process.kill(left);
     }
@@ -371,6 +382,8 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       version: "9.9.9-test",
       keysDir: join(dir, "keys"),
       shellGroups: shells,
+      // The test's own process is the task's client root, which the shell descends from.
+      processRoots: () => new Map([[process.pid, "task"]]),
     });
     const server = await listen();
     const program = join(dir, "left.js");
@@ -407,6 +420,13 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       expect(
         await loopbackCaller(ends, { appPid: 4, shells: (group) => shells.of(group) }),
       ).toEqual({ status: "checked", crew: true });
+      expect(
+        await proveCaller(ends, "task", {
+          appPid: 4,
+          roots: () => new Map(),
+          shells: (group) => shells.of(group),
+        }),
+      ).toEqual({ status: "proven", taskId: "task" });
     } finally {
       if (left) process.kill(left);
       channel.close();

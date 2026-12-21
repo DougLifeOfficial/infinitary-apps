@@ -11,6 +11,7 @@ import {
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { isAbsolute, join, resolve } from "node:path";
+import type { CallerProof } from "@shared/callerProof";
 import { FEEDBACK_COMMAND, GITHUB_ISSUE_BODY_MAX } from "@shared/feedback";
 import { FILES_COMMAND, type FilesAnswer } from "@shared/files";
 import { STOPS_COMMAND } from "@shared/leftoverPrograms";
@@ -33,8 +34,10 @@ import {
 } from "../integrations";
 import { JOB_ID } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
+import { proveCaller } from "../placed/callerProof";
 import type { LoadClaim, LoadReceipt, TaskLoad } from "../placed/loadLine";
 import { loadDiskWords, loadLargeWords, loadWaitWords } from "../placed/loadWords";
+import { processRoots } from "../placed/processRoots";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
 import { hostPlatform } from "../platform";
 import type { SecretAskInput } from "../secrets/asks";
@@ -66,6 +69,7 @@ import { type AppToolWordsMode, appToolWordsChosen, withAppToolWords } from "./a
 import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
 import type { FilesOpInput } from "./fileCommands";
+import { inProcessKeys } from "./inProcessKeys";
 import { type LoadConnection, loadAxi } from "./loadCommands";
 import {
   AXI_ADDRESS_ENV,
@@ -228,7 +232,11 @@ export type AxiChannelOptions = {
    * (`CREW_SHELL_PROGRAM`), so the command door refuses what it leaves
    * running until its task closes. Without it, nothing is kept.
    */
-  shellGroups?: Pick<ShellGroups, "add">;
+  shellGroups?: Pick<ShellGroups, "add" | "claim" | "of">;
+  /** The registered process roots whose descendants prove a caller; the process's own unless named (tests). */
+  processRoots?: () => ReadonlyMap<number, string>;
+  /** The app's own process number, which the in-process command tool calls from; this process unless named (tests). */
+  appPid?: number;
   /** On Windows, the Git Bash the task commands' `.cmd` launchers run in (tests); absent asks `windowsBash`. */
   windowsBash?: () => string | undefined;
   /** Platform override for tests; defaults to `hostPlatform()`. */
@@ -377,6 +385,23 @@ function receiptAnswer(receipt: InjectAnswer): SecretsAnswer {
 
 function failed(message: string, code: string, exitCode = 1): Outcome {
   return { exitCode, stdout: `error: ${message}\ncode: ${code}\n` };
+}
+
+const NO_CHANNEL_WORDS =
+  "This shell's key names no task this app is running: run the command in your task's own shell.";
+
+/** Longest the process-table reading may hold a call; slower reads leave the call unproven, never delayed. */
+const CALLER_PROOF_BOUND_MS = 5000;
+
+function withinProofBound(reading: Promise<CallerProof>): Promise<CallerProof> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<CallerProof>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ status: "unproven", reason: "unreadable" }),
+      CALLER_PROOF_BOUND_MS,
+    );
+  });
+  return Promise.race([reading, late]).finally(() => clearTimeout(timer));
 }
 
 export class AxiChannel {
@@ -613,12 +638,7 @@ export class AxiChannel {
         : undefined;
     if (!grant) {
       request.resume();
-      answer(
-        failed(
-          "This shell's key names no task this app is running: run the command in your task's own shell.",
-          "NO_CHANNEL",
-        ),
-      );
+      answer(failed(NO_CHANNEL_WORDS, "NO_CHANNEL"));
       return;
     }
     const body = await this.readBody(request);
@@ -634,7 +654,10 @@ export class AxiChannel {
       const pid = Number(form.get("pid"));
       const groups = this.options.shellGroups;
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
-        const kept = await claimShellGroup(groups, grant.taskId, pid).catch(() => false);
+        const kept = await claimShellGroup(groups, grant.taskId, pid, {
+          ...(this.options.processRoots ? { roots: this.options.processRoots } : {}),
+          ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
+        }).catch(() => false);
         if (!kept)
           console.warn(
             `[task-commands] kept no shell group for program ${pid} of task ${grant.taskId}, so the command door cannot refuse what it leaves running`,
@@ -674,13 +697,41 @@ export class AxiChannel {
       );
       return;
     }
+    // Only a call reads the proof: a list, a show, help and an ask ahead wait on no process table.
+    const argv = form.getAll("arg");
+    const proof =
+      tool === INTEGRATIONS_COMMAND && argv[0] === "call"
+        ? await withinProofBound(
+            proveCaller(
+              {
+                clientPort: Number(request.socket.remotePort),
+                serverPort: Number(request.socket.localPort),
+              },
+              grant.taskId,
+              {
+                inProcess: inProcessKeys.has(grant.keyFile),
+                ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
+                roots: this.options.processRoots ?? (() => processRoots.read()),
+                ...(this.options.shellGroups
+                  ? { shells: (group: number) => this.options.shellGroups?.of(group) }
+                  : {}),
+              },
+            ),
+          ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
+        : undefined;
+    // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
+    if (this.grants.get(grant.taskId) !== grant) {
+      answer(failed(NO_CHANNEL_WORDS, "NO_CHANNEL"));
+      return;
+    }
     answer(
       await this.run(grant, {
         tool,
-        argv: form.getAll("arg"),
+        argv,
         bin: form.get("bin") || tool,
         cwd: form.get("cwd") ?? "",
         deadline,
+        ...(proof ? { proof } : {}),
         ...(appSpecs ? { toolSpecs: appSpecs } : {}),
       }),
     );
@@ -710,6 +761,7 @@ export class AxiChannel {
       bin: string;
       cwd: string;
       deadline?: number;
+      proof?: CallerProof;
       toolSpecs?: readonly BridgeToolSpec[];
     },
   ): Promise<Outcome> {
@@ -815,7 +867,7 @@ export class AxiChannel {
    */
   private async call(
     grant: Grant,
-    command: { tool: string; cwd: string; deadline?: number },
+    command: { tool: string; cwd: string; deadline?: number; proof?: CallerProof },
     message: AxiCallMessage,
     stopsAt: number,
     signal?: AbortSignal,
@@ -850,6 +902,7 @@ export class AxiChannel {
               grant,
               message,
               AbortSignal.timeout(Math.max(0, stopsAt - CAP_MARGIN_MS - Date.now())),
+              command.proof,
             )
           : tool === SECRETS_COMMAND
             ? this.secret(grant, message, command.cwd)
@@ -986,6 +1039,7 @@ export class AxiChannel {
     grant: Grant,
     message: AxiCallMessage,
     signal: AbortSignal,
+    proof?: CallerProof,
   ): Promise<IntegrationChannelAnswer> {
     const integrations = grant.tools.integrations;
     if (!integrations) return { text: "This task has no integrations.", refused: "refused" };
@@ -1007,6 +1061,7 @@ export class AxiChannel {
             input,
             signal,
             reason,
+            proof,
           );
         }
         case "integrations.ahead": {

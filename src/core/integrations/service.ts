@@ -104,6 +104,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
+import { taskCaller } from "./taskCaller";
 import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
 
 /**
@@ -1123,8 +1124,8 @@ Do not repeat this call; read ${name} to check what happened first.`
       // Use on leaves out of the list every connection this task's project may not use.
       list: async () => this.roster((row) => !this.useOn.refused(caller, row)),
       show: async (name) => this.show(name, caller),
-      call: (name, action, input, _signal, reason) =>
-        this.call({ kind: "task", taskId }, name, action, input, reason),
+      call: (name, action, input, _signal, reason, proof) =>
+        this.call(taskCaller(taskId, proof), name, action, input, reason),
       ahead: (rows) => this.ahead(taskId, rows),
     };
   }

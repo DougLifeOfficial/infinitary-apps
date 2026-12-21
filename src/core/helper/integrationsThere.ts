@@ -1,3 +1,4 @@
+import { proofToWire } from "@shared/callerProof";
 import { HOME } from "@shared/deviceNames";
 import { workRequests } from "@shared/work";
 import type { TaskIntegrations } from "../integrations";
@@ -25,6 +26,8 @@ export type AskHomeForIntegrations = (
 export function integrationsAskedOfHome(
   ask: AskHomeForIntegrations,
   homeAsksAhead: () => boolean = () => false,
+  /** Whether the home reads a proof of the caller (`integration-caller-proof.md`). */
+  homeReadsProof: () => boolean = () => false,
 ): TaskIntegrations {
   const asked = async (
     channel:
@@ -50,11 +53,17 @@ export function integrationsAskedOfHome(
       const answer = await asked("inf:work:integrations", { name }, signal);
       return answer.data ?? words(answer);
     },
-    call: async (name, action, input, signal, reason) =>
+    call: async (name, action, input, signal, reason, proof) =>
       words(
         await asked(
           "inf:work:use-integration",
-          { name, action, input, ...(reason !== undefined ? { reason } : {}) },
+          {
+            name,
+            action,
+            input,
+            ...(reason !== undefined ? { reason } : {}),
+            ...(proof && homeReadsProof() ? { proof: proofToWire(proof) } : {}),
+          },
           signal,
         ),
       ),

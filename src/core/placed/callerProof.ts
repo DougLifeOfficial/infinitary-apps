@@ -1,0 +1,115 @@
+import type { CallerProof } from "@shared/callerProof";
+import { type LoopbackEnds, loopbackPeers } from "./loopbackCaller";
+import type { ProcessReading } from "./processResources";
+import type { ShellGroup } from "./shellGroups";
+
+/**
+ * Whether a program that called over a task's channel is that task's own
+ * (docs/integrations.md, "Who asked"): read the loopback peer as
+ * `loopbackCaller` does, then name its task from the process table alone.
+ *
+ * A peer belongs to the task whose registered root (`ProcessRoots`: a Pi shell
+ * job, a Claude or Antigravity client, a hook) is the nearest it descends
+ * from, and to the task a shell group kept after its shell ended is kept for,
+ * with the same birth stamp. The call is proven for `taskId` only when every
+ * peer that belongs to a task belongs to that one and at least one does: a
+ * program in task B's shell holding task A's key is another task's, and so is
+ * one under both.
+ *
+ * The app's own process is a shared process, not a session: it is the task's
+ * only when the key names an in-process command tool (`crewCommandTool.ts`,
+ * `inProcessKeys.ts`), which sends its commands from the app with its task's
+ * key; any other call from the app itself is unsupported.
+ */
+export async function proveCaller(
+  ends: LoopbackEnds,
+  taskId: string,
+  options: {
+    appPid?: number;
+    /** Whether the key names a command tool that runs in the app's own process; only then is the app's own process the task's. */
+    inProcess?: boolean;
+    roots: () => ReadonlyMap<number, string>;
+    shells?: (group: number) => ShellGroup | undefined;
+    /** The system's reading of the connection's holders and the process table; tests give a table of their own. */
+    read?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
+  },
+): Promise<CallerProof> {
+  const read = await (options.read ?? loopbackPeers)(ends);
+  if ("status" in read) return { status: "unproven", reason: read.status };
+  const { peers, byPid } = read;
+  const appPid = options.appPid ?? process.pid;
+  const roots = options.roots();
+  // Every holder of the connection must be the task's own: one program of
+  // another task, or one whose owner cannot be named, leaves the call unproven.
+  let reason: "another-task" | "no-task" | "unreadable" | "unsupported" | undefined;
+  const note = (next: NonNullable<typeof reason>) => {
+    if (reason === "another-task" || next === "another-task") reason = "another-task";
+    else reason ??= next;
+  };
+  for (const pid of peers) {
+    if (pid === appPid) {
+      if (!options.inProcess) note("unsupported");
+      continue;
+    }
+    const owners = new Set<string>();
+    const rootOwner = nearestRootOwner(pid, roots, byPid);
+    if (rootOwner === undefined) note("unreadable");
+    else if (rootOwner !== null) owners.add(rootOwner);
+    const row = byPid.get(pid);
+    if (row && options.shells)
+      for (const owner of keptGroupOwners(row, byPid, options.shells)) owners.add(owner);
+    if (owners.size === 0) {
+      if (rootOwner !== undefined) note("no-task");
+    } else if (owners.size > 1 || !owners.has(taskId)) note("another-task");
+  }
+  return reason ? { status: "unproven", reason } : { status: "proven", taskId };
+}
+
+/**
+ * The tasks whose kept shell groups a program is positively in: the group's
+ * birth stamp is kept and matches the stamp read for the program's group (or
+ * its live leader), so a later program reusing a group number is never one.
+ */
+function keptGroupOwners(
+  row: ProcessReading,
+  byPid: ReadonlyMap<number, ProcessReading>,
+  shells: (group: number) => ShellGroup | undefined,
+): Set<string> {
+  const owners = new Set<string>();
+  for (const { group, started } of row.outerGroups ?? []) {
+    const kept = shells(group);
+    if (kept?.started !== undefined && kept.started === started) owners.add(kept.owner);
+  }
+  const kept = shells(row.group);
+  if (kept?.started === undefined) return owners;
+  const leader = byPid.get(row.group);
+  const stamp =
+    row.groupStarted ??
+    (leader && !leader.exited && leader.group === row.group ? leader.started : undefined);
+  if (stamp === kept.started) owners.add(kept.owner);
+  return owners;
+}
+
+/**
+ * The owner of the nearest root at or above a program; null when its chain
+ * reaches the top with none, undefined when a parent is missing from the
+ * table, so the answer is unknown.
+ */
+function nearestRootOwner(
+  pid: number,
+  roots: ReadonlyMap<number, string>,
+  byPid: ReadonlyMap<number, ProcessReading>,
+): string | null | undefined {
+  let current = byPid.get(pid);
+  if (!current) return undefined;
+  const seen = new Set<number>();
+  for (;;) {
+    const owner = roots.get(current.pid);
+    if (owner !== undefined) return current.exited ? undefined : owner;
+    seen.add(current.pid);
+    if (current.parent <= 0 || seen.has(current.parent)) return null;
+    const parent = byPid.get(current.parent);
+    if (!parent) return undefined;
+    current = parent;
+  }
+}

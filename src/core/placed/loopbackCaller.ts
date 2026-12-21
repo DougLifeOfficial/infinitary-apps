@@ -120,27 +120,38 @@ export function inCrewShell(
   byPid: ReadonlyMap<number, ProcessReading>,
   shells: (group: number) => ShellGroup | undefined,
 ): boolean {
-  if (row.outerGroups?.some(({ group, started }) => shells(group)?.started === started))
-    return true;
+  return crewShellOf(row, byPid, shells) !== undefined;
+}
+
+/** The kept group `inCrewShell` finds a program in. */
+function crewShellOf(
+  row: ProcessReading,
+  byPid: ReadonlyMap<number, ProcessReading>,
+  shells: (group: number) => ShellGroup | undefined,
+): ShellGroup | undefined {
+  for (const { group, started } of row.outerGroups ?? []) {
+    const outer = shells(group);
+    if (outer && outer.started === started) return outer;
+  }
   const shell = shells(row.group);
-  if (!shell) return false;
-  if (row.groupStarted !== undefined) return shell.started === row.groupStarted;
+  if (!shell) return undefined;
+  if (row.groupStarted !== undefined) return shell.started === row.groupStarted ? shell : undefined;
   const leader = byPid.get(row.group);
-  if (!leader || leader.exited || leader.group !== row.group) return true;
-  return shell.started !== undefined ? leader.started === shell.started : !shell.shellEnded;
+  if (!leader || leader.exited || leader.group !== row.group) return shell;
+  const same = shell.started !== undefined ? leader.started === shell.started : !shell.shellEnded;
+  return same ? shell : undefined;
 }
 
 /**
- * Who holds the client end of a loopback connection, and whether it is the
- * crew's: started by the app (`appPid`, this process unless named), or in a
- * crewmate shell's group while its task is open (`shells`). A program
- * holding no end, or one gone from the table before it was read, is
- * unreadable.
+ * The programs holding the client end of a loopback connection and the
+ * process table they were read against, or why there is none. Shared with
+ * the integrations' caller proof (`callerProof.ts`).
  */
-export async function loopbackCaller(
+export async function loopbackPeers(
   ends: LoopbackEnds,
-  options: { appPid?: number; shells?: (group: number) => ShellGroup | undefined } = {},
-): Promise<CallerReading> {
+): Promise<
+  { status: "unsupported" | "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }
+> {
   const platform = hostPlatform();
   if (platform !== "darwin" && platform !== "linux" && platform !== "win32")
     return { status: "unsupported" };
@@ -155,7 +166,23 @@ export async function loopbackCaller(
   if (!peers || peers.length === 0) return { status: "unreadable" };
   const rows = await readProcesses();
   if (!rows) return { status: "unreadable" };
-  const byPid = new Map(rows.map((row) => [row.pid, row]));
+  return { peers, byPid: new Map(rows.map((row) => [row.pid, row])) };
+}
+
+/**
+ * Who holds the client end of a loopback connection, and whether it is the
+ * crew's: started by the app (`appPid`, this process unless named), or in a
+ * crewmate shell's group while its task is open (`shells`). A program
+ * holding no end, or one gone from the table before it was read, is
+ * unreadable.
+ */
+export async function loopbackCaller(
+  ends: LoopbackEnds,
+  options: { appPid?: number; shells?: (group: number) => ShellGroup | undefined } = {},
+): Promise<CallerReading> {
+  const read = await loopbackPeers(ends);
+  if ("status" in read) return read;
+  const { peers, byPid } = read;
   const appPid = options.appPid ?? process.pid;
   const { shells } = options;
   const answers = peers.map((pid) => {

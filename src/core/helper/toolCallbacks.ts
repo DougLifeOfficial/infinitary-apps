@@ -555,8 +555,12 @@ export function integrationsCommand(
         signal,
       ),
     () => listsChange(homeChanges?.() ?? null, INTEGRATIONS_ASK_AHEAD),
+    () => listsChange(homeChanges?.() ?? null, INTEGRATION_CALLER_PROOF),
   );
 }
+
+/** A home that reads the proof of an integrations caller (`integration-caller-proof.md`). */
+const INTEGRATION_CALLER_PROOF = contractChange("integration-caller-proof");
 
 /** A home that keeps rows asked ahead (`integrations-ask-ahead.md`). */
 const INTEGRATIONS_ASK_AHEAD = contractChange("integrations-ask-ahead");

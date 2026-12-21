@@ -1,3 +1,4 @@
+import type { CallerProof } from "@shared/callerProof";
 import type { ForgeSignInState } from "@shared/forges";
 import type {
   IntegrationAppChoice,
@@ -22,6 +23,10 @@ import type { z } from "zod";
 
 /**
  * Who is calling: the first mate's seat, one task's crewmate, or one panel.
+ * A task's call carries `proof` when its caller was read as that task's own
+ * program (`CallerProof`, docs/integrations.md, "Who asked"); a reader, a
+ * panel, the first mate and a call kept for a click carry none. Nothing reads
+ * it yet.
  * A task's call runs under that task's rules - a change it asks for is kept
  * on the task as an ask the captain's click sends (`docs/forge.md`, "A
  * write that asks"). A panel's call reaches only what its manifest names
@@ -30,7 +35,7 @@ import type { z } from "zod";
  */
 export type IntegrationCaller =
   | { kind: "firstmate" }
-  | { kind: "task"; taskId: string }
+  | { kind: "task"; taskId: string; proof?: CallerProof }
   | { kind: "panel"; panel: PanelCaller };
 
 /**

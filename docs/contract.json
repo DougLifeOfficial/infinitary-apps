@@ -162201,6 +162201,48 @@
                   "input": {},
                   "reason": {
                     "type": "string"
+                  },
+                  "proof": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "const": "proven"
+                          },
+                          "taskId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "taskId"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "const": "unproven"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "another-task",
+                              "no-task",
+                              "unreadable",
+                              "unsupported"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "reason"
+                        ]
+                      }
+                    ]
                   }
                 },
                 "required": [
