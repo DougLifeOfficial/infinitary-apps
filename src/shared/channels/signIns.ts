@@ -20,6 +20,7 @@ import {
   customNetworkModeSchema,
 } from "../customApi";
 import { customApiFileViewSchema } from "../customApiFile";
+import { delegatedEntryRequestSchema, delegatedReadsViewSchema } from "../delegatedReads";
 import {
   commitIdentitySchema,
   forgeBrowserSignInSchema,
@@ -546,6 +547,44 @@ export const signInChannels = {
       integrationPlaceScopeSchema,
     ]),
     response: integrationPlacesViewSchema,
+  },
+  // The owner's delegated read policy (docs/integrations.md, "Delegated
+  // reads"): read by every window, turned off from any, and turned on and
+  // edited from a window alone (`OWNER_WINDOW_CHANNELS`).
+  "inf:integrations:delegated-reads": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: delegatedReadsViewSchema,
+  },
+  "inf:integrations:delegated-reads:on": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: delegatedReadsViewSchema,
+  },
+  "inf:integrations:delegated-reads:off": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: delegatedReadsViewSchema,
+  },
+  "inf:integrations:delegated-reads:add": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([delegatedEntryRequestSchema]),
+    response: delegatedReadsViewSchema,
+  },
+  "inf:integrations:delegated-reads:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: delegatedReadsViewSchema,
   },
   "inf:integrations:remove": {
     effect: "change",

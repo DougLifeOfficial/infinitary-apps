@@ -128,6 +128,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   hooks: { unreadable: "names" },
   "integration-key": { unreadable: "act" },
   "integration-check": { unreadable: "names" },
+  "delegated-reads-off": { unreadable: "names" },
   "forge-commit-identity": { unreadable: "names" },
   "forge-sign-out": { unreadable: "names" },
   diagnostics: { unreadable: "names" },

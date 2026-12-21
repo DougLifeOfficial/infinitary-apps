@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { type UseOn, useOnSchema } from "@shared/accountUseOn";
+import { type DelegatedReadsFile, delegatedReadsFileSchema } from "@shared/delegatedReads";
 import {
   forgePlaceViewSchema,
   integrationGroupEffectSchema,
@@ -33,6 +34,16 @@ const PLACES_FILE = "place-approvals.json";
 const PLACE_KEEPS_FILE = "place-keeps.json";
 const CHOSEN_ASKS_FILE = "chosen-asks.json";
 const GROUP_RULES_FILE = "group-rules.json";
+const DELEGATED_READS_FILE = "delegated-reads.json";
+
+/** The policy of a data folder with none: off, with no entries and no mark. */
+export const NO_DELEGATED_READS: DelegatedReadsFile = {
+  version: 1,
+  on: false,
+  mark: "",
+  entries: [],
+  decisions: [],
+};
 
 /**
  * A connection's standing group rules (docs/integrations.md, "Group
@@ -456,6 +467,32 @@ export class IntegrationSettingsStore {
 
   writeUseOn(value: Record<string, SavedUseOn>): void {
     this.writeFile(USE_ON_FILE, value);
+  }
+
+  /**
+   * The owner's delegated read policy (docs/integrations.md, "Delegated
+   * reads"). A missing file is the policy of a fresh data folder: off. One
+   * that is there but unreadable reads as off too, with `readable` false, so
+   * nothing the person never turned on is ever delegated.
+   */
+  readDelegatedReads(): { file: DelegatedReadsFile; readable: boolean } {
+    let text: string;
+    try {
+      text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
+    } catch (error) {
+      const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
+      return { file: NO_DELEGATED_READS, readable: missing };
+    }
+    try {
+      return { file: delegatedReadsFileSchema.parse(JSON.parse(text)), readable: true };
+    } catch {
+      return { file: NO_DELEGATED_READS, readable: false };
+    }
+  }
+
+  /** Only `IntegrationsService`, through its policy, writes this file. */
+  writeDelegatedReads(value: DelegatedReadsFile): void {
+    this.writeFile(DELEGATED_READS_FILE, delegatedReadsFileSchema.parse(value));
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

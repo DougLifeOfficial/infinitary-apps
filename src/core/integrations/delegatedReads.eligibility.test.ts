@@ -1,0 +1,226 @@
+import { delegatedEntryRequestSchema } from "@shared/delegatedReads";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import {
+  CONNECTIONS,
+  DESTRUCTIVE_READ,
+  GITHUB_READ,
+  GITHUB_WRITE,
+  KEY_READ,
+  MCP_TEXT_TOOL,
+  MCP_TOOL,
+  PROJECT,
+  policyIn,
+  SEARCH_READ,
+  SQL_READ,
+  UNDECLARED_READ,
+} from "../../../tests/helpers/delegatedReadsWorld";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { IntegrationActionSpec } from "./binding";
+import { WHOLE_ACTION } from "./scopes";
+
+/**
+ * An entry is refused, in words saying what passes, unless the action
+ * declares reads and is not destructive, yields no query or credential, and
+ * every free-text input is bound to exact values (INA-6's approved plan,
+ * part 2).
+ */
+
+const GITHUB = CONNECTIONS[0]?.ref ?? "";
+const DESK = CONNECTIONS[1]?.ref ?? "";
+
+function request(connection: string, action: string, resource: unknown, ownerSays?: unknown) {
+  return delegatedEntryRequestSchema.parse({
+    project: PROJECT,
+    connection,
+    action,
+    resource,
+    ...(ownerSays ? { ownerSays } : {}),
+  });
+}
+const fields = (values: Record<string, unknown[]>) => ({ kind: "fields", fields: values });
+
+function adding(connection: string, action: string, resource: unknown, ownerSays?: unknown) {
+  const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+  return () => policy.add(request(connection, action, resource, ownerSays));
+}
+
+describe("which reads the owner may delegate", () => {
+  it("takes a read the kind declares harmless, bound to the exact paths the owner names", () => {
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const entry = policy.add(
+      request(GITHUB, GITHUB_READ.name, fields({ path: ["/repos/acme/api/issues"] })),
+    );
+    expect(entry.resource).toEqual({
+      kind: "fields",
+      fields: { path: ["/repos/acme/api/issues"] },
+    });
+  });
+
+  it("takes a read of one place by an example and keeps the scope's key and words", () => {
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const entry = policy.add(
+      request(GITHUB, GITHUB_READ.name, {
+        kind: "place",
+        example: { path: "/repos/acme/api/pulls/12" },
+      }),
+    );
+    expect(entry.resource).toEqual({
+      kind: "place",
+      key: "GET /repos/acme/api",
+      words: "GET requests to acme/api",
+    });
+  });
+
+  it.each([
+    [
+      "an action that changes things",
+      GITHUB_WRITE.name,
+      fields({ path: ["/x"] }),
+      /Pick an action that only reads/,
+    ],
+    [
+      "a read that removes what it reads",
+      DESTRUCTIVE_READ.name,
+      fields({ queue: ["orders"] }),
+      /can destroy data/,
+    ],
+    [
+      "a read that returns a key",
+      KEY_READ.name,
+      fields({ name: ["deploy"] }),
+      /can return a credential/,
+    ],
+    [
+      "a read that takes a statement",
+      SQL_READ.name,
+      fields({ sql: ["select 1"] }),
+      /runs a query the owner did not write/,
+    ],
+    [
+      "a read whose kind declares nothing",
+      UNDECLARED_READ.name,
+      fields({ team: ["web"] }),
+      /does not say whether/,
+    ],
+  ])("refuses %s, saying what passes", (_what, action, resource, words) => {
+    expect(adding(GITHUB, action, resource)).toThrow(words);
+  });
+
+  it("refuses a free-text input left open and names it, and takes it once exact", () => {
+    expect(adding(GITHUB, SEARCH_READ.name, fields({ notebook: ["work"] }))).toThrow(
+      /accepts free text in words\. Give exact values/,
+    );
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    expect(
+      policy.add(
+        request(
+          GITHUB,
+          SEARCH_READ.name,
+          fields({ words: ["invoice"], notebook: ["work", "home"] }),
+        ),
+      ).resource,
+    ).toEqual({ kind: "fields", fields: { words: ["invoice"], notebook: ["work", "home"] } });
+  });
+
+  it("refuses an input the action does not take and a non-text value for a text input", () => {
+    expect(adding(GITHUB, GITHUB_READ.name, fields({ path: ["/user"], token: ["x"] }))).toThrow(
+      /token is not an input of Read from GitHub/,
+    );
+    expect(adding(GITHUB, GITHUB_READ.name, fields({ path: [7] }))).toThrow(
+      /path takes text values only/,
+    );
+  });
+
+  it("refuses a place for an action whose kind declares none, and an example that is no place", () => {
+    expect(
+      adding(GITHUB, SEARCH_READ.name, {
+        kind: "place",
+        example: { words: "a", notebook: "work" },
+      }),
+    ).toThrow(/cannot be delegated by place/);
+    expect(adding(GITHUB, GITHUB_READ.name, { kind: "place", example: { method: "GET" } })).toThrow(
+      /example request for Read from GitHub was refused/,
+    );
+  });
+
+  it("refuses a place that names no single place", () => {
+    const whole: IntegrationActionSpec = {
+      ...GITHUB_READ,
+      input: z.strictObject({ path: z.string() }),
+      scope: () => WHOLE_ACTION,
+    };
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"), {
+      rows: [{ ref: GITHUB, id: "github", name: "GitHub · octo", actions: [whole] }],
+    });
+    expect(() =>
+      policy.add(request(GITHUB, whole.name, { kind: "place", example: { path: "/user" } })),
+    ).toThrow(/names no single place/);
+  });
+
+  it("refuses a place that leaves a free-text input of the action unplaced", () => {
+    const loose: IntegrationActionSpec = {
+      ...GITHUB_READ,
+      input: z.strictObject({ path: z.string(), note: z.string().optional() }),
+      scopeBinds: ["path"],
+    };
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"), {
+      rows: [{ ref: GITHUB, id: "github", name: "GitHub · octo", actions: [loose] }],
+    });
+    expect(() =>
+      policy.add(request(GITHUB, loose.name, { kind: "place", example: { path: "/repos/a/b" } })),
+    ).toThrow(/accepts free text in note/);
+  });
+
+  it("asks the owner both questions for an MCP tool and keeps the answers with the entry", () => {
+    expect(adding(DESK, MCP_TOOL.name, fields({ number: [41] }))).toThrow(
+      /answer both questions about it first/,
+    );
+    expect(
+      adding(DESK, MCP_TOOL.name, fields({ number: [41] }), {
+        takesStatement: true,
+        returnsKey: false,
+      }),
+    ).toThrow(/takes a statement or returns a key/);
+    expect(
+      adding(DESK, MCP_TOOL.name, fields({ number: [41] }), {
+        takesStatement: false,
+        returnsKey: true,
+      }),
+    ).toThrow(/takes a statement or returns a key/);
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const entry = policy.add(
+      request(DESK, MCP_TOOL.name, fields({ number: [41, 42] }), {
+        takesStatement: false,
+        returnsKey: false,
+      }),
+    );
+    expect(entry.ownerSays).toEqual({ takesStatement: false, returnsKey: false });
+  });
+
+  it("holds an MCP tool's free text to exact values whatever the owner says of it", () => {
+    expect(
+      adding(DESK, MCP_TEXT_TOOL.name, fields({}), { takesStatement: false, returnsKey: false }),
+    ).toThrow(/accepts free text in words/);
+  });
+
+  it("refuses a project, a connection or an action that does not exist, and a repeat", () => {
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const same = request(GITHUB, GITHUB_READ.name, fields({ path: ["/user"] }));
+    expect(() => policy.add({ ...same, project: "p-gone" })).toThrow(/That project does not exist/);
+    expect(() => policy.add({ ...same, connection: "c-gone" })).toThrow(
+      /That connection does not exist/,
+    );
+    expect(() => policy.add({ ...same, action: "nothing" })).toThrow(/has no action nothing/);
+    policy.add(same);
+    expect(() => policy.add(same)).toThrow(/That entry already exists/);
+  });
+
+  it("lists the same refusal in the form that the request would meet", () => {
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const choices = policy.view().choices;
+    for (const action of [GITHUB_WRITE, DESTRUCTIVE_READ, KEY_READ, SQL_READ, UNDECLARED_READ])
+      expect(choices.find((one) => one.action === action.name)?.refusal).toContain(action.label);
+    expect(choices.find((one) => one.action === GITHUB_READ.name)?.refusal).toBeUndefined();
+  });
+});

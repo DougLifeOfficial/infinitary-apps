@@ -746,6 +746,7 @@ export async function createServices(
     emit,
     port: () => computerPort,
     directionYeses: () => directionYeses(knowledge.directions, (repoId) => repos.get(repoId)?.name),
+    projects: () => repos.list().map((repo) => repo.id),
     audit: (owner, call) => org.telemetry.audit(owner, call),
     // The one consent check reads the crew's mode where the task runs, and
     // under Automatic review the action gate's reviewer, built below.

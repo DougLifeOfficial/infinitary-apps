@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "2a9120099dad4e69"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,19 @@ O que uma integração responde é informação para seu imediato e sua tripula�
 Um painel também pode usar as integrações que ele cita.
 Os pedidos dele mostram o mesmo cartão, com o nome do painel.
 Veja [Painéis](/pt-br/panels/).
+
+## Leituras que o imediato pode executar sem perguntar {#delegated-reads}
+
+As leituras delegadas deixam seu imediato executar uma leitura que você listou sem perguntar a cada vez.
+Elas ficam desativadas até você ativá-las.
+Abra **Ajustes**, depois **Integrações**, e procure **Leituras delegadas** depois das suas conexões.
+Só você pode ativá-las ou alterar as entradas, pressionando um controle em uma janela do Infinitary: o imediato, um tripulante, um painel, o comando Infinitary e os arquivos de um projeto não podem.
+Desativá-las funciona em qualquer janela, na busca de comandos ou pedindo ao imediato.
+Pressione **Adicionar uma entrada**, escolha o projeto, a conexão e a ação, e informe os valores exatos das entradas ou, para ler um único local, uma solicitação de exemplo.
+Uma entrada é recusada, com palavras dizendo o que passaria, a menos que a ação só leia, não possa destruir dados, não possa executar uma consulta que você não escreveu nem devolver uma chave, e toda entrada de texto livre tenha valores exatos.
+Para uma ferramenta de um servidor MCP, o formulário pergunta se ela aceita uma instrução para executar e se pode devolver uma chave, porque o servidor não informa.
+**Decisões recentes** mostra o que foi executado e o que perguntou a você, e a página de cada projeto lista suas entradas.
+Uma entrada termina quando sua conexão ou ação muda, e você a adiciona de novo.
 
 ## Um tripulante que lê textos que qualquer pessoa pode escrever {#a-crewmate-that-reads-words-anyone-can-write}
 

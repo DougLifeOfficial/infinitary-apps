@@ -1,0 +1,119 @@
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  CONNECTIONS,
+  GITHUB_READ,
+  KEY_READ,
+  PROJECT,
+  policyIn,
+} from "../../../tests/helpers/delegatedReadsWorld";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+
+/**
+ * The owner's delegated read policy starts off and is kept whole in one file
+ * (INA-6's approved plan, part 2): off until turned on, 0600, written whole,
+ * and an unreadable file reads as off.
+ */
+
+const FILE = "delegated-reads.json";
+const GITHUB = CONNECTIONS[0]?.ref ?? "";
+
+const exact = (path: string) => ({
+  project: PROJECT,
+  connection: GITHUB,
+  action: GITHUB_READ.name,
+  resource: { kind: "fields" as const, fields: { path: [path] } },
+});
+
+describe("the delegated read policy's file", () => {
+  it("is off, with no entries, before anything is written", () => {
+    const { policy } = policyIn(scratchDir("delegated-store-"));
+    expect(policy.view()).toMatchObject({ on: false, readable: true, entries: [], decisions: [] });
+  });
+
+  it("keeps the switch in a 0600 file inside a 0700 folder and moves its mark on every change", () => {
+    const root = join(scratchDir("delegated-store-"), "integrations");
+    const { policy } = policyIn(root);
+    policy.turnOn();
+    const first = policy.view();
+    expect(first.on).toBe(true);
+    expect(first.mark).not.toBe("");
+    expect(statSync(join(root, FILE)).mode & 0o777).toBe(0o600);
+    expect(statSync(root).mode & 0o777).toBe(0o700);
+    expect(JSON.parse(readFileSync(join(root, FILE), "utf8"))).toMatchObject({
+      version: 1,
+      on: true,
+    });
+    expect(policy.turnOff()).toBe(true);
+    const off = policy.view();
+    expect(off.on).toBe(false);
+    expect(off.mark).not.toBe(first.mark);
+  });
+
+  it("answers that turning off moved nothing when it was already off and readable", () => {
+    const { policy } = policyIn(scratchDir("delegated-store-"));
+    expect(policy.turnOff()).toBe(false);
+  });
+
+  it("reads as off, unreadable, when the file holds something else, and turning off rewrites it", () => {
+    const root = scratchDir("delegated-store-");
+    writeFileSync(
+      join(root, FILE),
+      '{"version":1,"on":true,"mark":"x","entries":"all","decisions":[]}',
+    );
+    const { policy } = policyIn(root);
+    expect(policy.view()).toMatchObject({ on: false, readable: false });
+    expect(policy.turnOff()).toBe(true);
+    expect(policy.view()).toMatchObject({ on: false, readable: true });
+  });
+
+  it("keeps an entry across a restart and removes it by its id", () => {
+    const root = scratchDir("delegated-store-");
+    const { policy } = policyIn(root);
+    const entry = policy.add(exact("/repos/acme/api/issues"));
+    expect(policyIn(root).policy.view().entries).toEqual([
+      expect.objectContaining({ id: entry.id, project: PROJECT, action: "read", live: true }),
+    ]);
+    policy.remove(entry.id);
+    expect(policyIn(root).policy.view().entries).toEqual([]);
+  });
+
+  it("keeps the 20 newest decisions and never moves the mark for one", () => {
+    const { policy } = policyIn(scratchDir("delegated-store-"));
+    policy.turnOn();
+    const mark = policy.view().mark;
+    for (let n = 1; n <= 25; n += 1)
+      policy.record({
+        at: n,
+        decision: n % 2 ? "allowed" : "denied",
+        project: PROJECT,
+        integration: "GitHub · octo",
+        action: GITHUB_READ.name,
+        reason: `Task ${n} reads the project's issues.`,
+      });
+    const { decisions, mark: after } = policy.view();
+    expect(decisions.map((one) => one.at)).toEqual(Array.from({ length: 20 }, (_, i) => 25 - i));
+    expect(after).toBe(mark);
+  });
+
+  it("marks an entry ended once its action's rule mark or signature no longer holds", () => {
+    const root = scratchDir("delegated-store-");
+    const marks: Record<string, string> = {};
+    const { policy } = policyIn(root, { marks });
+    policy.add(exact("/repos/acme/api"));
+    expect(policy.view().entries[0]?.live).toBe(true);
+    marks[`${GITHUB}/${GITHUB_READ.name}`] = "rule-changed";
+    expect(policy.view().entries[0]?.live).toBe(false);
+    const changed = policyIn(root, { held: () => false });
+    expect(changed.policy.view().entries[0]?.live).toBe(false);
+  });
+
+  it("lists every action of every connection with why an entry for it would be refused", () => {
+    const { policy } = policyIn(scratchDir("delegated-store-"));
+    const choices = policy.view().choices;
+    expect(choices.find((one) => one.action === GITHUB_READ.name)).not.toHaveProperty("refusal");
+    expect(choices.find((one) => one.action === KEY_READ.name)?.refusal).toContain("Show a secret");
+    expect(choices.find((one) => one.action === "get_ticket")).toMatchObject({ asksOwner: true });
+  });
+});

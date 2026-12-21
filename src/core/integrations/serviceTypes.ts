@@ -122,6 +122,11 @@ export type IntegrationsServiceOptions = {
    */
   projectOf?: (taskId: string) => string | null;
   /**
+   * The ids of the projects the person has, which a delegated read entry
+   * names (docs/integrations.md, "Delegated reads"). Absent, none is named.
+   */
+  projects?: () => readonly string[];
+  /**
    * The captain changed an action's rule: a place's question up on a card
    * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).
    */

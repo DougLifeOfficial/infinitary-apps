@@ -1,0 +1,113 @@
+import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fakeHost } from "../../tests/helpers/bootedCore";
+import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { asTheCommand } from "./askedFromTheCommand";
+import { commandReaches } from "./axi/commandDoor";
+import { type Core, startCore } from "./index";
+import { catalogRefreshesSettled } from "./pi/modelRuntime";
+
+/**
+ * Turning the delegated read policy on and editing its entries answer the
+ * owner's own window and nothing else; turning it off answers any window,
+ * the command and the first mate (INA-6's approved plan, part 2).
+ */
+
+const ON = "inf:integrations:delegated-reads:on" as const;
+const ADD = "inf:integrations:delegated-reads:add" as const;
+const REMOVE = "inf:integrations:delegated-reads:remove" as const;
+const OFF = "inf:integrations:delegated-reads:off" as const;
+const VIEW = "inf:integrations:delegated-reads" as const;
+const REFUSED = /Only the owner can change delegated reads/;
+
+const request = {
+  project: "p-none",
+  connection: "c-none",
+  action: "read",
+  resource: { kind: "fields" as const, fields: { path: ["/user"] } },
+};
+
+describe("who may change the delegated read policy", () => {
+  let core: Core | undefined;
+
+  afterEach(async () => {
+    await core?.dispose();
+    core = undefined;
+    await catalogRefreshesSettled();
+    vi.unstubAllEnvs();
+  });
+
+  async function booted(): Promise<Core> {
+    vi.stubEnv("PI_OFFLINE", "1");
+    core = await startCore(fakeHost(scratchDir("dispatcher-delegated-")).host);
+    return core;
+  }
+
+  it("is off before anyone turns it on", async () => {
+    const home = await booted();
+    expect(await home.dispatch(VIEW, [])).toMatchObject({ on: false, readable: true, entries: [] });
+  });
+
+  it("turns on from a window, and off again from the command, moving the mark each time", async () => {
+    const home = await booted();
+    const on = await home.dispatch(ON, []);
+    expect(on.on).toBe(true);
+    const off = await asTheCommand(() => home.dispatch(OFF, [], { kind: "captain" }));
+    expect(off.on).toBe(false);
+    expect(off.mark).not.toBe(on.mark);
+  });
+
+  it("answers a window's request to add an entry with the policy's own refusal, not the door's", async () => {
+    const home = await booted();
+    await expect(home.dispatch(ADD, [request])).rejects.toThrow(/That project does not exist/);
+    await expect(home.dispatch(REMOVE, ["e-none"])).rejects.toThrow(/That entry does not exist/);
+  });
+
+  it("refuses turning on, adding and removing when the command asks", async () => {
+    const home = await booted();
+    const asked = (run: () => Promise<unknown>) => asTheCommand(run);
+    await expect(asked(() => home.dispatch(ON, [], { kind: "captain" }))).rejects.toThrow(REFUSED);
+    await expect(asked(() => home.dispatch(ADD, [request], { kind: "captain" }))).rejects.toThrow(
+      REFUSED,
+    );
+    await expect(
+      asked(() => home.dispatch(REMOVE, ["e-none"], { kind: "captain" })),
+    ).rejects.toThrow(REFUSED);
+    expect((await home.dispatch(VIEW, [])).on).toBe(false);
+  });
+
+  it("refuses the first mate, a crewmate's computer and a panel's press for all three", async () => {
+    const home = await booted();
+    const actors = [
+      { kind: "firstmate", wake: "captain", action: "delegated-reads-off", evidence: "asked" },
+      { kind: "device", deviceId: "d-crew" },
+      { kind: "captain", panel: "Spend" },
+    ] as const;
+    for (const actor of actors) {
+      await expect(home.dispatch(ON, [], actor)).rejects.toThrow(REFUSED);
+      await expect(home.dispatch(ADD, [request], actor)).rejects.toThrow(REFUSED);
+      await expect(home.dispatch(REMOVE, ["e-none"], actor)).rejects.toThrow(REFUSED);
+    }
+    expect((await home.dispatch(VIEW, [])).on).toBe(false);
+  });
+
+  it("lets the first mate turn it off on the owner's words, and not turn it on", async () => {
+    const home = await booted();
+    await home.dispatch(ON, []);
+    const first = {
+      kind: "firstmate",
+      wake: "captain",
+      action: "delegated-reads-off",
+      evidence: "Turn off delegated reads",
+    } as const;
+    expect((await home.dispatch(OFF, [], first)).on).toBe(false);
+    await expect(home.dispatch(ON, [], first)).rejects.toThrow(REFUSED);
+  });
+
+  it("keeps the three window-only requests out of what infinitary-axi reaches and the off request in", () => {
+    for (const channel of OWNER_WINDOW_CHANNELS) expect(commandReaches(channel)).toBe(false);
+    expect(OWNER_WINDOW_CHANNELS).toEqual([ON, ADD, REMOVE]);
+    expect(commandReaches(OFF)).toBe(true);
+    expect(commandReaches(VIEW)).toBe(true);
+  });
+});

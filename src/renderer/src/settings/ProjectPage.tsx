@@ -50,7 +50,7 @@ import {
   FileSettingValue,
   fromFile,
 } from "./ProjectFileSettings";
-import { ProjectIntegrations } from "./ProjectIntegrations";
+import { ProjectDelegatedReads, ProjectIntegrations } from "./ProjectIntegrations";
 import { ProjectTags } from "./ProjectTags";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import type { GroupProject, ProjectEntry } from "./projectGroups";
@@ -229,6 +229,7 @@ export function ProjectPage({
             )}
             {project && <ProjectAccounts projectId={project.id} />}
             {project && <ProjectIntegrations projectId={project.id} />}
+            {project && <ProjectDelegatedReads projectId={project.id} />}
           </Box>
           {project && (
             <>

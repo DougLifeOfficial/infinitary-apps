@@ -50,6 +50,16 @@ export function integrationHandlers(
       services.integrations.setRule(id, action, allowed, expected),
     "inf:integrations:group-rule": (id, effect, allowed, expected) =>
       services.integrations.setGroupRule(id, effect, allowed, expected),
+    // The owner's delegated read policy (docs/integrations.md, "Delegated
+    // reads"). Turning on and editing entries answer a window alone, which
+    // the dispatcher checks before these run (`OWNER_WINDOW_CHANNELS`).
+    "inf:integrations:delegated-reads": () => services.integrations.delegatedReads.view(),
+    "inf:integrations:delegated-reads:on": () => services.integrations.delegatedReads.turnOn(),
+    "inf:integrations:delegated-reads:off": () => services.integrations.delegatedReads.turnOff(),
+    "inf:integrations:delegated-reads:add": (entry) =>
+      services.integrations.delegatedReads.add(entry),
+    "inf:integrations:delegated-reads:remove": (id) =>
+      services.integrations.delegatedReads.remove(id),
     "inf:integrations:places": () => services.integrations.places(),
     "inf:integrations:forget-place": (id, action, scope) =>
       services.integrations.forgetPlace(id, action, scope),

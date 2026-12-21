@@ -1281,6 +1281,23 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/feed.ts": {
     FEED_REPORT_LIMIT: physical("clipped; the whole report stays on the task's record"),
   },
+  "src/shared/delegatedReads.ts": {
+    DELEGATED_ENTRIES_MAX: physical(
+      "Settings' Add refuses in words naming the limit; the owner removes an entry first",
+    ),
+    DELEGATED_FIELDS_MAX: physical(
+      "The request is refused naming the limit; the owner adds a second entry for the rest",
+    ),
+    DELEGATED_VALUES_MAX: physical(
+      "The request is refused naming the limit; the owner adds a second entry for the rest",
+    ),
+    DELEGATED_VALUE_MAX: physical(
+      "The request is refused naming the limit; the owner gives a shorter value",
+    ),
+    DELEGATED_DECISIONS_MAX: physical(
+      "The oldest decision leaves Settings' recent list; nothing else reads the list",
+    ),
+  },
   "src/shared/integrations.ts": {
     INTEGRATION_NAME_MAX: physical(
       "Settings' MCP form names the field and holds Connect; a caller's request is refused naming the field and 64",

@@ -2429,6 +2429,27 @@ integrationsConnectOfferButton
 integrationsConnectOfferNotNow		
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
+integrationsDelegatedDestructive	action	
+integrationsDelegatedDuplicate		
+integrationsDelegatedExample	action,why	
+integrationsDelegatedFreeText	action,fields	
+integrationsDelegatedFull	count	
+integrationsDelegatedInputsUnread	action	
+integrationsDelegatedNoAction	action,name	
+integrationsDelegatedNoConnection		
+integrationsDelegatedNoEntry		
+integrationsDelegatedNoPlace	action	
+integrationsDelegatedNoProject		
+integrationsDelegatedNotRead	action	
+integrationsDelegatedOwnerAsk	action	
+integrationsDelegatedOwnerYes	action	
+integrationsDelegatedPlaceNone		
+integrationsDelegatedUnknownField	action,field	
+integrationsDelegatedValueType	field	
+integrationsDelegatedWindowOnly		
+integrationsDelegatedYieldsCredential	action	
+integrationsDelegatedYieldsQuery	action	
+integrationsDelegatedYieldsUndeclared	action	
 integrationsForgeSignInKeyLabel	account,name	
 integrationsForgeSignInReadOperation	name	
 integrationsForgeSignInRenewOperation	name	
@@ -5400,6 +5421,43 @@ settingsDecisionsUsesLocked
 settingsDecisionsUsesNeedsApproval	model	
 settingsDecisionsUsesTurnOn		
 settingsDecisionsUsesTurnOnNamed	name	
+settingsDelegatedAction		
+settingsDelegatedActionChoose		
+settingsDelegatedActionOption	action,connection	
+settingsDelegatedAdd		
+settingsDelegatedAllowed	action,connection	
+settingsDelegatedCancel		
+settingsDelegatedDecisions		
+settingsDelegatedDenied	action,connection	
+settingsDelegatedEnded		
+settingsDelegatedEntries		
+settingsDelegatedEntryLine	action,connection	
+settingsDelegatedEntryProject	project	
+settingsDelegatedExact		
+settingsDelegatedFieldHelp		
+settingsDelegatedFieldText	field	
+settingsDelegatedGone		
+settingsDelegatedKey		
+settingsDelegatedKind		
+settingsDelegatedLead		
+settingsDelegatedNo		
+settingsDelegatedNoDecisions		
+settingsDelegatedNone		
+settingsDelegatedOff		
+settingsDelegatedOn		
+settingsDelegatedOwnerNote		
+settingsDelegatedPlace		
+settingsDelegatedPlaceHelp		
+settingsDelegatedProject		
+settingsDelegatedProjectChoose		
+settingsDelegatedRemove		
+settingsDelegatedRemoveLabel	action,connection	
+settingsDelegatedSave		
+settingsDelegatedStatement		
+settingsDelegatedSwitch		
+settingsDelegatedTitle		
+settingsDelegatedUnreadable		
+settingsDelegatedYes		
 settingsDevicesAbilities		
 settingsDevicesAbilityControl		
 settingsDevicesAbilityControlLine		
@@ -6676,6 +6734,9 @@ settingsProjectsDecisionCardsChooseDescription
 settingsProjectsDecisionCardsConsents		
 settingsProjectsDecisionCardsRecommend		
 settingsProjectsDecisionCardsRecommendDescription		
+settingsProjectsDelegated		
+settingsProjectsDelegatedDescription		
+settingsProjectsDelegatedOff		
 settingsProjectsDelivery		
 settingsProjectsDeliveryNoBatch		
 settingsProjectsDeliveryTitle		

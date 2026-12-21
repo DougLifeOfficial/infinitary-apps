@@ -300,6 +300,7 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     title: () => INBOX_WORDS.title,
     words: m.settingsPlaceWordsInbox,
   },
+  { section: "integrations", item: "delegated-reads", title: m.settingsDelegatedTitle },
   // Drawn only once the Infinitary command has been turned on.
   {
     section: "integrations",

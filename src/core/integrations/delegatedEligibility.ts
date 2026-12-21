@@ -1,0 +1,169 @@
+import type {
+  DelegatedEntryRequest,
+  DelegatedOwnerSays,
+  DelegatedResource,
+} from "@shared/delegatedReads";
+import * as m from "@shared/i18n/messages.generated";
+import type { IntegrationActionSpec } from "./binding";
+import { WHOLE_ACTION } from "./scopes";
+
+/**
+ * Which reads the owner may delegate (docs/integrations.md, "Delegated
+ * reads"): an action that declares it reads, is not destructive, takes no
+ * statement and returns no credential, and whose every free-text input is
+ * bound to exact values or to a place. Every refusal says what passes, in
+ * the person's language, since Settings draws it.
+ */
+
+/** A refusal in words; thrown to the window that asked, never kept. */
+export class DelegatedRefusal extends Error {}
+
+/** One input field of an action, as its schema declares it. */
+export type InputField = { name: string; text: boolean; required: boolean };
+
+const SCALARS = new Set(["boolean", "integer", "number", "null"]);
+
+function scalarValue(value: unknown): boolean {
+  return value === null || ["string", "number", "boolean"].includes(typeof value);
+}
+
+/**
+ * Whether a field's schema admits only values that cannot carry a statement:
+ * an enumeration, a constant, a number, a boolean. A string, an array, an
+ * object, a reference and anything unreadable count as free text.
+ */
+function bounded(schema: unknown): boolean {
+  if (!schema || typeof schema !== "object") return false;
+  const field = schema as Record<string, unknown>;
+  if (Array.isArray(field.enum)) return field.enum.every(scalarValue);
+  if ("const" in field) return scalarValue(field.const);
+  const type = field.type;
+  if (typeof type === "string") return SCALARS.has(type);
+  if (Array.isArray(type)) return type.every((one) => typeof one === "string" && SCALARS.has(one));
+  for (const key of ["anyOf", "oneOf"] as const) {
+    const options = field[key];
+    if (Array.isArray(options)) return options.length > 0 && options.every(bounded);
+  }
+  return false;
+}
+
+/**
+ * The top-level input fields an action takes, from the schema the place
+ * declared or the action's own; undefined when the schema cannot be read,
+ * which no entry may rest on.
+ */
+export function inputFields(spec: IntegrationActionSpec): InputField[] | undefined {
+  let schema: unknown;
+  try {
+    schema = spec.schema ?? spec.input.toJSONSchema({ io: "input" });
+  } catch {
+    return undefined;
+  }
+  if (!schema || typeof schema !== "object") return undefined;
+  const { properties, required } = schema as { properties?: unknown; required?: unknown };
+  if (properties === undefined) return [];
+  if (!properties || typeof properties !== "object" || Array.isArray(properties)) return undefined;
+  const needed = new Set(Array.isArray(required) ? required : []);
+  return Object.entries(properties).map(([name, field]) => ({
+    name,
+    text: !bounded(field),
+    required: needed.has(name),
+  }));
+}
+
+/**
+ * Why no entry may name this action whatever its resource, or undefined: it
+ * must declare that it reads, not be destructive, and not yield a statement
+ * or a credential. An MCP tool declares neither mark, so the owner's own two
+ * answers decide, and an action no kind declared is refused.
+ */
+export function actionRefusal(
+  spec: IntegrationActionSpec,
+  ownerSays?: DelegatedOwnerSays,
+): string | undefined {
+  const action = spec.label;
+  if (spec.effect !== "reads") return m.integrationsDelegatedNotRead({ action });
+  if (spec.destructive) return m.integrationsDelegatedDestructive({ action });
+  if (spec.yields === "query") return m.integrationsDelegatedYieldsQuery({ action });
+  if (spec.yields === "credential") return m.integrationsDelegatedYieldsCredential({ action });
+  if (spec.yields === "none") return undefined;
+  if (spec.mcpTool === undefined) return m.integrationsDelegatedYieldsUndeclared({ action });
+  if (!ownerSays) return m.integrationsDelegatedOwnerAsk({ action });
+  if (ownerSays.takesStatement || ownerSays.returnsKey)
+    return m.integrationsDelegatedOwnerYes({ action });
+  return undefined;
+}
+
+/** A field's values, kept apart from the request's so it holds text for a text field. */
+function checkedFields(
+  spec: IntegrationActionSpec,
+  fields: InputField[],
+  given: Record<string, readonly unknown[]>,
+): void {
+  for (const name of Object.keys(given)) {
+    const field = fields.find((one) => one.name === name);
+    if (!field)
+      throw new DelegatedRefusal(
+        m.integrationsDelegatedUnknownField({ field: name, action: spec.label }),
+      );
+    if (field.text && !given[name]?.every((value) => typeof value === "string"))
+      throw new DelegatedRefusal(m.integrationsDelegatedValueType({ field: name }));
+  }
+}
+
+/**
+ * The resource an entry keeps for a request, or the refusal in words: exact
+ * values bind every free-text field, and a place binds the fields its kind
+ * says the place binds. `ownerSays` is kept only for a tool the owner
+ * answered for.
+ */
+export function resourceFor(
+  spec: IntegrationActionSpec,
+  request: DelegatedEntryRequest,
+): { resource: DelegatedResource; ownerSays?: DelegatedOwnerSays } {
+  const refusal = actionRefusal(spec, request.ownerSays);
+  if (refusal) throw new DelegatedRefusal(refusal);
+  const fields = inputFields(spec);
+  if (!fields)
+    throw new DelegatedRefusal(m.integrationsDelegatedInputsUnread({ action: spec.label }));
+  const ownerSays = spec.yields === undefined ? request.ownerSays : undefined;
+  const said = ownerSays ? { ownerSays } : {};
+  if (request.resource.kind === "fields") {
+    const given = request.resource.fields;
+    checkedFields(spec, fields, given);
+    const unbound = fields.filter((field) => field.text && !(field.name in given));
+    if (unbound.length > 0)
+      throw new DelegatedRefusal(
+        m.integrationsDelegatedFreeText({
+          action: spec.label,
+          fields: unbound.map((field) => field.name).join(", "),
+        }),
+      );
+    return { resource: { kind: "fields", fields: given }, ...said };
+  }
+  if (!spec.scope)
+    throw new DelegatedRefusal(m.integrationsDelegatedNoPlace({ action: spec.label }));
+  const binds = new Set(spec.scopeBinds ?? []);
+  const loose = fields.filter((field) => field.text && !binds.has(field.name));
+  if (loose.length > 0)
+    throw new DelegatedRefusal(
+      m.integrationsDelegatedFreeText({
+        action: spec.label,
+        fields: loose.map((field) => field.name).join(", "),
+      }),
+    );
+  let placed: ReturnType<NonNullable<IntegrationActionSpec["scope"]>>;
+  try {
+    placed = spec.scope(spec.input.parse(request.resource.example));
+  } catch (error) {
+    throw new DelegatedRefusal(
+      m.integrationsDelegatedExample({
+        action: spec.label,
+        why: error instanceof Error ? error.message.slice(0, 200) : "",
+      }),
+    );
+  }
+  if (placed.key === WHOLE_ACTION.key)
+    throw new DelegatedRefusal(m.integrationsDelegatedPlaceNone());
+  return { resource: { kind: "place", key: placed.key, words: placed.words }, ...said };
+}

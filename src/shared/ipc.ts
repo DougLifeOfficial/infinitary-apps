@@ -226,6 +226,20 @@ export function isWorkInvokeChannel(channel: CoreInvokeChannel): channel is Work
 export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChannel);
 
 /**
+ * The requests that turn the owner's delegated read policy on or change its
+ * entries (docs/integrations.md, "Delegated reads"): only a window answers
+ * them, for the person who sits at it, so `infinitary-axi` reaches none
+ * (`commandReaches`), the action catalog names none, and a program the crew
+ * started that reaches the local door is refused as for a yes on this
+ * computer. Turning it off is an ordinary change anyone may ask.
+ */
+export const OWNER_WINDOW_CHANNELS = [
+  "inf:integrations:delegated-reads:on",
+  "inf:integrations:delegated-reads:add",
+  "inf:integrations:delegated-reads:remove",
+] as const satisfies readonly CoreInvokeChannel[];
+
+/**
  * What only the person at this computer answers, in its own window
  * (docs/managed-policy.md, "A yes on this computer"): a command never
  * reaches them, as the crew's programs run commands.
@@ -233,6 +247,7 @@ export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChan
 export const PERSON_HERE_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:local-yes:answer",
   "inf:local-yes:end",
+  ...OWNER_WINDOW_CHANNELS,
 ]);
 
 /**

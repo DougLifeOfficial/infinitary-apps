@@ -340,6 +340,19 @@ A panel can use the integrations it names too.
 Its asks raise the same card, naming the panel.
 See [Panels](/panels/).
 
+## Delegated reads
+
+Delegated reads let your first mate run a read you listed without asking you each time.
+They are off until you turn them on.
+Open **Settings**, then **Integrations**, and find **Delegated reads** after your connections.
+Only you can turn them on or change the entries, by pressing a control in a window of Infinitary: your first mate, a crewmate, a panel, the Infinitary command and a project's files cannot.
+Turning them off works from any window, from command search, or by asking your first mate.
+Press **Add an entry**, choose the project, the connection and the action, then give the exact values of the inputs, or for a read of one place, one example request.
+An entry is refused, with words saying what would pass, unless the action only reads, cannot destroy data, cannot run a query you did not write or return a key, and every input that takes free text has exact values.
+For a tool from an MCP server, the form asks you whether it takes a statement to run and whether it can return a key, since the server does not say.
+**Recent decisions** shows what ran and what asked you, and each project's page lists its entries.
+An entry ends when its connection or action changes, and you add it again.
+
 ## A crewmate that reads words anyone can write
 
 Some tasks read words a stranger could have written, such as a public project's issues and pull requests.

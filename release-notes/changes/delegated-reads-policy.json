@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "delegated-reads-policy",
+      "kind": "feature",
+      "area": "settings",
+      "title": "Choose which reads your first mate may run without asking",
+      "body": "Settings, Integrations has a new Delegated reads box, off by default. Turn it on and add entries that name a project, a connection, a read and exactly what it may read. Only you can turn it on or change the entries, and you can turn it off from anywhere.",
+      "picture": {
+        "dark": "delegated-reads-policy-dark.webp",
+        "light": "delegated-reads-policy-light.webp",
+        "alt": "The Delegated reads box in Settings, Integrations, switched off, with no entries and an Add an entry button"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

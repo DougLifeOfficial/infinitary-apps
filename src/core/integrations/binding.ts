@@ -117,6 +117,20 @@ export type IntegrationActionSpec = {
    * connection.
    */
   scope?: (input: unknown) => IntegrationScope;
+  /**
+   * What the action's answer or input carries that no delegated read may
+   * (docs/integrations.md, "Delegated reads"): `query` when it takes a
+   * statement, such as SQL, `credential` when it returns a key, or `none` when
+   * the kind declares it does neither. A built-in kind declares it; an MCP
+   * tool never does, and the owner is asked both questions when adding an
+   * entry for one. An action that declares nothing is never delegated.
+   */
+  yields?: "query" | "credential" | "none";
+  /**
+   * The free-text input fields `scope` binds to a place, so an entry that
+   * covers a place need not bind them to exact values (a forge read's path).
+   */
+  scopeBinds?: readonly string[];
 };
 
 /**

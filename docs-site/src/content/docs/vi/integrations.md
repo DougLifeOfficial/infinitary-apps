@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "2a9120099dad4e69"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,19 @@ Những gì một tích hợp trả lời là thông tin cho thuyền phó và t
 Một bảng cũng có thể dùng các tích hợp mà nó nêu tên.
 Các yêu cầu của nó đưa ra cùng loại thẻ, có nêu tên bảng.
 Xem [Bảng](/vi/panels/).
+
+## Thao tác đọc thuyền phó có thể chạy mà không hỏi {#delegated-reads}
+
+Quyền đọc được ủy quyền cho phép thuyền phó của bạn chạy một thao tác đọc bạn đã liệt kê mà không hỏi bạn mỗi lần.
+Nó tắt cho đến khi bạn bật.
+Mở **Cài đặt**, rồi **Tích hợp**, và tìm **Quyền đọc được ủy quyền** sau phần kết nối của bạn.
+Chỉ bạn mới bật được hoặc đổi các mục, bằng cách nhấn một nút trong cửa sổ Infinitary: thuyền phó, thủy thủ, bảng, lệnh Infinitary và tệp của dự án đều không làm được.
+Tắt thì làm được từ mọi cửa sổ, từ tìm kiếm lệnh, hoặc bằng cách nhờ thuyền phó của bạn.
+Nhấn **Thêm một mục**, chọn dự án, kết nối và thao tác, rồi nhập giá trị chính xác của các trường, hoặc với thao tác đọc một vị trí thì nhập một yêu cầu ví dụ.
+Một mục bị từ chối, kèm lời nói rõ điều gì sẽ được chấp nhận, trừ khi thao tác chỉ đọc, không thể phá hủy dữ liệu, không thể chạy truy vấn bạn không viết hay trả về khóa, và mọi trường nhận văn bản tự do đều có giá trị chính xác.
+Với công cụ từ máy chủ MCP, biểu mẫu hỏi bạn nó có nhận câu lệnh để chạy không và có thể trả về khóa không, vì máy chủ không nói.
+**Quyết định gần đây** cho thấy điều đã chạy và điều đã hỏi bạn, và trang của mỗi dự án liệt kê các mục của nó.
+Một mục kết thúc khi kết nối hoặc thao tác của nó thay đổi, và bạn thêm lại.
 
 ## Thủy thủ đọc nội dung mà bất kỳ ai cũng có thể viết {#a-crewmate-that-reads-words-anyone-can-write}
 

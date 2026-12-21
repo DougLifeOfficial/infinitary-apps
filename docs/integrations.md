@@ -754,10 +754,25 @@ A connection with more than `ACTIONS_SHOWN_OPEN` actions starts with its groups 
 A Find an action field shows whenever a group line holds several actions; its words narrow every group to the actions whose name or label holds them and open the groups that still have one; the field only filters what is shown, and a group press still sets the whole group.
 A home without this change sends no `groupRules`, and Settings then draws each action on its own line as before.
 
+## Delegated reads
+
+The owner's delegated read policy lets reads they listed run without asking each time; it is off until the owner turns it on.
+`IntegrationsService` is the only writer of `integrations/delegated-reads.json` in the user data folder (`DelegatedReadPolicy`, `delegatedReads.ts`): 0600, written whole, and a file that cannot be read or parsed reads as off.
+It holds one switch with its mark, entries, and the last 20 decisions.
+The mark is a fresh id each time the switch or an entry is written, so a later part that binds a decision to the policy sees a change.
+An entry names a project, a connection by its reference, an action by its signature and rule mark, and a resource: exact values of named input fields, or the place facts of a kind with a scope (`scope().key` and `words`), never a free-text field.
+It is live only while its connection and action still exist and the action's signature and rule mark still hold; otherwise Settings shows it as ended.
+`delegatedEligibility.ts` refuses an entry, in words that say what passes, unless the action declares `effect: "reads"`, is not `destructive`, declares `yields` as `none` (a built-in kind declares `query` or `credential` where it can; an action that declares nothing is refused, and an MCP tool takes the owner's answers to two questions, whether it takes a statement to run and whether it can return a key), and every free-text input field is bound to exact values.
+A call that carries any field outside the action's declared inputs does not match an entry's exact values, so a later match must compare the whole input.
+A place is only offered by an action that declares `scopeBinds`, the free-text fields its scope covers.
+Turning the switch on, adding an entry and removing one (`inf:integrations:delegated-reads:on`, `:add`, `:remove`, the `OWNER_WINDOW_CHANNELS` of `ipc.ts`) are window-only requests: the dispatcher refuses them from `infinitary-axi api`, `app_change`, a crewmate, a hook, a brief, a branch name, `.infinitary/settings.json` and a connected device, and the policy refuses them again when a command asked.
+Turning it off, the `delegated-reads-off` action, works from any window, `infinitary-axi`, command search and the first mate on the owner's words, and moves the switch mark.
+Settings -> Integrations draws the box after Connections (`DelegatedReads.tsx`): the switch, the entries with Remove, the Add form and the recent decisions, all from the keyboard; each project's page lists its entries (`ProjectDelegatedReads`).
+
 ## Settings -> Integrations
 
 The tab sits between Automation and Devices (`IntegrationsTab.tsx`; design skill `components/integrations/IntegrationRow`), and opens from command search as Open Integrations (`settings.integrations`).
-Its boxes come in this order: Where your projects live, Connections, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
+Its boxes come in this order: Where your projects live, Connections, Delegated reads, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
 The tab coordinates the connection state and requests.
 Its action rules and event rows draw in `IntegrationActions.tsx`, write-only key fields in `IntegrationKeys.tsx`, and sign-in notices and return paste in `IntegrationSignInAsides.tsx`.
 `IntegrationInbox.tsx` draws the Infinitary command and its separate delete control in Data.

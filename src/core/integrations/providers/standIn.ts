@@ -38,6 +38,7 @@ export const STAND_IN_COUNT: IntegrationActionSpec = {
   effect: "reads",
   description: "How many items the stand-in's items file holds, as a sentence.",
   input: z.strictObject({}),
+  yields: "none",
 };
 
 export type StandInIntegrationOptions = {

@@ -1,0 +1,197 @@
+import { randomUUID } from "node:crypto";
+import {
+  DELEGATED_DECISIONS_MAX,
+  DELEGATED_ENTRIES_MAX,
+  type DelegatedChoice,
+  type DelegatedDecision,
+  type DelegatedEntry,
+  type DelegatedEntryRequest,
+  type DelegatedEntryView,
+  type DelegatedReadsFile,
+  type DelegatedReadsView,
+} from "@shared/delegatedReads";
+import * as m from "@shared/i18n/messages.generated";
+import { throughNow } from "../askedFromTheCommand";
+import type { IntegrationActionSpec } from "./binding";
+import { actionRefusal, DelegatedRefusal, inputFields, resourceFor } from "./delegatedEligibility";
+import type { IntegrationSettingsStore } from "./store";
+
+/**
+ * The owner's delegated read policy (docs/integrations.md, "Delegated
+ * reads"): `IntegrationsService` builds the one instance and is the only
+ * thing that calls its writers. The switch is off until the person turns it
+ * on in a window, and an unreadable file reads as off. Every change of the
+ * switch or an entry makes the mark again, which whatever waits on the
+ * policy compares.
+ */
+
+/** A connection as the policy sees it: its reference, its names and its actions. */
+export type PolicyRow = {
+  ref: string;
+  id: string;
+  name: string;
+  actions: readonly IntegrationActionSpec[];
+};
+
+/** What the service tells the policy of the app around it. */
+export type PolicyWorld = {
+  rows: () => readonly PolicyRow[];
+  /** The ids of the projects the person has. */
+  projects: () => readonly string[];
+  /** An action's signature and rule mark now, which an entry binds. */
+  bound: (row: PolicyRow, spec: IntegrationActionSpec) => { signature: string; mark: string };
+  /** Whether a kept signature still binds the action. */
+  holds: (spec: IntegrationActionSpec, signature: string) => boolean;
+};
+
+export class DelegatedReadPolicy {
+  constructor(
+    private readonly store: IntegrationSettingsStore,
+    private readonly world: PolicyWorld,
+    private readonly now: () => number,
+  ) {}
+
+  /** The policy as saved; off with no entries when the file is missing or unreadable. */
+  state(): { file: DelegatedReadsFile; readable: boolean } {
+    return this.store.readDelegatedReads();
+  }
+
+  /**
+   * Turning on and editing entries answer the person's own window and
+   * nothing else: the command and a call's voice mark their work
+   * (`throughNow`), so neither can reach these writers however they were
+   * routed.
+   */
+  private windowOnly(): void {
+    if (throughNow() !== undefined) throw new DelegatedRefusal(m.integrationsDelegatedWindowOnly());
+  }
+
+  /** Write whole with a new mark, keeping the decisions. */
+  private write(change: (file: DelegatedReadsFile) => DelegatedReadsFile): void {
+    const { file } = this.state();
+    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() });
+  }
+
+  turnOn(): void {
+    this.windowOnly();
+    this.write((file) => ({ ...file, on: true }));
+  }
+
+  /** Off from any window, the command, command search or the first mate; answers whether it moved. */
+  turnOff(): boolean {
+    const { file, readable } = this.state();
+    if (!file.on && readable) return false;
+    this.write((current) => ({ ...current, on: false }));
+    return true;
+  }
+
+  add(request: DelegatedEntryRequest): DelegatedEntry {
+    this.windowOnly();
+    const { file } = this.state();
+    if (file.entries.length >= DELEGATED_ENTRIES_MAX)
+      throw new DelegatedRefusal(
+        m.integrationsDelegatedFull({ count: String(DELEGATED_ENTRIES_MAX) }),
+      );
+    if (!this.world.projects().includes(request.project))
+      throw new DelegatedRefusal(m.integrationsDelegatedNoProject());
+    const row = this.world.rows().find((one) => one.ref === request.connection);
+    if (!row) throw new DelegatedRefusal(m.integrationsDelegatedNoConnection());
+    const spec = row.actions.find((one) => one.name === request.action);
+    if (!spec)
+      throw new DelegatedRefusal(
+        m.integrationsDelegatedNoAction({ name: row.name, action: request.action }),
+      );
+    const { resource, ownerSays } = resourceFor(spec, request);
+    const entry: DelegatedEntry = {
+      id: randomUUID(),
+      project: request.project,
+      connection: row.ref,
+      action: spec.name,
+      ...this.world.bound(row, spec),
+      resource,
+      ...(ownerSays ? { ownerSays } : {}),
+      at: this.now(),
+    };
+    const same = JSON.stringify([entry.project, entry.connection, entry.action, entry.resource]);
+    if (
+      file.entries.some(
+        (kept) =>
+          JSON.stringify([kept.project, kept.connection, kept.action, kept.resource]) === same,
+      )
+    )
+      throw new DelegatedRefusal(m.integrationsDelegatedDuplicate());
+    this.write((current) => ({ ...current, entries: [...current.entries, entry] }));
+    return entry;
+  }
+
+  remove(id: string): void {
+    this.windowOnly();
+    if (!this.state().file.entries.some((entry) => entry.id === id))
+      throw new DelegatedRefusal(m.integrationsDelegatedNoEntry());
+    this.write((current) => ({
+      ...current,
+      entries: current.entries.filter((entry) => entry.id !== id),
+    }));
+  }
+
+  /** A decision the first mate made inside the policy, kept for Settings' recent list; the mark stays. */
+  record(decision: DelegatedDecision): void {
+    const { file } = this.state();
+    this.store.writeDelegatedReads({
+      ...file,
+      mark: file.mark || randomUUID(),
+      decisions: [decision, ...file.decisions].slice(0, DELEGATED_DECISIONS_MAX),
+    });
+  }
+
+  /** The policy as Settings draws it, with what the form may name. */
+  view(): DelegatedReadsView {
+    const { file, readable } = this.state();
+    const rows = this.world.rows();
+    const entries = file.entries.map((entry): DelegatedEntryView => {
+      const row = rows.find((one) => one.ref === entry.connection);
+      const spec = row?.actions.find((one) => one.name === entry.action);
+      const live =
+        !!row &&
+        !!spec &&
+        this.world.holds(spec, entry.signature) &&
+        this.world.bound(row, spec).mark === entry.mark;
+      return {
+        id: entry.id,
+        project: entry.project,
+        connection: entry.connection,
+        ...(row ? { name: row.name } : {}),
+        action: entry.action,
+        ...(spec ? { label: spec.label } : {}),
+        resource: entry.resource,
+        live,
+        at: entry.at,
+      };
+    });
+    const choices = rows.flatMap((row) =>
+      row.actions.map((spec): DelegatedChoice => {
+        const refusal = actionRefusal(spec, { takesStatement: false, returnsKey: false });
+        const fields = inputFields(spec);
+        return {
+          connection: row.ref,
+          integration: row.id,
+          name: row.name,
+          action: spec.name,
+          label: spec.label,
+          fields: fields ?? [],
+          place: spec.scope !== undefined,
+          asksOwner: spec.yields === undefined && spec.mcpTool !== undefined,
+          ...(refusal ? { refusal } : {}),
+        };
+      }),
+    );
+    return {
+      on: file.on,
+      readable,
+      mark: file.mark,
+      entries,
+      decisions: file.decisions,
+      choices: choices.slice(0, 4096),
+    };
+  }
+}

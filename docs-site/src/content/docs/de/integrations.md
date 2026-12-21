@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "2a9120099dad4e69"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,19 @@ Was eine Integration antwortet, sind Informationen für deinen ersten Offizier u
 Auch ein Panel kann die Integrationen nutzen, die es nennt.
 Seine Bitten lösen dieselbe Karte aus, auf der das Panel genannt wird.
 Siehe [Panels](/de/panels/).
+
+## Lesezugriffe, die dein erster Offizier ohne Rückfrage ausführen darf {#delegated-reads}
+
+Mit delegierten Lesezugriffen führt dein erster Offizier einen von dir aufgeführten Lesezugriff aus, ohne jedes Mal zu fragen.
+Sie sind aus, bis du sie einschaltest.
+Öffne die **Einstellungen**, dann **Integrationen**, und such nach deinen Verbindungen den Kasten **Delegierte Lesezugriffe**.
+Nur du kannst sie einschalten oder die Einträge ändern, durch einen Klick in einem Infinitary-Fenster: dein erster Offizier, ein Crewmitglied, ein Panel, der Infinitary-Befehl und die Dateien eines Projekts können das nicht.
+Ausschalten geht aus jedem Fenster, über die Befehlssuche oder indem du deinen ersten Offizier darum bittest.
+Drücke **Eintrag hinzufügen**, wähle Projekt, Verbindung und Aktion und gib dann die genauen Werte der Eingaben an, oder für einen Lesezugriff auf einen Ort eine Beispielanfrage.
+Ein Eintrag wird abgelehnt, mit Worten dazu, was durchgeht, außer die Aktion liest nur, kann keine Daten zerstören, keine Abfrage ausführen, die du nicht geschrieben hast, und keinen Schlüssel zurückgeben, und jede Eingabe mit freiem Text hat genaue Werte.
+Bei einem Werkzeug eines MCP-Servers fragt das Formular dich, ob es eine Anweisung zum Ausführen annimmt und ob es einen Schlüssel zurückgeben kann, weil der Server das nicht sagt.
+**Letzte Entscheidungen** zeigt, was lief und was dich gefragt hat, und die Seite jedes Projekts listet seine Einträge.
+Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert, und du fügst ihn neu hinzu.
 
 ## Ein Crewmitglied, das Texte liest, die jeder schreiben kann {#a-crewmate-that-reads-words-anyone-can-write}
 
