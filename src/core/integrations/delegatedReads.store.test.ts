@@ -168,12 +168,17 @@ describe("the delegated read policy's file", () => {
       }),
     ).toThrow("The inputs of Odd read cannot be read, so it cannot be delegated.");
     // A supported action still saves and the switch still turns off, each answering a view the contract carries.
-    policy.add(exact("/repos/acme/api"));
-    expect(delegatedReadsViewSchema.safeParse(policy.view()).success).toBe(true);
+    const saved = policy.add(exact("/repos/acme/api"));
     policy.turnOn();
+    const onView = policy.view();
+    expect(delegatedReadsViewSchema.safeParse(onView).success).toBe(true);
+    expect(onView.entries.map((one) => [one.id, one.live])).toEqual([[saved.id, true]]);
     expect(policy.turnOff()).toBe(true);
-    expect(delegatedReadsViewSchema.safeParse(policy.view()).success).toBe(true);
-    expect(policy.view()).toMatchObject({ on: false, readable: true });
+    const offView = policy.view();
+    expect(delegatedReadsViewSchema.safeParse(offView).success).toBe(true);
+    expect(offView).toMatchObject({ on: false, readable: true });
+    expect(offView.mark).not.toBe(onView.mark);
+    expect(offView.entries.map((one) => one.id)).toEqual([saved.id]);
   });
 
   it("keeps an ended entry as history and still accepts the same read again", () => {
@@ -190,30 +195,6 @@ describe("the delegated read policy's file", () => {
       [again.id, true],
     ]);
     expect(() => policy.add(exact("/repos/acme/api"))).toThrow(/already exists/);
-  });
-
-  it("keeps an entry ended after a connector restores the action's old revision", () => {
-    const root = scratchDir("delegated-store-");
-    const first = policyIn(root, {}).policy.add(exact("/repos/acme/api"));
-    const changed = policyIn(root, { revised: true }).policy;
-    expect(changed.view().entries.map((one) => one.live)).toEqual([false]);
-    const again = changed.add(exact("/repos/acme/api"));
-    const restored = policyIn(root, {}).policy.view().entries;
-    expect(restored.map((one) => [one.id, one.live])).toEqual([
-      [first.id, false],
-      [again.id, false],
-    ]);
-  });
-
-  it("keeps an entry whose server is offline across a write", () => {
-    const root = scratchDir("delegated-store-");
-    const entry = policyIn(root, {}).policy.add(exact("/repos/acme/api"));
-    policyIn(root, { rows: CONNECTIONS.slice(1) }).policy.turnOn();
-    expect(
-      policyIn(root, {})
-        .policy.view()
-        .entries.map((one) => [one.id, one.live]),
-    ).toEqual([[entry.id, true]]);
   });
 
   it("copies an unreadable policy file before the first write replaces it, and never over a copy", () => {

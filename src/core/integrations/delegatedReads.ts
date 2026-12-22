@@ -71,26 +71,7 @@ export class DelegatedReadPolicy {
   /** Write whole with a new mark, keeping the decisions. */
   private write(change: (file: DelegatedReadsFile) => DelegatedReadsFile): void {
     const { file } = this.state();
-    this.store.writeDelegatedReads({ ...change(this.ended(file)), version: 1, mark: randomUUID() });
-  }
-
-  /**
-   * An entry whose action is present and now differs in revision or rule mark
-   * ends for good on the next write: its revision is emptied, which no action
-   * has, so a connector restoring the old revision cannot bring it back.
-   * An action that is absent, as when a server is offline, or whose words cannot be read keeps its entry.
-   */
-  private ended(file: DelegatedReadsFile): DelegatedReadsFile {
-    const rows = this.world.rows();
-    const memo = new Map<string, { signature: string; mark: string } | undefined>();
-    return {
-      ...file,
-      entries: file.entries.map((entry) => {
-        if (entry.signature === "") return entry;
-        const { now, live } = this.bindingOf(entry, rows, memo);
-        return now && !live ? { ...entry, signature: "" } : entry;
-      }),
-    };
+    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() });
   }
 
   turnOn(): void {
@@ -192,8 +173,6 @@ export class DelegatedReadPolicy {
   ): {
     row?: PolicyRow;
     spec?: IntegrationActionSpec;
-    /** What the action binds now; absent when it cannot be read. */
-    now?: { signature: string; mark: string };
     live: boolean;
   } {
     const row = rows.find((one) => one.ref === entry.connection);
@@ -211,7 +190,6 @@ export class DelegatedReadPolicy {
     return {
       row,
       spec,
-      now,
       live: now !== undefined && now.signature === entry.signature && now.mark === entry.mark,
     };
   }
