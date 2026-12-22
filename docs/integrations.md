@@ -794,8 +794,8 @@ One action's metadata that the wire shape cannot carry (a server's field name ou
 `delegatedLimitOver` names the limit an entry's exact values pass (fields, values per field, value length, total), and the form says so and keeps Add disabled; a place needs an action that declares a scope, and the form says an action without one is covered by exact values only.
 A policy file that cannot be read or parsed stays as it is when delegation is turned off: only a new mark is saved beside it (`delegated-reads.off-mark.json`), and delegation stays off.
 That off and its mark stand until the owner's fresh start commits, whatever happens to the file: if it reads again, it still shows as unreadable, off and without entries, and a saved off that itself cannot be read counts as a saved off.
-A fresh start sets the saved off aside under the new policy's mark before the new policy lands, so one that is refused leaves the original file and the saved off as they were and a retry works.
-A set-aside saved off keeps governing until the policy file holds that mark, so a start that stopped partway leaves delegation off, and one left over from a committed start is inert and swept by the next write.
+The saved off carries an id of its own and stays where it is; a fresh start lands its new policy in one rename with that id recorded in it (`supersedes`), so a start that stops earlier leaves the original file and the saved off in force and is retried as it was.
+Once the new policy names it the saved off is inert, however many later writes move the switch mark and whether or not it can be removed; one that cannot be parsed is rewritten with an id before anything lands.
 A saved off stands, with its mark, while the policy file is missing.
 Turning on or adding is the owner's fresh start: it first keeps a whole copy, 0600, as `delegated-reads.unreadable-<n>.json` beside the file, written to a private temporary file and linked into place so a kept copy is never overwritten (`IntegrationSettingsStore.writeDelegatedReads`).
 The first four copies are kept and the fifth is replaced whole by rename; when no copy can be kept the fresh start is refused and the bytes stay.

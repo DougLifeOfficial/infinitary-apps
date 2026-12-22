@@ -230,7 +230,7 @@ describe("an action's mark", () => {
     restarted.epochs.settle(rowOf(GITHUB_READ));
     const after = policyOf(restarted.epochs, restarted.store);
     expect(after.view().entries.map((one) => one.live)).toEqual([false]);
-    after.add({ ...entry, resource: { kind: "fields", fields: { path: ["/repos/acme/web"] } } });
+    after.add(entry);
     expect(after.view().entries.map((one) => one.live)).toEqual([false, true]);
   });
 

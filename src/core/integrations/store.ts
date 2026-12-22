@@ -1,7 +1,7 @@
+import { randomUUID } from "node:crypto";
 import {
   linkSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -49,7 +49,6 @@ export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-$
 const UNREADABLE_COPIES_MAX = 5;
 const ACTION_EPOCHS_FILE = "action-epochs.json";
 const UNREADABLE_OFF_MARK_FILE = "delegated-reads.off-mark.json";
-const HELD_PREFIX = `${UNREADABLE_OFF_MARK_FILE}.held-`;
 
 /** The policy of a data folder with none: off, with no entries and no mark. */
 export const NO_DELEGATED_READS: DelegatedReadsFile = {
@@ -547,56 +546,43 @@ export class IntegrationSettingsStore {
   }
 
   /**
-   * The turn-off saved beside the policy file, until a fresh start commits.
-   * A marker that is there but cannot be read or parsed still counts as a
-   * saved off, with no mark of its own, so the state it held is never taken
-   * for absence. A fresh start sets the marker aside under a name ending in
-   * the new policy's mark (`writeDelegatedReads`): that one still governs
-   * until the policy file holds that mark, so an interrupted start leaves the
-   * saved off in force and a committed one leaves a leftover that is inert.
+   * The turn-off saved beside the policy file (`writeOffOver`), until a fresh
+   * start commits. It stays where it is and carries its own id: the start's
+   * new policy records that id (`supersedes`), and from then on the marker is
+   * inert however many later writes move the switch mark. A marker that is
+   * there but cannot be read or parsed still counts as a saved off, with no
+   * mark of its own, so the state it held is never taken for absence.
    */
   private offOver(): { mark?: string } | undefined {
-    const marker = join(this.root, UNREADABLE_OFF_MARK_FILE);
-    const own = this.markerAt(marker);
-    if (own !== "absent") return own;
-    const committed = this.policyMark();
-    for (const name of this.heldNames()) {
-      if (name.slice(HELD_PREFIX.length) === committed) continue;
-      const held = this.markerAt(join(this.root, name));
-      if (held !== "absent") return held;
-    }
+    const saved = this.savedOff();
+    if (saved === "absent") return undefined;
+    if (saved.id === undefined || saved.id !== this.supersedes()) return saved;
     return undefined;
   }
 
-  private markerAt(path: string): { mark?: string } | "absent" {
+  private savedOff(): { mark?: string; id?: string } | "absent" {
     let text: string;
     try {
-      text = readFileSync(path, "utf8");
+      text = readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8");
     } catch (error) {
       return error instanceof Error && "code" in error && error.code === "ENOENT" ? "absent" : {};
     }
     try {
-      return z.strictObject({ mark: z.string().max(64) }).parse(JSON.parse(text));
+      return z
+        .strictObject({ mark: z.string().max(64), id: z.string().min(1).max(64) })
+        .parse(JSON.parse(text));
     } catch {
       return {};
     }
   }
 
-  /** The mark of the policy file when it parses. */
-  private policyMark(): string | undefined {
+  /** The saved off the policy file's fresh start replaced, when the file parses. */
+  private supersedes(): string | undefined {
     try {
-      const file = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
-      return delegatedReadsFileSchema.parse(JSON.parse(file)).mark;
+      const text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
+      return delegatedReadsFileSchema.parse(JSON.parse(text)).supersedes;
     } catch {
       return undefined;
-    }
-  }
-
-  private heldNames(): string[] {
-    try {
-      return readdirSync(this.root).filter((name) => name.startsWith(HELD_PREFIX));
-    } catch {
-      return [];
     }
   }
 
@@ -606,72 +592,44 @@ export class IntegrationSettingsStore {
    * not be (`writeOffOver`), is the person's only copy of whatever it held,
    * so a write that replaces it (the owner's fresh start: turning on or
    * adding) first keeps a whole copy beside it, owner-only, and throws
-   * leaving the bytes as they were when none can be kept.
+   * leaving the bytes as they were when none can be kept. The saved off stays
+   * in force until the new policy, which names it, has landed in one rename;
+   * a start that stops earlier is retried as it was.
    */
   writeDelegatedReads(value: DelegatedReadsFile): void {
     const parsed = delegatedReadsFileSchema.parse(value);
     if (!this.readDelegatedReads().readable) this.keepUnreadable();
-    mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    const file = join(this.root, DELEGATED_READS_FILE);
-    const temp = `${file}.${process.pid}.tmp`;
-    writeFileSync(temp, `${JSON.stringify(parsed)}\n`, { mode: 0o600 });
-    // Leftovers of committed starts go first, while their mark is still the file's; once this write moves the mark they would no longer read as committed.
-    this.dropCommitted();
-    // The saved off is set aside before the new policy lands: a refusal leaves the original file and the saved off as they were, and a failed landing puts it back.
-    let held: string | undefined;
-    try {
-      held = this.holdSavedOff(parsed.mark);
-      renameSync(temp, file);
-    } catch (error) {
-      rmSync(temp, { force: true });
-      if (held) {
-        try {
-          renameSync(held, join(this.root, UNREADABLE_OFF_MARK_FILE));
-        } catch {
-          // The held copy still governs until a policy with its mark lands.
-        }
-      }
-      throw error;
+    let saved = this.savedOff();
+    // A marker that cannot be parsed names no id to supersede, so it is rewritten as one that does (same mark, none known) before anything lands.
+    if (saved !== "absent" && !saved.id) {
+      this.writeOffOver(saved.mark ?? "");
+      saved = this.savedOff();
     }
-    this.dropHeld(held);
+    const next = saved !== "absent" && saved.id ? { ...parsed, supersedes: saved.id } : parsed;
+    this.writeFile(DELEGATED_READS_FILE, next);
+    if (saved !== "absent") this.tidySavedOff();
   }
 
-  /** Sets the saved off aside under the mark of the policy about to land; undefined when there is none. */
-  private holdSavedOff(mark: string): string | undefined {
-    const marker = join(this.root, UNREADABLE_OFF_MARK_FILE);
-    const held = `${marker}.held-${mark}`;
-    try {
-      renameSync(marker, held);
-      return held;
-    } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
-      throw error;
-    }
+  private removeSavedOff(): void {
+    rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
   }
 
-  /** Removes a set-aside saved off once its replacement is in force; one that stays is inert, since its mark is the file's. */
-  private dropHeld(held: string | undefined): void {
-    if (!held) return;
+  /** Tidying only: a marker the new policy names is inert whether or not it is removed. */
+  private tidySavedOff(): void {
     try {
-      rmSync(held, { force: true });
+      this.removeSavedOff();
     } catch {
-      // Inert, and the next write sweeps it.
+      // Inert, and it stays inert through later writes.
     }
-  }
-
-  private dropCommitted(): void {
-    const committed = this.policyMark();
-    for (const name of this.heldNames())
-      if (name.slice(HELD_PREFIX.length) === committed) this.dropHeld(join(this.root, name));
   }
 
   /**
    * Turning off over an unreadable file: delegation already reads as off, so
-   * the switch's new mark is saved beside it and the bytes stay as they were
-   * for the owner's fresh start to keep.
+   * the switch's new mark is saved beside it with an id of its own, and the
+   * bytes stay as they were for the owner's fresh start to keep.
    */
   writeOffOver(mark: string): void {
-    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark });
+    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark, id: randomUUID() });
   }
 
   private keepUnreadable(): void {

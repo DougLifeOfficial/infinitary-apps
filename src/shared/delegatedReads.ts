@@ -139,6 +139,8 @@ export const delegatedReadsFileSchema = z.strictObject({
   mark: z.string().min(1).max(64),
   entries: z.array(delegatedEntrySchema).max(DELEGATED_ENTRIES_MAX),
   decisions: z.array(delegatedDecisionSchema).max(DELEGATED_DECISIONS_MAX),
+  /** The id of the saved off a fresh start replaced (`writeOffOver`); that record is inert once the file names it. */
+  supersedes: z.string().min(1).max(64).optional(),
 });
 export type DelegatedReadsFile = z.infer<typeof delegatedReadsFileSchema>;
 
