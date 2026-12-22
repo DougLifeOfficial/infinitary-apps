@@ -85,6 +85,7 @@ export const SETTINGS_ROWS_WITHOUT_PLACES = [
   "policy-unknown-values",
   "policy-unreadable",
   "project-accounts",
+  "project-delegated-reads",
   "project-integrations",
 ] as const;
 

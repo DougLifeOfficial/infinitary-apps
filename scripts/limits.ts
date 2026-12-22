@@ -700,6 +700,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/integrations/store.ts": {
     OLDER_BUILD_OFF_MAX: outside("an older build reads the first ones; the whole list is in actions-off.json"),
+    UNREADABLE_COPIES_MAX: physical("the fifth copy of an unreadable policy file is replaced by later ones; the first four stay"),
   },
   "src/core/jobs/jobManager.ts": {
     SYNC_CAP_MS: record("the command goes on as a background job; its exit wakes the owner"),
@@ -1286,7 +1287,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "Settings' Add refuses in words naming the limit; the owner removes an entry first",
     ),
     DELEGATED_FIELDS_MAX: physical(
-      "The request is refused naming the limit; the owner adds a second entry for the rest",
+      "Settings' form names the limit and holds Add; the owner removes inputs, since two entries cannot split one read's inputs",
     ),
     DELEGATED_VALUES_MAX: physical(
       "The request is refused naming the limit; the owner adds a second entry for the rest",
@@ -1295,7 +1296,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "The request is refused naming the limit; the owner gives a shorter value",
     ),
     DELEGATED_RESOURCE_BYTES_MAX: physical(
-      "The request is refused naming the limit; the owner adds a second entry for the rest",
+      "Settings' form names the limit and holds Add; the owner removes values or shortens them",
     ),
     DELEGATED_DECISIONS_MAX: physical(
       "The oldest decision leaves Settings' recent list; nothing else reads the list",
