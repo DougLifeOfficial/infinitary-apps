@@ -2,18 +2,17 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
-import { PROJECT_SETTINGS_PATH, settingsOf } from "@shared/projectFiles";
+import { PROJECT_SETTINGS_PATH } from "@shared/projectFiles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../tests/helpers/bootedCore";
 import { connectClient } from "../../tests/helpers/connectionClient";
 import { home as pairedHome } from "../../tests/helpers/connectionHome";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { asTheCommand } from "./askedFromTheCommand";
-import { CommandDoor, commandReaches } from "./axi/commandDoor";
+import { commandReaches } from "./axi/commandDoor";
 import { claimLink } from "./devices/dial";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
-import { readProjectFolder } from "./projectFiles/readFolder";
 
 /**
  * Turning the delegated read policy on and editing its entries answer the
@@ -256,27 +255,36 @@ describe("who may change the delegated read policy", () => {
       await mac.close();
     });
 
-    it("reads no word of the policy from a project's settings file in real git, and leaves the saved bytes", async () => {
-      const { file } = await seeded();
-      const repo = scratchDir("dispatcher-delegated-repo-");
+    it("reports a project's settings file that names the policy as a fault, stages nothing for Apply, and leaves the saved bytes", async () => {
+      const { home, file } = await seeded();
+      await home.dispatch("inf:repos:setup", [{ kind: "init", name: "wallet-app", key: "WAL" }]);
+      const repo = (await home.dispatch("inf:repos:list", [])).find(
+        (one) => one.name === "wallet-app",
+      );
+      const dir = repo?.path ?? "";
       const git = (...args: string[]) =>
         execFileSync(
           "git",
-          ["-C", repo, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
           { encoding: "utf8" },
         ).trim();
-      git("init", "--initial-branch=main");
-      mkdirSync(join(repo, ".infinitary"));
+      mkdirSync(join(dir, ".infinitary"), { recursive: true });
       writeFileSync(
-        join(repo, PROJECT_SETTINGS_PATH),
+        join(dir, PROJECT_SETTINGS_PATH),
         JSON.stringify({ delegatedReads: { on: true, entries: [] } }),
       );
       git("add", ".");
       git("commit", "-m", "name the policy");
-      const folder = await readProjectFolder(repo, "HEAD");
-      expect(settingsOf(folder.get(PROJECT_SETTINGS_PATH))).toMatchObject({
-        faults: [expect.anything()],
+      const commit = git("rev-parse", "HEAD");
+      await expect(
+        home.dispatch("inf:repos:apply-file-settings", [repo?.id ?? "", commit]),
+      ).rejects.toThrow();
+      const list = await home.dispatch("inf:automation:list", []);
+      expect(list).toMatchObject({
+        files: [{ repoId: repo?.id, commit, faults: [expect.anything()] }],
       });
+      const after = (await home.dispatch("inf:repos:list", [])).find((one) => one.id === repo?.id);
+      expect(after?.fileSettings?.pending).toBeUndefined();
       expect(readFileSync(file, "utf8")).toBe(saved);
     });
   });
