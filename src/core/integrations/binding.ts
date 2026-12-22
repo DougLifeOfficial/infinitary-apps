@@ -24,7 +24,7 @@ import type { z } from "zod";
 /**
  * Who is calling: the first mate's seat, one task's crewmate, or one panel.
  * A task's call carries `proof`, whether its caller is that task's own
- * program (`CallerProof`, docs/integrations.md, "Who asked"); today every
+ * program (`CallerProof`, docs/axi-commands.md, "Who called a task's command"); today every
  * one is `unproven`. A reader, a panel, the first mate and a call kept for a
  * click carry none. Nothing reads it yet.
  * A task's call runs under that task's rules - a change it asks for is kept

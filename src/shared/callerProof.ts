@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Why a call over a task's channel is not proven to come from that task's own
- * program (docs/integrations.md, "Who asked"). The channel gives only
+ * program (docs/axi-commands.md, "Who called a task's command"). The channel gives only
  * `unsupported` today, since no reading of who called is trusted; the other
  * reasons are for a reading that is. Only `proven` names a task.
  */
