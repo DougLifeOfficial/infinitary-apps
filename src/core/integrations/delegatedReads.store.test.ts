@@ -1,4 +1,4 @@
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -68,6 +68,14 @@ describe("the delegated read policy's file", () => {
     expect(policy.view()).toMatchObject({ on: false, readable: false });
     expect(policy.turnOff()).toBe(true);
     expect(policy.view()).toMatchObject({ on: false, readable: true });
+  });
+
+  it("reads as off, unreadable, when the file cannot be read at all", () => {
+    const root = scratchDir("delegated-store-");
+    // A folder where the file belongs makes the read itself fail, as a file the process may not open does.
+    mkdirSync(join(root, FILE));
+    const { policy } = policyIn(root);
+    expect(policy.view()).toMatchObject({ on: false, readable: false, entries: [] });
   });
 
   it("keeps an entry across a restart and removes it by its id", () => {
