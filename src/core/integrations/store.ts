@@ -523,26 +523,30 @@ export class IntegrationSettingsStore {
    * until the owner's fresh start commits a write, which first keeps a copy.
    */
   readDelegatedReads(): { file: DelegatedReadsFile; readable: boolean } {
-    const off = this.offOver();
-    const unreadable = { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
-    let text: string;
+    // One read of the policy file decides both whether the saved off was superseded and what is returned, so a file replaced meanwhile cannot make them disagree.
+    let text: string | undefined;
+    let missing = false;
     try {
       text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
     } catch (error) {
-      const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
-      if (!missing) return unreadable;
+      missing = error instanceof Error && "code" in error && error.code === "ENOENT";
+    }
+    let file: DelegatedReadsFile | undefined;
+    try {
+      if (text !== undefined) file = delegatedReadsFileSchema.parse(JSON.parse(text));
+    } catch {
+      file = undefined;
+    }
+    const off = this.offOver(file?.supersedes);
+    const unreadable = { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
+    if (missing) {
       // A turn-off saved while the file is gone stands: the mark moved and must not return to the fresh folder's.
       return {
         file: off?.mark === undefined ? NO_DELEGATED_READS : unreadable.file,
         readable: true,
       };
     }
-    try {
-      const file = delegatedReadsFileSchema.parse(JSON.parse(text));
-      return off ? unreadable : { file, readable: true };
-    } catch {
-      return unreadable;
-    }
+    return file && !off ? { file, readable: true } : unreadable;
   }
 
   /**
@@ -553,11 +557,10 @@ export class IntegrationSettingsStore {
    * there but cannot be read or parsed still counts as a saved off, with no
    * mark of its own, so the state it held is never taken for absence.
    */
-  private offOver(): { mark?: string } | undefined {
+  private offOver(supersedes: string | undefined): { mark?: string } | undefined {
     const saved = this.savedOff();
     if (saved === "absent") return undefined;
-    if (saved.id === undefined || saved.id !== this.supersedes()) return saved;
-    return undefined;
+    return saved.id !== undefined && saved.id === supersedes ? undefined : saved;
   }
 
   private savedOff(): { mark?: string; id?: string } | "absent" {
@@ -573,16 +576,6 @@ export class IntegrationSettingsStore {
         .parse(JSON.parse(text));
     } catch {
       return {};
-    }
-  }
-
-  /** The saved off the policy file's fresh start replaced, when the file parses. */
-  private supersedes(): string | undefined {
-    try {
-      const text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
-      return delegatedReadsFileSchema.parse(JSON.parse(text)).supersedes;
-    } catch {
-      return undefined;
     }
   }
 

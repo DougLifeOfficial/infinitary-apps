@@ -466,6 +466,31 @@ describe("the delegated read policy's file", () => {
       }
     });
 
+    it("answers from the one policy file it checked, even when the old policy is restored between reads", () => {
+      const root = scratchDir("delegated-store-");
+      const older = savedWithEntry(scratchDir("delegated-store-"));
+      writeFileSync(join(root, FILE), "not json");
+      const { policy, store } = policyIn(root);
+      policy.turnOff();
+      vi.spyOn(store as unknown as { removeSavedOff(): void }, "removeSavedOff").mockImplementation(
+        () => {
+          throw new Error("permission denied");
+        },
+      );
+      policy.turnOn();
+      vi.restoreAllMocks();
+      const target = store as unknown as { savedOff(): unknown };
+      const real = target.savedOff.bind(target);
+      vi.spyOn(target, "savedOff").mockImplementation(() => {
+        const saved = real();
+        restore(root, older);
+        return saved;
+      });
+      const read = store.readDelegatedReads();
+      expect(read.file).toMatchObject({ on: true, entries: [] });
+      expect(read.readable).toBe(true);
+    });
+
     it("keeps delegation off when the saved off cannot be read, across a restart", () => {
       const root = scratchDir("delegated-store-");
       const on = savedWithEntry(root);
