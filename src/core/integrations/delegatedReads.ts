@@ -10,6 +10,7 @@ import {
   type DelegatedReadsFile,
   type DelegatedReadsView,
   delegatedChoiceSchema,
+  delegatedEntrySchema,
 } from "@shared/delegatedReads";
 import * as m from "@shared/i18n/messages.generated";
 import { throughNow } from "../askedFromTheCommand";
@@ -70,7 +71,26 @@ export class DelegatedReadPolicy {
   /** Write whole with a new mark, keeping the decisions. */
   private write(change: (file: DelegatedReadsFile) => DelegatedReadsFile): void {
     const { file } = this.state();
-    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() });
+    this.store.writeDelegatedReads({ ...change(this.ended(file)), version: 1, mark: randomUUID() });
+  }
+
+  /**
+   * An entry whose action is present and now differs in revision or rule mark
+   * ends for good on the next write: its revision is emptied, which no action
+   * has, so a connector restoring the old revision cannot bring it back.
+   * An action that is absent, as when a server is offline, or whose words cannot be read keeps its entry.
+   */
+  private ended(file: DelegatedReadsFile): DelegatedReadsFile {
+    const rows = this.world.rows();
+    const memo = new Map<string, { signature: string; mark: string } | undefined>();
+    return {
+      ...file,
+      entries: file.entries.map((entry) => {
+        if (entry.signature === "") return entry;
+        const { now, live } = this.bindingOf(entry, rows, memo);
+        return now && !live ? { ...entry, signature: "" } : entry;
+      }),
+    };
   }
 
   turnOn(): void {
@@ -118,6 +138,9 @@ export class DelegatedReadPolicy {
         ...(ownerSays ? { ownerSays } : {}),
         at: this.now(),
       };
+      // An entry the saved file's shape refuses, as one naming an input the wire cannot carry, is refused here, not at the write.
+      if (!delegatedEntrySchema.safeParse(entry).success)
+        throw new DelegatedRefusal(m.integrationsDelegatedInputsUnread({ action: spec.label }));
     } catch (caught) {
       // One action's metadata the policy cannot read refuses that entry alone.
       if (caught instanceof DelegatedRefusal) throw caught;
@@ -166,7 +189,13 @@ export class DelegatedReadPolicy {
     entry: DelegatedEntry,
     rows: readonly PolicyRow[],
     memo = new Map<string, { signature: string; mark: string } | undefined>(),
-  ): { row?: PolicyRow; spec?: IntegrationActionSpec; live: boolean } {
+  ): {
+    row?: PolicyRow;
+    spec?: IntegrationActionSpec;
+    /** What the action binds now; absent when it cannot be read. */
+    now?: { signature: string; mark: string };
+    live: boolean;
+  } {
     const row = rows.find((one) => one.ref === entry.connection);
     const spec = row?.actions.find((one) => one.name === entry.action);
     if (!row || !spec) return { live: false };
@@ -182,6 +211,7 @@ export class DelegatedReadPolicy {
     return {
       row,
       spec,
+      now,
       live: now !== undefined && now.signature === entry.signature && now.mark === entry.mark,
     };
   }

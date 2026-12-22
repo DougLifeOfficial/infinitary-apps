@@ -6512,7 +6512,7 @@
     <string name="settingsDelegatedKind">Что охватывает</string>
     <string name="settingsDelegatedLead">Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.</string>
     <string name="settingsDelegatedLimitFields">Одна запись может покрывать не более %2$s полей, а здесь их %1$s. Уберите часть полей.</string>
-    <string name="settingsDelegatedLimitTotal">Все значения вместе занимают %1$s символов, а запись вмещает не более %2$s. Уберите значения или сократите их.</string>
+    <string name="settingsDelegatedLimitTotal">Все поля вместе с их именами в записанном виде занимают %1$s символов, а запись вмещает не более %2$s. Уберите значения или сократите их.</string>
     <string name="settingsDelegatedLimitValue">Значение для %1$s длиннее %2$s символов. Сократите его.</string>
     <string name="settingsDelegatedLimitValues">У %2$s может быть не более %3$s точных значений, а здесь %1$s. Уберите часть значений.</string>
     <string name="settingsDelegatedNo">Нет</string>

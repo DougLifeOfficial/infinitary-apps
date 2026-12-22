@@ -545,7 +545,7 @@
   "settingsDelegatedKind": "ما الذي يغطيه",
   "settingsDelegatedLead": "سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.",
   "settingsDelegatedLimitFields": "يمكن للإدخال أن يغطي {max} مدخلًا على الأكثر، وهذا يحدد {count}. أزل بعض المدخلات.",
-  "settingsDelegatedLimitTotal": "مجموع القيم {count} حرفًا، والإدخال يتسع لـ {max} على الأكثر. أزل قيمًا أو اختصرها.",
+  "settingsDelegatedLimitTotal": "تشغل المدخلات معًا {count} حرفًا عند كتابتها مع أسمائها، ويتسع الإدخال لـ {max} على الأكثر. أزل قيمًا أو اختصرها.",
   "settingsDelegatedLimitValue": "قيمة في {field} أطول من {max} حرفًا. اختصرها.",
   "settingsDelegatedLimitValues": "يمكن أن يكون لـ {field} {max} قيمة دقيقة على الأكثر، وهنا {count}. أزل بعض القيم.",
   "settingsDelegatedNo": "لا",

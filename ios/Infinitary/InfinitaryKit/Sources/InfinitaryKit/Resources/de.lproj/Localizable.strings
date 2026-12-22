@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "Was es abdeckt";
 "settingsDelegatedLead" = "Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.";
 "settingsDelegatedLimitFields" = "Ein Eintrag kann höchstens %2$@ Eingaben abdecken, dieser nennt %1$@. Entferne einige Eingaben.";
-"settingsDelegatedLimitTotal" = "Die Werte zusammen umfassen %1$@ Zeichen, ein Eintrag fasst höchstens %2$@. Entferne Werte oder kürze sie.";
+"settingsDelegatedLimitTotal" = "Die Eingaben zusammen umfassen ausgeschrieben samt ihren Namen %1$@ Zeichen, ein Eintrag fasst höchstens %2$@. Entferne Werte oder kürze sie.";
 "settingsDelegatedLimitValue" = "Ein Wert für %1$@ ist länger als %2$@ Zeichen. Kürze ihn.";
 "settingsDelegatedLimitValues" = "%2$@ kann höchstens %3$@ genaue Werte haben, hier sind es %1$@. Entferne einige Werte.";
 "settingsDelegatedNo" = "Nein";

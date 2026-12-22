@@ -521,7 +521,7 @@
   "settingsDelegatedKind": "Was es abdeckt",
   "settingsDelegatedLead": "Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.",
   "settingsDelegatedLimitFields": "Ein Eintrag kann höchstens {max} Eingaben abdecken, dieser nennt {count}. Entferne einige Eingaben.",
-  "settingsDelegatedLimitTotal": "Die Werte zusammen umfassen {count} Zeichen, ein Eintrag fasst höchstens {max}. Entferne Werte oder kürze sie.",
+  "settingsDelegatedLimitTotal": "Die Eingaben zusammen umfassen ausgeschrieben samt ihren Namen {count} Zeichen, ein Eintrag fasst höchstens {max}. Entferne Werte oder kürze sie.",
   "settingsDelegatedLimitValue": "Ein Wert für {field} ist länger als {max} Zeichen. Kürze ihn.",
   "settingsDelegatedLimitValues": "{field} kann höchstens {max} genaue Werte haben, hier sind es {count}. Entferne einige Werte.",
   "settingsDelegatedNo": "Nein",

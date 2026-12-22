@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "What it covers";
 "settingsDelegatedLead" = "Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.";
 "settingsDelegatedLimitFields" = "An entry can cover at most %2$@ inputs, and this one gives %1$@. Remove some inputs.";
-"settingsDelegatedLimitTotal" = "The values together are %1$@ characters, and an entry holds at most %2$@. Remove values or shorten them.";
+"settingsDelegatedLimitTotal" = "The inputs together take %1$@ characters once written out, with their names, and an entry holds at most %2$@. Remove values or shorten them.";
 "settingsDelegatedLimitValue" = "A value for %1$@ is longer than %2$@ characters. Shorten it.";
 "settingsDelegatedLimitValues" = "%2$@ can have at most %3$@ exact values, and this gives %1$@. Remove some values.";
 "settingsDelegatedNo" = "No";

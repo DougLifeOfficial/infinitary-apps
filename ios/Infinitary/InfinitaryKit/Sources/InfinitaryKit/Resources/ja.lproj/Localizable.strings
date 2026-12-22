@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "対象";
 "settingsDelegatedLead" = "委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。";
 "settingsDelegatedLimitFields" = "1 つのエントリが対象にできる入力は最大 %2$@ 個で、これは %1$@ 個です。入力を減らしてください。";
-"settingsDelegatedLimitTotal" = "値の合計は %1$@ 文字で、1 つのエントリに入るのは最大 %2$@ 文字です。値を減らすか短くしてください。";
+"settingsDelegatedLimitTotal" = "入力の合計は、名前も含めて書き出すと %1$@ 文字で、1 つのエントリに入るのは最大 %2$@ 文字です。値を減らすか短くしてください。";
 "settingsDelegatedLimitValue" = "%1$@ の値が %2$@ 文字を超えています。短くしてください。";
 "settingsDelegatedLimitValues" = "%2$@ の正確な値は最大 %3$@ 個で、現在 %1$@ 個あります。値を減らしてください。";
 "settingsDelegatedNo" = "いいえ";

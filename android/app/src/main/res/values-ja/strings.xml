@@ -5873,7 +5873,7 @@
     <string name="settingsDelegatedKind">対象</string>
     <string name="settingsDelegatedLead">委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。</string>
     <string name="settingsDelegatedLimitFields">1 つのエントリが対象にできる入力は最大 %2$s 個で、これは %1$s 個です。入力を減らしてください。</string>
-    <string name="settingsDelegatedLimitTotal">値の合計は %1$s 文字で、1 つのエントリに入るのは最大 %2$s 文字です。値を減らすか短くしてください。</string>
+    <string name="settingsDelegatedLimitTotal">入力の合計は、名前も含めて書き出すと %1$s 文字で、1 つのエントリに入るのは最大 %2$s 文字です。値を減らすか短くしてください。</string>
     <string name="settingsDelegatedLimitValue">%1$s の値が %2$s 文字を超えています。短くしてください。</string>
     <string name="settingsDelegatedLimitValues">%2$s の正確な値は最大 %3$s 個で、現在 %1$s 個あります。値を減らしてください。</string>
     <string name="settingsDelegatedNo">いいえ</string>

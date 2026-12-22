@@ -281,6 +281,29 @@ it("keeps Secrets' requests from a first mate there without the change, and send
   expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:secrets:shown", []);
 });
 
+// INA-8's approved plan: a window lists delegated reads in command search only where the first mate keeps the policy.
+it("advertises the delegated read policy to a window only when the home lists its change", () => {
+  let changes: HomeLinkState["homeChanges"] = [];
+  const state: HomeLinkState = {
+    contact: "in-reach",
+    access: "full",
+    homeVersion: PROTOCOL_VERSION,
+    homeChanges: [],
+    name: "MacBook Pro",
+    takesWork: null,
+    onHomeMac: null,
+    heardAt: null,
+    removed: false,
+  };
+  const view = viewOf(
+    () => ({ ...state, homeChanges: changes }),
+    vi.fn(async () => ({})),
+  );
+  expect(view.thisMac()).not.toHaveProperty("delegatedReads");
+  changes = ["delegated-reads"];
+  expect(view.thisMac()).toMatchObject({ delegatedReads: true });
+});
+
 // INF-3750's option D: the home sends streamed reply pieces and tool starts and ends as `live` frames, and the
 // window's crewmate transcript and Observe read them as events, as they did numbered. INF-3851's piece 3 sends the
 // computers' readings live too, and the window's computer screens and panels read them as they did numbered.

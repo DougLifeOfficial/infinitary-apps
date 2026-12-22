@@ -521,7 +521,7 @@
   "settingsDelegatedKind": "What it covers",
   "settingsDelegatedLead": "Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.",
   "settingsDelegatedLimitFields": "An entry can cover at most {max} inputs, and this one gives {count}. Remove some inputs.",
-  "settingsDelegatedLimitTotal": "The values together are {count} characters, and an entry holds at most {max}. Remove values or shorten them.",
+  "settingsDelegatedLimitTotal": "The inputs together take {count} characters once written out, with their names, and an entry holds at most {max}. Remove values or shorten them.",
   "settingsDelegatedLimitValue": "A value for {field} is longer than {max} characters. Shorten it.",
   "settingsDelegatedLimitValues": "{field} can have at most {max} exact values, and this gives {count}. Remove some values.",
   "settingsDelegatedNo": "No",

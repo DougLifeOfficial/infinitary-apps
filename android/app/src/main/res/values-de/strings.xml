@@ -6086,7 +6086,7 @@
     <string name="settingsDelegatedKind">Was es abdeckt</string>
     <string name="settingsDelegatedLead">Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.</string>
     <string name="settingsDelegatedLimitFields">Ein Eintrag kann höchstens %2$s Eingaben abdecken, dieser nennt %1$s. Entferne einige Eingaben.</string>
-    <string name="settingsDelegatedLimitTotal">Die Werte zusammen umfassen %1$s Zeichen, ein Eintrag fasst höchstens %2$s. Entferne Werte oder kürze sie.</string>
+    <string name="settingsDelegatedLimitTotal">Die Eingaben zusammen umfassen ausgeschrieben samt ihren Namen %1$s Zeichen, ein Eintrag fasst höchstens %2$s. Entferne Werte oder kürze sie.</string>
     <string name="settingsDelegatedLimitValue">Ein Wert für %1$s ist länger als %2$s Zeichen. Kürze ihn.</string>
     <string name="settingsDelegatedLimitValues">%2$s kann höchstens %3$s genaue Werte haben, hier sind es %1$s. Entferne einige Werte.</string>
     <string name="settingsDelegatedNo">Nein</string>

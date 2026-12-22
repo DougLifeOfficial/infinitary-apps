@@ -387,3 +387,19 @@ test("a project's page labels an ended entry and does not label a live one", asy
   expect(ended.innerText).toContain("Ended: the connection or the action changed");
   expect(live.innerText).not.toContain("Ended");
 });
+
+test("names the combined written-out size when each value is within its own limit but together they pass the entry's", async () => {
+  await openSize();
+  mounted(OFF);
+  await pressed("Add an entry");
+  await userEvent.selectOptions(page.getByLabelText("Project"), "Acme API");
+  await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
+  await page
+    .getByLabelText("Values for path")
+    .fill(Array.from({ length: 5 }, (_, n) => `${n}`.repeat(1700)).join("\n"));
+  const alert = await shown("[data-delegated-limit]");
+  expect(alert.getAttribute("data-delegated-limit")).toBe("total");
+  expect(alert.innerText).toContain(
+    "once written out, with their names, and an entry holds at most 8192",
+  );
+});

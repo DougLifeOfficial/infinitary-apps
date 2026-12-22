@@ -6512,7 +6512,7 @@
     <string name="settingsDelegatedKind">Czego dotyczy</string>
     <string name="settingsDelegatedLead">Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.</string>
     <string name="settingsDelegatedLimitFields">Wpis może obejmować najwyżej %2$s pól, a ten podaje %1$s. Usuń część pól.</string>
-    <string name="settingsDelegatedLimitTotal">Wartości razem mają %1$s znaków, a wpis mieści najwyżej %2$s. Usuń wartości lub je skróć.</string>
+    <string name="settingsDelegatedLimitTotal">Pola razem, zapisane wraz z nazwami, mają %1$s znaków, a wpis mieści najwyżej %2$s. Usuń wartości lub je skróć.</string>
     <string name="settingsDelegatedLimitValue">Wartość pola %1$s jest dłuższa niż %2$s znaków. Skróć ją.</string>
     <string name="settingsDelegatedLimitValues">%2$s może mieć najwyżej %3$s dokładnych wartości, a podano %1$s. Usuń część wartości.</string>
     <string name="settingsDelegatedNo">Nie</string>

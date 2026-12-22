@@ -5873,7 +5873,7 @@
     <string name="settingsDelegatedKind">Phạm vi</string>
     <string name="settingsDelegatedLead">Ghi lại những thao tác đọc bạn sẵn sàng ủy quyền. Hiện tại các thao tác đọc vẫn hỏi bạn như thường lệ. Chỉ bạn mới bật được mục này hoặc đổi các mục.</string>
     <string name="settingsDelegatedLimitFields">Một mục chỉ bao phủ tối đa %2$s đầu vào, mục này có %1$s. Hãy bỏ bớt đầu vào.</string>
-    <string name="settingsDelegatedLimitTotal">Tổng các giá trị là %1$s ký tự, mà một mục chứa tối đa %2$s. Hãy bỏ bớt hoặc rút ngắn giá trị.</string>
+    <string name="settingsDelegatedLimitTotal">Các đầu vào khi viết ra cùng với tên của chúng là %1$s ký tự, mà một mục chứa tối đa %2$s. Hãy bỏ bớt hoặc rút ngắn giá trị.</string>
     <string name="settingsDelegatedLimitValue">Một giá trị của %1$s dài hơn %2$s ký tự. Hãy rút ngắn.</string>
     <string name="settingsDelegatedLimitValues">%2$s chỉ có tối đa %3$s giá trị chính xác, hiện có %1$s. Hãy bỏ bớt giá trị.</string>
     <string name="settingsDelegatedNo">Không</string>

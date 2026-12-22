@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "Phạm vi";
 "settingsDelegatedLead" = "Ghi lại những thao tác đọc bạn sẵn sàng ủy quyền. Hiện tại các thao tác đọc vẫn hỏi bạn như thường lệ. Chỉ bạn mới bật được mục này hoặc đổi các mục.";
 "settingsDelegatedLimitFields" = "Một mục chỉ bao phủ tối đa %2$@ đầu vào, mục này có %1$@. Hãy bỏ bớt đầu vào.";
-"settingsDelegatedLimitTotal" = "Tổng các giá trị là %1$@ ký tự, mà một mục chứa tối đa %2$@. Hãy bỏ bớt hoặc rút ngắn giá trị.";
+"settingsDelegatedLimitTotal" = "Các đầu vào khi viết ra cùng với tên của chúng là %1$@ ký tự, mà một mục chứa tối đa %2$@. Hãy bỏ bớt hoặc rút ngắn giá trị.";
 "settingsDelegatedLimitValue" = "Một giá trị của %1$@ dài hơn %2$@ ký tự. Hãy rút ngắn.";
 "settingsDelegatedLimitValues" = "%2$@ chỉ có tối đa %3$@ giá trị chính xác, hiện có %1$@. Hãy bỏ bớt giá trị.";
 "settingsDelegatedNo" = "Không";

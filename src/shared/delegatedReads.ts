@@ -41,6 +41,13 @@ export type DelegatedLimit =
   | { limit: "value"; field: string; max: number }
   | { limit: "total"; max: number; count: number };
 
+/** The characters an entry's exact values take once written out, names and punctuation included: the size the contract's limit counts. */
+export function delegatedFieldsSize(
+  fields: Readonly<Record<string, readonly DelegatedValue[]>>,
+): number {
+  return JSON.stringify(fields).length;
+}
+
 /** The first limit these exact values exceed, or undefined; the contract refuses the same ones without saying which. */
 export function delegatedLimitOver(
   fields: Readonly<Record<string, readonly DelegatedValue[]>>,
@@ -55,7 +62,7 @@ export function delegatedLimitOver(
     if (values.some((value) => typeof value === "string" && value.length > DELEGATED_VALUE_MAX))
       return { limit: "value", field, max: DELEGATED_VALUE_MAX };
   }
-  const total = JSON.stringify(fields).length;
+  const total = delegatedFieldsSize(fields);
   return total > DELEGATED_RESOURCE_BYTES_MAX
     ? { limit: "total", max: DELEGATED_RESOURCE_BYTES_MAX, count: total }
     : undefined;
@@ -66,7 +73,7 @@ const fieldValuesSchema = z
   // i18n-exempt: a contract refusal for a request no form of Settings builds
   .refine((fields) => Object.keys(fields).length <= DELEGATED_FIELDS_MAX, "too many fields")
   // i18n-exempt: a contract refusal for a request no form of Settings builds
-  .refine((fields) => JSON.stringify(fields).length <= DELEGATED_RESOURCE_BYTES_MAX, "too large");
+  .refine((fields) => delegatedFieldsSize(fields) <= DELEGATED_RESOURCE_BYTES_MAX, "too large");
 
 /**
  * What an entry covers of a call's input: the exact values of named input

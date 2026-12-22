@@ -515,7 +515,7 @@
   "settingsDelegatedKind": "涵盖范围",
   "settingsDelegatedLead": "记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。",
   "settingsDelegatedLimitFields": "一个条目最多涵盖 {max} 个输入，此条目给了 {count} 个。请删去一些输入。",
-  "settingsDelegatedLimitTotal": "这些值合计 {count} 个字符，而一个条目最多容纳 {max} 个。请删去一些值或缩短它们。",
+  "settingsDelegatedLimitTotal": "这些输入连同名称写出后合计 {count} 个字符，而一个条目最多容纳 {max} 个。请删去一些值或缩短它们。",
   "settingsDelegatedLimitValue": "{field} 的某个值超过 {max} 个字符。请缩短。",
   "settingsDelegatedLimitValues": "{field} 最多可有 {max} 个精确值，现在有 {count} 个。请删去一些值。",
   "settingsDelegatedNo": "否",

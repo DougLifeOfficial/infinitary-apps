@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "涵蓋範圍";
 "settingsDelegatedLead" = "記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。";
 "settingsDelegatedLimitFields" = "一個條目最多涵蓋 %2$@ 個輸入，此條目給了 %1$@ 個。請刪去一些輸入。";
-"settingsDelegatedLimitTotal" = "這些值合計 %1$@ 個字元，而一個條目最多容納 %2$@ 個。請刪去一些值或縮短它們。";
+"settingsDelegatedLimitTotal" = "這些輸入連同名稱寫出後合計 %1$@ 個字元，而一個條目最多容納 %2$@ 個。請刪去一些值或縮短它們。";
 "settingsDelegatedLimitValue" = "%1$@ 的某個值超過 %2$@ 個字元。請縮短。";
 "settingsDelegatedLimitValues" = "%2$@ 最多可有 %3$@ 個精確值，現在有 %1$@ 個。請刪去一些值。";
 "settingsDelegatedNo" = "否";

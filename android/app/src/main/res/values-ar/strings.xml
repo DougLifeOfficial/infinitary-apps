@@ -6938,7 +6938,7 @@
     <string name="settingsDelegatedKind">ما الذي يغطيه</string>
     <string name="settingsDelegatedLead">سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.</string>
     <string name="settingsDelegatedLimitFields">يمكن للإدخال أن يغطي %2$s مدخلًا على الأكثر، وهذا يحدد %1$s. أزل بعض المدخلات.</string>
-    <string name="settingsDelegatedLimitTotal">مجموع القيم %1$s حرفًا، والإدخال يتسع لـ %2$s على الأكثر. أزل قيمًا أو اختصرها.</string>
+    <string name="settingsDelegatedLimitTotal">تشغل المدخلات معًا %1$s حرفًا عند كتابتها مع أسمائها، ويتسع الإدخال لـ %2$s على الأكثر. أزل قيمًا أو اختصرها.</string>
     <string name="settingsDelegatedLimitValue">قيمة في %1$s أطول من %2$s حرفًا. اختصرها.</string>
     <string name="settingsDelegatedLimitValues">يمكن أن يكون لـ %2$s %3$s قيمة دقيقة على الأكثر، وهنا %1$s. أزل بعض القيم.</string>
     <string name="settingsDelegatedNo">لا</string>

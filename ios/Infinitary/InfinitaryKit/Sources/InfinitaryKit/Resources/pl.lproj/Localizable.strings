@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "Czego dotyczy";
 "settingsDelegatedLead" = "Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.";
 "settingsDelegatedLimitFields" = "Wpis może obejmować najwyżej %2$@ pól, a ten podaje %1$@. Usuń część pól.";
-"settingsDelegatedLimitTotal" = "Wartości razem mają %1$@ znaków, a wpis mieści najwyżej %2$@. Usuń wartości lub je skróć.";
+"settingsDelegatedLimitTotal" = "Pola razem, zapisane wraz z nazwami, mają %1$@ znaków, a wpis mieści najwyżej %2$@. Usuń wartości lub je skróć.";
 "settingsDelegatedLimitValue" = "Wartość pola %1$@ jest dłuższa niż %2$@ znaków. Skróć ją.";
 "settingsDelegatedLimitValues" = "%2$@ może mieć najwyżej %3$@ dokładnych wartości, a podano %1$@. Usuń część wartości.";
 "settingsDelegatedNo" = "Nie";

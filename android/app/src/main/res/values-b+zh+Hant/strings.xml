@@ -5873,7 +5873,7 @@
     <string name="settingsDelegatedKind">涵蓋範圍</string>
     <string name="settingsDelegatedLead">記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。</string>
     <string name="settingsDelegatedLimitFields">一個條目最多涵蓋 %2$s 個輸入，此條目給了 %1$s 個。請刪去一些輸入。</string>
-    <string name="settingsDelegatedLimitTotal">這些值合計 %1$s 個字元，而一個條目最多容納 %2$s 個。請刪去一些值或縮短它們。</string>
+    <string name="settingsDelegatedLimitTotal">這些輸入連同名稱寫出後合計 %1$s 個字元，而一個條目最多容納 %2$s 個。請刪去一些值或縮短它們。</string>
     <string name="settingsDelegatedLimitValue">%1$s 的某個值超過 %2$s 個字元。請縮短。</string>
     <string name="settingsDelegatedLimitValues">%2$s 最多可有 %3$s 個精確值，現在有 %1$s 個。請刪去一些值。</string>
     <string name="settingsDelegatedNo">否</string>

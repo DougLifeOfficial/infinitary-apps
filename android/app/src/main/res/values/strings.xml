@@ -6086,7 +6086,7 @@
     <string name="settingsDelegatedKind">What it covers</string>
     <string name="settingsDelegatedLead">Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.</string>
     <string name="settingsDelegatedLimitFields">An entry can cover at most %2$s inputs, and this one gives %1$s. Remove some inputs.</string>
-    <string name="settingsDelegatedLimitTotal">The values together are %1$s characters, and an entry holds at most %2$s. Remove values or shorten them.</string>
+    <string name="settingsDelegatedLimitTotal">The inputs together take %1$s characters once written out, with their names, and an entry holds at most %2$s. Remove values or shorten them.</string>
     <string name="settingsDelegatedLimitValue">A value for %1$s is longer than %2$s characters. Shorten it.</string>
     <string name="settingsDelegatedLimitValues">%2$s can have at most %3$s exact values, and this gives %1$s. Remove some values.</string>
     <string name="settingsDelegatedNo">No</string>

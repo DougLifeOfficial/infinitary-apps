@@ -4456,7 +4456,7 @@
   {"said":{"m":"settingsDelegatedKind"},"words":"What it covers"},
   {"said":{"m":"settingsDelegatedLead"},"words":"Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries."},
   {"said":{"m":"settingsDelegatedLimitFields","a":{"count":"‹count›","max":"‹max›"}},"words":"An entry can cover at most ‹max› inputs, and this one gives ‹count›. Remove some inputs."},
-  {"said":{"m":"settingsDelegatedLimitTotal","a":{"count":"‹count›","max":"‹max›"}},"words":"The values together are ‹count› characters, and an entry holds at most ‹max›. Remove values or shorten them."},
+  {"said":{"m":"settingsDelegatedLimitTotal","a":{"count":"‹count›","max":"‹max›"}},"words":"The inputs together take ‹count› characters once written out, with their names, and an entry holds at most ‹max›. Remove values or shorten them."},
   {"said":{"m":"settingsDelegatedLimitValue","a":{"field":"‹field›","max":"‹max›"}},"words":"A value for ‹field› is longer than ‹max› characters. Shorten it."},
   {"said":{"m":"settingsDelegatedLimitValues","a":{"count":"‹count›","field":"‹field›","max":"‹max›"}},"words":"‹field› can have at most ‹max› exact values, and this gives ‹count›. Remove some values."},
   {"said":{"m":"settingsDelegatedNo"},"words":"No"},

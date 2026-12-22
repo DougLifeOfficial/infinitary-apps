@@ -6299,7 +6299,7 @@
     <string name="settingsDelegatedKind">Ce qu’elle couvre</string>
     <string name="settingsDelegatedLead">Notez les lectures que vous acceptez de déléguer. Pour l’instant, les lectures vous demandent comme d’habitude. Vous seul pouvez l’activer ou modifier les entrées.</string>
     <string name="settingsDelegatedLimitFields">Une entrée peut couvrir au plus %2$s entrées, et celle-ci en indique %1$s. Retirez-en quelques-unes.</string>
-    <string name="settingsDelegatedLimitTotal">Les valeurs font ensemble %1$s caractères, et une entrée en contient au plus %2$s. Retirez des valeurs ou raccourcissez-les.</string>
+    <string name="settingsDelegatedLimitTotal">Les entrées font ensemble %1$s caractères une fois écrites, avec leurs noms, et une entrée en contient au plus %2$s. Retirez des valeurs ou raccourcissez-les.</string>
     <string name="settingsDelegatedLimitValue">Une valeur de %1$s dépasse %2$s caractères. Raccourcissez-la.</string>
     <string name="settingsDelegatedLimitValues">%2$s peut avoir au plus %3$s valeurs exactes, et il y en a %1$s. Retirez-en quelques-unes.</string>
     <string name="settingsDelegatedNo">Non</string>

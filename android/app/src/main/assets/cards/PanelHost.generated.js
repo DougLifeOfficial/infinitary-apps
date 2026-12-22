@@ -154261,35 +154261,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const max = input2.max;
     switch (currentLanguage()) {
       case "ar":
-        return `مجموع القيم ${count} حرفًا، والإدخال يتسع لـ ${max} على الأكثر. أزل قيمًا أو اختصرها.`;
+        return `تشغل المدخلات معًا ${count} حرفًا عند كتابتها مع أسمائها، ويتسع الإدخال لـ ${max} على الأكثر. أزل قيمًا أو اختصرها.`;
       case "de":
-        return `Die Werte zusammen umfassen ${count} Zeichen, ein Eintrag fasst höchstens ${max}. Entferne Werte oder kürze sie.`;
+        return `Die Eingaben zusammen umfassen ausgeschrieben samt ihren Namen ${count} Zeichen, ein Eintrag fasst höchstens ${max}. Entferne Werte oder kürze sie.`;
       case "es":
-        return `Los valores suman ${count} caracteres y una entrada admite como máximo ${max}. Quita valores o acórtalos.`;
+        return `Las entradas juntas ocupan ${count} caracteres una vez escritas, con sus nombres, y una entrada admite como máximo ${max}. Quita valores o acórtalos.`;
       case "fr":
-        return `Les valeurs font ensemble ${count} caractères, et une entrée en contient au plus ${max}. Retirez des valeurs ou raccourcissez-les.`;
+        return `Les entrées font ensemble ${count} caractères une fois écrites, avec leurs noms, et une entrée en contient au plus ${max}. Retirez des valeurs ou raccourcissez-les.`;
       case "ja":
-        return `値の合計は ${count} 文字で、1 つのエントリに入るのは最大 ${max} 文字です。値を減らすか短くしてください。`;
+        return `入力の合計は、名前も含めて書き出すと ${count} 文字で、1 つのエントリに入るのは最大 ${max} 文字です。値を減らすか短くしてください。`;
       case "ko":
-        return `값의 합계가 ${count}자인데 항목 하나에는 최대 ${max}자까지 담을 수 있습니다. 값을 줄이거나 짧게 하세요.`;
+        return `입력을 이름과 함께 풀어 쓰면 모두 ${count}자인데 항목 하나에는 최대 ${max}자까지 담을 수 있습니다. 값을 줄이거나 짧게 하세요.`;
       case "pl":
-        return `Wartości razem mają ${count} znaków, a wpis mieści najwyżej ${max}. Usuń wartości lub je skróć.`;
+        return `Pola razem, zapisane wraz z nazwami, mają ${count} znaków, a wpis mieści najwyżej ${max}. Usuń wartości lub je skróć.`;
       case "pt-BR":
-        return `Os valores somam ${count} caracteres, e uma entrada comporta no máximo ${max}. Remova valores ou encurte-os.`;
+        return `As entradas juntas ocupam ${count} caracteres depois de escritas, com seus nomes, e uma entrada comporta no máximo ${max}. Remova valores ou encurte-os.`;
       case "ru":
-        return `Все значения вместе занимают ${count} символов, а запись вмещает не более ${max}. Уберите значения или сократите их.`;
+        return `Все поля вместе с их именами в записанном виде занимают ${count} символов, а запись вмещает не более ${max}. Уберите значения или сократите их.`;
       case "vi":
-        return `Tổng các giá trị là ${count} ký tự, mà một mục chứa tối đa ${max}. Hãy bỏ bớt hoặc rút ngắn giá trị.`;
+        return `Các đầu vào khi viết ra cùng với tên của chúng là ${count} ký tự, mà một mục chứa tối đa ${max}. Hãy bỏ bớt hoặc rút ngắn giá trị.`;
       case "zh-Hans":
-        return `这些值合计 ${count} 个字符，而一个条目最多容纳 ${max} 个。请删去一些值或缩短它们。`;
+        return `这些输入连同名称写出后合计 ${count} 个字符，而一个条目最多容纳 ${max} 个。请删去一些值或缩短它们。`;
       case "zh-Hant":
-        return `這些值合計 ${count} 個字元，而一個條目最多容納 ${max} 個。請刪去一些值或縮短它們。`;
+        return `這些輸入連同名稱寫出後合計 ${count} 個字元，而一個條目最多容納 ${max} 個。請刪去一些值或縮短它們。`;
       case "en-XA":
-        return `[Ţĥé ṽáļûéš ţöĝéţĥéŕ áŕé ${count} çĥáŕáçţéŕš, áñð áñ éñţŕý ĥöļðš áţ ɱöšţ ${max}. Ŕéɱöṽé ṽáļûéš öŕ šĥöŕţéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé îñþûţš ţöĝéţĥéŕ ţáķé ${count} çĥáŕáçţéŕš öñçé ŵŕîţţéñ öûţ, ŵîţĥ ţĥéîŕ ñáɱéš, áñð áñ éñţŕý ĥöļðš áţ ɱöšţ ${max}. Ŕéɱöṽé ṽáļûéš öŕ šĥöŕţéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The values together are ‬${count}‮ characters, and an entry holds at most ‬${max}‮. Remove values or shorten them.‬`;
+        return `‮The inputs together take ‬${count}‮ characters once written out, with their names, and an entry holds at most ‬${max}‮. Remove values or shorten them.‬`;
     }
-    return `The values together are ${count} characters, and an entry holds at most ${max}. Remove values or shorten them.`;
+    return `The inputs together take ${count} characters once written out, with their names, and an entry holds at most ${max}. Remove values or shorten them.`;
   }
   function settingsDelegatedLimitValue(input2) {
     const field = input2.field;

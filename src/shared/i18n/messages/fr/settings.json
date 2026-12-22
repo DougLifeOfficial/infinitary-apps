@@ -527,7 +527,7 @@
   "settingsDelegatedKind": "Ce qu’elle couvre",
   "settingsDelegatedLead": "Notez les lectures que vous acceptez de déléguer. Pour l’instant, les lectures vous demandent comme d’habitude. Vous seul pouvez l’activer ou modifier les entrées.",
   "settingsDelegatedLimitFields": "Une entrée peut couvrir au plus {max} entrées, et celle-ci en indique {count}. Retirez-en quelques-unes.",
-  "settingsDelegatedLimitTotal": "Les valeurs font ensemble {count} caractères, et une entrée en contient au plus {max}. Retirez des valeurs ou raccourcissez-les.",
+  "settingsDelegatedLimitTotal": "Les entrées font ensemble {count} caractères une fois écrites, avec leurs noms, et une entrée en contient au plus {max}. Retirez des valeurs ou raccourcissez-les.",
   "settingsDelegatedLimitValue": "Une valeur de {field} dépasse {max} caractères. Raccourcissez-la.",
   "settingsDelegatedLimitValues": "{field} peut avoir au plus {max} valeurs exactes, et il y en a {count}. Retirez-en quelques-unes.",
   "settingsDelegatedNo": "Non",

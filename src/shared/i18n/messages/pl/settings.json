@@ -533,7 +533,7 @@
   "settingsDelegatedKind": "Czego dotyczy",
   "settingsDelegatedLead": "Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.",
   "settingsDelegatedLimitFields": "Wpis może obejmować najwyżej {max} pól, a ten podaje {count}. Usuń część pól.",
-  "settingsDelegatedLimitTotal": "Wartości razem mają {count} znaków, a wpis mieści najwyżej {max}. Usuń wartości lub je skróć.",
+  "settingsDelegatedLimitTotal": "Pola razem, zapisane wraz z nazwami, mają {count} znaków, a wpis mieści najwyżej {max}. Usuń wartości lub je skróć.",
   "settingsDelegatedLimitValue": "Wartość pola {field} jest dłuższa niż {max} znaków. Skróć ją.",
   "settingsDelegatedLimitValues": "{field} może mieć najwyżej {max} dokładnych wartości, a podano {count}. Usuń część wartości.",
   "settingsDelegatedNo": "Nie",

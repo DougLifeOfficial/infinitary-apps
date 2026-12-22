@@ -527,7 +527,7 @@
   "settingsDelegatedKind": "O que cobre",
   "settingsDelegatedLead": "Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.",
   "settingsDelegatedLimitFields": "Uma entrada pode cobrir no máximo {max} entradas, e esta informa {count}. Remova algumas.",
-  "settingsDelegatedLimitTotal": "Os valores somam {count} caracteres, e uma entrada comporta no máximo {max}. Remova valores ou encurte-os.",
+  "settingsDelegatedLimitTotal": "As entradas juntas ocupam {count} caracteres depois de escritas, com seus nomes, e uma entrada comporta no máximo {max}. Remova valores ou encurte-os.",
   "settingsDelegatedLimitValue": "Um valor de {field} tem mais de {max} caracteres. Encurte-o.",
   "settingsDelegatedLimitValues": "{field} pode ter no máximo {max} valores exatos, e aqui há {count}. Remova alguns.",
   "settingsDelegatedNo": "Não",

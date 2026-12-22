@@ -5231,7 +5231,7 @@
 "settingsDelegatedKind" = "Qué cubre";
 "settingsDelegatedLead" = "Anota qué lecturas estás dispuesto a delegar. Por ahora las lecturas siguen preguntándote como siempre. Solo tú puedes activarlo o cambiar las entradas.";
 "settingsDelegatedLimitFields" = "Una entrada puede cubrir como máximo %2$@ entradas y esta indica %1$@. Quita algunas.";
-"settingsDelegatedLimitTotal" = "Los valores suman %1$@ caracteres y una entrada admite como máximo %2$@. Quita valores o acórtalos.";
+"settingsDelegatedLimitTotal" = "Las entradas juntas ocupan %1$@ caracteres una vez escritas, con sus nombres, y una entrada admite como máximo %2$@. Quita valores o acórtalos.";
 "settingsDelegatedLimitValue" = "Un valor de %1$@ supera los %2$@ caracteres. Acórtalo.";
 "settingsDelegatedLimitValues" = "%2$@ puede tener como máximo %3$@ valores exactos y aquí hay %1$@. Quita algunos.";
 "settingsDelegatedNo" = "No";

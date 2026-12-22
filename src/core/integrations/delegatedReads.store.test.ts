@@ -12,6 +12,8 @@ import {
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { delegatedReadsViewSchema } from "../../shared/delegatedReads";
+import type { IntegrationActionSpec } from "./binding";
+import { actionRevision } from "./delegatedEligibility";
 import type { PolicyRow } from "./delegatedReads";
 
 /**
@@ -160,12 +162,18 @@ describe("the delegated read policy's file", () => {
         project: PROJECT,
         connection: TWO_WORD_FIELD.ref,
         action: "odd_read",
-        revision: "x",
-        resource: { kind: "fields", fields: { "ticket number": ["1"] } },
+        revision: actionRevision(TWO_WORD_FIELD.actions[0] as IntegrationActionSpec),
+        ownerSays: { takesStatement: false, returnsKey: false },
+        resource: { kind: "fields", fields: { "ticket number": [1] } },
       }),
-    ).toThrow(/Odd read/);
+    ).toThrow("The inputs of Odd read cannot be read, so it cannot be delegated.");
+    // A supported action still saves and the switch still turns off, each answering a view the contract carries.
+    policy.add(exact("/repos/acme/api"));
+    expect(delegatedReadsViewSchema.safeParse(policy.view()).success).toBe(true);
     policy.turnOn();
     expect(policy.turnOff()).toBe(true);
+    expect(delegatedReadsViewSchema.safeParse(policy.view()).success).toBe(true);
+    expect(policy.view()).toMatchObject({ on: false, readable: true });
   });
 
   it("keeps an ended entry as history and still accepts the same read again", () => {
@@ -182,6 +190,30 @@ describe("the delegated read policy's file", () => {
       [again.id, true],
     ]);
     expect(() => policy.add(exact("/repos/acme/api"))).toThrow(/already exists/);
+  });
+
+  it("keeps an entry ended after a connector restores the action's old revision", () => {
+    const root = scratchDir("delegated-store-");
+    const first = policyIn(root, {}).policy.add(exact("/repos/acme/api"));
+    const changed = policyIn(root, { revised: true }).policy;
+    expect(changed.view().entries.map((one) => one.live)).toEqual([false]);
+    const again = changed.add(exact("/repos/acme/api"));
+    const restored = policyIn(root, {}).policy.view().entries;
+    expect(restored.map((one) => [one.id, one.live])).toEqual([
+      [first.id, false],
+      [again.id, false],
+    ]);
+  });
+
+  it("keeps an entry whose server is offline across a write", () => {
+    const root = scratchDir("delegated-store-");
+    const entry = policyIn(root, {}).policy.add(exact("/repos/acme/api"));
+    policyIn(root, { rows: CONNECTIONS.slice(1) }).policy.turnOn();
+    expect(
+      policyIn(root, {})
+        .policy.view()
+        .entries.map((one) => [one.id, one.live]),
+    ).toEqual([[entry.id, true]]);
   });
 
   it("copies an unreadable policy file before the first write replaces it, and never over a copy", () => {
@@ -202,6 +234,29 @@ describe("the delegated read policy's file", () => {
       "delegated-reads.unreadable-2.json",
     ]);
     expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
+  });
+
+  it("leaves the unreadable file as it was and stays off when its copy cannot be kept", () => {
+    const root = scratchDir("delegated-store-");
+    const bad = "not json";
+    writeFileSync(join(root, FILE), bad);
+    // A folder in every copy's place makes keeping a copy fail, as a full disk would.
+    for (let n = 1; n <= 5; n += 1) mkdirSync(join(root, `delegated-reads.unreadable-${n}.json`));
+    const { policy } = policyIn(root);
+    expect(() => policy.turnOff()).toThrow();
+    expect(readFileSync(join(root, FILE), "utf8")).toBe(bad);
+    expect(policy.view()).toMatchObject({ on: false, readable: false });
+  });
+
+  it("makes a new mark and a readable file when turning off over an unreadable one", () => {
+    const root = scratchDir("delegated-store-");
+    writeFileSync(join(root, FILE), "not json");
+    const { policy } = policyIn(root);
+    const before = policy.view().mark;
+    expect(policy.turnOff()).toBe(true);
+    const after = policy.view();
+    expect(after).toMatchObject({ on: false, readable: true });
+    expect(after.mark).not.toBe(before);
   });
 
   it("copies nothing when the file was readable or absent", () => {
