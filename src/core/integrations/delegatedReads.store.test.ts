@@ -13,6 +13,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { delegatedReadsViewSchema } from "../../shared/delegatedReads";
 import type { IntegrationActionSpec } from "./binding";
+import { DelegatedReadsDoor } from "./delegatedDoor";
 import { actionRevision } from "./delegatedEligibility";
 import type { PolicyRow } from "./delegatedReads";
 
@@ -122,6 +123,35 @@ describe("the delegated read policy's file", () => {
     expect(policy.view().entries[0]?.live).toBe(false);
     const changed = policyIn(root, { revised: true });
     expect(changed.policy.view().entries[0]?.live).toBe(false);
+  });
+
+  it("answers a valid add and turn-off through the door while an unsupported action is listed", () => {
+    const { store } = policyIn(scratchDir("delegated-store-"));
+    const rows = [...CONNECTIONS, TWO_WORD_FIELD].map((row) => ({
+      ref: row.ref,
+      name: row.name,
+      connection: { id: row.id, actions: row.actions },
+    }));
+    const changes: number[] = [];
+    const door = new DelegatedReadsDoor(
+      { store, now: () => 1_767_000_000_000, projects: () => [PROJECT] },
+      { ruleMark: () => "" },
+      { rowName: (row) => row.name },
+      () => rows,
+      () => changes.push(1),
+    );
+    const added = door.add(exact("/repos/acme/api"));
+    expect(delegatedReadsViewSchema.safeParse(added).success).toBe(true);
+    expect(added.entries.map((one) => [one.action, one.live])).toEqual([[GITHUB_READ.name, true]]);
+    expect(added.choices.find((one) => one.action === "odd_read")?.refusal).toContain("Odd read");
+    door.turnOn();
+    const onMark = door.view().mark;
+    const off = door.turnOff();
+    expect(delegatedReadsViewSchema.safeParse(off).success).toBe(true);
+    expect(off).toMatchObject({ on: false, readable: true });
+    expect(off.mark).not.toBe(onMark);
+    expect(off.entries).toHaveLength(1);
+    expect(changes).toHaveLength(3);
   });
 
   it("lists every action of every connection with why an entry for it would be refused", () => {
