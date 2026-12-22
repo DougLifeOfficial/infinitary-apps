@@ -236,7 +236,7 @@ describe("who may change the delegated read policy", () => {
     it("refuses the command door's three window-only requests, and lets its turn-off through", async () => {
       const { home, file } = await seeded();
       const door = new CommandDoor({
-        channel: { person: () => {} },
+        channel: { person: async () => {} },
         dispatch: home.dispatch,
         events: { subscribe: () => () => {} },
         inbox: { on: true, kept: true, door: {} as never },
