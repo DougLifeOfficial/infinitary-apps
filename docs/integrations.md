@@ -786,9 +786,9 @@ An entry's mark is one 48-character hash of the action's rule mark and its epoch
 The action owner mints a fresh epoch each time a read of the connections finds the action with another revision, so a connector that restores the old words never brings an ended entry back.
 An action whose epoch is not on record, because the file cannot be read or the write failed, has no mark: an entry cannot be added for it and no entry shows live under it.
 A failed epoch write stays inside the action owner and never stops another integration read or the off write.
-A changed action whose record could not be saved, or a record that could not be read, is also noted beside the record (`action-epochs.unproved`, when that can be written); the next read that can write, in this run or after a restart, gives every present action a fresh epoch and forgets the rest, so an entry bound before the gap stays ended.
-Nothing binds while that marker exists, so an entry saved meanwhile is never ended by a restart; a failed write that only adds or prunes records leaves every epoch as it was.
-If neither the record nor the marker can be written, a restart cannot know of the change: that is the limit of what one data folder can promise.
+A run never trusts the epochs an earlier run saved, since a change that run saw but could not save leaves no trace: its first read that can write gives every present action a fresh epoch and forgets the rest, so entries saved before a restart read as ended and are added again (the owner's choice, "Require fresh entries").
+Nothing binds until that write lands, a record that cannot be read is treated the same once it can be, and a failed write that only adds or prunes records leaves every epoch as it was within the run.
+Ordinary integration reads and turning off do not wait on it.
 The file keeps the actions of the connections present in a read and those a saved entry names, and it is read once and kept in memory.
 One action's metadata that the wire shape cannot carry (a server's field name outside `delegatedFieldNameSchema`, an over-long label) is refused for that action alone (`choiceOf`), with the words for unreadable inputs; the rest of the view is drawn.
 `delegatedLimitOver` names the limit an entry's exact values pass (fields, values per field, value length, total), and the form says so and keeps Add disabled; a place needs an action that declares a scope, and the form says an action without one is covered by exact values only.

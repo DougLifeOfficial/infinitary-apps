@@ -18,11 +18,13 @@ type Records = Record<string, Record<string, { revision: string; epoch: string }
  * its record while a saved entry names it and is forgotten otherwise, so the
  * file stays within the connections' actions and the policy's entries; a
  * file that cannot be read is never written over, and an action whose epoch
- * is not on record has no mark to bind (`markOf`). A change this owner saw
- * but could not save, or a record it could not read, leaves history it cannot
- * prove, in this run and after a restart: the next read that can write gives
- * every present action a fresh epoch and forgets the rest, so no entry bound
- * before the gap comes back.
+ * is not on record has no mark to bind (`markOf`). A run never trusts the
+ * epochs an earlier run saved, because a change that run saw but could not
+ * save leaves no trace (the captain's choice on INA-8's review: require
+ * fresh entries after a restart): its first read that can write gives every
+ * present action a fresh epoch and forgets the rest, so entries saved before
+ * the start read as ended and are added again. A record this run cannot read
+ * is treated the same once it can.
  */
 export class ActionEpochs {
   private readonly revisions = new WeakMap<IntegrationActionSpec, string>();
@@ -31,10 +33,8 @@ export class ActionEpochs {
   private unavailable = false;
   /** The record in memory is newer than the file: a write failed, so nothing binds until one lands. */
   private pending = false;
-  /** A change may have been seen that the record does not hold; no old epoch is trusted until a write lands. */
-  private unproved = false;
-  /** The unproved marker is on disk; nothing binds until it is gone, so a restart cannot end an entry saved meanwhile. */
-  private markerLeft = false;
+  /** No epoch saved by an earlier run, or before the record was unreadable, is trusted until a write of fresh ones lands. */
+  private unproved = true;
 
   constructor(
     private readonly store: IntegrationSettingsStore,
@@ -54,37 +54,9 @@ export class ActionEpochs {
   private records(): Records | undefined {
     if (!this.kept && !this.unavailable) {
       this.kept = this.store.actionEpochs();
-      if (!this.kept) {
-        this.unavailable = true;
-        this.unproved = true;
-        this.mark();
-      } else if (this.store.actionEpochsUnproved()) {
-        this.unproved = true;
-        this.markerLeft = true;
-      }
+      this.unavailable = !this.kept;
     }
     return this.kept;
-  }
-
-  /** Keeps beside the record, as far as it can, that a change may be lost, so a restart still knows. */
-  private mark(): void {
-    try {
-      this.store.setActionEpochsUnproved(true);
-      this.markerLeft = true;
-    } catch {
-      // The gap stays known in memory for this run.
-    }
-  }
-
-  /** Removes the marker once the record holds every change seen. */
-  private clearMarker(): void {
-    if (!this.markerLeft || this.unproved || this.pending) return;
-    try {
-      this.store.setActionEpochsUnproved(false);
-      this.markerLeft = false;
-    } catch {
-      // The marker stays, nothing binds, and the next read tries again.
-    }
   }
 
   /**
@@ -95,7 +67,7 @@ export class ActionEpochs {
    */
   markOf(ref: string, spec: IntegrationActionSpec): string | undefined {
     const kept = this.records()?.[ref]?.[spec.name];
-    if (this.pending || this.unproved || this.markerLeft) return undefined;
+    if (this.pending || this.unproved) return undefined;
     if (!kept || kept.revision !== this.revisionOf(spec)) return undefined;
     return createHash("sha256")
       .update(JSON.stringify([this.yeses.ruleMark(ref, spec), kept.epoch]))
@@ -153,11 +125,9 @@ export class ActionEpochs {
         if (changed || held) {
           this.pending = true;
           this.kept = next;
-          this.mark();
         }
         return;
       }
     }
-    this.clearMarker();
   }
 }

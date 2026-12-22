@@ -168,7 +168,6 @@ describe("an action's mark", () => {
     const restarted = epochsIn(root);
     restarted.epochs.settle(rowOf(GITHUB_READ));
     expect(policyOf(restarted.epochs).view().entries[0]?.live).toBe(false);
-    expect(restarted.store.actionEpochsUnproved()).toBe(false);
     restarted.epochs.settle(rowOf(GITHUB_READ));
     expect(restarted.epochs.markOf(GITHUB, GITHUB_READ)).toBeDefined();
   });
@@ -206,26 +205,36 @@ describe("an action's mark", () => {
     ).toBe(false);
   });
 
-  it("binds nothing while the unproved marker cannot be removed, so a restart cannot end an entry saved meanwhile", () => {
+  // The captain's choice on INA-8's review ("Require fresh entries"): a restart never trusts an earlier run's epochs.
+  it("ends every entry saved by an earlier run on a restart, and an entry added after it is live", () => {
     const root = scratchDir("action-epochs-");
     const { store, epochs } = epochsIn(root);
     epochs.settle(rowOf(GITHUB_READ));
-    store.setActionEpochsUnproved(true);
-    const { store: later, epochs: after } = epochsIn(root);
-    const removal = vi.spyOn(later, "setActionEpochsUnproved").mockImplementation(() => {
-      throw new Error("permission denied");
-    });
-    after.settle(rowOf(GITHUB_READ));
-    expect(after.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
-    removal.mockRestore();
-    after.settle(rowOf(GITHUB_READ));
-    const mark = after.markOf(GITHUB, GITHUB_READ);
-    expect(mark).toBeDefined();
-    expect(later.actionEpochsUnproved()).toBe(false);
-    expect(epochsIn(root).epochs.markOf(GITHUB, GITHUB_READ)).toBe(mark);
+    const entry = {
+      project: PROJECT,
+      connection: GITHUB,
+      action: GITHUB_READ.name,
+      revision: revisionOf(GITHUB, GITHUB_READ.name),
+      resource: { kind: "fields" as const, fields: { path: ["/repos/acme/api"] } },
+    };
+    const policyOf = (world: ActionEpochs, saved: IntegrationSettingsStore) =>
+      new DelegatedReadPolicy(
+        saved,
+        worldOf(world, () => GITHUB_READ),
+        () => 1,
+      );
+    policyOf(epochs, store).add(entry);
+    expect(policyOf(epochs, store).view().entries[0]?.live).toBe(true);
+    const restarted = epochsIn(root);
+    expect(restarted.epochs.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
+    restarted.epochs.settle(rowOf(GITHUB_READ));
+    const after = policyOf(restarted.epochs, restarted.store);
+    expect(after.view().entries.map((one) => one.live)).toEqual([false]);
+    after.add({ ...entry, resource: { kind: "fields", fields: { path: ["/repos/acme/web"] } } });
+    expect(after.view().entries.map((one) => one.live)).toEqual([false, true]);
   });
 
-  it("keeps every entry live across a restart when only pruning an unrelated action failed", () => {
+  it("keeps every entry live within a run when only pruning an unrelated action failed", () => {
     const root = scratchDir("action-epochs-");
     const { store, epochs } = epochsIn(root);
     const OTHER = "other-connection";
@@ -242,21 +251,14 @@ describe("an action's mark", () => {
       revision: revisionOf(GITHUB, GITHUB_READ.name),
       resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
     });
+    const mark = epochs.markOf(GITHUB, GITHUB_READ);
     vi.spyOn(store, "writeActionEpochs").mockImplementation(() => {
       throw new Error("disk full");
     });
     epochs.settle(rowOf(GITHUB_READ));
     vi.restoreAllMocks();
-    expect(store.actionEpochsUnproved()).toBe(false);
-    const restarted = epochsIn(root);
-    restarted.epochs.settle(rowOf(GITHUB_READ));
-    expect(
-      new DelegatedReadPolicy(
-        restarted.store,
-        worldOf(restarted.epochs, () => GITHUB_READ),
-        () => 1,
-      ).view().entries[0]?.live,
-    ).toBe(true);
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBe(mark);
+    expect(policy.view().entries[0]?.live).toBe(true);
   });
 
   it("reads an unreadable record once per connection read, then again on the next", () => {

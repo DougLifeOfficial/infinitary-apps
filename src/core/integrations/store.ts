@@ -1,5 +1,4 @@
 import {
-  existsSync,
   linkSync,
   mkdirSync,
   readFileSync,
@@ -49,8 +48,6 @@ export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-$
 const UNREADABLE_COPIES_MAX = 5;
 const ACTION_EPOCHS_FILE = "action-epochs.json";
 const UNREADABLE_OFF_MARK_FILE = "delegated-reads.off-mark.json";
-/** Present while the action owner may have seen a change it could not save (`ActionEpochs`). */
-const EPOCHS_UNPROVED_FILE = "action-epochs.unproved";
 
 /** The policy of a data folder with none: off, with no entries and no mark. */
 export const NO_DELEGATED_READS: DelegatedReadsFile = {
@@ -428,16 +425,6 @@ export class IntegrationSettingsStore {
     value: Record<string, Record<string, { revision: string; epoch: string }>>,
   ): void {
     this.writeFile(ACTION_EPOCHS_FILE, value);
-  }
-
-  /** Whether a change was seen that the record may not hold, in an earlier run or this one. */
-  actionEpochsUnproved(): boolean {
-    return existsSync(join(this.root, EPOCHS_UNPROVED_FILE));
-  }
-
-  setActionEpochsUnproved(unproved: boolean): void {
-    if (unproved) this.writeFile(EPOCHS_UNPROVED_FILE, {});
-    else rmSync(join(this.root, EPOCHS_UNPROVED_FILE), { force: true });
   }
 
   /**
