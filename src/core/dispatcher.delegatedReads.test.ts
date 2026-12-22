@@ -1,6 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACTION_NAMES } from "@shared/actions";
 import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../tests/helpers/bootedCore";
@@ -43,10 +42,11 @@ describe("who may change the delegated read policy", () => {
 
   let userData = "";
 
-  async function booted(): Promise<Core> {
+  /** Boots a core on its own user data folder unless the case seeded one. */
+  async function booted(root = scratchDir("dispatcher-delegated-")): Promise<Core> {
     vi.stubEnv("PI_OFFLINE", "1");
-    userData ||= scratchDir("dispatcher-delegated-");
-    core = await startCore(fakeHost(userData).host);
+    userData = root;
+    core = await startCore(fakeHost(root).host);
     return core;
   }
 
@@ -129,8 +129,8 @@ describe("who may change the delegated read policy", () => {
   });
 
   it("leaves saved policy bytes as they were for every way a request can arrive but the owner's window", async () => {
-    userData = scratchDir("dispatcher-delegated-saved-");
-    mkdirSync(join(userData, "integrations"), { recursive: true });
+    const root = scratchDir("dispatcher-delegated-saved-");
+    mkdirSync(join(root, "integrations"), { recursive: true });
     const saved = JSON.stringify({
       version: 1,
       on: true,
@@ -149,19 +149,19 @@ describe("who may change the delegated read policy", () => {
       ],
       decisions: [],
     });
-    writeFileSync(policyFile(), saved, { mode: 0o600 });
-    const home = await booted();
-    // A brief, a branch name, a hook and project settings reach the app only
-    // as the first mate's catalog actions or as the command, never as a window.
-    const firstMate = ACTION_NAMES.map(
-      (action) => ({ kind: "firstmate", wake: "captain", action, evidence: "asked" }) as const,
-    );
+    writeFileSync(join(root, "integrations", "delegated-reads.json"), saved, { mode: 0o600 });
+    const home = await booted(root);
+    // A brief, a branch name, a hook and project settings reach the home only
+    // as the first mate's or a crewmate's catalog actions, and no catalog
+    // action names these channels (`actionCoverage.ts`), so each distinct
+    // actor an ingress stamps stands for its routes.
     const others = [
+      { kind: "firstmate", wake: "captain", action: "project-setup", evidence: "asked" },
       { kind: "device", deviceId: "d-crew" },
       { kind: "captain", panel: "Spend" },
       { kind: "captain", view: "d-phone", phone: true },
     ] as const;
-    for (const actor of [...firstMate, ...others]) {
+    for (const actor of others) {
       await expect(home.dispatch(ON, [], actor)).rejects.toThrow(REFUSED);
       await expect(home.dispatch(ADD, [request], actor)).rejects.toThrow(REFUSED);
       await expect(home.dispatch(REMOVE, ["e-saved"], actor)).rejects.toThrow(REFUSED);
@@ -177,7 +177,6 @@ describe("who may change the delegated read policy", () => {
   });
 
   it("adds an entry for a real project and an offered action from the window, then removes it", async () => {
-    userData = scratchDir("dispatcher-delegated-add-");
     const items = scratchDir("dispatcher-delegated-items-");
     vi.stubEnv("INFINITARY_STAND_IN_INTEGRATION", items);
     const home = await booted();

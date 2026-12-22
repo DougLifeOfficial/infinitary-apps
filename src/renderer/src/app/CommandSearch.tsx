@@ -102,7 +102,10 @@ function SearchPanel({
   const [previousOpening, setPreviousOpening] = useState(opening);
   // Why a turn-off the search ran did not take, shown where the owner chose it.
   const [turnOffFailure, setTurnOffFailure] = useState<string | null>(null);
+  // Counts openings, so a turn-off answered after its search closed changes nothing the owner sees.
+  const openings = useRef(0);
   if (opening !== previousOpening) {
+    openings.current += 1;
     setPreviousOpening(opening);
     setTurnOffFailure(null);
     if (opening !== null) {
@@ -228,14 +231,16 @@ function SearchPanel({
       closeCommandSearch();
       void showFirstMate(row.firstMateId, { menu: true });
     } else if ("setting" in row) {
+      const issuedIn = openings.current;
       const land = () => {
+        if (issuedIn !== openings.current) return;
         closeCommandSearch();
         beginPointing();
         useShellStore.setState(settingsPlaceState(row.setting));
       };
       if (row.turnOff)
         void window.infinitary.integrations.delegatedReads.turnOff().then(land, (caught) => {
-          setTurnOffFailure(messageOf(caught));
+          if (issuedIn === openings.current) setTurnOffFailure(messageOf(caught));
         });
       else land();
     } else if ("cardId" in row) {

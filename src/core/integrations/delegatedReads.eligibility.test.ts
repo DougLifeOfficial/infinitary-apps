@@ -18,7 +18,7 @@ import {
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { IntegrationActionSpec } from "./binding";
-import { actionRefusal, actionRevision } from "./delegatedEligibility";
+import { actionRefusal, actionRevision, inputFields } from "./delegatedEligibility";
 import { githubIntegration } from "./providers/github";
 import { WHOLE_ACTION } from "./scopes";
 
@@ -278,8 +278,26 @@ describe("which reads the owner may delegate", () => {
   it.each([
     ["a number below its minimum", { type: "integer", minimum: 10 }, 9, false],
     ["a number at its minimum", { type: "integer", minimum: 10 }, 10, true],
-    ["a string off its pattern", { type: "string", pattern: "^[a-z]+$" }, "A1", false],
-    ["a string on its pattern", { type: "string", pattern: "^[a-z]+$" }, "abc", true],
+    [
+      "a string under a pattern, which is never run in the home",
+      { type: "string", pattern: "^[a-z]+$" },
+      "abc",
+      false,
+    ],
+    ["a string of one emoji under a maximum of one", { type: "string", maxLength: 1 }, "😀", true],
+    ["a schema that is only a boolean", false, "x", false],
+    [
+      "a value one alternative admits beside one the check cannot read",
+      { oneOf: [{ type: "string" }, { not: { type: "string" } }] },
+      "x",
+      false,
+    ],
+    [
+      "a number under a multiple the check cannot judge",
+      { type: "number", multipleOf: 0.1 },
+      0.3,
+      false,
+    ],
     ["a string past its length", { type: "string", maxLength: 3 }, "abcd", false],
     ["a string short of its length", { type: "string", minLength: 3 }, "ab", false],
     ["a string at its length", { type: "string", minLength: 3 }, "abc", true],
@@ -319,6 +337,14 @@ describe("which reads the owner may delegate", () => {
       });
     if (passes) expect(add).not.toThrow();
     else expect(add).toThrow(/A value for pick is not one that input accepts/);
+  });
+
+  it("takes the value type of an enumeration of numbers that declares no type", () => {
+    const fieldsOf = inputFields({
+      ...MCP_TOOL,
+      schema: { type: "object", properties: { page: { enum: [1, 2, 3] } } },
+    });
+    expect(fieldsOf?.map((one) => one.value)).toEqual(["number"]);
   });
 
   it("ends a request, and an entry, once the action changed after the form showed it", () => {

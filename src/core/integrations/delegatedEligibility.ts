@@ -98,8 +98,9 @@ function valueKind(schema: unknown): InputField["value"] {
         ? [field.const]
         : [])
       kinds.add(typeof value);
-    for (const type of Array.isArray(field.type) ? field.type : [field.type])
-      kinds.add(type === "integer" ? "number" : String(type));
+    if (field.type !== undefined)
+      for (const type of Array.isArray(field.type) ? field.type : [field.type])
+        kinds.add(type === "integer" ? "number" : String(type));
     for (const key of ["anyOf", "oneOf"] as const)
       if (Array.isArray(field[key])) field[key].forEach(gather);
   };
@@ -119,37 +120,51 @@ const ANNOTATIONS = new Set([
   "deprecated",
 ]);
 
-/**
- * Whether one exact value is one the field's own schema admits. Only the
- * keywords it checks narrow a value; a schema using any other (`format`,
- * `not`, `$ref`, `items`...) admits nothing, so no entry rests on a
- * constraint this check cannot enforce.
- */
-function admits(schema: unknown, value: unknown): boolean {
-  if (!schema || typeof schema !== "object") return typeof value === "string";
+/** The keywords `admits` enforces; `pattern` is left out because the schema is a server's and its expression would run in the home process. */
+const ENFORCED = [
+  "enum",
+  "const",
+  "anyOf",
+  "oneOf",
+  "type",
+  "minLength",
+  "maxLength",
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+];
+
+/** Whether every keyword of a schema and of its branches is one `admits` enforces. */
+function enforceable(schema: unknown): boolean {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return false;
   const field = schema as Record<string, unknown>;
   const used = Object.keys(field).filter((key) => !ANNOTATIONS.has(key));
-  const known = [
-    "enum",
-    "const",
-    "anyOf",
-    "oneOf",
-    "type",
-    "minLength",
-    "maxLength",
-    "pattern",
-    "minimum",
-    "maximum",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "multipleOf",
-  ];
-  if (used.some((key) => !known.includes(key))) return false;
+  if (used.some((key) => !ENFORCED.includes(key))) return false;
+  for (const key of ["anyOf", "oneOf"] as const)
+    if (field[key] !== undefined) {
+      const branches = field[key];
+      if (!Array.isArray(branches) || !branches.every(enforceable)) return false;
+    }
+  return true;
+}
+
+/**
+ * Whether one exact value is one the field's own schema admits. Only the
+ * keywords in `ENFORCED` narrow a value; a schema using any other (`format`,
+ * `pattern`, `not`, `$ref`, `items`, a boolean schema...) admits nothing, so
+ * no entry rests on a constraint this check cannot enforce.
+ */
+function admits(schema: unknown, value: unknown): boolean {
+  return enforceable(schema) && matches(schema as Record<string, unknown>, value);
+}
+
+function matches(field: Record<string, unknown>, value: unknown): boolean {
   if (Array.isArray(field.enum) && !field.enum.includes(value)) return false;
   if ("const" in field && field.const !== value) return false;
-  if (Array.isArray(field.anyOf) && !field.anyOf.some((one) => admits(one, value))) return false;
-  if (Array.isArray(field.oneOf) && field.oneOf.filter((one) => admits(one, value)).length !== 1)
-    return false;
+  const branch = (one: unknown) => matches(one as Record<string, unknown>, value);
+  if (Array.isArray(field.anyOf) && !field.anyOf.some(branch)) return false;
+  if (Array.isArray(field.oneOf) && field.oneOf.filter(branch).length !== 1) return false;
   if (field.type !== undefined) {
     const types = Array.isArray(field.type) ? field.type : [field.type];
     const typed = types.some((type) => {
@@ -168,22 +183,16 @@ function admits(schema: unknown, value: unknown): boolean {
   )
     return false;
   if (typeof value === "string") {
-    if (typeof field.minLength === "number" && value.length < field.minLength) return false;
-    if (typeof field.maxLength === "number" && value.length > field.maxLength) return false;
-    if (typeof field.pattern === "string") {
-      try {
-        if (!new RegExp(field.pattern, "u").test(value)) return false;
-      } catch {
-        return false;
-      }
-    }
+    // JSON Schema counts code points, not UTF-16 units.
+    const length = [...value].length;
+    if (typeof field.minLength === "number" && length < field.minLength) return false;
+    if (typeof field.maxLength === "number" && length > field.maxLength) return false;
   }
   if (typeof value === "number") {
     if (typeof field.minimum === "number" && value < field.minimum) return false;
     if (typeof field.maximum === "number" && value > field.maximum) return false;
     if (typeof field.exclusiveMinimum === "number" && value <= field.exclusiveMinimum) return false;
     if (typeof field.exclusiveMaximum === "number" && value >= field.exclusiveMaximum) return false;
-    if (typeof field.multipleOf === "number" && value % field.multipleOf !== 0) return false;
   }
   return true;
 }

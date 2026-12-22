@@ -1,6 +1,7 @@
 import * as m from "@shared/i18n/messages.generated";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { useShellStore } from "../../src/renderer/src/app/store";
 import { fakeBridge } from "./bridge";
 import { freshHome, subscribed } from "./freshHome";
 import { openSize, openWindow } from "./window";
@@ -33,15 +34,41 @@ test("a refused turn-off stays in the search and says why, and one that took lan
   await expect.poll(() => bridge.requests("inf:integrations:delegated-reads:off")).toEqual([[]]);
   await expect.element(page.getByText("The home refused to turn the policy off.")).toBeVisible();
   await expect.element(search).toBeVisible();
-  bridge.answer("inf:integrations:delegated-reads:off", () => ({
+  const off = {
     on: false,
     readable: true,
     mark: "m",
     entries: [],
     decisions: [],
     choices: [],
-  }));
+  };
+  // A reply that arrives after its search was dismissed and a later one opened moves nothing.
+  let late: (view: typeof off) => void = () => {};
+  bridge.answer(
+    "inf:integrations:delegated-reads:off",
+    () =>
+      new Promise<typeof off>((resolve) => {
+        late = resolve;
+      }),
+  );
+  useShellStore.setState({ settingsItem: null });
   await userEvent.keyboard("{Enter}");
   await expect.poll(() => bridge.requests("inf:integrations:delegated-reads:off").length).toBe(2);
+  await userEvent.keyboard("{Escape}");
   await expect.element(search).not.toBeInTheDocument();
+  bridge.push("inf:keyboard:command", { command: "commands.search" });
+  await expect.element(search).toBeVisible();
+  late(off);
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(search).toBeVisible();
+  expect(useShellStore.getState().settingsItem).toBeNull();
+  bridge.answer("inf:integrations:delegated-reads:off", () => off);
+  await userEvent.fill(search, "turn off delegated");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => bridge.requests("inf:integrations:delegated-reads:off").length).toBe(3);
+  await expect.element(search).not.toBeInTheDocument();
+  expect(useShellStore.getState().settingsItem).toEqual({
+    section: "integrations",
+    item: "delegated-reads",
+  });
 });
