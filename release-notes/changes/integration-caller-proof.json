@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "integration-caller-proof",
-      "reason": "Internal: the task channel reads which program made an integrations call as a typed caller proof that nothing reads yet, so connector approvals and answers are unchanged. The Antigravity program is now its task's registered root, so resource readings attribute it to the task and the low-disk pause no longer pauses the program itself."
+      "reason": "Internal: the task channel reads which program made an integrations call as a typed caller proof that nothing reads yet, and the Antigravity program is registered as a caller-only root that resource readings and the disk brake never read. Connector approvals, answers, attribution and pausing are unchanged."
     }
   ]
 }

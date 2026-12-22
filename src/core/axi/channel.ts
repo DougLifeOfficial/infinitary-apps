@@ -697,33 +697,27 @@ export class AxiChannel {
       );
       return;
     }
-    // Only a call reads the proof: a list, a show, help and an ask ahead wait on no process table.
     const argv = form.getAll("arg");
-    const proof =
+    // Only a new integrations call reads the proof, and only as it is dispatched,
+    // so no other command, nor one parked or refused, waits on the process table.
+    const ends = {
+      clientPort: Number(request.socket.remotePort),
+      serverPort: Number(request.socket.localPort),
+    };
+    const proofOf =
       tool === INTEGRATIONS_COMMAND && argv[0] === "call"
-        ? await withinProofBound(
-            proveCaller(
-              {
-                clientPort: Number(request.socket.remotePort),
-                serverPort: Number(request.socket.localPort),
-              },
-              grant.taskId,
-              {
+        ? (): Promise<CallerProof> =>
+            withinProofBound(
+              proveCaller(ends, grant.taskId, {
                 inProcess: inProcessKeys.has(grant.keyFile),
                 ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
-                roots: this.options.processRoots ?? (() => processRoots.read()),
+                roots: this.options.processRoots ?? (() => processRoots.readCallers()),
                 ...(this.options.shellGroups
                   ? { shells: (group: number) => this.options.shellGroups?.of(group) }
                   : {}),
-              },
-            ),
-          ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
+              }),
+            ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
         : undefined;
-    // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
-    if (this.grants.get(grant.taskId) !== grant) {
-      answer(failed(NO_CHANNEL_WORDS, "NO_CHANNEL"));
-      return;
-    }
     answer(
       await this.run(grant, {
         tool,
@@ -731,7 +725,7 @@ export class AxiChannel {
         bin: form.get("bin") || tool,
         cwd: form.get("cwd") ?? "",
         deadline,
-        ...(proof ? { proof } : {}),
+        ...(proofOf ? { proofOf } : {}),
         ...(appSpecs ? { toolSpecs: appSpecs } : {}),
       }),
     );
@@ -761,7 +755,7 @@ export class AxiChannel {
       bin: string;
       cwd: string;
       deadline?: number;
-      proof?: CallerProof;
+      proofOf?: () => Promise<CallerProof>;
       toolSpecs?: readonly BridgeToolSpec[];
     },
   ): Promise<Outcome> {
@@ -867,7 +861,12 @@ export class AxiChannel {
    */
   private async call(
     grant: Grant,
-    command: { tool: string; cwd: string; deadline?: number; proof?: CallerProof },
+    command: {
+      tool: string;
+      cwd: string;
+      deadline?: number;
+      proofOf?: () => Promise<CallerProof>;
+    },
     message: AxiCallMessage,
     stopsAt: number,
     signal?: AbortSignal,
@@ -902,7 +901,7 @@ export class AxiChannel {
               grant,
               message,
               AbortSignal.timeout(Math.max(0, stopsAt - CAP_MARGIN_MS - Date.now())),
-              command.proof,
+              command.proofOf,
             )
           : tool === SECRETS_COMMAND
             ? this.secret(grant, message, command.cwd)
@@ -1039,7 +1038,7 @@ export class AxiChannel {
     grant: Grant,
     message: AxiCallMessage,
     signal: AbortSignal,
-    proof?: CallerProof,
+    proofOf?: () => Promise<CallerProof>,
   ): Promise<IntegrationChannelAnswer> {
     const integrations = grant.tools.integrations;
     if (!integrations) return { text: "This task has no integrations.", refused: "refused" };
@@ -1055,6 +1054,10 @@ export class AxiChannel {
         case "integrations.call": {
           const { name, action, input, reason } = (message.input ??
             {}) as IntegrationOpInput["integrations.call"];
+          const proof = await proofOf?.();
+          // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
+          if (this.grants.get(grant.taskId) !== grant)
+            return { text: NO_CHANNEL_WORDS, refused: "refused" };
           return await integrations.call(
             String(name ?? ""),
             String(action ?? ""),

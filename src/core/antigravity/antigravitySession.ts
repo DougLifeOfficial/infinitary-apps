@@ -591,7 +591,7 @@ export class AntigravitySession implements ModelSession {
     // task's root for the proof of who called a task command (`callerProof.ts`).
     const releaseRoot =
       this.spec.owner !== FIRSTMATE_SESSION_ID && acp.pid !== undefined
-        ? processRoots.add(acp.pid, this.spec.owner, true)
+        ? processRoots.addCaller(acp.pid, this.spec.owner)
         : undefined;
     acp.onNotification((method, params) => this.onNotification(acp, method, params));
     acp.onExit(() => {

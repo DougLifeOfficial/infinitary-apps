@@ -122,7 +122,7 @@ export async function claimShellGroup(
   const rows = await (options.read ?? readProcesses)();
   if (!rows) return false;
   const byPid = new Map(rows.map((row) => [row.pid, row]));
-  const roots = (options.roots ?? (() => processRoots.read()))();
+  const roots = (options.roots ?? (() => processRoots.readCallers()))();
   const row = byPid.get(pid);
   if (!row || row.exited) return false;
   if ((options.platform ?? hostPlatform()) === "win32") {

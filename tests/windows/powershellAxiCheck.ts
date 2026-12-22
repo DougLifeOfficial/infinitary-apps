@@ -355,6 +355,8 @@ export async function verifyPowerShellTaskCommands(options: {
     version: "9.9.9-test",
     keysDir: join(dir, "keys"),
     shellGroups,
+    // The claim needs a root of its task above the shell, which this process stands in for.
+    processRoots: () => new Map([[process.pid, "ps-task"]]),
     windowsBash: () => bashPath,
   });
 

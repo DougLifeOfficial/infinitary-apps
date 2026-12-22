@@ -4,6 +4,7 @@ export type ProcessGroupOwner = { owner: string; started: string };
 export class ProcessRoots {
   private readonly roots = new Map<number, string>();
   private readonly groups = new Map<number, ProcessGroupOwner>();
+  private readonly callerRoots = new Map<number, string>();
   private readonly protectedRoots = new Set<number>();
 
   add(pid: number, owner: string, protect = false): () => void {
@@ -14,6 +15,22 @@ export class ProcessRoots {
       this.roots.delete(pid);
       this.protectedRoots.delete(pid);
     };
+  }
+
+  /**
+   * A root for the proof of who called a task's command only: it is read by
+   * `readCallers`, never by the resource or disk-brake readers, so it changes
+   * neither a program's attribution nor when it is paused.
+   */
+  addCaller(pid: number, owner: string): () => void {
+    this.callerRoots.set(pid, owner);
+    return () => {
+      if (this.callerRoots.get(pid) === owner) this.callerRoots.delete(pid);
+    };
+  }
+
+  readCallers(): ReadonlyMap<number, string> {
+    return new Map([...this.callerRoots, ...this.roots]);
   }
 
   protected(): ReadonlySet<number> {

@@ -383,7 +383,9 @@ describe("an Antigravity crewmate's program as its task's root", () => {
       turns: [[{ say: "Done." }]],
     });
     const ownRoots = () =>
-      [...processRoots.read()].filter(([, owner]) => owner === run.spec.owner).map(([pid]) => pid);
+      [...processRoots.readCallers()]
+        .filter(([, owner]) => owner === run.spec.owner)
+        .map(([pid]) => pid);
     expect(ownRoots()).toEqual([]);
     const session = await run.start();
     const [program, ...more] = ownRoots();
