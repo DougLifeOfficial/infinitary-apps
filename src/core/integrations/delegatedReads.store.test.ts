@@ -1,15 +1,18 @@
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CONNECTIONS,
   GITHUB_READ,
   KEY_READ,
+  MCP_TOOL,
   PROJECT,
   policyIn,
   revisionOf,
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { delegatedReadsViewSchema } from "../../shared/delegatedReads";
+import type { PolicyRow } from "./delegatedReads";
 
 /**
  * The owner's delegated read policy starts off and is kept whole in one file
@@ -125,5 +128,87 @@ describe("the delegated read policy's file", () => {
     expect(choices.find((one) => one.action === GITHUB_READ.name)).not.toHaveProperty("refusal");
     expect(choices.find((one) => one.action === KEY_READ.name)?.refusal).toContain("Show a secret");
     expect(choices.find((one) => one.action === "get_ticket")).toMatchObject({ asksOwner: true });
+  });
+
+  // A server's tool schema is the server's own claim: a field name the wire shape refuses must refuse that action, not the whole view.
+  const TWO_WORD_FIELD: PolicyRow = {
+    ref: "c-77aa0001",
+    id: "mcp",
+    name: "Odd server",
+    actions: [
+      {
+        ...MCP_TOOL,
+        name: "odd_read",
+        label: "Odd read",
+        schema: { type: "object", properties: { "ticket number": { type: "integer" } } },
+        mcpTool: "odd_read",
+      },
+    ],
+  };
+
+  it("refuses an action whose input names cannot be drawn without taking the view down", () => {
+    const rows = [...CONNECTIONS, TWO_WORD_FIELD];
+    const { policy } = policyIn(scratchDir("delegated-store-"), { rows });
+    const view = policy.view();
+    expect(delegatedReadsViewSchema.safeParse(view).success).toBe(true);
+    expect(view.choices.find((one) => one.action === "odd_read")?.refusal).toContain("Odd read");
+    expect(view.choices.find((one) => one.action === GITHUB_READ.name)).not.toHaveProperty(
+      "refusal",
+    );
+    expect(() =>
+      policy.add({
+        project: PROJECT,
+        connection: TWO_WORD_FIELD.ref,
+        action: "odd_read",
+        revision: "x",
+        resource: { kind: "fields", fields: { "ticket number": ["1"] } },
+      }),
+    ).toThrow(/Odd read/);
+    policy.turnOn();
+    expect(policy.turnOff()).toBe(true);
+  });
+
+  it("keeps an ended entry as history and still accepts the same read again", () => {
+    const root = scratchDir("delegated-store-");
+    const marks: Record<string, string> = {};
+    const { policy } = policyIn(root, { marks });
+    const first = policy.add(exact("/repos/acme/api"));
+    marks[`${GITHUB}/${GITHUB_READ.name}`] = "rule-changed";
+    expect(policy.view().entries.map((one) => one.live)).toEqual([false]);
+    const again = policy.add(exact("/repos/acme/api"));
+    expect(again.id).not.toBe(first.id);
+    expect(policy.view().entries.map((one) => [one.id, one.live])).toEqual([
+      [first.id, false],
+      [again.id, true],
+    ]);
+    expect(() => policy.add(exact("/repos/acme/api"))).toThrow(/already exists/);
+  });
+
+  it("copies an unreadable policy file before the first write replaces it, and never over a copy", () => {
+    const root = scratchDir("delegated-store-");
+    const bad = '{"version":1,"on":true,"mark":"x","entries":"all","decisions":[]}';
+    writeFileSync(join(root, FILE), bad);
+    const { policy } = policyIn(root);
+    policy.turnOn();
+    const kept = () => readdirSync(root).filter((name) => name.includes("unreadable"));
+    expect(kept()).toEqual(["delegated-reads.unreadable-1.json"]);
+    expect(readFileSync(join(root, kept()[0] ?? ""), "utf8")).toBe(bad);
+    expect(statSync(join(root, kept()[0] ?? "")).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(readFileSync(join(root, FILE), "utf8"))).toMatchObject({ on: true });
+    writeFileSync(join(root, FILE), "not json");
+    policyIn(root).policy.turnOn();
+    expect(kept()).toEqual([
+      "delegated-reads.unreadable-1.json",
+      "delegated-reads.unreadable-2.json",
+    ]);
+    expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
+  });
+
+  it("copies nothing when the file was readable or absent", () => {
+    const root = scratchDir("delegated-store-");
+    const { policy } = policyIn(root);
+    policy.turnOn();
+    policy.turnOff();
+    expect(readdirSync(root).filter((name) => name.includes("unreadable"))).toEqual([]);
   });
 });

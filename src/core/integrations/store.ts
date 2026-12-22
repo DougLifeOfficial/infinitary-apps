@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { type UseOn, useOnSchema } from "@shared/accountUseOn";
@@ -35,6 +35,9 @@ const PLACE_KEEPS_FILE = "place-keeps.json";
 const CHOSEN_ASKS_FILE = "chosen-asks.json";
 const GROUP_RULES_FILE = "group-rules.json";
 const DELEGATED_READS_FILE = "delegated-reads.json";
+/** An unreadable policy file's kept copies (`writeDelegatedReads`). */
+export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-${number}.json`;
+const UNREADABLE_COPIES_MAX = 5;
 
 /** The policy of a data folder with none: off, with no entries and no mark. */
 export const NO_DELEGATED_READS: DelegatedReadsFile = {
@@ -490,9 +493,39 @@ export class IntegrationSettingsStore {
     }
   }
 
-  /** Only `IntegrationsService`, through its policy, writes this file. */
+  /**
+   * Only `IntegrationsService`, through its policy, writes this file. A file
+   * that is there but cannot be read is the person's only copy of whatever
+   * it held, so it is copied beside itself, owner-only, before the first
+   * write replaces it, and never overwritten by a later copy: delegation
+   * stays off either way (`readDelegatedReads`).
+   */
   writeDelegatedReads(value: DelegatedReadsFile): void {
-    this.writeFile(DELEGATED_READS_FILE, delegatedReadsFileSchema.parse(value));
+    const parsed = delegatedReadsFileSchema.parse(value);
+    if (!this.readDelegatedReads().readable) this.keepUnreadable();
+    this.writeFile(DELEGATED_READS_FILE, parsed);
+  }
+
+  private keepUnreadable(): void {
+    const file = join(this.root, DELEGATED_READS_FILE);
+    try {
+      if (!statSync(file).isFile()) return;
+    } catch {
+      return;
+    }
+    // The first copies are kept; once the numbered names run out the last one is replaced.
+    const bytes = readFileSync(file);
+    for (let number = 1; number <= UNREADABLE_COPIES_MAX; number++) {
+      try {
+        writeFileSync(join(this.root, UNREADABLE_COPY(number)), bytes, {
+          mode: 0o600,
+          flag: number === UNREADABLE_COPIES_MAX ? "w" : "wx",
+        });
+        return;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

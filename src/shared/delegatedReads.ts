@@ -34,6 +34,33 @@ export const delegatedValueSchema = z.union([
 ]);
 export type DelegatedValue = z.infer<typeof delegatedValueSchema>;
 
+/** Which limit an entry's exact values go over first, in the order the form checks them. */
+export type DelegatedLimit =
+  | { limit: "fields"; max: number; count: number }
+  | { limit: "values"; field: string; max: number; count: number }
+  | { limit: "value"; field: string; max: number }
+  | { limit: "total"; max: number; count: number };
+
+/** The first limit these exact values exceed, or undefined; the contract refuses the same ones without saying which. */
+export function delegatedLimitOver(
+  fields: Readonly<Record<string, readonly DelegatedValue[]>>,
+): DelegatedLimit | undefined {
+  const names = Object.keys(fields);
+  if (names.length > DELEGATED_FIELDS_MAX)
+    return { limit: "fields", max: DELEGATED_FIELDS_MAX, count: names.length };
+  for (const field of names) {
+    const values = fields[field] ?? [];
+    if (values.length > DELEGATED_VALUES_MAX)
+      return { limit: "values", field, max: DELEGATED_VALUES_MAX, count: values.length };
+    if (values.some((value) => typeof value === "string" && value.length > DELEGATED_VALUE_MAX))
+      return { limit: "value", field, max: DELEGATED_VALUE_MAX };
+  }
+  const total = JSON.stringify(fields).length;
+  return total > DELEGATED_RESOURCE_BYTES_MAX
+    ? { limit: "total", max: DELEGATED_RESOURCE_BYTES_MAX, count: total }
+    : undefined;
+}
+
 const fieldValuesSchema = z
   .record(delegatedFieldNameSchema, z.array(delegatedValueSchema).min(1).max(DELEGATED_VALUES_MAX))
   // i18n-exempt: a contract refusal for a request no form of Settings builds
