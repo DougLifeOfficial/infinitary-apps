@@ -111,6 +111,49 @@ describe("an action's mark", () => {
     expect(epochs.markOf(GITHUB, CHANGED)).toBeUndefined();
   });
 
+  it("does not let a restored action reuse its old epoch after a failed write", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    const policy = new DelegatedReadPolicy(
+      store,
+      worldOf(epochs, () => GITHUB_READ),
+      () => 1,
+    );
+    epochs.settle(rowOf(GITHUB_READ));
+    policy.add({
+      project: PROJECT,
+      connection: GITHUB,
+      action: GITHUB_READ.name,
+      revision: revisionOf(GITHUB, GITHUB_READ.name),
+      resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+    });
+    const first = epochs.markOf(GITHUB, GITHUB_READ);
+    const write = vi.spyOn(store, "writeActionEpochs").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    epochs.settle(rowOf(CHANGED));
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
+    write.mockRestore();
+    epochs.settle(rowOf(GITHUB_READ));
+    const restored = epochs.markOf(GITHUB, GITHUB_READ);
+    expect(restored).toBeDefined();
+    expect(restored).not.toBe(first);
+    expect(policy.view().entries[0]?.live).toBe(false);
+  });
+
+  it("reads an unreadable record once per connection read, then again on the next", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    writeFileSync(join(root, "action-epochs.json"), "not json");
+    const read = vi.spyOn(store, "actionEpochs");
+    epochs.settle(rowOf(GITHUB_READ));
+    for (let n = 0; n < 50; n += 1) epochs.markOf(GITHUB, GITHUB_READ);
+    expect(read).toHaveBeenCalledTimes(1);
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it("reads the record once however many actions are asked", () => {
     const { store, epochs } = epochsIn(scratchDir("action-epochs-"));
     epochs.settle(rowOf(GITHUB_READ));

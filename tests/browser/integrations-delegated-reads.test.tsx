@@ -367,11 +367,13 @@ test("says existing approvals are unchanged, and that an action naming no place 
   expect(note.innerText).toContain("only exact values of its inputs can cover it");
 });
 
-test("says a copy of an unreadable policy is kept when the next change is saved", async () => {
+test("says turning delegated reads off leaves an unreadable policy and turning them on first keeps a copy", async () => {
   await openSize();
   mounted({ ...OFF, readable: false });
   const note = await shown("[data-delegated-unreadable]");
-  expect(note.innerText).toContain("A copy of the unreadable file is kept beside it");
+  expect(note.innerText).toContain("Turning them off leaves that file as it is");
+  expect(note.innerText).toContain("keeps a copy of it beside it first");
+  expect(note.innerText).not.toContain("when the next change is saved");
 });
 
 test("a project's page labels an ended entry and does not label a live one", async () => {

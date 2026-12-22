@@ -516,10 +516,13 @@ export class IntegrationSettingsStore {
    * The owner's delegated read policy (docs/integrations.md, "Delegated
    * reads"). A missing file is the policy of a fresh data folder: off. One
    * that is there but unreadable reads as off too, with `readable` false, so
-   * nothing the person never turned on is ever delegated; its mark is the
-   * one a turn-off left beside it (`writeUnreadableOffMark`).
+   * nothing the person never turned on is ever delegated. A turn-off made
+   * over such a file saved its mark beside it (`writeOffOver`), and that off
+   * and mark stand for as long as that same file is there, even if it reads
+   * again, until a write replaces it.
    */
   readDelegatedReads(): { file: DelegatedReadsFile; readable: boolean } {
+    const off = this.offOver();
     let text: string;
     try {
       text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
@@ -527,25 +530,31 @@ export class IntegrationSettingsStore {
       const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
       return missing
         ? { file: NO_DELEGATED_READS, readable: true }
-        : { file: { ...NO_DELEGATED_READS, mark: this.unreadableOffMark() }, readable: false };
+        : { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
     }
     try {
-      return { file: delegatedReadsFileSchema.parse(JSON.parse(text)), readable: true };
+      const file = delegatedReadsFileSchema.parse(JSON.parse(text));
+      return { file: off ? { ...file, on: false, mark: off.mark } : file, readable: true };
     } catch {
-      return {
-        file: { ...NO_DELEGATED_READS, mark: this.unreadableOffMark() },
-        readable: false,
-      };
+      return { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
     }
   }
 
-  private unreadableOffMark(): string {
+  /** The turn-off saved beside the policy file, when it was made over the file that is there now. */
+  private offOver(): { mark: string } | undefined {
     try {
-      return z
-        .strictObject({ mark: z.string().max(64) })
-        .parse(JSON.parse(readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8"))).mark;
+      const saved = z
+        .strictObject({
+          mark: z.string().max(64),
+          over: z.strictObject({ ino: z.number(), size: z.number(), mtimeMs: z.number() }),
+        })
+        .parse(JSON.parse(readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8")));
+      const { ino, size, mtimeMs } = statSync(join(this.root, DELEGATED_READS_FILE));
+      return isDeepStrictEqual(saved.over, { ino, size, mtimeMs })
+        ? { mark: saved.mark }
+        : undefined;
     } catch {
-      return "";
+      return undefined;
     }
   }
 
@@ -560,16 +569,22 @@ export class IntegrationSettingsStore {
     const parsed = delegatedReadsFileSchema.parse(value);
     if (!this.readDelegatedReads().readable) this.keepUnreadable();
     this.writeFile(DELEGATED_READS_FILE, parsed);
-    rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
+    // The saved off names the file it was made over, which this write replaced, so a leftover one is inert.
+    try {
+      rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
+    } catch {
+      // Tidying only; the committed write stands.
+    }
   }
 
   /**
    * Turning off over an unreadable file: delegation already reads as off, so
-   * the switch's new mark is saved beside it and the bytes stay as they
-   * were, for the owner's fresh start to keep.
+   * the switch's new mark is saved beside it, naming the file it was made
+   * over, and the bytes stay as they were for the owner's fresh start to keep.
    */
-  writeUnreadableOffMark(mark: string): void {
-    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark });
+  writeOffOver(mark: string): void {
+    const { ino, size, mtimeMs } = statSync(join(this.root, DELEGATED_READS_FILE));
+    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark, over: { ino, size, mtimeMs } });
   }
 
   private keepUnreadable(): void {

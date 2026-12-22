@@ -87,7 +87,7 @@ export class DelegatedReadPolicy {
     const { file, readable } = this.state();
     if (!file.on && readable) return false;
     // Over an unreadable file only the mark moves: the bytes wait for the owner's fresh start (turning on or adding in a window).
-    if (!readable) this.store.writeUnreadableOffMark(randomUUID());
+    if (!readable) this.store.writeOffOver(randomUUID());
     else this.write((current) => ({ ...current, on: false }));
     return true;
   }

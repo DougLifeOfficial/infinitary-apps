@@ -23,6 +23,10 @@ type Records = Record<string, Record<string, { revision: string; epoch: string }
 export class ActionEpochs {
   private readonly revisions = new WeakMap<IntegrationActionSpec, string>();
   private kept: Records | undefined;
+  /** The record could not be read in this connection read; the next read tries again. */
+  private unavailable = false;
+  /** The record in memory is newer than the file: a write failed, so nothing binds until one lands. */
+  private pending = false;
 
   constructor(
     private readonly store: IntegrationSettingsStore,
@@ -38,18 +42,23 @@ export class ActionEpochs {
     return revision;
   }
 
-  /** The record, read once and then kept; a file that cannot be read is read again next time. */
+  /** The record, read once and then kept; one that cannot be read stays unavailable for the rest of the connection read. */
   private records(): Records | undefined {
-    if (!this.kept) this.kept = this.store.actionEpochs();
+    if (!this.kept && !this.unavailable) {
+      this.kept = this.store.actionEpochs();
+      this.unavailable = !this.kept;
+    }
     return this.kept;
   }
 
   /**
    * The mark an entry binds for the action as it now reads: its rule mark and
    * its epoch in one value, within the saved entry's limit. Undefined when
-   * the epoch for this revision is not on record, so nothing unverified binds.
+   * the epoch for this revision is not safely on record, so nothing
+   * unverified binds.
    */
   markOf(ref: string, spec: IntegrationActionSpec): string | undefined {
+    if (this.pending) return undefined;
     const kept = this.records()?.[ref]?.[spec.name];
     if (!kept || kept.revision !== this.revisionOf(spec)) return undefined;
     return createHash("sha256")
@@ -60,40 +69,47 @@ export class ActionEpochs {
 
   /**
    * Notes the actions of every present connection. A failed write is
-   * contained here: the unrecorded change leaves its action without a mark
-   * until a later read records it, and every other integration read goes on.
+   * contained here: the change stays in memory, so restoring the old words
+   * cannot reuse the old epoch, and nothing binds until a later read writes
+   * it; every other integration read goes on.
    */
   settle(rows: readonly EpochRow[]): void {
-    try {
-      const before = this.records();
-      if (!before) return;
-      const next: Records = {};
-      for (const row of rows)
-        for (const spec of row.actions) {
-          const revision = this.revisionOf(spec);
-          const record = before[row.ref]?.[spec.name];
-          (next[row.ref] ??= {})[spec.name] =
-            record?.revision === revision ? record : { revision, epoch: randomUUID() };
-        }
-      const absent = Object.entries(before).flatMap(([ref, actions]) =>
-        Object.keys(actions)
-          .filter((name) => !next[ref]?.[name])
-          .map((name) => [ref, name] as const),
-      );
-      if (absent.length) {
-        const { file, readable } = this.store.readDelegatedReads();
-        const named = new Set(
-          file.entries.map((entry) => `${entry.connection}\u0000${entry.action}`),
-        );
-        for (const [ref, name] of absent)
-          if (!readable || named.has(`${ref}\u0000${name}`))
-            (next[ref] ??= {})[name] = before[ref]?.[name] as { revision: string; epoch: string };
+    this.unavailable = false;
+    const before = this.records();
+    if (!before) return;
+    const next: Records = {};
+    for (const row of rows) {
+      const actions: Records[string] = {};
+      for (const spec of row.actions) {
+        const revision = this.revisionOf(spec);
+        const record = before[row.ref]?.[spec.name];
+        actions[spec.name] =
+          record?.revision === revision ? record : { revision, epoch: randomUUID() };
       }
-      if (isDeepStrictEqual(next, before)) return;
-      this.store.writeActionEpochs(next);
+      next[row.ref] = actions;
+    }
+    const absent = Object.entries(before).flatMap(([ref, actions]) =>
+      Object.keys(actions)
+        .filter((name) => !next[ref]?.[name])
+        .map((name) => [ref, name] as const),
+    );
+    if (absent.length) {
+      const { file, readable } = this.store.readDelegatedReads();
+      const named = new Set(
+        file.entries.map((entry) => `${entry.connection}\u0000${entry.action}`),
+      );
+      for (const [ref, name] of absent)
+        if (!readable || named.has(`${ref}\u0000${name}`))
+          next[ref] = { ...next[ref], [name]: before[ref]?.[name] as Records[string][string] };
+    }
+    try {
+      if (isDeepStrictEqual(next, before) && !this.pending) return;
       this.kept = next;
+      this.pending = true;
+      this.store.writeActionEpochs(next);
+      this.pending = false;
     } catch {
-      this.kept = undefined;
+      // The change stays in memory and `pending` holds binding back; the next read writes again.
     }
   }
 }

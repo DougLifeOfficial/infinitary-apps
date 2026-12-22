@@ -1,4 +1,12 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -281,6 +289,48 @@ describe("the delegated read policy's file", () => {
     expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
     expect(policy.view()).toMatchObject({ on: true, readable: true });
     expect(readdirSync(root).filter((name) => name.includes("off-mark"))).toEqual([]);
+  });
+
+  // A temporary read error (a file the process may not open for a while) must not bring the old On back once the file reads again.
+  it.skipIf(process.getuid?.() === 0)(
+    "keeps the saved off and its mark when the unreadable file reads again, through a restart, until a write replaces it",
+    () => {
+      const root = scratchDir("delegated-store-");
+      const file = join(root, FILE);
+      const on = JSON.stringify({
+        version: 1,
+        on: true,
+        mark: "old-mark",
+        entries: [],
+        decisions: [],
+      });
+      writeFileSync(file, on, { mode: 0o600 });
+      chmodSync(file, 0o000);
+      const first = policyIn(root).policy;
+      expect(first.view()).toMatchObject({ on: false, readable: false });
+      expect(first.turnOff()).toBe(true);
+      const mark = first.view().mark;
+      chmodSync(file, 0o600);
+      for (const policy of [first, policyIn(root).policy]) {
+        expect(policy.view()).toMatchObject({ on: false, readable: true, mark });
+      }
+      expect(readFileSync(file, "utf8")).toBe(on);
+      const restarted = policyIn(root).policy;
+      restarted.turnOn();
+      expect(restarted.view()).toMatchObject({ on: true, readable: true });
+      expect(restarted.view().mark).not.toBe(mark);
+    },
+  );
+
+  it("ignores a leftover saved off once a write has replaced the file it was made over", () => {
+    const root = scratchDir("delegated-store-");
+    writeFileSync(join(root, FILE), "not json");
+    const { policy } = policyIn(root);
+    policy.turnOff();
+    const leftover = readFileSync(join(root, "delegated-reads.off-mark.json"), "utf8");
+    policy.turnOn();
+    writeFileSync(join(root, "delegated-reads.off-mark.json"), leftover);
+    expect(policyIn(root).policy.view()).toMatchObject({ on: true, readable: true });
   });
 
   it("replaces the last copy whole and owner-only once the numbered names run out", () => {
