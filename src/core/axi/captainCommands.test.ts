@@ -707,6 +707,55 @@ describe("infinitary-axi", () => {
     expect(core.services.supervisor.cards.snapshot().map((one) => one.id)).not.toContain(cardId);
   });
 
+  // INA-6's approved plan, part 2: over every writer the delegated read
+  // policy's file changes only on a window's request. The command, a
+  // crewmate's shell and a program it left running (as a hook's is) all
+  // reach the home through this door.
+  it("leaves the delegated read policy's saved bytes alone from a person's shell, a crewmate's and one it left running, and lets the person turn it off", async () => {
+    const file = join(userDataDir, "integrations", "delegated-reads.json");
+    mkdirSync(join(userDataDir, "integrations"), { recursive: true });
+    const saved = JSON.stringify({
+      version: 1,
+      on: true,
+      mark: "saved-mark",
+      entries: [],
+      decisions: [],
+    });
+    writeFileSync(file, saved, { mode: 0o600 });
+    const entry = JSON.stringify({
+      project: "p-none",
+      connection: "c-none",
+      action: "read",
+      revision: "r-none",
+      resource: { kind: "fields", fields: { path: ["/user"] } },
+    });
+    const asked = [
+      ["inf:integrations:delegated-reads:on"],
+      ["inf:integrations:delegated-reads:add", entry],
+      ["inf:integrations:delegated-reads:remove", '"e-none"'],
+    ];
+    for (const [channel, ...args] of asked) {
+      const person = await run(["api", channel as string, ...args]);
+      expect(person.exitCode).toBe(1);
+      expect(person.stdout).toContain("answered only in the window");
+      const crew = await inTheCrewsShell(
+        `INFINITARY_AXI_KEY= ${INFINITARY_COMMAND} api ${channel} ${args.map((one) => `'${one}'`).join(" ")}`,
+      );
+      expect(crew.stdout).toBe(`error: ${CREW_REFUSED}\ncode: REFUSED\n`);
+      const left = await leftRunning(
+        "axi-background",
+        (script) => script,
+        `INFINITARY_AXI_KEY= ${INFINITARY_COMMAND} api ${channel} ${args.map((one) => `'${one}'`).join(" ")}`,
+      );
+      expect(await left.go()).toBe(`error: ${CREW_REFUSED}\ncode: REFUSED\n[exit 1]\n`);
+    }
+    expect(readFileSync(file, "utf8")).toBe(saved);
+    const off = await run(["api", "inf:integrations:delegated-reads:off"]);
+    expect(off.exitCode).toBe(0);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ on: false });
+    expect(JSON.parse(readFileSync(file, "utf8")).mark).not.toBe("saved-mark");
+  });
+
   it("refuses a command a crewmate's shell left running with & or nohup, until its task closes", async () => {
     // The captain's pick on review: a program in a crewmate shell's process
     // group is the crew's until its task closes, whoever its parent is once

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
@@ -12,6 +13,7 @@ import { CommandDoor, commandReaches } from "./axi/commandDoor";
 import { claimLink } from "./devices/dial";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
+import { readProjectFolder } from "./projectFiles/readFolder";
 
 /**
  * Turning the delegated read policy on and editing its entries answer the
@@ -233,29 +235,6 @@ describe("who may change the delegated read policy", () => {
       return { home: await booted(root), file };
     }
 
-    it("refuses the command door's three window-only requests, and lets its turn-off through", async () => {
-      const { home, file } = await seeded();
-      const door = new CommandDoor({
-        channel: { person: async () => {} },
-        dispatch: home.dispatch,
-        events: { subscribe: () => () => {} },
-        inbox: { on: true, kept: true, door: {} as never },
-      }) as unknown as { request(input: { channel: string; args: unknown[] }): Promise<unknown> };
-      for (const [channel, args] of [
-        [ON, []],
-        [ADD, [request]],
-        [REMOVE, ["e-saved"]],
-      ] as const)
-        await expect(door.request({ channel, args: [...args] })).rejects.toThrow(
-          /answered only in the window/,
-        );
-      expect(readFileSync(file, "utf8")).toBe(saved);
-      await expect(door.request({ channel: OFF, args: [] })).resolves.toMatchObject({
-        value: { on: false },
-      });
-      expect(JSON.parse(readFileSync(file, "utf8")).on).toBe(false);
-    });
-
     it("refuses a paired phone's three requests through the real connection, and lets a paired Mac turn it off", async () => {
       const { home, file } = await seeded();
       const at = await pairedHome({ dispatch: home.dispatch });
@@ -277,13 +256,28 @@ describe("who may change the delegated read policy", () => {
       await mac.close();
     });
 
-    it("reads no word of the policy from a project's settings file", () => {
-      for (const text of [
-        JSON.stringify({ delegatedReads: { on: true } }),
-        JSON.stringify({ integrations: { delegatedReads: { on: true } } }),
-      ])
-        expect(settingsOf({ text })).toMatchObject({ faults: [expect.anything()] });
-      expect(PROJECT_SETTINGS_PATH).toBe(".infinitary/settings.json");
+    it("reads no word of the policy from a project's settings file in real git, and leaves the saved bytes", async () => {
+      const { file } = await seeded();
+      const repo = scratchDir("dispatcher-delegated-repo-");
+      const git = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", repo, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      git("init", "--initial-branch=main");
+      mkdirSync(join(repo, ".infinitary"));
+      writeFileSync(
+        join(repo, PROJECT_SETTINGS_PATH),
+        JSON.stringify({ delegatedReads: { on: true, entries: [] } }),
+      );
+      git("add", ".");
+      git("commit", "-m", "name the policy");
+      const folder = await readProjectFolder(repo, "HEAD");
+      expect(settingsOf(folder.get(PROJECT_SETTINGS_PATH))).toMatchObject({
+        faults: [expect.anything()],
+      });
+      expect(readFileSync(file, "utf8")).toBe(saved);
     });
   });
 });
