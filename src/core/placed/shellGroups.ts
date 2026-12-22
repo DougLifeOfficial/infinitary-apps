@@ -122,7 +122,9 @@ export async function claimShellGroup(
     roots?: () => ReadonlyMap<number, string>;
     /** Whether a task still has commands granted; a group kept for a task that does not is claimable (a helper keeps every owner open, so openness alone says nothing). */
     live?: (owner: string) => boolean;
-    /** The birth stamp kept for a registered root, as `proveCaller` reads it. */
+    /** Whether the grant that sent the claim still stands once the table was read. */
+    claimant?: () => boolean;
+    /** The birth stamp kept for a registered root, as `proveCaller` reads it; a root with none read yet is kept as before, a root with another one is not. */
     birth?: (pid: number) => string | undefined;
     read?: () => Promise<ProcessReading[] | null>;
     platform?: NodeJS.Platform;
@@ -131,7 +133,7 @@ export async function claimShellGroup(
 ): Promise<boolean> {
   const rows = await (options.read ?? readProcesses)();
   // The table read waited; a task revoked meanwhile keeps nothing.
-  if (!rows || options.live?.(owner) === false) return false;
+  if (!rows || options.claimant?.() === false) return false;
   const byPid = new Map(rows.map((row) => [row.pid, row]));
   const roots = (options.roots ?? (() => processRoots.readCallers()))();
   const row = byPid.get(pid);
@@ -164,5 +166,6 @@ function underRootOf(
   byPid: ReadonlyMap<number, ProcessReading>,
   birth?: (pid: number) => string | undefined,
 ): boolean {
-  return nearestRootOwner(pid, roots, byPid, birth) === owner;
+  const tolerant = birth && ((root: number) => birth(root) ?? byPid.get(root)?.started);
+  return nearestRootOwner(pid, roots, byPid, tolerant) === owner;
 }

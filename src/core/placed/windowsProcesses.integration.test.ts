@@ -17,12 +17,10 @@ import { hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
 import { forkChildProcess } from "../sql/forkChildProcess";
-import { proveCaller } from "./callerProof";
 import { endHolder, findFolderHolders } from "./folderHolders";
 import { JOURNAL_FILE, LoadLine } from "./loadLine";
 import { loopbackCaller } from "./loopbackCaller";
 import { descendsFrom, readProcesses } from "./processResources";
-import { processRoots } from "./processRoots";
 import { ShellGroups } from "./shellGroups";
 import {
   readWindowsImages,
@@ -354,15 +352,6 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       expect(
         await loopbackCaller(ends, { appPid: 4, shells: (group) => shells.of(group) }),
       ).toEqual({ status: "checked", crew: true });
-      // INA-6 part 1: native proof is deferred, so Windows reads every caller as unsupported.
-      const proof = (task: string) =>
-        proveCaller(ends, task, {
-          appPid: 4,
-          roots: () => processRoots.read(),
-          shells: (group) => shells.of(group),
-        });
-      expect(await proof("task")).toEqual({ status: "unproven", reason: "unsupported" });
-      expect(await proof("other")).toEqual({ status: "unproven", reason: "unsupported" });
     } finally {
       if (left) process.kill(left);
     }
@@ -420,13 +409,6 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       expect(
         await loopbackCaller(ends, { appPid: 4, shells: (group) => shells.of(group) }),
       ).toEqual({ status: "checked", crew: true });
-      expect(
-        await proveCaller(ends, "task", {
-          appPid: 4,
-          roots: () => new Map(),
-          shells: (group) => shells.of(group),
-        }),
-      ).toEqual({ status: "unproven", reason: "unsupported" });
     } finally {
       if (left) process.kill(left);
       channel.close();

@@ -36,6 +36,7 @@ import {
   stops,
   world,
 } from "../../../tests/helpers/placedWorld";
+import { descriptorsWholeHere } from "../../../tests/helpers/procWhole";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { renderFilesReply } from "../axi/fileCommands";
 import { renderIntegrationReply } from "../axi/integrationCommands";
@@ -292,36 +293,45 @@ describe("the integrations command on a computer that runs work", () => {
 
   // INA-6 part 1: the computer reads who called its own task channel and sends the
   // proof with the call; the home names the task from its own placed-conversation record.
-  it("sends the proof its channel read with a call, and the home names the task itself", async () => {
-    const github = await standInGitHub();
-    const at = await world(undefined, {
-      jobs: true,
-      taskChannel: entry,
-      github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
-    });
-    const callers: IntegrationCaller[] = [];
-    const call = IntegrationsService.prototype.call;
-    vi.spyOn(IntegrationsService.prototype, "call").mockImplementation(function (
-      this: IntegrationsService,
-      caller,
-      ...rest
-    ) {
-      callers.push(caller);
-      return call.call(this, caller, ...rest);
-    });
-    at.home().integrations?.setRule("github", "read", true);
-    const answers = collectEach(
-      [`${INTEGRATIONS_COMMAND} call GitHub read '{"path":"/user"}'`],
-      INTEGRATIONS_KEPT,
-      "The read ran.",
-    );
-    await at.start("t-proof");
-    await expect.poll(() => at.home().tasks.get("t-proof")?.outcome).toBe("The read ran.");
-    expect(answers[0]?.exit).toBe(0);
-    expect(callers).toEqual([
-      { kind: "task", taskId: "t-proof", proof: { status: "proven", taskId: "t-proof" } },
-    ]);
-  });
+  it.skipIf(process.platform !== "linux")(
+    "sends the proof its channel read with a call, and the home names the task itself",
+    async (ctx) => {
+      if (!(await descriptorsWholeHere())) return ctx.skip();
+      const github = await standInGitHub();
+      const at = await world(undefined, {
+        jobs: true,
+        taskChannel: entry,
+        github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
+      });
+      const callers: IntegrationCaller[] = [];
+      const call = IntegrationsService.prototype.call;
+      // Restored below: under `isolate: false` a spy left on the prototype reaches every later file.
+      const spy = vi.spyOn(IntegrationsService.prototype, "call").mockImplementation(function (
+        this: IntegrationsService,
+        caller,
+        ...rest
+      ) {
+        callers.push(caller);
+        return call.call(this, caller, ...rest);
+      });
+      at.home().integrations?.setRule("github", "read", true);
+      const answers = collectEach(
+        [`${INTEGRATIONS_COMMAND} call GitHub read '{"path":"/user"}'`],
+        INTEGRATIONS_KEPT,
+        "The read ran.",
+      );
+      try {
+        await at.start("t-proof");
+        await expect.poll(() => at.home().tasks.get("t-proof")?.outcome).toBe("The read ran.");
+        expect(answers[0]?.exit).toBe(0);
+        expect(callers).toEqual([
+          { kind: "task", taskId: "t-proof", proof: { status: "proven", taskId: "t-proof" } },
+        ]);
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
 
   it("starts no integrations work on an older major and supplies the command after updating", async () => {
     // An installed command must not supply a missing command on the older

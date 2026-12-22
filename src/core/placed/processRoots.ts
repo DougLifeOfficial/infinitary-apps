@@ -14,15 +14,16 @@ export class ProcessRoots {
   private readonly protectedRoots = new Set<number>();
 
   add(pid: number, owner: string, protect = false, proves = true): () => void {
+    const registration = this.begin(pid);
     this.roots.set(pid, owner);
     if (!proves) this.unproving.add(pid);
-    this.noteBirth(pid);
     if (protect) this.protectedRoots.add(pid);
     return () => {
-      if (this.roots.get(pid) !== owner) return;
+      // A later registration of the same number is its own: this one's release leaves it be.
+      if (this.registrations.get(pid) !== registration) return;
+      this.registrations.delete(pid);
       this.roots.delete(pid);
       this.unproving.delete(pid);
-      this.registrations.delete(pid);
       this.births.delete(pid);
       this.protectedRoots.delete(pid);
     };
@@ -34,14 +35,27 @@ export class ProcessRoots {
    * neither a program's attribution nor when it is paused.
    */
   addCaller(pid: number, owner: string): () => void {
+    const registration = this.begin(pid);
     this.callerRoots.set(pid, owner);
-    this.noteBirth(pid);
     return () => {
-      if (this.callerRoots.get(pid) !== owner) return;
-      this.callerRoots.delete(pid);
+      if (this.registrations.get(pid) !== registration) return;
       this.registrations.delete(pid);
+      this.callerRoots.delete(pid);
       this.births.delete(pid);
     };
+  }
+
+  /** A new registration of a number: nothing of an earlier one (birth, exclusion) carries over. */
+  private begin(pid: number): object {
+    const registration = {};
+    this.registrations.set(pid, registration);
+    this.roots.delete(pid);
+    this.callerRoots.delete(pid);
+    this.protectedRoots.delete(pid);
+    this.births.delete(pid);
+    this.unproving.delete(pid);
+    this.noteBirth(pid, registration);
+    return registration;
   }
 
   /**
@@ -53,11 +67,7 @@ export class ProcessRoots {
     return this.births.get(pid);
   }
 
-  private noteBirth(pid: number): void {
-    // The stamp is kept only for this registration: a number registered again, or released
-    // and taken by a later program, never takes this reading.
-    const registration = {};
-    this.registrations.set(pid, registration);
+  private noteBirth(pid: number, registration: object): void {
     void readProcesses()
       .then((rows) => {
         const row = rows?.find((candidate) => candidate.pid === pid);

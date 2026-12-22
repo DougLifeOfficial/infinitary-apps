@@ -179,14 +179,21 @@ export async function loopbackPeers(
   const rows = await readProcesses();
   if (!rows) return { status: "unreadable" };
   if (whole) {
-    // The holders are joined to a table read after them; a different set when read again says a number changed hands between.
-    const again =
-      platform === "darwin"
-        ? await lsofPeers(ends, true)
-        : platform === "win32"
-          ? readWindowsLoopbackOwners(ends)
-          : await procPeers(ends, true, signal);
-    if (!again || [...again].sort().join() !== [...peers].sort().join())
+    // Proof is read on Linux only. The holders were read before the table, so read both again:
+    // the same holders with the same births say no number changed hands in between.
+    const again = await procPeers(ends, true, signal);
+    const later = await readProcesses();
+    const same = (pid: number) => {
+      const before = rows.find((row) => row.pid === pid);
+      const after = later?.find((row) => row.pid === pid);
+      return before !== undefined && after !== undefined && before.started === after.started;
+    };
+    if (
+      !again ||
+      !later ||
+      [...again].sort().join() !== [...peers].sort().join() ||
+      !peers.every(same)
+    )
       return { status: "unreadable" };
   }
   return { peers, byPid: new Map(rows.map((row) => [row.pid, row])) };

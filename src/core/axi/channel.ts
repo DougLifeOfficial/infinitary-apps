@@ -661,6 +661,7 @@ export class AxiChannel {
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
         const kept = await claimShellGroup(groups, grant.taskId, pid, {
           live: (task) => this.grants.has(task),
+          claimant: () => this.grants.get(grant.taskId) === grant,
           ...(this.options.processRoots ? {} : { birth: (at: number) => processRoots.birthOf(at) }),
           ...(this.options.processRoots ? { roots: this.options.processRoots } : {}),
           ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
@@ -713,10 +714,14 @@ export class AxiChannel {
     };
     const proofOf =
       tool === INTEGRATIONS_COMMAND && argv[0] === "call"
-        ? (): Promise<CallerProof> => {
+        ? async (): Promise<CallerProof | undefined> => {
             const stop = new AbortController();
-            request.socket.once("close", () => stop.abort());
-            return withinProofBound(
+            let ended = request.socket.destroyed;
+            request.socket.once("close", () => {
+              ended = true;
+              stop.abort();
+            });
+            const proof = await withinProofBound(
               (signal) =>
                 proveCaller(ends, grant.taskId, {
                   ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
@@ -734,6 +739,8 @@ export class AxiChannel {
                 }),
               stop,
             ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }));
+            // A request that ended starts nothing; one whose lookup only timed out goes on unproven.
+            return ended ? undefined : proof;
           }
         : undefined;
     answer(
@@ -773,7 +780,7 @@ export class AxiChannel {
       bin: string;
       cwd: string;
       deadline?: number;
-      proofOf?: () => Promise<CallerProof>;
+      proofOf?: () => Promise<CallerProof | undefined>;
       toolSpecs?: readonly BridgeToolSpec[];
     },
   ): Promise<Outcome> {
@@ -883,7 +890,7 @@ export class AxiChannel {
       tool: string;
       cwd: string;
       deadline?: number;
-      proofOf?: () => Promise<CallerProof>;
+      proofOf?: () => Promise<CallerProof | undefined>;
     },
     message: AxiCallMessage,
     stopsAt: number,
@@ -1056,7 +1063,7 @@ export class AxiChannel {
     grant: Grant,
     message: AxiCallMessage,
     signal: AbortSignal,
-    proofOf?: () => Promise<CallerProof>,
+    proofOf?: () => Promise<CallerProof | undefined>,
   ): Promise<IntegrationChannelAnswer> {
     const integrations = grant.tools.integrations;
     if (!integrations) return { text: "This task has no integrations.", refused: "refused" };
@@ -1073,7 +1080,7 @@ export class AxiChannel {
           const { name, action, input, reason } = (message.input ??
             {}) as IntegrationOpInput["integrations.call"];
           const proof = await proofOf?.();
-          if (grant.tools.integrations !== integrations || signal.aborted)
+          if (grant.tools.integrations !== integrations || signal.aborted || (proofOf && !proof))
             return { text: NO_CHANNEL_WORDS, refused: "refused" };
           // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
           if (this.grants.get(grant.taskId) !== grant)

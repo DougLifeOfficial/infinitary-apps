@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readdir, readFile, readlink, stat } from "node:fs/promises";
+import { readdir, readlink } from "node:fs/promises";
 import { promisify } from "node:util";
 import { hostEnv } from "../hostEnv";
 
@@ -44,23 +44,6 @@ export async function readLsof(
   }
 }
 
-/** Whether a program is below `ancestor` by the parents in /proc, which stay readable for any program of the account. */
-async function procUnder(pid: number, ancestor: number): Promise<boolean> {
-  let current = pid;
-  for (let hops = 0; hops < 64 && current > 1; hops++) {
-    if (current === ancestor) return true;
-    const text = await readFile(`/proc/${current}/stat`, "utf8").catch(() => "");
-    const fields = text
-      .slice(text.lastIndexOf(")") + 1)
-      .trim()
-      .split(/\s+/);
-    const parent = Number(fields[1]);
-    if (!Number.isSafeInteger(parent) || parent <= 0) return false;
-    current = parent;
-  }
-  return current === ancestor;
-}
-
 export async function procPids(): Promise<number[] | null> {
   try {
     return (await readdir("/proc")).filter((entry) => /^\d+$/.test(entry)).map(Number);
@@ -70,35 +53,26 @@ export async function procPids(): Promise<number[] | null> {
 }
 
 /**
- * `procOpenFiles` for a reading that must be whole: null when a program's
- * descriptors could not be read, unless the program left, is another
- * account's, or is not under the app (`under`): the crew's programs are none
- * of these, and a user session's own non-dumpable services cannot be read yet
- * never are the crew's.
+ * `procOpenFiles` for a reading that must be whole: null when any program's
+ * descriptors could not be read, unless the program left. A program whose
+ * table is closed to the app, such as another account's or a session service
+ * the system keeps non-dumpable, could hold the connection too, so the reading
+ * is then not complete and no proof comes of it.
  */
-export async function procOpenFilesChecked(
-  pid: number,
-  under: number = process.pid,
-): Promise<string[] | null> {
+export async function procOpenFilesChecked(pid: number): Promise<string[] | null> {
   let broken = false;
-  const failed = async (error: unknown) => {
+  const failed = (error: unknown) => {
     const code = (error as { code?: string }).code;
-    if (code === "ENOENT" || code === "ESRCH") return;
-    if (code === "EACCES" || code === "EPERM") {
-      const owner = await stat(`/proc/${pid}`).catch(() => undefined);
-      if (!owner || owner.uid !== process.getuid?.()) return;
-      if (!(await procUnder(pid, under))) return;
-    }
-    broken = true;
+    if (code !== "ENOENT" && code !== "ESRCH") broken = true;
   };
-  const fds = await readdir(`/proc/${pid}/fd`).catch(async (error) => {
-    await failed(error);
+  const fds = await readdir(`/proc/${pid}/fd`).catch((error) => {
+    failed(error);
     return [] as string[];
   });
   const targets = await Promise.all(
     fds.map((fd) =>
-      readlink(`/proc/${pid}/fd/${fd}`).catch(async (error) => {
-        await failed(error);
+      readlink(`/proc/${pid}/fd/${fd}`).catch((error) => {
+        failed(error);
         return "";
       }),
     ),
