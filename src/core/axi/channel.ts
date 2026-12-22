@@ -242,9 +242,9 @@ export { AXI_ADDRESS_ENV, AXI_BASH_ENV, AXI_KEY_ENV, AXI_VERSION_ENV } from "./n
 /** The header a request carries its key in; the key file is that one header line. */
 const KEY_HEADER = AXI_KEY_HEADER;
 
-/** Time a command needs around its operation: the launcher, the process, the answer's way back. */
 const UNPROVEN_CALLER: CallerProof = { status: "unproven", reason: "unsupported" };
 
+/** Time a command needs around its operation: the launcher, the process, the answer's way back. */
 const CAP_MARGIN_MS = 750;
 /** A command process that has not answered by now is stopped. */
 const PROCESS_BOUND_MS = 60_000;

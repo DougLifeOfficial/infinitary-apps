@@ -4,7 +4,7 @@ import { z } from "zod";
  * Why a call over a task's channel is not proven to come from that task's own
  * program (docs/integrations.md, "Who asked"). The channel gives only
  * `unsupported` today, since no reading of who called is trusted; the other
- * reasons are for a reading that is.
+ * reasons are for a reading that is. Only `proven` names a task.
  */
 export const UNPROVEN_REASONS = ["another-task", "no-task", "unreadable", "unsupported"] as const;
 export type UnprovenReason = (typeof UNPROVEN_REASONS)[number];
@@ -36,12 +36,18 @@ export function proofToWire(proof: CallerProof): CallerProofWire {
     : { status: "unproven", reason: proof.reason };
 }
 
+/**
+ * A proof counts for the task whose reach carried it and no other, whatever it
+ * names: the one rule for a local channel's proof and a computer's.
+ */
+export function proofForTask(taskId: string, proof: CallerProof): CallerProof {
+  return proof.status === "proven" && proof.taskId !== taskId
+    ? { status: "unproven", reason: "another-task" }
+    : proof;
+}
+
 /** The home's reading of a computer's proof for the task it placed there; no proof is an older computer's. */
 export function proofFromWire(taskId: string, wire: CallerProofWire | undefined): CallerProof {
   if (!wire) return { status: "unproven", reason: "unsupported" };
-  if (wire.status === "unproven") return { status: "unproven", reason: wire.reason };
-  // A proof for another task than the one placed there is never rebound to this one.
-  return wire.taskId === taskId
-    ? { status: "proven", taskId }
-    : { status: "unproven", reason: "another-task" };
+  return proofForTask(taskId, wire);
 }

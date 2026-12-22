@@ -13,6 +13,7 @@ import {
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join, relative } from "node:path";
+import type { CallerProofWire } from "@shared/callerProof";
 import type { Card } from "@shared/cards";
 import { FILES_COMMAND } from "@shared/files";
 import { AHEAD_CARD_WORDS, GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
@@ -298,6 +299,7 @@ describe("the integrations command on a computer that runs work", () => {
       github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
     });
     const callers: IntegrationCaller[] = [];
+    wireSeen.length = 0;
     const call = IntegrationsService.prototype.call;
     // Restored below: under `isolate: false` a spy left on the prototype reaches every later file.
     const spy = vi.spyOn(IntegrationsService.prototype, "call").mockImplementation(function (
@@ -318,6 +320,10 @@ describe("the integrations command on a computer that runs work", () => {
       await at.start("t-proof");
       await expect.poll(() => at.home().tasks.get("t-proof")?.outcome).toBe("The read ran.");
       expect(answers[0]?.exit).toBe(0);
+      // The field arrived over the wire (so the helper sent it), before the home's own fallback.
+      expect(wireSeen).toEqual([
+        { task: "t-proof", wire: { status: "unproven", reason: "unsupported" } },
+      ]);
       expect(callers).toEqual([
         { kind: "task", taskId: "t-proof", proof: { status: "unproven", reason: "unsupported" } },
       ]);
@@ -1466,6 +1472,19 @@ function keptBy(
       }),
   };
 }
+
+// What reached the home before its own reading, so a field the helper never sent shows as absent.
+const wireSeen = vi.hoisted(() => [] as { task: string; wire: unknown }[]);
+vi.mock("@shared/callerProof", async (original) => {
+  const real = await original<typeof import("@shared/callerProof")>();
+  return {
+    ...real,
+    proofFromWire: (task: string, wire: CallerProofWire | undefined) => {
+      wireSeen.push({ task, wire });
+      return real.proofFromWire(task, wire);
+    },
+  };
+});
 
 const INTEGRATIONS_KEPT = keptBy(INTEGRATIONS_COMMAND, renderIntegrationReply);
 const FILES_KEPT = keptBy(FILES_COMMAND, renderFilesReply);

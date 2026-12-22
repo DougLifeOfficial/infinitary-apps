@@ -319,3 +319,42 @@ describe("asking ahead from a computer that runs work", () => {
     }
   });
 });
+
+// Intent: INA-6 part 1, "Computer that runs work": the helper's own capability binding sends
+// the proof field only to a home that lists integration-caller-proof, whatever the home does after.
+describe("integrationsCommand proof field", () => {
+  const unsupported = { status: "unproven", reason: "unsupported" } as const;
+  async function sent(changes: (() => string[] | null) | undefined) {
+    const asked: Record<string, unknown>[] = [];
+    const asks: TaskAsks = {
+      task: TASK,
+      call: async (_channel, fields) => {
+        asked.push((fields as { input: Record<string, unknown> }).input);
+        return { text: "ok" };
+      },
+      withDeadline: (_channel, run, toolSignal) => run(toolSignal ?? new AbortController().signal),
+      log: () => {},
+    };
+    await integrationsCommand(asks, changes).call(
+      "GitHub",
+      "read",
+      {},
+      undefined,
+      undefined,
+      unsupported,
+    );
+    return asked;
+  }
+
+  it("sends the proof to a home that lists the change", async () => {
+    expect(await sent(() => ["integration-caller-proof"])).toEqual([
+      { name: "GitHub", action: "read", input: {}, proof: unsupported },
+    ]);
+  });
+
+  it("sends no proof field to a home that does not list it or whose changes are unknown", async () => {
+    for (const changes of [() => [] as string[], () => null, undefined]) {
+      expect(await sent(changes)).toEqual([{ name: "GitHub", action: "read", input: {} }]);
+    }
+  });
+});

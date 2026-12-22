@@ -231,7 +231,7 @@ For `infinitary-integrations-axi call` the channel gives the call a typed `Calle
 No program is proven to be its task's: the channel reads nothing of who called and gives every call `unproven` with the reason `unsupported`, whether it came from a task's shell, a hook, a program a shell left running or the in-process command tool a sandboxed Claude crewmate runs (`crewCommandTool`).
 A list, show, help or ask ahead carries none.
 A positive proof would need a reading that shows every holder of the connection and a process identity that holds from the reading to the verdict; the system's tables here (`/proc`, lsof, the Windows connection table) are not shown to give both, so none is trusted, and the captain's door keeps its own best-effort reading (`loopbackCaller`) for what it does.
-A computer that runs work sends the proof its channel gave with the call (`inf:work:use-integration`, the `integration-caller-proof` contract change); the home takes it only when it names the task the home placed there (otherwise `another-task`), and a computer that sends none reads as `unproven`, `unsupported`.
+A computer that runs work sends the proof its channel gave as an optional field of the call, only to a home that lists the change, so the call itself works with every home (`inf:work:use-integration`, the `integration-caller-proof` contract change); the home takes it only when it names the task the home placed there (otherwise `another-task`), and a computer that sends none reads as `unproven`, `unsupported`.
 Readers, panels and the first mate carry no proof.
 
 ## Never the crew's
