@@ -52,9 +52,14 @@ export class ShellGroups {
    * group only once the old one is empty, so a kept group of an open task is
    * still the task's own.
    */
-  claim(group: number, owner: string, started?: string): boolean {
+  claim(
+    group: number,
+    owner: string,
+    started?: string,
+    live?: (owner: string) => boolean,
+  ): boolean {
     const kept = this.of(group);
-    if (kept && kept.owner !== owner) return false;
+    if (kept && kept.owner !== owner && (live?.(kept.owner) ?? true)) return false;
     this.add(group, owner, started);
     return true;
   }
@@ -114,6 +119,8 @@ export async function claimShellGroup(
     appPid?: number;
     /** The registered roots, by process number and owning task; the process's own unless named. */
     roots?: () => ReadonlyMap<number, string>;
+    /** Whether a task still has commands granted; a group kept for a task that does not is claimable (a helper keeps every owner open, so openness alone says nothing). */
+    live?: (owner: string) => boolean;
     read?: () => Promise<ProcessReading[] | null>;
     platform?: NodeJS.Platform;
     jobs?: Pick<WindowsJobs, "lead">;
@@ -130,11 +137,11 @@ export async function claimShellGroup(
     if (!underRootOf(pid, owner, roots, byPid)) return false;
     // A job the app made for another open task is never led again, so refuse before making one.
     const kept = groups.of(pid);
-    if (kept && kept.owner !== owner) return false;
+    if (kept && kept.owner !== owner && (options.live?.(kept.owner) ?? true)) return false;
     // Inside the crew job, under the crew's memory ceiling (./windowsCrew.ts).
     const started = (options.jobs ?? windowsJobs).lead(pid, row.started, { owner });
     if (!started) return false;
-    return groups.claim(pid, owner, started);
+    return groups.claim(pid, owner, started, options.live);
   }
   const leader = row.group === pid ? row : byPid.get(row.parent);
   if (!leader || leader.exited || leader.pid !== row.group || leader.group !== leader.pid)
@@ -142,7 +149,7 @@ export async function claimShellGroup(
   if (!leader.started) return false;
   if (descendsFrom(leader.pid, options.appPid ?? process.pid, byPid) !== true) return false;
   if (!underRootOf(leader.pid, owner, roots, byPid)) return false;
-  return groups.claim(leader.pid, owner, leader.started);
+  return groups.claim(leader.pid, owner, leader.started, options.live);
 }
 
 /** Whether a program is, or descends from, a root registered for `owner`; another task's root never counts. */

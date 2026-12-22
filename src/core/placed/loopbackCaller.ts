@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { hostPlatform } from "../platform";
-import { procOpenFiles, procPids, readLsof } from "./openFiles";
+import { procOpenFiles, procOpenFilesChecked, procPids, readLsof } from "./openFiles";
 import { descendsFrom, type ProcessReading, readProcesses } from "./processResources";
 import type { ShellGroup } from "./shellGroups";
 import { readWindowsLoopbackOwners } from "./windowsProcesses";
@@ -51,10 +51,10 @@ function peersFromLsof(text: string, ends: LoopbackEnds): number[] {
   return [...peers];
 }
 
-async function lsofPeers(ends: LoopbackEnds): Promise<number[] | null> {
+async function lsofPeers(ends: LoopbackEnds, whole: boolean): Promise<number[] | null> {
   const listed = await readLsof(
     [`-iTCP@${LOOPBACK}:${ends.clientPort}`, "-sTCP:ESTABLISHED", "-F", "pn"],
-    { timeoutMs: RESOURCE_READ_TIMEOUT_MS },
+    { timeoutMs: RESOURCE_READ_TIMEOUT_MS, requireComplete: whole },
   );
   return listed === null ? null : peersFromLsof(listed, ends);
 }
@@ -87,7 +87,7 @@ function socketInodes(table: string, ends: LoopbackEnds): Set<string> {
   return inodes;
 }
 
-async function procPeers(ends: LoopbackEnds): Promise<number[] | null> {
+async function procPeers(ends: LoopbackEnds, whole: boolean): Promise<number[] | null> {
   let inodes: Set<string>;
   try {
     inodes = socketInodes(await readFile("/proc/net/tcp", "utf8"), ends);
@@ -99,8 +99,11 @@ async function procPeers(ends: LoopbackEnds): Promise<number[] | null> {
   const sockets = new Set([...inodes].map((inode) => `socket:[${inode}]`));
   const peers: number[] = [];
   // One program at a time, so a reading cannot use up the app's open files.
-  for (const pid of pids)
-    if ((await procOpenFiles(pid)).some((target) => sockets.has(target))) peers.push(pid);
+  for (const pid of pids) {
+    const open = whole ? await procOpenFilesChecked(pid) : await procOpenFiles(pid);
+    if (open === null) return null;
+    if (open.some((target) => sockets.has(target))) peers.push(pid);
+  }
   return peers;
 }
 
@@ -149,6 +152,8 @@ function crewShellOf(
  */
 export async function loopbackPeers(
   ends: LoopbackEnds,
+  /** Whether a reading cut short or unreadable is no reading at all, as a proof needs; the captain's door keeps what it could read. */
+  whole = false,
 ): Promise<
   { status: "unsupported" | "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }
 > {
@@ -159,10 +164,10 @@ export async function loopbackPeers(
     return { status: "unreadable" };
   const peers =
     platform === "darwin"
-      ? await lsofPeers(ends)
+      ? await lsofPeers(ends, whole)
       : platform === "win32"
         ? readWindowsLoopbackOwners(ends)
-        : await procPeers(ends);
+        : await procPeers(ends, whole);
   if (!peers || peers.length === 0) return { status: "unreadable" };
   const rows = await readProcesses();
   if (!rows) return { status: "unreadable" };

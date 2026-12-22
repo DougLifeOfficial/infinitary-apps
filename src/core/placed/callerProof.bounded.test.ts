@@ -142,7 +142,7 @@ describe("a caller's proof over every process tree up to depth three", () => {
     expect(await run([202, 201], () => undefined)).toEqual({ status: "proven", taskId: "task-a" });
   });
 
-  it("reads a caller whose parent left the table as unreadable, and the app itself as proven", async () => {
+  it("reads a caller whose parent left the table as unreadable, and the app itself as unsupported", async () => {
     table.peers = [200];
     table.byPid = new Map([[200, row(200, 199, 200)]]);
     expect(
@@ -162,13 +162,24 @@ describe("a caller's proof over every process tree up to depth three", () => {
         roots: () => new Map(),
       }),
     ).toEqual({ status: "unproven", reason: "unsupported" });
-    expect(
-      await proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
+  });
+
+  it("counts a root only while its program has the birth stamp kept for it", async () => {
+    table.peers = [300];
+    table.byPid = new Map([
+      [1, row(1, 0, 1)],
+      [300, row(300, 1, 300, "Fri Nov 13 01:00:00 2026")],
+    ]);
+    const prove = (kept: string | undefined) =>
+      proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
         appPid: 100,
-        inProcess: true,
         read,
-        roots: () => new Map(),
-      }),
-    ).toEqual({ status: "proven", taskId: "task-a" });
+        roots: () => new Map([[300, "task-a"]]),
+        birth: () => kept,
+      });
+    expect(await prove("Fri Nov 13 01:00:00 2026")).toEqual({ status: "proven", taskId: "task-a" });
+    // The number is another program's now, or its birth was never read.
+    expect(await prove(BORN)).toEqual({ status: "unproven", reason: "unreadable" });
+    expect(await prove(undefined)).toEqual({ status: "unproven", reason: "unreadable" });
   });
 });

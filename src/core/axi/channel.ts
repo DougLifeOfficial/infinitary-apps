@@ -69,7 +69,6 @@ import { type AppToolWordsMode, appToolWordsChosen, withAppToolWords } from "./a
 import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
 import type { FilesOpInput } from "./fileCommands";
-import { inProcessKeys } from "./inProcessKeys";
 import { type LoadConnection, loadAxi } from "./loadCommands";
 import {
   AXI_ADDRESS_ENV,
@@ -655,6 +654,7 @@ export class AxiChannel {
       const groups = this.options.shellGroups;
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
         const kept = await claimShellGroup(groups, grant.taskId, pid, {
+          live: (task) => this.grants.has(task),
           ...(this.options.processRoots ? { roots: this.options.processRoots } : {}),
           ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
         }).catch(() => false);
@@ -709,9 +709,11 @@ export class AxiChannel {
         ? (): Promise<CallerProof> =>
             withinProofBound(
               proveCaller(ends, grant.taskId, {
-                inProcess: inProcessKeys.has(grant.keyFile),
                 ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
                 roots: this.options.processRoots ?? (() => processRoots.readCallers()),
+                ...(this.options.processRoots
+                  ? {}
+                  : { birth: (pid: number) => processRoots.birthOf(pid) }),
                 ...(this.options.shellGroups
                   ? { shells: (group: number) => this.options.shellGroups?.of(group) }
                   : {}),
@@ -1055,6 +1057,8 @@ export class AxiChannel {
           const { name, action, input, reason } = (message.input ??
             {}) as IntegrationOpInput["integrations.call"];
           const proof = await proofOf?.();
+          if (grant.tools.integrations !== integrations)
+            return { text: NO_CHANNEL_WORDS, refused: "refused" };
           // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
           if (this.grants.get(grant.taskId) !== grant)
             return { text: NO_CHANNEL_WORDS, refused: "refused" };

@@ -1,6 +1,4 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { request } from "node:http";
 import type { CallerProof } from "@shared/callerProof";
 import { describe, expect, it } from "vitest";
 import { BIN_DIR, channelFixture } from "../../../tests/helpers/axiChannelFixture";
@@ -132,7 +130,7 @@ describe("a task's integrations call is proven by who made it", () => {
     expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "no-task" });
   });
 
-  it("proves the in-process command tool by its session", async () => {
+  it("leaves the in-process command tool's call unproven, since the app's process serves every session", async () => {
     const channel = await openChannel(undefined, undefined, { processRoots: () => new Map() });
     const reach = recording();
     const a = channel.grant("task-a", { integrations: reach });
@@ -140,40 +138,6 @@ describe("a task's integrations call is proven by who made it", () => {
       command: "infinitary-integrations-axi call GitHub read '{}'",
     });
     expect(answer.text).toContain("{}");
-    expect(reach.proofs.at(-1)).toEqual({ status: "proven", taskId: "task-a" });
-  });
-
-  it("leaves a call from the app's own process unproven when no in-process tool holds its key", async () => {
-    const channel = await openChannel(undefined, undefined, { processRoots: () => new Map() });
-    const reach = recording();
-    const a = channel.grant("task-a", { integrations: reach });
-    const key = readFileSync(a.env.INFINITARY_AXI_KEY ?? "", "utf8").trim();
-    const colon = key.indexOf(":");
-    const body = new URLSearchParams([
-      ["tool", "infinitary-integrations-axi"],
-      ["arg", "call"],
-      ["arg", "GitHub"],
-      ["arg", "read"],
-      ["arg", "{}"],
-    ]).toString();
-    await new Promise<void>((resolve, reject) => {
-      const sent = request(
-        `http://${a.env.INFINITARY_AXI_ADDRESS}/run`,
-        {
-          method: "POST",
-          headers: {
-            [key.slice(0, colon).trim()]: key.slice(colon + 1).trim(),
-            "content-type": "application/x-www-form-urlencoded",
-          },
-        },
-        (response) => {
-          response.resume();
-          response.on("end", resolve);
-        },
-      );
-      sent.on("error", reject);
-      sent.end(body);
-    });
     expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "unsupported" });
   });
 

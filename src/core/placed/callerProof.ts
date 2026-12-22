@@ -16,25 +16,23 @@ import type { ShellGroup } from "./shellGroups";
  * program in task B's shell holding task A's key is another task's, and so is
  * one under both.
  *
- * The app's own process is a shared process, not a session: it is the task's
- * only when the key names an in-process command tool (`crewCommandTool.ts`,
- * `inProcessKeys.ts`), which sends its commands from the app with its task's
- * key; any other call from the app itself is unsupported.
+ * The app's own process is shared by every session, so a call from it, such as
+ * the in-process command tool's, is unsupported: unproven, never proven.
  */
 export async function proveCaller(
   ends: LoopbackEnds,
   taskId: string,
   options: {
     appPid?: number;
-    /** Whether the key names a command tool that runs in the app's own process; only then is the app's own process the task's. */
-    inProcess?: boolean;
     roots: () => ReadonlyMap<number, string>;
+    /** The birth stamp kept for a registered root; with it, a root counts only while its program has that stamp. */
+    birth?: (pid: number) => string | undefined;
     shells?: (group: number) => ShellGroup | undefined;
     /** The system's reading of the connection's holders and the process table; tests give a table of their own. */
     read?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
   },
 ): Promise<CallerProof> {
-  const read = await (options.read ?? loopbackPeers)(ends);
+  const read = await (options.read ?? ((at) => loopbackPeers(at, true)))(ends);
   if ("status" in read) return { status: "unproven", reason: read.status };
   const { peers, byPid } = read;
   const appPid = options.appPid ?? process.pid;
@@ -48,11 +46,11 @@ export async function proveCaller(
   };
   for (const pid of peers) {
     if (pid === appPid) {
-      if (!options.inProcess) note("unsupported");
+      note("unsupported");
       continue;
     }
     const owners = new Set<string>();
-    const rootOwner = nearestRootOwner(pid, roots, byPid);
+    const rootOwner = nearestRootOwner(pid, roots, byPid, options.birth);
     if (rootOwner === undefined) note("unreadable");
     else if (rootOwner !== null) owners.add(rootOwner);
     const row = byPid.get(pid);
@@ -99,13 +97,17 @@ function nearestRootOwner(
   pid: number,
   roots: ReadonlyMap<number, string>,
   byPid: ReadonlyMap<number, ProcessReading>,
+  birth?: (pid: number) => string | undefined,
 ): string | null | undefined {
   let current = byPid.get(pid);
   if (!current) return undefined;
   const seen = new Set<number>();
   for (;;) {
     const owner = roots.get(current.pid);
-    if (owner !== undefined) return current.exited ? undefined : owner;
+    if (owner !== undefined) {
+      if (current.exited) return undefined;
+      return birth && birth(current.pid) !== current.started ? undefined : owner;
+    }
     seen.add(current.pid);
     if (current.parent <= 0 || seen.has(current.parent)) return null;
     const parent = byPid.get(current.parent);

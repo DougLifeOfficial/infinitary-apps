@@ -69,6 +69,17 @@ describe("a crewmate shell's process group", () => {
     expect(groups.of(SHELL)).toEqual({ owner: "task-b", shellEnded: false });
   });
 
+  it("lets a claim take a group kept for an owner with no commands granted, though the owner reads open", () => {
+    // A helper keeps every owner open, so only the grant says whether the owner still runs.
+    const groups = new ShellGroups();
+    groups.add(SHELL, "task-a");
+    const granted = new Set(["task-a"]);
+    expect(groups.claim(SHELL, "task-b", undefined, (owner) => granted.has(owner))).toBe(false);
+    granted.delete("task-a");
+    expect(groups.claim(SHELL, "task-b", undefined, (owner) => granted.has(owner))).toBe(true);
+    expect(groups.of(SHELL)?.owner).toBe("task-b");
+  });
+
   it("forgets a closed task's groups and keeps an open task's through its other changes", () => {
     const open = new Set(["task-a", "task-b"]);
     const groups = new ShellGroups((owner) => open.has(owner));

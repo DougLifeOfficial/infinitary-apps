@@ -52,6 +52,30 @@ export async function procPids(): Promise<number[] | null> {
   }
 }
 
+/**
+ * `procOpenFiles` for a reading that must be whole: null when a program's
+ * descriptors could not be read for a reason other than its leaving or being
+ * another account's, whose programs are never the crew's.
+ */
+export async function procOpenFilesChecked(pid: number): Promise<string[] | null> {
+  const gone = (error: unknown) =>
+    ["ENOENT", "ESRCH", "EACCES", "EPERM"].includes((error as { code?: string }).code ?? "");
+  let broken = false;
+  const fds = await readdir(`/proc/${pid}/fd`).catch((error) => {
+    broken ||= !gone(error);
+    return [] as string[];
+  });
+  const targets = await Promise.all(
+    fds.map((fd) =>
+      readlink(`/proc/${pid}/fd/${fd}`).catch((error) => {
+        broken ||= !gone(error);
+        return "";
+      }),
+    ),
+  );
+  return broken ? null : targets.filter((target) => target !== "");
+}
+
 export async function procOpenFiles(pid: number): Promise<string[]> {
   const fds = await readdir(`/proc/${pid}/fd`).catch(() => [] as string[]);
   const targets = await Promise.all(
