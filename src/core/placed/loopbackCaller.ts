@@ -87,7 +87,11 @@ function socketInodes(table: string, ends: LoopbackEnds): Set<string> {
   return inodes;
 }
 
-async function procPeers(ends: LoopbackEnds, whole: boolean): Promise<number[] | null> {
+async function procPeers(
+  ends: LoopbackEnds,
+  whole: boolean,
+  signal?: AbortSignal,
+): Promise<number[] | null> {
   let inodes: Set<string>;
   try {
     inodes = socketInodes(await readFile("/proc/net/tcp", "utf8"), ends);
@@ -100,6 +104,7 @@ async function procPeers(ends: LoopbackEnds, whole: boolean): Promise<number[] |
   const peers: number[] = [];
   // One program at a time, so a reading cannot use up the app's open files.
   for (const pid of pids) {
+    if (signal?.aborted) return null;
     const open = whole ? await procOpenFilesChecked(pid) : await procOpenFiles(pid);
     if (open === null) return null;
     if (open.some((target) => sockets.has(target))) peers.push(pid);
@@ -154,6 +159,8 @@ export async function loopbackPeers(
   ends: LoopbackEnds,
   /** Whether a reading cut short or unreadable is no reading at all, as a proof needs; the captain's door keeps what it could read. */
   whole = false,
+  /** Ends this request's own walk of the descriptor tables; a shared table read is never cancelled. */
+  signal?: AbortSignal,
 ): Promise<
   { status: "unsupported" | "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }
 > {
@@ -167,10 +174,21 @@ export async function loopbackPeers(
       ? await lsofPeers(ends, whole)
       : platform === "win32"
         ? readWindowsLoopbackOwners(ends)
-        : await procPeers(ends, whole);
+        : await procPeers(ends, whole, signal);
   if (!peers || peers.length === 0) return { status: "unreadable" };
   const rows = await readProcesses();
   if (!rows) return { status: "unreadable" };
+  if (whole) {
+    // The holders are joined to a table read after them; a different set when read again says a number changed hands between.
+    const again =
+      platform === "darwin"
+        ? await lsofPeers(ends, true)
+        : platform === "win32"
+          ? readWindowsLoopbackOwners(ends)
+          : await procPeers(ends, true, signal);
+    if (!again || [...again].sort().join() !== [...peers].sort().join())
+      return { status: "unreadable" };
+  }
   return { peers, byPid: new Map(rows.map((row) => [row.pid, row])) };
 }
 

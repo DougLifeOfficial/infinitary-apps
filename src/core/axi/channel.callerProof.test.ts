@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { BIN_DIR, channelFixture } from "../../../tests/helpers/axiChannelFixture";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import type { TaskIntegrations } from "../integrations";
+import type { LoopbackEnds } from "../placed/loopbackCaller";
 import { readProcesses } from "../placed/processResources";
+import { processRoots } from "../placed/processRoots";
 import { ShellGroups } from "../placed/shellGroups";
 import type { TaskShell } from "./channel";
 import { crewCommandTool } from "./crewCommandTool";
@@ -141,8 +143,15 @@ describe("a task's integrations call is proven by who made it", () => {
     expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "unsupported" });
   });
 
-  it("carries no proof for a command that does not call an integration", async () => {
-    const channel = await openChannel(undefined, undefined, { processRoots: () => new Map() });
+  it("reads the caller only for a call, never for a list", async () => {
+    const reads: LoopbackEnds[] = [];
+    const channel = await openChannel(undefined, undefined, {
+      processRoots: () => new Map(),
+      callerReader: async (ends) => {
+        reads.push(ends);
+        return { status: "unreadable" };
+      },
+    });
     const reach = recording();
     const a = channel.grant("task-a", { integrations: reach });
     const listed = await new Promise<string>((resolve) =>
@@ -155,5 +164,50 @@ describe("a task's integrations call is proven by who made it", () => {
     );
     expect(listed).toContain("integrations");
     expect(reach.proofs).toEqual([]);
+    expect(reads).toEqual([]);
+    await exited(start(a, CALL));
+    expect(reads).toHaveLength(1);
+    expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "unreadable" });
+  });
+
+  it("never calls an integration binding replaced while the caller was being read", async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const channel = await openChannel(undefined, undefined, {
+      processRoots: () => new Map(),
+      callerReader: async () => {
+        await held;
+        return { status: "unreadable" };
+      },
+    });
+    const old = recording();
+    const a = channel.grant("task-a", { integrations: old });
+    const replacement = recording();
+    const running = exited(start(a, CALL));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    channel.grant("task-a", { integrations: replacement });
+    release();
+    await running;
+    expect(old.proofs).toEqual([]);
+    expect(replacement.proofs).toEqual([]);
+  });
+
+  it("proves through the registry's own roots only once their births are read", async () => {
+    const channel = await openChannel(undefined, undefined, {});
+    const reach = recording();
+    const a = channel.grant("task-a", { integrations: reach });
+    const child = start(a, `sleep 2; ${CALL}`);
+    const release = processRoots.addCaller(child.pid ?? 0, "task-a");
+    try {
+      await expect
+        .poll(() => processRoots.birthOf(child.pid ?? 0), { timeout: 1_500 })
+        .toBeDefined();
+      expect(await exited(child)).toBe(0);
+      expect(reach.proofs.at(-1)).toEqual({ status: "proven", taskId: "task-a" });
+    } finally {
+      release();
+    }
   });
 });

@@ -37,6 +37,7 @@ import { windowsBash } from "../pi/windowsBash";
 import { proveCaller } from "../placed/callerProof";
 import type { LoadClaim, LoadReceipt, TaskLoad } from "../placed/loadLine";
 import { loadDiskWords, loadLargeWords, loadWaitWords } from "../placed/loadWords";
+import { type LoopbackEnds, loopbackPeers } from "../placed/loopbackCaller";
 import { processRoots } from "../placed/processRoots";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
 import { hostPlatform } from "../platform";
@@ -234,6 +235,8 @@ export type AxiChannelOptions = {
   shellGroups?: Pick<ShellGroups, "add" | "claim" | "of">;
   /** The registered process roots whose descendants prove a caller; the process's own unless named (tests). */
   processRoots?: () => ReadonlyMap<number, string>;
+  /** The reading of who holds a call's connection; tests observe which commands invoke it. */
+  callerReader?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
   /** The app's own process number, which the in-process command tool calls from; this process unless named (tests). */
   appPid?: number;
   /** On Windows, the Git Bash the task commands' `.cmd` launchers run in (tests); absent asks `windowsBash`. */
@@ -389,18 +392,21 @@ function failed(message: string, code: string, exitCode = 1): Outcome {
 const NO_CHANNEL_WORDS =
   "This shell's key names no task this app is running: run the command in your task's own shell.";
 
-/** Longest the process-table reading may hold a call; slower reads leave the call unproven, never delayed. */
+/** Longest the process-table reading may hold a call; a slower read leaves the call unproven, never delayed. */
 const CALLER_PROOF_BOUND_MS = 5000;
 
-function withinProofBound(reading: Promise<CallerProof>): Promise<CallerProof> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<CallerProof>((resolve) => {
-    timer = setTimeout(
-      () => resolve({ status: "unproven", reason: "unreadable" }),
-      CALLER_PROOF_BOUND_MS,
+/** The proof, or an unreadable one once `stop` ends this request's own work. */
+function withinProofBound(
+  reading: (stop: AbortSignal) => Promise<CallerProof>,
+  stop: AbortController,
+): Promise<CallerProof> {
+  const timer = setTimeout(() => stop.abort(), CALLER_PROOF_BOUND_MS);
+  const ended = new Promise<CallerProof>((resolve) => {
+    stop.signal.addEventListener("abort", () =>
+      resolve({ status: "unproven", reason: "unreadable" }),
     );
   });
-  return Promise.race([reading, late]).finally(() => clearTimeout(timer));
+  return Promise.race([reading(stop.signal), ended]).finally(() => clearTimeout(timer));
 }
 
 export class AxiChannel {
@@ -655,6 +661,7 @@ export class AxiChannel {
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
         const kept = await claimShellGroup(groups, grant.taskId, pid, {
           live: (task) => this.grants.has(task),
+          ...(this.options.processRoots ? {} : { birth: (at: number) => processRoots.birthOf(at) }),
           ...(this.options.processRoots ? { roots: this.options.processRoots } : {}),
           ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
         }).catch(() => false);
@@ -706,19 +713,28 @@ export class AxiChannel {
     };
     const proofOf =
       tool === INTEGRATIONS_COMMAND && argv[0] === "call"
-        ? (): Promise<CallerProof> =>
-            withinProofBound(
-              proveCaller(ends, grant.taskId, {
-                ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
-                roots: this.options.processRoots ?? (() => processRoots.readCallers()),
-                ...(this.options.processRoots
-                  ? {}
-                  : { birth: (pid: number) => processRoots.birthOf(pid) }),
-                ...(this.options.shellGroups
-                  ? { shells: (group: number) => this.options.shellGroups?.of(group) }
-                  : {}),
-              }),
-            ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
+        ? (): Promise<CallerProof> => {
+            const stop = new AbortController();
+            request.socket.once("close", () => stop.abort());
+            return withinProofBound(
+              (signal) =>
+                proveCaller(ends, grant.taskId, {
+                  ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
+                  roots: this.options.processRoots ?? (() => processRoots.readCallers()),
+                  ...(this.options.processRoots
+                    ? {}
+                    : { birth: (pid: number) => processRoots.birthOf(pid) }),
+                  ...(this.options.shellGroups
+                    ? { shells: (group: number) => this.options.shellGroups?.of(group) }
+                    : {}),
+                  read: (at) =>
+                    this.options.callerReader
+                      ? this.options.callerReader(at)
+                      : loopbackPeers(at, true, signal),
+                }),
+              stop,
+            ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }));
+          }
         : undefined;
     answer(
       await this.run(grant, {
@@ -1057,7 +1073,7 @@ export class AxiChannel {
           const { name, action, input, reason } = (message.input ??
             {}) as IntegrationOpInput["integrations.call"];
           const proof = await proofOf?.();
-          if (grant.tools.integrations !== integrations)
+          if (grant.tools.integrations !== integrations || signal.aborted)
             return { text: NO_CHANNEL_WORDS, refused: "refused" };
           // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
           if (this.grants.get(grant.taskId) !== grant)

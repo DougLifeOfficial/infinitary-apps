@@ -1,5 +1,6 @@
 import { hostPlatform } from "../platform";
 import { TaskService } from "../tasks/taskService";
+import { nearestRootOwner } from "./callerProof";
 import { descendsFrom, type ProcessReading, readProcesses } from "./processResources";
 import { processRoots } from "./processRoots";
 import { type WindowsJobs, windowsJobs } from "./windowsProcesses";
@@ -121,20 +122,23 @@ export async function claimShellGroup(
     roots?: () => ReadonlyMap<number, string>;
     /** Whether a task still has commands granted; a group kept for a task that does not is claimable (a helper keeps every owner open, so openness alone says nothing). */
     live?: (owner: string) => boolean;
+    /** The birth stamp kept for a registered root, as `proveCaller` reads it. */
+    birth?: (pid: number) => string | undefined;
     read?: () => Promise<ProcessReading[] | null>;
     platform?: NodeJS.Platform;
     jobs?: Pick<WindowsJobs, "lead">;
   } = {},
 ): Promise<boolean> {
   const rows = await (options.read ?? readProcesses)();
-  if (!rows) return false;
+  // The table read waited; a task revoked meanwhile keeps nothing.
+  if (!rows || options.live?.(owner) === false) return false;
   const byPid = new Map(rows.map((row) => [row.pid, row]));
   const roots = (options.roots ?? (() => processRoots.readCallers()))();
   const row = byPid.get(pid);
   if (!row || row.exited) return false;
   if ((options.platform ?? hostPlatform()) === "win32") {
     if (descendsFrom(pid, options.appPid ?? process.pid, byPid) !== true) return false;
-    if (!underRootOf(pid, owner, roots, byPid)) return false;
+    if (!underRootOf(pid, owner, roots, byPid, options.birth)) return false;
     // A job the app made for another open task is never led again, so refuse before making one.
     const kept = groups.of(pid);
     if (kept && kept.owner !== owner && (options.live?.(kept.owner) ?? true)) return false;
@@ -148,23 +152,17 @@ export async function claimShellGroup(
     return false;
   if (!leader.started) return false;
   if (descendsFrom(leader.pid, options.appPid ?? process.pid, byPid) !== true) return false;
-  if (!underRootOf(leader.pid, owner, roots, byPid)) return false;
+  if (!underRootOf(leader.pid, owner, roots, byPid, options.birth)) return false;
   return groups.claim(leader.pid, owner, leader.started, options.live);
 }
 
-/** Whether a program is, or descends from, a root registered for `owner`; another task's root never counts. */
+/** Whether the nearest root a program descends from is `owner`'s, while that root's program has its registered birth. */
 function underRootOf(
   pid: number,
   owner: string,
   roots: ReadonlyMap<number, string>,
   byPid: ReadonlyMap<number, ProcessReading>,
+  birth?: (pid: number) => string | undefined,
 ): boolean {
-  const seen = new Set<number>();
-  let current = byPid.get(pid);
-  while (current && !seen.has(current.pid)) {
-    if (roots.get(current.pid) === owner) return true;
-    seen.add(current.pid);
-    current = byPid.get(current.parent);
-  }
-  return false;
+  return nearestRootOwner(pid, roots, byPid, birth) === owner;
 }

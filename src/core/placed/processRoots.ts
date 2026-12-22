@@ -8,15 +8,21 @@ export class ProcessRoots {
   private readonly groups = new Map<number, ProcessGroupOwner>();
   private readonly callerRoots = new Map<number, string>();
   private readonly births = new Map<number, string>();
+  private readonly registrations = new Map<number, object>();
+  /** Roots whose callers the proof of a task command never names (a browser page start is not a command shell). */
+  private readonly unproving = new Set<number>();
   private readonly protectedRoots = new Set<number>();
 
-  add(pid: number, owner: string, protect = false): () => void {
+  add(pid: number, owner: string, protect = false, proves = true): () => void {
     this.roots.set(pid, owner);
+    if (!proves) this.unproving.add(pid);
     this.noteBirth(pid);
     if (protect) this.protectedRoots.add(pid);
     return () => {
       if (this.roots.get(pid) !== owner) return;
       this.roots.delete(pid);
+      this.unproving.delete(pid);
+      this.registrations.delete(pid);
       this.births.delete(pid);
       this.protectedRoots.delete(pid);
     };
@@ -33,6 +39,7 @@ export class ProcessRoots {
     return () => {
       if (this.callerRoots.get(pid) !== owner) return;
       this.callerRoots.delete(pid);
+      this.registrations.delete(pid);
       this.births.delete(pid);
     };
   }
@@ -47,17 +54,24 @@ export class ProcessRoots {
   }
 
   private noteBirth(pid: number): void {
+    // The stamp is kept only for this registration: a number registered again, or released
+    // and taken by a later program, never takes this reading.
+    const registration = {};
+    this.registrations.set(pid, registration);
     void readProcesses()
       .then((rows) => {
         const row = rows?.find((candidate) => candidate.pid === pid);
-        if (row && (this.roots.has(pid) || this.callerRoots.has(pid)))
+        if (row && !row.exited && this.registrations.get(pid) === registration)
           this.births.set(pid, row.started);
       })
       .catch(() => undefined);
   }
 
   readCallers(): ReadonlyMap<number, string> {
-    return new Map([...this.callerRoots, ...this.roots]);
+    return new Map([
+      ...this.callerRoots,
+      ...[...this.roots].filter(([pid]) => !this.unproving.has(pid)),
+    ]);
   }
 
   protected(): ReadonlySet<number> {

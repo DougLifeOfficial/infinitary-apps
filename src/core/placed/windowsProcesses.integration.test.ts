@@ -354,15 +354,15 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       expect(
         await loopbackCaller(ends, { appPid: 4, shells: (group) => shells.of(group) }),
       ).toEqual({ status: "checked", crew: true });
-      // INA-6 part 1: the same program is proven for its own task through the job's birth, and is another task's for any other key.
+      // INA-6 part 1: native proof is deferred, so Windows reads every caller as unsupported.
       const proof = (task: string) =>
         proveCaller(ends, task, {
           appPid: 4,
           roots: () => processRoots.read(),
           shells: (group) => shells.of(group),
         });
-      expect(await proof("task")).toEqual({ status: "proven", taskId: "task" });
-      expect(await proof("other")).toEqual({ status: "unproven", reason: "another-task" });
+      expect(await proof("task")).toEqual({ status: "unproven", reason: "unsupported" });
+      expect(await proof("other")).toEqual({ status: "unproven", reason: "unsupported" });
     } finally {
       if (left) process.kill(left);
     }
@@ -426,7 +426,7 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
           roots: () => new Map(),
           shells: (group) => shells.of(group),
         }),
-      ).toEqual({ status: "proven", taskId: "task" });
+      ).toEqual({ status: "unproven", reason: "unsupported" });
     } finally {
       if (left) process.kill(left);
       channel.close();

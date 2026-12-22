@@ -79,6 +79,7 @@ describe("a caller's proof over every process tree up to depth three", () => {
               : { owner: group.slice(0, 6), shellEnded: false, started: BORN };
           const proof = await proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
             appPid: 100,
+            platform: "linux",
             read,
             roots: () => roots,
             shells: (g) => (g === 900 ? kept : undefined),
@@ -110,6 +111,7 @@ describe("a caller's proof over every process tree up to depth three", () => {
       table.peers = peers;
       return proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
         appPid: 100,
+        platform: "linux",
         read,
         roots: () => roots,
         shells,
@@ -148,20 +150,39 @@ describe("a caller's proof over every process tree up to depth three", () => {
     expect(
       await proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
         appPid: 100,
+        platform: "linux",
         read,
         roots: () => new Map(),
       }),
     ).toEqual({ status: "unproven", reason: "unreadable" });
     table.peers = [100];
     table.byPid = new Map([[100, row(100, 1, 100)]]);
-    // Only a key an in-process command tool holds is the app's own process's to prove.
+    // The app's own process serves every session, so a call from it is never proven.
     expect(
       await proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
         appPid: 100,
+        platform: "linux",
         read,
         roots: () => new Map(),
       }),
     ).toEqual({ status: "unproven", reason: "unsupported" });
+  });
+
+  it("reads every system but Linux as unsupported, whatever its table says", async () => {
+    table.peers = [300];
+    table.byPid = new Map([
+      [1, row(1, 0, 1)],
+      [300, row(300, 1, 300)],
+    ]);
+    for (const platform of ["darwin", "win32"] as const)
+      expect(
+        await proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
+          appPid: 100,
+          platform,
+          read,
+          roots: () => new Map([[300, "task-a"]]),
+        }),
+      ).toEqual({ status: "unproven", reason: "unsupported" });
   });
 
   it("counts a root only while its program has the birth stamp kept for it", async () => {
@@ -173,6 +194,7 @@ describe("a caller's proof over every process tree up to depth three", () => {
     const prove = (kept: string | undefined) =>
       proveCaller({ clientPort: 1, serverPort: 2 }, "task-a", {
         appPid: 100,
+        platform: "linux",
         read,
         roots: () => new Map([[300, "task-a"]]),
         birth: () => kept,

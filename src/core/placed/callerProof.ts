@@ -1,4 +1,5 @@
 import type { CallerProof } from "@shared/callerProof";
+import { hostPlatform } from "../platform";
 import { type LoopbackEnds, loopbackPeers } from "./loopbackCaller";
 import type { ProcessReading } from "./processResources";
 import type { ShellGroup } from "./shellGroups";
@@ -8,13 +9,14 @@ import type { ShellGroup } from "./shellGroups";
  * (docs/integrations.md, "Who asked"): read the loopback peer as
  * `loopbackCaller` does, then name its task from the process table alone.
  *
- * A peer belongs to the task whose registered root (`ProcessRoots`: a Pi shell
+ * A holder belongs to the task whose registered root (`ProcessRoots`: a Pi shell
  * job, a Claude or Antigravity client, a hook) is the nearest it descends
- * from, and to the task a shell group kept after its shell ended is kept for,
- * with the same birth stamp. The call is proven for `taskId` only when every
- * peer that belongs to a task belongs to that one and at least one does: a
- * program in task B's shell holding task A's key is another task's, and so is
- * one under both.
+ * from, while that root's program has its registered birth, and to the task a
+ * shell group is kept for while the group's live leader has the kept birth.
+ * The call is proven for `taskId` only when every holder belongs to that task:
+ * one no task owns, one unreadable, or one under or kept for another task
+ * leaves it unproven. Only Linux is read; the Mac and Windows readers wait on
+ * native proof.
  *
  * The app's own process is shared by every session, so a call from it, such as
  * the in-process command tool's, is unsupported: unproven, never proven.
@@ -24,6 +26,8 @@ export async function proveCaller(
   taskId: string,
   options: {
     appPid?: number;
+    /** Proof is read only where its scenarios run (Linux); any other system reads unsupported. */
+    platform?: NodeJS.Platform;
     roots: () => ReadonlyMap<number, string>;
     /** The birth stamp kept for a registered root; with it, a root counts only while its program has that stamp. */
     birth?: (pid: number) => string | undefined;
@@ -32,6 +36,8 @@ export async function proveCaller(
     read?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
   },
 ): Promise<CallerProof> {
+  if ((options.platform ?? hostPlatform()) !== "linux")
+    return { status: "unproven", reason: "unsupported" };
   const read = await (options.read ?? ((at) => loopbackPeers(at, true)))(ends);
   if ("status" in read) return { status: "unproven", reason: read.status };
   const { peers, byPid } = read;
@@ -93,7 +99,7 @@ function keptGroupOwners(
  * reaches the top with none, undefined when a parent is missing from the
  * table, so the answer is unknown.
  */
-function nearestRootOwner(
+export function nearestRootOwner(
   pid: number,
   roots: ReadonlyMap<number, string>,
   byPid: ReadonlyMap<number, ProcessReading>,
