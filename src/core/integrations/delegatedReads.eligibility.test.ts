@@ -275,6 +275,52 @@ describe("which reads the owner may delegate", () => {
     ).toThrow(/accepts free text in toString/);
   });
 
+  it.each([
+    ["a number below its minimum", { type: "integer", minimum: 10 }, 9, false],
+    ["a number at its minimum", { type: "integer", minimum: 10 }, 10, true],
+    ["a string off its pattern", { type: "string", pattern: "^[a-z]+$" }, "A1", false],
+    ["a string on its pattern", { type: "string", pattern: "^[a-z]+$" }, "abc", true],
+    ["a string past its length", { type: "string", maxLength: 3 }, "abcd", false],
+    ["a string short of its length", { type: "string", minLength: 3 }, "ab", false],
+    ["a string at its length", { type: "string", minLength: 3 }, "abc", true],
+    [
+      "a value two alternatives both admit",
+      { oneOf: [{ type: "number" }, { type: "integer" }] },
+      4,
+      false,
+    ],
+    [
+      "a value one alternative admits",
+      { oneOf: [{ type: "string" }, { type: "integer" }] },
+      4,
+      true,
+    ],
+    [
+      "a value under a keyword the check cannot enforce",
+      { type: "string", format: "uri" },
+      "x",
+      false,
+    ],
+  ])("checks %s as the field's schema does", (_what, schema, value, passes) => {
+    const tool: IntegrationActionSpec = {
+      ...MCP_TOOL,
+      schema: { type: "object", properties: { pick: schema } },
+    };
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"), {
+      rows: [{ ref: DESK, id: "mcp", name: "Support desk", actions: [tool] }],
+    });
+    const add = () =>
+      policy.add({
+        ...request(DESK, tool.name, fields({ pick: [value] }), {
+          takesStatement: false,
+          returnsKey: false,
+        }),
+        revision: actionRevision(tool),
+      });
+    if (passes) expect(add).not.toThrow();
+    else expect(add).toThrow(/A value for pick is not one that input accepts/);
+  });
+
   it("ends a request, and an entry, once the action changed after the form showed it", () => {
     const { policy } = policyIn(scratchDir("delegated-eligibility-"));
     const stale = {

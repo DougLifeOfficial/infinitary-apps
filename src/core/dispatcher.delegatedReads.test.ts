@@ -1,3 +1,6 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ACTION_NAMES } from "@shared/actions";
 import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../tests/helpers/bootedCore";
@@ -38,11 +41,16 @@ describe("who may change the delegated read policy", () => {
     vi.unstubAllEnvs();
   });
 
+  let userData = "";
+
   async function booted(): Promise<Core> {
     vi.stubEnv("PI_OFFLINE", "1");
-    core = await startCore(fakeHost(scratchDir("dispatcher-delegated-")).host);
+    userData ||= scratchDir("dispatcher-delegated-");
+    core = await startCore(fakeHost(userData).host);
     return core;
   }
+
+  const policyFile = () => join(userData, "integrations", "delegated-reads.json");
 
   it("is off before anyone turns it on", async () => {
     const home = await booted();
@@ -118,5 +126,79 @@ describe("who may change the delegated read policy", () => {
     expect(OWNER_WINDOW_CHANNELS).toEqual([ON, ADD, REMOVE]);
     expect(commandReaches(OFF)).toBe(true);
     expect(commandReaches(VIEW)).toBe(true);
+  });
+
+  it("leaves saved policy bytes as they were for every way a request can arrive but the owner's window", async () => {
+    userData = scratchDir("dispatcher-delegated-saved-");
+    mkdirSync(join(userData, "integrations"), { recursive: true });
+    const saved = JSON.stringify({
+      version: 1,
+      on: true,
+      mark: "saved-mark",
+      entries: [
+        {
+          id: "e-saved",
+          project: "p-none",
+          connection: "c-none",
+          action: "read",
+          signature: "r-none",
+          mark: "m",
+          resource: { kind: "fields", fields: { path: ["/user"] } },
+          at: 1,
+        },
+      ],
+      decisions: [],
+    });
+    writeFileSync(policyFile(), saved, { mode: 0o600 });
+    const home = await booted();
+    // A brief, a branch name, a hook and project settings reach the app only
+    // as the first mate's catalog actions or as the command, never as a window.
+    const firstMate = ACTION_NAMES.map(
+      (action) => ({ kind: "firstmate", wake: "captain", action, evidence: "asked" }) as const,
+    );
+    const others = [
+      { kind: "device", deviceId: "d-crew" },
+      { kind: "captain", panel: "Spend" },
+      { kind: "captain", view: "d-phone", phone: true },
+    ] as const;
+    for (const actor of [...firstMate, ...others]) {
+      await expect(home.dispatch(ON, [], actor)).rejects.toThrow(REFUSED);
+      await expect(home.dispatch(ADD, [request], actor)).rejects.toThrow(REFUSED);
+      await expect(home.dispatch(REMOVE, ["e-saved"], actor)).rejects.toThrow(REFUSED);
+    }
+    for (const run of [
+      () => home.dispatch(ON, [], { kind: "captain" }),
+      () => home.dispatch(ADD, [request], { kind: "captain" }),
+      () => home.dispatch(REMOVE, ["e-saved"], { kind: "captain" }),
+    ]) {
+      await expect(asTheCommand(run)).rejects.toThrow(REFUSED);
+    }
+    expect(readFileSync(policyFile(), "utf8")).toBe(saved);
+  });
+
+  it("adds an entry for a real project and an offered action from the window, then removes it", async () => {
+    userData = scratchDir("dispatcher-delegated-add-");
+    const items = scratchDir("dispatcher-delegated-items-");
+    vi.stubEnv("INFINITARY_STAND_IN_INTEGRATION", items);
+    const home = await booted();
+    await home.dispatch("inf:repos:setup", [{ kind: "init", name: "wallet-app", key: "WAL" }]);
+    const project = (await home.dispatch("inf:projects:list", [])).find((one) => one.key === "WAL");
+    const view = await home.dispatch(VIEW, []);
+    const choice = view.choices.find((one) => one.action === "count_items");
+    expect(choice?.refusal).toBeUndefined();
+    const added = await home.dispatch(ADD, [
+      {
+        project: project?.id ?? "",
+        connection: choice?.connection ?? "",
+        action: "count_items",
+        revision: choice?.revision ?? "",
+        resource: { kind: "fields", fields: {} },
+      },
+    ]);
+    expect(added.entries.map((entry) => entry.action)).toEqual(["count_items"]);
+    expect(JSON.parse(readFileSync(policyFile(), "utf8")).entries).toHaveLength(1);
+    const removed = await home.dispatch(REMOVE, [added.entries[0]?.id ?? ""]);
+    expect(removed.entries).toEqual([]);
+    expect(JSON.parse(readFileSync(policyFile(), "utf8")).entries).toEqual([]);
   });
 });

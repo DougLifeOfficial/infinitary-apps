@@ -87,6 +87,8 @@ function linesOf(values: Record<string, string>, name: string): string[] {
 type Form = {
   project: string;
   choice: string;
+  /** The action's revision when it was chosen: the owner's answers belong to it and no other. */
+  revision: string;
   kind: "fields" | "place";
   values: Record<string, string>;
   statement: boolean | null;
@@ -96,6 +98,7 @@ type Form = {
 const EMPTY_FORM: Form = {
   project: "",
   choice: "",
+  revision: "",
   kind: "fields",
   values: {},
   statement: null,
@@ -116,7 +119,7 @@ function requestOf(form: Form, choice: DelegatedChoice | undefined): DelegatedEn
     project: form.project,
     connection: choice.connection,
     action: choice.action,
-    revision: choice.revision,
+    revision: form.revision,
     ...(choice.asksOwner
       ? { ownerSays: { takesStatement: form.statement === true, returnsKey: form.key === true } }
       : {}),
@@ -178,7 +181,22 @@ export function DelegatedReadsBox() {
     );
   };
 
-  const request = requestOf(form, choice);
+  // A refresh that replaces the chosen action drops the answers given for the old one, which the owner then gives again.
+  const [changed, setChanged] = useState(false);
+  const stale = choice !== undefined && choice.revision !== form.revision;
+  useEffect(() => {
+    if (!choice || choice.revision === form.revision) return;
+    setChanged(true);
+    setForm((now) => ({
+      ...now,
+      revision: choice.revision,
+      kind: "fields",
+      values: {},
+      statement: null,
+      key: null,
+    }));
+  }, [choice, form.revision]);
+  const request = stale ? null : requestOf(form, choice);
   const refusal = choice?.refusal;
   if (absent) return null;
   return (
@@ -286,6 +304,7 @@ export function DelegatedReadsBox() {
             void run(window.infinitary.integrations.delegatedReads.add(request)).then((ok) => {
               if (!ok) return;
               setAdding(false);
+              setChanged(false);
               setForm(EMPTY_FORM);
             });
           }}
@@ -314,16 +333,20 @@ export function DelegatedReadsBox() {
               id={`${ids}-action`}
               value={form.choice}
               style={SELECT_STYLE}
-              onChange={(event) =>
+              onChange={(event) => {
+                setChanged(false);
                 setForm({
                   ...form,
                   choice: event.target.value,
+                  revision:
+                    view.choices.find((one) => choiceKey(one) === event.target.value)?.revision ??
+                    "",
                   kind: "fields",
                   values: {},
                   statement: null,
                   key: null,
-                })
-              }
+                });
+              }}
             >
               <option value="">{m.settingsDelegatedActionChoose()}</option>
               {view.choices.map((one) => (
@@ -333,6 +356,11 @@ export function DelegatedReadsBox() {
               ))}
             </select>
           </div>
+          {changed && choice && (
+            <p role="alert" data-delegated-changed="" className="fm-integrations-door-note">
+              {m.integrationsDelegatedChanged({ action: choice.label })}
+            </p>
+          )}
           {refusal && (
             <p role="alert" data-delegated-refusal="" className="fm-integrations-door-note">
               {refusal}
@@ -429,6 +457,7 @@ export function DelegatedReadsBox() {
               size="sm"
               onClick={() => {
                 setAdding(false);
+                setChanged(false);
                 setForm(EMPTY_FORM);
                 setError(null);
               }}

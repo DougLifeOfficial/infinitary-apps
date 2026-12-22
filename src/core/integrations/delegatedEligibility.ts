@@ -109,22 +109,83 @@ function valueKind(schema: unknown): InputField["value"] {
     : "string";
 }
 
-/** Whether one exact value is one the field's own schema admits. */
+/** Schema words that only describe a field, never narrow what it admits. */
+const ANNOTATIONS = new Set([
+  "title",
+  "description",
+  "default",
+  "examples",
+  "$schema",
+  "deprecated",
+]);
+
+/**
+ * Whether one exact value is one the field's own schema admits. Only the
+ * keywords it checks narrow a value; a schema using any other (`format`,
+ * `not`, `$ref`, `items`...) admits nothing, so no entry rests on a
+ * constraint this check cannot enforce.
+ */
 function admits(schema: unknown, value: unknown): boolean {
   if (!schema || typeof schema !== "object") return typeof value === "string";
   const field = schema as Record<string, unknown>;
-  if (Array.isArray(field.enum)) return field.enum.includes(value);
-  if ("const" in field) return field.const === value;
-  for (const key of ["anyOf", "oneOf"] as const)
-    if (Array.isArray(field[key])) return field[key].some((one) => admits(one, value));
-  const types = Array.isArray(field.type) ? field.type : [field.type];
-  return types.some((type) => {
-    if (type === "string") return typeof value === "string";
-    if (type === "boolean") return typeof value === "boolean";
-    if (type === "integer") return Number.isInteger(value);
-    if (type === "number") return typeof value === "number";
+  const used = Object.keys(field).filter((key) => !ANNOTATIONS.has(key));
+  const known = [
+    "enum",
+    "const",
+    "anyOf",
+    "oneOf",
+    "type",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+  ];
+  if (used.some((key) => !known.includes(key))) return false;
+  if (Array.isArray(field.enum) && !field.enum.includes(value)) return false;
+  if ("const" in field && field.const !== value) return false;
+  if (Array.isArray(field.anyOf) && !field.anyOf.some((one) => admits(one, value))) return false;
+  if (Array.isArray(field.oneOf) && field.oneOf.filter((one) => admits(one, value)).length !== 1)
     return false;
-  });
+  if (field.type !== undefined) {
+    const types = Array.isArray(field.type) ? field.type : [field.type];
+    const typed = types.some((type) => {
+      if (type === "string") return typeof value === "string";
+      if (type === "boolean") return typeof value === "boolean";
+      if (type === "integer") return Number.isInteger(value);
+      if (type === "number") return typeof value === "number";
+      return false;
+    });
+    if (!typed) return false;
+  } else if (
+    field.enum === undefined &&
+    !("const" in field) &&
+    field.anyOf === undefined &&
+    field.oneOf === undefined
+  )
+    return false;
+  if (typeof value === "string") {
+    if (typeof field.minLength === "number" && value.length < field.minLength) return false;
+    if (typeof field.maxLength === "number" && value.length > field.maxLength) return false;
+    if (typeof field.pattern === "string") {
+      try {
+        if (!new RegExp(field.pattern, "u").test(value)) return false;
+      } catch {
+        return false;
+      }
+    }
+  }
+  if (typeof value === "number") {
+    if (typeof field.minimum === "number" && value < field.minimum) return false;
+    if (typeof field.maximum === "number" && value > field.maximum) return false;
+    if (typeof field.exclusiveMinimum === "number" && value <= field.exclusiveMinimum) return false;
+    if (typeof field.exclusiveMaximum === "number" && value >= field.exclusiveMaximum) return false;
+    if (typeof field.multipleOf === "number" && value % field.multipleOf !== 0) return false;
+  }
+  return true;
 }
 
 /**

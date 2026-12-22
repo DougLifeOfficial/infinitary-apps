@@ -158,22 +158,30 @@ test("says why an action cannot be delegated and keeps its entry from being adde
   );
 });
 
-test("adds an exact-values entry from the keyboard, keeping each value as typed", async () => {
+test("adds an exact-values entry by keys alone, keeping each value as typed", async () => {
   await openSize();
   const home = mounted(OFF);
   home.bridge.answer("inf:integrations:delegated-reads:add", () => ({
     ...OFF,
     entries: [ENTRY],
   }));
-  await pressed("Add an entry");
-  await userEvent.selectOptions(page.getByLabelText("Project"), "Acme API");
-  await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
-  await userEvent.fill(
-    page.getByLabelText("Values for path"),
-    " /repos/acme/api/issues \n/repos/acme/api/pulls",
-  );
-  await userEvent.keyboard("{Tab}");
-  await pressed("Add entry");
+  const press = page.getByRole("switch", { name: "Delegated reads" });
+  await expect.element(press).toBeVisible();
+  (press.element() as HTMLElement).focus();
+  await userEvent.tab();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByLabelText("Project")).toBeVisible();
+  await userEvent.tab();
+  await userEvent.keyboard("{ArrowDown}");
+  await userEvent.tab();
+  await userEvent.keyboard("{ArrowDown}");
+  await userEvent.tab();
+  await userEvent.tab();
+  await expect.element(page.getByLabelText("Values for path")).toHaveFocus();
+  await userEvent.keyboard(" /repos/acme/api/issues {Enter}/repos/acme/api/pulls");
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.keyboard("{Enter}");
   await expect
     .poll(() => home.bridge.requests("inf:integrations:delegated-reads:add"))
     .toEqual([
@@ -193,7 +201,7 @@ test("adds an exact-values entry from the keyboard, keeping each value as typed"
   const entry = await shown('[data-delegated-entry="e-1"]');
   expect(entry.innerText).toContain("Read from GitHub on GitHub · octo");
   expect(entry.innerText).toContain("Project: Acme API");
-  expect(entry.innerText).toContain("path = /repos/acme/api/issues");
+  expect(entry.innerText).toContain('path = "/repos/acme/api/issues"');
 });
 
 test("removes an entry, and says an entry ended once its action changed", async () => {
@@ -203,7 +211,11 @@ test("removes an entry, and says an entry ended once its action changed", async 
   expect(entry.getAttribute("data-delegated-live")).toBe("ended");
   expect(entry.innerText).toContain("Ended: the connection or the action changed");
   home.bridge.answer("inf:integrations:delegated-reads:remove", () => ({ ...OFF, on: true }));
-  await pressed("Remove");
+  const press = page.getByRole("switch", { name: "Delegated reads" });
+  (press.element() as HTMLElement).focus();
+  await userEvent.tab();
+  await expect.element(page.getByRole("button", { name: "Remove" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
   await expect
     .poll(() => home.bridge.requests("inf:integrations:delegated-reads:remove"))
     .toEqual([["e-1"]]);
@@ -257,12 +269,55 @@ test("a project's page lists its own entries and says the switch is off, and lis
   expect(list.innerText).toContain("The switch is off.");
   expect(document.querySelector("[data-setting='project-delegated-reads']")).not.toBeNull();
   expect(list.querySelectorAll("[data-project-delegated-entry]")).toHaveLength(1);
-  expect(list.innerText).toContain("path = /repos/acme/api/issues");
+  expect(list.innerText).toContain('path = "/repos/acme/api/issues"');
 });
 
-test("a project with no entry draws no row", async () => {
+test("a project with no entry draws no row once the same reply has drawn another project's", async () => {
   await openSize();
-  const home = mounted(OFF, <ProjectDelegatedReads projectId="p-acme" />);
-  await expect.poll(() => home.bridge.requests("inf:integrations:delegated-reads").length).toBe(1);
-  expect(document.querySelector("[data-setting='project-delegated-reads']")).toBeNull();
+  mounted(
+    { ...OFF, entries: [{ ...ENTRY, id: "e-2", project: "p-harbour" }] },
+    <>
+      <div data-probe="acme">
+        <ProjectDelegatedReads projectId="p-acme" />
+      </div>
+      <div data-probe="harbour">
+        <ProjectDelegatedReads projectId="p-harbour" />
+      </div>
+    </>,
+  );
+  await shown("[data-probe='harbour'] [data-setting='project-delegated-reads']");
+  expect(
+    document.querySelector("[data-probe='acme'] [data-setting='project-delegated-reads']"),
+  ).toBeNull();
+});
+
+test("an open form whose action changed under it clears its answers and asks for fresh ones against the new revision", async () => {
+  await openSize();
+  const home = mounted(OFF);
+  home.bridge.answer("inf:integrations:delegated-reads:add", () => OFF);
+  await pressed("Add an entry");
+  await userEvent.selectOptions(page.getByLabelText("Project"), "Acme API");
+  await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
+  const values = page.getByLabelText("Values for path");
+  await userEvent.type(values, "/repos/acme/api/issues");
+  expect((values.element() as HTMLTextAreaElement).value).toBe("/repos/acme/api/issues");
+  home.set({ ...OFF, choices: [{ ...READ, revision: "rev-read-2" }, SECRET] });
+  home.bridge.push("inf:integrations", { integrations: [], addable: [] });
+  await shown("[data-delegated-changed]");
+  expect((page.getByLabelText("Values for path").element() as HTMLTextAreaElement).value).toBe("");
+  await userEvent.type(page.getByLabelText("Values for path"), "/repos/acme/api/pulls");
+  await pressed("Add entry");
+  await expect
+    .poll(() => home.bridge.requests("inf:integrations:delegated-reads:add"))
+    .toEqual([
+      [
+        {
+          project: "p-acme",
+          connection: GITHUB,
+          action: "read",
+          revision: "rev-read-2",
+          resource: { kind: "fields", fields: { path: ["/repos/acme/api/pulls"] } },
+        },
+      ],
+    ]);
 });

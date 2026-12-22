@@ -188,6 +188,9 @@ export function delegatedResourceText(resource: DelegatedResource): string {
   return resource.kind === "place"
     ? m.settingsDelegatedPlaceOf({ place: resource.key })
     : Object.entries(resource.fields)
-        .map(([name, values]) => `${name} = ${values.map(String).join(", ")}`)
+        .map(
+          ([name, values]) =>
+            `${name} = ${values.map((value) => JSON.stringify(value)).join(", ")}`,
+        )
         .join("; ");
 }
