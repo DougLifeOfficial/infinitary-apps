@@ -282,6 +282,12 @@ describe("which reads the owner may delegate", () => {
     ["a number at its maximum", { type: "integer", maximum: 10 }, 10, true],
     ["a schema of bounds alone", { minLength: 1 }, "x", false],
     ["an empty schema inside oneOf", { oneOf: [{}, { type: "integer" }] }, "x", false],
+    [
+      "an empty list of alternatives beside a valid match",
+      { anyOf: [{ type: "string" }, { oneOf: [] }] },
+      "x",
+      false,
+    ],
     ["a malformed enum", { type: "string", enum: "x" }, "x", false],
     ["a malformed bound", { type: "integer", minimum: "10" }, 3, false],
     ["a malformed length", { type: "string", minLength: "5" }, "x", false],

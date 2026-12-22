@@ -149,7 +149,8 @@ function enforceable(schema: unknown): boolean {
   for (const key of ["anyOf", "oneOf"] as const)
     if (field[key] !== undefined) {
       const branches = field[key];
-      if (!Array.isArray(branches) || !branches.every(enforceable)) return false;
+      if (!Array.isArray(branches) || branches.length === 0 || !branches.every(enforceable))
+        return false;
     }
   // Every operand is of the shape its keyword takes, so `matches` never skips a constraint it cannot read.
   if (field.enum !== undefined && !Array.isArray(field.enum)) return false;

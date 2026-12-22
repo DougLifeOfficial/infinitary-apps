@@ -1,11 +1,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OWNER_WINDOW_CHANNELS } from "@shared/ipc";
+import { PROJECT_SETTINGS_PATH, settingsOf } from "@shared/projectFiles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../tests/helpers/bootedCore";
+import { connectClient } from "../../tests/helpers/connectionClient";
+import { home as pairedHome } from "../../tests/helpers/connectionHome";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { asTheCommand } from "./askedFromTheCommand";
-import { commandReaches } from "./axi/commandDoor";
+import { CommandDoor, commandReaches } from "./axi/commandDoor";
+import { claimLink } from "./devices/dial";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 
@@ -199,5 +203,87 @@ describe("who may change the delegated read policy", () => {
     const removed = await home.dispatch(REMOVE, [added.entries[0]?.id ?? ""]);
     expect(removed.entries).toEqual([]);
     expect(JSON.parse(readFileSync(policyFile(), "utf8")).entries).toEqual([]);
+  });
+
+  describe("the real routes, against saved policy bytes", () => {
+    const saved = JSON.stringify({
+      version: 1,
+      on: true,
+      mark: "saved-mark",
+      entries: [
+        {
+          id: "e-saved",
+          project: "p-none",
+          connection: "c-none",
+          action: "read",
+          signature: "r-none",
+          mark: "m",
+          resource: { kind: "fields", fields: { path: ["/user"] } },
+          at: 1,
+        },
+      ],
+      decisions: [],
+    });
+
+    async function seeded(): Promise<{ home: Core; file: string }> {
+      const root = scratchDir("dispatcher-delegated-route-");
+      mkdirSync(join(root, "integrations"), { recursive: true });
+      const file = join(root, "integrations", "delegated-reads.json");
+      writeFileSync(file, saved, { mode: 0o600 });
+      return { home: await booted(root), file };
+    }
+
+    it("refuses the command door's three window-only requests, and lets its turn-off through", async () => {
+      const { home, file } = await seeded();
+      const door = new CommandDoor({
+        channel: { person: () => {} },
+        dispatch: home.dispatch,
+        events: { subscribe: () => () => {} },
+        inbox: { on: true, kept: true, door: {} as never },
+      }) as unknown as { request(input: { channel: string; args: unknown[] }): Promise<unknown> };
+      for (const [channel, args] of [
+        [ON, []],
+        [ADD, [request]],
+        [REMOVE, ["e-saved"]],
+      ] as const)
+        await expect(door.request({ channel, args: [...args] })).rejects.toThrow(
+          /answered only in the window/,
+        );
+      expect(readFileSync(file, "utf8")).toBe(saved);
+      await expect(door.request({ channel: OFF, args: [] })).resolves.toMatchObject({
+        value: { on: false },
+      });
+      expect(JSON.parse(readFileSync(file, "utf8")).on).toBe(false);
+    });
+
+    it("refuses a paired phone's three requests through the real connection, and lets a paired Mac turn it off", async () => {
+      const { home, file } = await seeded();
+      const at = await pairedHome({ dispatch: home.dispatch });
+      const phoneLink = at.link("mac");
+      await at.connection.settled();
+      const phoneGrant = await claimLink(phoneLink, { kind: "mac", name: "Phone", system: "ios" });
+      const macGrant = await at.join("view", "Mac");
+      const phone = await connectClient(phoneGrant, { system: { system: "ios" } });
+      const mac = await connectClient(macGrant, { system: { system: "macos" } });
+      for (const [channel, args] of [
+        [ON, []],
+        [ADD, [request]],
+        [REMOVE, ["e-saved"]],
+      ] as const)
+        await expect(phone.invoke(channel, [...args] as never)).rejects.toThrow(REFUSED);
+      expect(readFileSync(file, "utf8")).toBe(saved);
+      expect((await mac.invoke(OFF, [])).on).toBe(false);
+      await phone.close();
+      await mac.close();
+    });
+
+    it("reads no word of the policy from a project's settings file", () => {
+      for (const text of [
+        JSON.stringify({ delegatedReads: { on: true } }),
+        JSON.stringify({ integrations: { delegatedReads: { on: true } } }),
+      ])
+        expect(settingsOf({ text })).toMatchObject({ faults: [expect.anything()] });
+      expect(PROJECT_SETTINGS_PATH).toBe(".infinitary/settings.json");
+    });
   });
 });
