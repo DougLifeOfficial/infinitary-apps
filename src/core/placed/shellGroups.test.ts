@@ -69,17 +69,6 @@ describe("a crewmate shell's process group", () => {
     expect(groups.of(SHELL)).toEqual({ owner: "task-b", shellEnded: false });
   });
 
-  it("lets a claim take a group kept for an owner with no commands granted, though the owner reads open", () => {
-    // A helper keeps every owner open, so only the grant says whether the owner still runs.
-    const groups = new ShellGroups();
-    groups.add(SHELL, "task-a");
-    const granted = new Set(["task-a"]);
-    expect(groups.claim(SHELL, "task-b", undefined, (owner) => granted.has(owner))).toBe(false);
-    granted.delete("task-a");
-    expect(groups.claim(SHELL, "task-b", undefined, (owner) => granted.has(owner))).toBe(true);
-    expect(groups.of(SHELL)?.owner).toBe("task-b");
-  });
-
   it("forgets a closed task's groups and keeps an open task's through its other changes", () => {
     const open = new Set(["task-a", "task-b"]);
     const groups = new ShellGroups((owner) => open.has(owner));
@@ -125,9 +114,6 @@ const CLAUDE_REUSED = `    1     0     1 460:49.02  25040 Tue Oct 27 20:05:43 20
 61215 61200 61200   0:00.00   1180 Thu Nov 12 11:03:42 2026     S`;
 
 const reading = (text: string) => async () => processesFromPs(text);
-// The Claude client 40010 is the task's registered root (processRoots), as claimShellGroup reads it.
-const CLAUDE_ROOTS = () => new Map([[40010, "task-c"]]);
-const WIN_ROOTS = () => new Map([[11208, "task-w"]]);
 
 describe("a Claude crewmate's shell that names itself", () => {
   it("keeps the group of a program the app started, and what it leaves running is the crew's", async () => {
@@ -135,7 +121,6 @@ describe("a Claude crewmate's shell that names itself", () => {
     expect(
       await claimShellGroup(groups, "task-c", CLAUDE_SHELL, {
         appPid: APP,
-        roots: CLAUDE_ROOTS,
         read: reading(CLAUDE_RUNNING),
       }),
     ).toBe(true);
@@ -162,58 +147,13 @@ describe("a Claude crewmate's shell that names itself", () => {
 61201 61200 61200   0:00.00   1104 Thu Nov 12 09:51:30 2026     S`;
     const groups = new ShellGroups();
     expect(
-      await claimShellGroup(groups, "task-c", 61201, {
-        appPid: APP,
-        roots: CLAUDE_ROOTS,
-        read: reading(childOfShell),
-      }),
+      await claimShellGroup(groups, "task-c", 61201, { appPid: APP, read: reading(childOfShell) }),
     ).toBe(true);
     expect(groups.of(CLAUDE_SHELL)).toEqual({
       owner: "task-c",
       shellEnded: false,
       started: "Thu Nov 12 09:51:30 2026",
     });
-  });
-
-  it("keeps nothing for a program that does not descend from the claiming task's own root", async () => {
-    const groups = new ShellGroups();
-    // The same client is task-d's root, not task-c's: task-c's claim names a shell under another task's client.
-    expect(
-      await claimShellGroup(groups, "task-c", CLAUDE_SHELL, {
-        appPid: APP,
-        roots: () => new Map([[40010, "task-d"]]),
-        read: reading(CLAUDE_RUNNING),
-      }),
-    ).toBe(false);
-    // No root registered at all is no task's.
-    expect(
-      await claimShellGroup(groups, "task-c", CLAUDE_SHELL, {
-        appPid: APP,
-        roots: () => new Map(),
-        read: reading(CLAUDE_RUNNING),
-      }),
-    ).toBe(false);
-    expect(groups.of(CLAUDE_SHELL)).toBeUndefined();
-  });
-
-  it("never keeps again a group kept for another open task, and keeps it for its own task", async () => {
-    const open = new Set(["task-c", "task-d"]);
-    const groups = new ShellGroups((owner) => open.has(owner));
-    const claim = (owner: string) =>
-      claimShellGroup(groups, owner, CLAUDE_SHELL, {
-        appPid: APP,
-        // Both tasks' roots are on the client, as a reused number would put them.
-        roots: () => new Map([[40010, owner]]),
-        read: reading(CLAUDE_RUNNING),
-      });
-    expect(await claim("task-c")).toBe(true);
-    expect(await claim("task-d")).toBe(false);
-    expect(groups.of(CLAUDE_SHELL)?.owner).toBe("task-c");
-    expect(await claim("task-c")).toBe(true);
-    // Once its task closes the group is nobody's, and the number is free.
-    open.delete("task-c");
-    expect(await claim("task-d")).toBe(true);
-    expect(groups.of(CLAUDE_SHELL)?.owner).toBe("task-d");
   });
 
   it("keeps nothing for a program the app did not start, or one that neither it nor its parent leads a group for", async () => {
@@ -231,7 +171,6 @@ describe("a Claude crewmate's shell that names itself", () => {
     expect(
       await claimShellGroup(groups, "task-c", CLAUDE_SERVER, {
         appPid: APP,
-        roots: CLAUDE_ROOTS,
         read: reading(CLAUDE_RUNNING),
       }),
     ).toBe(false);
@@ -260,7 +199,6 @@ describe("a Claude crewmate's shell on Windows", () => {
     const groups = new ShellGroups();
     const claimed = await claimShellGroup(groups, "task-w", WIN_SHELL, {
       appPid: WIN_APP,
-      roots: WIN_ROOTS,
       platform: "win32",
       read: async () => winRows(11208),
       jobs: {
@@ -283,7 +221,6 @@ describe("a Claude crewmate's shell on Windows", () => {
     const groups = new ShellGroups();
     await claimShellGroup(groups, "task-w", WIN_SHELL, {
       appPid: WIN_APP,
-      roots: WIN_ROOTS,
       platform: "win32",
       read: async () => winRows(11208),
       jobs: { lead: (_pid, started) => started },
@@ -315,7 +252,6 @@ describe("a Claude crewmate's shell on Windows", () => {
     const groups = new ShellGroups((owner) => open.has(owner));
     await claimShellGroup(groups, "task-w", WIN_SHELL, {
       appPid: WIN_APP,
-      roots: WIN_ROOTS,
       platform: "win32",
       read: async () => winRows(11208),
       jobs: { lead: (_pid, started) => started },
@@ -370,7 +306,6 @@ describe("a Claude crewmate's shell on Windows", () => {
     expect(
       await claimShellGroup(groups, "task-w", WIN_SHELL, {
         appPid: WIN_APP,
-        roots: WIN_ROOTS,
         platform: "win32",
         read: async () => winRows(7720),
         jobs: {
@@ -387,7 +322,6 @@ describe("a Claude crewmate's shell on Windows", () => {
     expect(
       await claimShellGroup(groups, "task-w", WIN_SHELL, {
         appPid: WIN_APP,
-        roots: WIN_ROOTS,
         platform: "win32",
         read: async () => winRows(11208),
         jobs: { lead: () => undefined },

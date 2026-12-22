@@ -113,40 +113,18 @@ describe.skipIf(process.platform !== "linux")(
       expect(reach.proofs.at(-1)).toEqual({ status: "proven", taskId: "task-a" });
     });
 
-    it("proves a program only through a kept group whose live leader has its birth stamp, never one whose leader is gone", async (ctx) => {
+    it("leaves a program unproven when only a kept shell group names its task, since a claim is not verified against the task's root", async (ctx) => {
       if (!(await descriptorsWholeHere())) return ctx.skip();
-      const roots = new Map<number, string>();
       const groups = new ShellGroups();
       const channel = await openChannel(undefined, undefined, {
-        processRoots: () => roots,
+        processRoots: () => new Map(),
         shellGroups: groups,
       });
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
-      // No root is registered: only the kept group can name the task. The shell leads its own group
-      // and runs the call while it lives (a program left behind after the shell ends has no leader to read).
-      const alive = `${CALL}; exit $?`;
-      const unkept = start(a, alive, true);
-      await exited(unkept);
-      expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "no-task" });
-
-      const kept = start(a, `sleep 1; ${alive}`, true);
+      const kept = start(a, `sleep 1; ${CALL}; exit $?`, true);
       groups.add(kept.pid ?? 0, "task-a", await birthOf(kept));
-      await exited(kept);
-      expect(reach.proofs.at(-1)).toEqual({ status: "proven", taskId: "task-a" });
-
-      // Kept for task B, the same program holding A's key is another task's.
-      const foreign = start(a, `sleep 1; ${alive}`, true);
-      groups.add(foreign.pid ?? 0, "task-b", await birthOf(foreign));
-      await exited(foreign);
-      expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "another-task" });
-
-      // The shell ends before its background program calls, so no live leader names the group.
-      const left = `(sleep 2; ${CALL}) & sleep 1; exit 0`;
-      const orphan = start(a, left, true);
-      groups.add(orphan.pid ?? 0, "task-a", await birthOf(orphan));
-      await exited(orphan);
-      await expect.poll(() => reach.proofs.length, { timeout: 15_000 }).toBe(4);
+      expect(await exited(kept)).toBe(0);
       expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "no-task" });
     });
 

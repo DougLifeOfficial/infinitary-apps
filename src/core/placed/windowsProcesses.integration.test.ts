@@ -371,8 +371,6 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
       version: "9.9.9-test",
       keysDir: join(dir, "keys"),
       shellGroups: shells,
-      // The test's own process is the task's client root, which the shell descends from.
-      processRoots: () => new Map([[process.pid, "task"]]),
     });
     const server = await listen();
     const program = join(dir, "left.js");

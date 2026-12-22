@@ -232,7 +232,7 @@ export type AxiChannelOptions = {
    * (`CREW_SHELL_PROGRAM`), so the command door refuses what it leaves
    * running until its task closes. Without it, nothing is kept.
    */
-  shellGroups?: Pick<ShellGroups, "add" | "claim" | "of">;
+  shellGroups?: Pick<ShellGroups, "add">;
   /** The registered process roots whose descendants prove a caller; the process's own unless named (tests). */
   processRoots?: () => ReadonlyMap<number, string>;
   /** The reading of who holds a call's connection; tests observe which commands invoke it. */
@@ -660,10 +660,6 @@ export class AxiChannel {
       const groups = this.options.shellGroups;
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
         const kept = await claimShellGroup(groups, grant.taskId, pid, {
-          live: (task) => this.grants.has(task),
-          claimant: () => this.grants.get(grant.taskId) === grant,
-          ...(this.options.processRoots ? {} : { birth: (at: number) => processRoots.birthOf(at) }),
-          ...(this.options.processRoots ? { roots: this.options.processRoots } : {}),
           ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
         }).catch(() => false);
         if (!kept)
@@ -729,9 +725,6 @@ export class AxiChannel {
                   ...(this.options.processRoots
                     ? {}
                     : { birth: (pid: number) => processRoots.birthOf(pid) }),
-                  ...(this.options.shellGroups
-                    ? { shells: (group: number) => this.options.shellGroups?.of(group) }
-                    : {}),
                   read: (at) =>
                     this.options.callerReader
                       ? this.options.callerReader(at)

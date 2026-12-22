@@ -2,7 +2,6 @@ import type { CallerProof } from "@shared/callerProof";
 import { hostPlatform } from "../platform";
 import { type LoopbackEnds, loopbackPeers } from "./loopbackCaller";
 import type { ProcessReading } from "./processResources";
-import type { ShellGroup } from "./shellGroups";
 
 /**
  * Whether a program that called over a task's channel is that task's own
@@ -11,10 +10,10 @@ import type { ShellGroup } from "./shellGroups";
  *
  * A holder belongs to the task whose registered root (`ProcessRoots`: a Pi shell
  * job, a Claude or Antigravity client, a hook) is the nearest it descends
- * from, while that root's program has its registered birth, and to the task a
- * shell group is kept for while the group's live leader has the kept birth.
+ * from, while that root's program has its registered birth. A kept shell
+ * group names no task here: its claim is not verified against a root.
  * The call is proven for `taskId` only when every holder belongs to that task:
- * one no task owns, one unreadable, or one under or kept for another task
+ * one no task owns, one unreadable, or one under another task's root
  * leaves it unproven. Only Linux is read; the Mac and Windows readers wait on
  * native proof.
  *
@@ -31,7 +30,6 @@ export async function proveCaller(
     roots: () => ReadonlyMap<number, string>;
     /** The birth stamp kept for a registered root; with it, a root counts only while its program has that stamp. */
     birth?: (pid: number) => string | undefined;
-    shells?: (group: number) => ShellGroup | undefined;
     /** The system's reading of the connection's holders and the process table; tests give a table of their own. */
     read?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
   },
@@ -55,43 +53,12 @@ export async function proveCaller(
       note("unsupported");
       continue;
     }
-    const owners = new Set<string>();
-    const rootOwner = nearestRootOwner(pid, roots, byPid, options.birth);
-    if (rootOwner === undefined) note("unreadable");
-    else if (rootOwner !== null) owners.add(rootOwner);
-    const row = byPid.get(pid);
-    if (row && options.shells)
-      for (const owner of keptGroupOwners(row, byPid, options.shells)) owners.add(owner);
-    if (owners.size === 0) {
-      if (rootOwner !== undefined) note("no-task");
-    } else if (owners.size > 1 || !owners.has(taskId)) note("another-task");
+    const owner = nearestRootOwner(pid, roots, byPid, options.birth);
+    if (owner === undefined) note("unreadable");
+    else if (owner === null) note("no-task");
+    else if (owner !== taskId) note("another-task");
   }
   return reason ? { status: "unproven", reason } : { status: "proven", taskId };
-}
-
-/**
- * The tasks whose kept shell groups a program is positively in: the group's
- * birth stamp is kept and matches the stamp read for the program's group (or
- * its live leader), so a later program reusing a group number is never one.
- */
-function keptGroupOwners(
-  row: ProcessReading,
-  byPid: ReadonlyMap<number, ProcessReading>,
-  shells: (group: number) => ShellGroup | undefined,
-): Set<string> {
-  const owners = new Set<string>();
-  for (const { group, started } of row.outerGroups ?? []) {
-    const kept = shells(group);
-    if (kept?.started !== undefined && kept.started === started) owners.add(kept.owner);
-  }
-  const kept = shells(row.group);
-  if (kept?.started === undefined) return owners;
-  const leader = byPid.get(row.group);
-  const stamp =
-    row.groupStarted ??
-    (leader && !leader.exited && leader.group === row.group ? leader.started : undefined);
-  if (stamp === kept.started) owners.add(kept.owner);
-  return owners;
 }
 
 /**

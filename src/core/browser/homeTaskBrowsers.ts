@@ -182,7 +182,7 @@ export async function openTaskChannel(options: {
   tasks: Pick<TaskService, "get" | "onChange">;
   jobs: Pick<JobManager, "answering">;
   /** Where a Claude crewmate's shell that names itself is kept (docs/axi-commands.md, "Never the crew's"). */
-  shellGroups?: Pick<ShellGroups, "add" | "claim" | "of">;
+  shellGroups?: Pick<ShellGroups, "add">;
   /** The task browsers, which go with their tasks. */
   browsers:
     | (Pick<HomeBrowsers, "fact" | "waits" | "forgetWait" | "closeTask"> &
