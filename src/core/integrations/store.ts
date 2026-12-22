@@ -1,4 +1,5 @@
 import {
+  existsSync,
   linkSync,
   mkdirSync,
   readFileSync,
@@ -48,6 +49,8 @@ export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-$
 const UNREADABLE_COPIES_MAX = 5;
 const ACTION_EPOCHS_FILE = "action-epochs.json";
 const UNREADABLE_OFF_MARK_FILE = "delegated-reads.off-mark.json";
+/** Present while the action owner may have seen a change it could not save (`ActionEpochs`). */
+const EPOCHS_UNPROVED_FILE = "action-epochs.unproved";
 
 /** The policy of a data folder with none: off, with no entries and no mark. */
 export const NO_DELEGATED_READS: DelegatedReadsFile = {
@@ -427,6 +430,16 @@ export class IntegrationSettingsStore {
     this.writeFile(ACTION_EPOCHS_FILE, value);
   }
 
+  /** Whether a change was seen that the record may not hold, in an earlier run or this one. */
+  actionEpochsUnproved(): boolean {
+    return existsSync(join(this.root, EPOCHS_UNPROVED_FILE));
+  }
+
+  setActionEpochsUnproved(unproved: boolean): void {
+    if (unproved) this.writeFile(EPOCHS_UNPROVED_FILE, {});
+    else rmSync(join(this.root, EPOCHS_UNPROVED_FILE), { force: true });
+  }
+
   /**
    * The actions the person set to Asks you on a connection whose place asks
    * itself (`IntegrationBinding.asksItself`), by connection reference: such
@@ -517,42 +530,34 @@ export class IntegrationSettingsStore {
    * reads"). A missing file is the policy of a fresh data folder: off. One
    * that is there but unreadable reads as off too, with `readable` false, so
    * nothing the person never turned on is ever delegated. A turn-off made
-   * over such a file saved its mark beside it (`writeOffOver`), and that off
-   * and mark stand for as long as that same file is there, even if it reads
-   * again, until a write replaces it.
+   * over such a file saved its mark beside it (`writeOffOver`); that off and
+   * mark stand, and the file reads as unreadable even if it parses again,
+   * until the owner's fresh start commits a write, which first keeps a copy.
    */
   readDelegatedReads(): { file: DelegatedReadsFile; readable: boolean } {
     const off = this.offOver();
+    const unreadable = { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
     let text: string;
     try {
       text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
     } catch (error) {
       const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
-      return missing
-        ? { file: NO_DELEGATED_READS, readable: true }
-        : { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
+      return missing ? { file: NO_DELEGATED_READS, readable: true } : unreadable;
     }
     try {
       const file = delegatedReadsFileSchema.parse(JSON.parse(text));
-      return { file: off ? { ...file, on: false, mark: off.mark } : file, readable: true };
+      return off ? unreadable : { file, readable: true };
     } catch {
-      return { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
+      return unreadable;
     }
   }
 
-  /** The turn-off saved beside the policy file, when it was made over the file that is there now. */
+  /** The turn-off saved beside the policy file, until a fresh start replaces it. */
   private offOver(): { mark: string } | undefined {
     try {
-      const saved = z
-        .strictObject({
-          mark: z.string().max(64),
-          over: z.strictObject({ ino: z.number(), size: z.number(), mtimeMs: z.number() }),
-        })
+      return z
+        .strictObject({ mark: z.string().max(64) })
         .parse(JSON.parse(readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8")));
-      const { ino, size, mtimeMs } = statSync(join(this.root, DELEGATED_READS_FILE));
-      return isDeepStrictEqual(saved.over, { ino, size, mtimeMs })
-        ? { mark: saved.mark }
-        : undefined;
     } catch {
       return undefined;
     }
@@ -560,31 +565,31 @@ export class IntegrationSettingsStore {
 
   /**
    * Only `IntegrationsService`, through its policy, writes this file. A file
-   * that is there but cannot be read is the person's only copy of whatever
-   * it held, so a write that replaces it (the owner's fresh start: turning
-   * on or adding) first keeps a whole copy beside it, owner-only, and
-   * throws leaving the bytes as they were when none can be kept.
+   * that is there but cannot be read, or was turned off over while it could
+   * not be (`writeOffOver`), is the person's only copy of whatever it held,
+   * so a write that replaces it (the owner's fresh start: turning on or
+   * adding) first keeps a whole copy beside it, owner-only, and throws
+   * leaving the bytes as they were when none can be kept.
    */
   writeDelegatedReads(value: DelegatedReadsFile): void {
     const parsed = delegatedReadsFileSchema.parse(value);
     if (!this.readDelegatedReads().readable) this.keepUnreadable();
     this.writeFile(DELEGATED_READS_FILE, parsed);
-    // The saved off names the file it was made over, which this write replaced, so a leftover one is inert.
+    // If this cannot be removed the saved off keeps standing, which fails closed: the next fresh start copies and removes it again.
     try {
       rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
     } catch {
-      // Tidying only; the committed write stands.
+      // The committed write stands.
     }
   }
 
   /**
    * Turning off over an unreadable file: delegation already reads as off, so
-   * the switch's new mark is saved beside it, naming the file it was made
-   * over, and the bytes stay as they were for the owner's fresh start to keep.
+   * the switch's new mark is saved beside it and the bytes stay as they were
+   * for the owner's fresh start to keep.
    */
   writeOffOver(mark: string): void {
-    const { ino, size, mtimeMs } = statSync(join(this.root, DELEGATED_READS_FILE));
-    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark, over: { ino, size, mtimeMs } });
+    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark });
   }
 
   private keepUnreadable(): void {

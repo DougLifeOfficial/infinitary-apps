@@ -142,6 +142,70 @@ describe("an action's mark", () => {
     expect(policy.view().entries[0]?.live).toBe(false);
   });
 
+  // The captain's choice on INA-8's review: an ended entry stays ended, even when the change was seen but could not be saved.
+  it("keeps an entry ended when the app restarts after a change it could not save and the old words return", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    epochs.settle(rowOf(GITHUB_READ));
+    const policyOf = (world: ActionEpochs) =>
+      new DelegatedReadPolicy(
+        store,
+        worldOf(world, () => GITHUB_READ),
+        () => 1,
+      );
+    policyOf(epochs).add({
+      project: PROJECT,
+      connection: GITHUB,
+      action: GITHUB_READ.name,
+      revision: revisionOf(GITHUB, GITHUB_READ.name),
+      resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+    });
+    vi.spyOn(store, "writeActionEpochs").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    epochs.settle(rowOf(CHANGED));
+    vi.restoreAllMocks();
+    const restarted = epochsIn(root);
+    restarted.epochs.settle(rowOf(GITHUB_READ));
+    expect(policyOf(restarted.epochs).view().entries[0]?.live).toBe(false);
+    expect(restarted.store.actionEpochsUnproved()).toBe(false);
+    restarted.epochs.settle(rowOf(GITHUB_READ));
+    expect(restarted.epochs.markOf(GITHUB, GITHUB_READ)).toBeDefined();
+  });
+
+  it("keeps an entry ended when a change was seen while the record could not be read and the old words return", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    epochs.settle(rowOf(GITHUB_READ));
+    const policy = new DelegatedReadPolicy(
+      store,
+      worldOf(epochs, () => GITHUB_READ),
+      () => 1,
+    );
+    policy.add({
+      project: PROJECT,
+      connection: GITHUB,
+      action: GITHUB_READ.name,
+      revision: revisionOf(GITHUB, GITHUB_READ.name),
+      resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+    });
+    const saved = readFileSync(join(root, "action-epochs.json"), "utf8");
+    const { epochs: blind } = epochsIn(root);
+    writeFileSync(join(root, "action-epochs.json"), "not json");
+    blind.settle(rowOf(CHANGED));
+    expect(blind.markOf(GITHUB, CHANGED)).toBeUndefined();
+    writeFileSync(join(root, "action-epochs.json"), saved);
+    const { store: later, epochs: after } = epochsIn(root);
+    after.settle(rowOf(GITHUB_READ));
+    expect(
+      new DelegatedReadPolicy(
+        later,
+        worldOf(after, () => GITHUB_READ),
+        () => 1,
+      ).view().entries[0]?.live,
+    ).toBe(false);
+  });
+
   it("reads an unreadable record once per connection read, then again on the next", () => {
     const root = scratchDir("action-epochs-");
     const { store, epochs } = epochsIn(root);

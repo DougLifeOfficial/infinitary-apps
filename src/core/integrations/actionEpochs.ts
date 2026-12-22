@@ -18,7 +18,11 @@ type Records = Record<string, Record<string, { revision: string; epoch: string }
  * its record while a saved entry names it and is forgotten otherwise, so the
  * file stays within the connections' actions and the policy's entries; a
  * file that cannot be read is never written over, and an action whose epoch
- * is not on record has no mark to bind (`markOf`).
+ * is not on record has no mark to bind (`markOf`). A change this owner saw
+ * but could not save, or a record it could not read, leaves history it cannot
+ * prove, in this run and after a restart: the next read that can write gives
+ * every present action a fresh epoch and forgets the rest, so no entry bound
+ * before the gap comes back.
  */
 export class ActionEpochs {
   private readonly revisions = new WeakMap<IntegrationActionSpec, string>();
@@ -27,6 +31,8 @@ export class ActionEpochs {
   private unavailable = false;
   /** The record in memory is newer than the file: a write failed, so nothing binds until one lands. */
   private pending = false;
+  /** A change may have been seen that the record does not hold; no old epoch is trusted until a write lands. */
+  private unproved = false;
 
   constructor(
     private readonly store: IntegrationSettingsStore,
@@ -46,9 +52,22 @@ export class ActionEpochs {
   private records(): Records | undefined {
     if (!this.kept && !this.unavailable) {
       this.kept = this.store.actionEpochs();
-      this.unavailable = !this.kept;
+      if (!this.kept) {
+        this.unavailable = true;
+        this.remember();
+      } else if (this.store.actionEpochsUnproved()) this.unproved = true;
     }
     return this.kept;
+  }
+
+  /** Keeps beside the record, as far as it can, that history became unproved, so a restart still knows. */
+  private remember(): void {
+    this.unproved = true;
+    try {
+      this.store.setActionEpochsUnproved(true);
+    } catch {
+      // The gap stays known in memory for this run.
+    }
   }
 
   /**
@@ -58,8 +77,8 @@ export class ActionEpochs {
    * unverified binds.
    */
   markOf(ref: string, spec: IntegrationActionSpec): string | undefined {
-    if (this.pending) return undefined;
     const kept = this.records()?.[ref]?.[spec.name];
+    if (this.pending || this.unproved) return undefined;
     if (!kept || kept.revision !== this.revisionOf(spec)) return undefined;
     return createHash("sha256")
       .update(JSON.stringify([this.yeses.ruleMark(ref, spec), kept.epoch]))
@@ -84,7 +103,9 @@ export class ActionEpochs {
         const revision = this.revisionOf(spec);
         const record = before[row.ref]?.[spec.name];
         actions[spec.name] =
-          record?.revision === revision ? record : { revision, epoch: randomUUID() };
+          !this.unproved && record?.revision === revision
+            ? record
+            : { revision, epoch: randomUUID() };
       }
       next[row.ref] = actions;
     }
@@ -93,7 +114,7 @@ export class ActionEpochs {
         .filter((name) => !next[ref]?.[name])
         .map((name) => [ref, name] as const),
     );
-    if (absent.length) {
+    if (absent.length && !this.unproved) {
       const { file, readable } = this.store.readDelegatedReads();
       const named = new Set(
         file.entries.map((entry) => `${entry.connection}\u0000${entry.action}`),
@@ -103,13 +124,18 @@ export class ActionEpochs {
           next[ref] = { ...next[ref], [name]: before[ref]?.[name] as Records[string][string] };
     }
     try {
-      if (isDeepStrictEqual(next, before) && !this.pending) return;
+      if (isDeepStrictEqual(next, before) && !this.pending && !this.unproved) return;
       this.kept = next;
       this.pending = true;
       this.store.writeActionEpochs(next);
       this.pending = false;
+      if (this.unproved) {
+        this.unproved = false;
+        this.store.setActionEpochsUnproved(false);
+      }
     } catch {
       // The change stays in memory and `pending` holds binding back; the next read writes again.
+      if (this.pending) this.remember();
     }
   }
 }
