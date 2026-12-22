@@ -261,7 +261,10 @@ describe("who may change the delegated read policy", () => {
       const repo = (await home.dispatch("inf:repos:list", [])).find(
         (one) => one.name === "wallet-app",
       );
-      const dir = repo?.path ?? "";
+      // An empty -C path leaves git in the runner's checkout, so nothing is written without a real repository.
+      if (!repo?.path) throw new Error("project setup did not return the scratch repository");
+      const repoId = repo.id;
+      const dir = repo.path;
       const git = (...args: string[]) =>
         execFileSync(
           "git",
@@ -273,17 +276,17 @@ describe("who may change the delegated read policy", () => {
         join(dir, PROJECT_SETTINGS_PATH),
         JSON.stringify({ delegatedReads: { on: true, entries: [] } }),
       );
-      git("add", ".");
+      git("add", PROJECT_SETTINGS_PATH);
       git("commit", "-m", "name the policy");
       const commit = git("rev-parse", "HEAD");
       await expect(
-        home.dispatch("inf:repos:apply-file-settings", [repo?.id ?? "", commit]),
+        home.dispatch("inf:repos:apply-file-settings", [repoId, commit]),
       ).rejects.toThrow();
       const list = await home.dispatch("inf:automation:list", []);
       expect(list).toMatchObject({
-        files: [{ repoId: repo?.id, commit, faults: [expect.anything()] }],
+        files: [{ repoId, commit, faults: [expect.anything()] }],
       });
-      const after = (await home.dispatch("inf:repos:list", [])).find((one) => one.id === repo?.id);
+      const after = (await home.dispatch("inf:repos:list", [])).find((one) => one.id === repoId);
       expect(after?.fileSettings?.pending).toBeUndefined();
       expect(readFileSync(file, "utf8")).toBe(saved);
     });
