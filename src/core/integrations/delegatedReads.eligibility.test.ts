@@ -281,7 +281,11 @@ describe("which reads the owner may delegate", () => {
     ["a number above its maximum", { type: "integer", maximum: 10 }, 11, false],
     ["a number at its maximum", { type: "integer", maximum: 10 }, 10, true],
     ["a schema of bounds alone", { minLength: 1 }, "x", false],
-    ["an empty schema inside oneOf", { oneOf: [{}, { type: "string" }] }, "x", false],
+    ["an empty schema inside oneOf", { oneOf: [{}, { type: "integer" }] }, "x", false],
+    ["a malformed enum", { type: "string", enum: "x" }, "x", false],
+    ["a malformed bound", { type: "integer", minimum: "10" }, 3, false],
+    ["a malformed length", { type: "string", minLength: "5" }, "x", false],
+    ["an unknown type beside a known one", { type: ["string", "object"] }, "x", false],
     [
       "a string under a pattern, which is never run in the home",
       { type: "string", pattern: "^[a-z]+$" },

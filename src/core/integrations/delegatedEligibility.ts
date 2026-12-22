@@ -135,6 +135,8 @@ const ENFORCED = [
   "exclusiveMaximum",
 ];
 
+const TYPES = ["string", "boolean", "integer", "number"];
+
 /** Whether every keyword of a schema and of its branches is one `admits` enforces. */
 function enforceable(schema: unknown): boolean {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) return false;
@@ -149,6 +151,17 @@ function enforceable(schema: unknown): boolean {
       const branches = field[key];
       if (!Array.isArray(branches) || !branches.every(enforceable)) return false;
     }
+  // Every operand is of the shape its keyword takes, so `matches` never skips a constraint it cannot read.
+  if (field.enum !== undefined && !Array.isArray(field.enum)) return false;
+  if (field.type !== undefined) {
+    const types = Array.isArray(field.type) ? field.type : [field.type];
+    if (types.length === 0 || !types.every((type) => TYPES.includes(type))) return false;
+  }
+  for (const key of ["minLength", "maxLength"])
+    if (field[key] !== undefined && !(Number.isInteger(field[key]) && (field[key] as number) >= 0))
+      return false;
+  for (const key of ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"])
+    if (field[key] !== undefined && !Number.isFinite(field[key])) return false;
   return true;
 }
 
