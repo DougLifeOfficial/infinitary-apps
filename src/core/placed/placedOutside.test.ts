@@ -301,7 +301,7 @@ describe("the integrations command on a computer that runs work", () => {
     const callers: IntegrationCaller[] = [];
     wireSeen.length = 0;
     const call = IntegrationsService.prototype.call;
-    // Restored below: under `isolate: false` a spy left on the prototype reaches every later file.
+    // Restored below so the later tests in this file call the real service.
     const spy = vi.spyOn(IntegrationsService.prototype, "call").mockImplementation(function (
       this: IntegrationsService,
       caller,

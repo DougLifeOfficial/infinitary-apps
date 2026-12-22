@@ -156,7 +156,7 @@ export type TaskIntegrations = {
     input: unknown,
     signal?: AbortSignal,
     reason?: string,
-    /** Whether the caller was read as this task's own program; absent where nothing read it. */
+    /** Whether the caller is this task's own program, as the channel gave it; absent for a caller with no channel. */
     proof?: CallerProof,
   ) => Promise<IntegrationAnswer>;
   /** Ask ahead (docs/integrations.md, "Asking ahead"); absent where the computer holding the sign-ins predates it. */
