@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CONNECTIONS,
   GITHUB_READ,
@@ -370,16 +370,32 @@ describe("the delegated read policy's file", () => {
       },
     );
 
-    it("reports a committed fresh start as done when the saved off cannot be removed afterward", () => {
+    it("tells the owner a fresh start did not take effect while the saved off cannot be removed, and a later try works", () => {
       const root = scratchDir("delegated-store-");
       writeFileSync(join(root, FILE), "not json");
-      const { policy } = policyIn(root);
-      policy.turnOff();
-      // A folder in the saved off's place makes removing it fail.
-      rmSync(join(root, "delegated-reads.off-mark.json"));
-      mkdirSync(join(root, "delegated-reads.off-mark.json"));
-      expect(() => policy.turnOn()).not.toThrow();
-      expect(JSON.parse(readFileSync(join(root, FILE), "utf8"))).toMatchObject({ on: true });
+      const { policy, store } = policyIn(root);
+      const mark = (policy.turnOff(), policy.view().mark);
+      const removal = vi
+        .spyOn(store as unknown as { removeSavedOff(): void }, "removeSavedOff")
+        .mockImplementation(() => {
+          throw new Error("permission denied");
+        });
+      expect(() => policy.turnOn()).toThrow();
+      expect(() => policy.add(exact("/repos/acme/api"))).toThrow();
+      expect(policy.view()).toMatchObject({ on: false, readable: false, mark, entries: [] });
+      removal.mockRestore();
+      policy.turnOn();
+      expect(policy.view()).toMatchObject({ on: true, readable: true });
+    });
+
+    it("keeps delegation off when the saved off cannot be read, across a restart", () => {
+      const root = scratchDir("delegated-store-");
+      const on = savedWithEntry(root);
+      writeFileSync(join(root, "delegated-reads.off-mark.json"), "{ not json");
+      for (const policy of [policyIn(root).policy, policyIn(root).policy]) {
+        expect(policy.view()).toMatchObject({ on: false, readable: false, entries: [] });
+      }
+      expect(readFileSync(join(root, FILE), "utf8")).toBe(on);
     });
   });
 

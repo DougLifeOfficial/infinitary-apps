@@ -33,6 +33,8 @@ export class ActionEpochs {
   private pending = false;
   /** A change may have been seen that the record does not hold; no old epoch is trusted until a write lands. */
   private unproved = false;
+  /** The unproved marker is on disk; nothing binds until it is gone, so a restart cannot end an entry saved meanwhile. */
+  private markerLeft = false;
 
   constructor(
     private readonly store: IntegrationSettingsStore,
@@ -54,19 +56,34 @@ export class ActionEpochs {
       this.kept = this.store.actionEpochs();
       if (!this.kept) {
         this.unavailable = true;
-        this.remember();
-      } else if (this.store.actionEpochsUnproved()) this.unproved = true;
+        this.unproved = true;
+        this.mark();
+      } else if (this.store.actionEpochsUnproved()) {
+        this.unproved = true;
+        this.markerLeft = true;
+      }
     }
     return this.kept;
   }
 
-  /** Keeps beside the record, as far as it can, that history became unproved, so a restart still knows. */
-  private remember(): void {
-    this.unproved = true;
+  /** Keeps beside the record, as far as it can, that a change may be lost, so a restart still knows. */
+  private mark(): void {
     try {
       this.store.setActionEpochsUnproved(true);
+      this.markerLeft = true;
     } catch {
       // The gap stays known in memory for this run.
+    }
+  }
+
+  /** Removes the marker once the record holds every change seen. */
+  private clearMarker(): void {
+    if (!this.markerLeft || this.unproved || this.pending) return;
+    try {
+      this.store.setActionEpochsUnproved(false);
+      this.markerLeft = false;
+    } catch {
+      // The marker stays, nothing binds, and the next read tries again.
     }
   }
 
@@ -78,7 +95,7 @@ export class ActionEpochs {
    */
   markOf(ref: string, spec: IntegrationActionSpec): string | undefined {
     const kept = this.records()?.[ref]?.[spec.name];
-    if (this.pending || this.unproved) return undefined;
+    if (this.pending || this.unproved || this.markerLeft) return undefined;
     if (!kept || kept.revision !== this.revisionOf(spec)) return undefined;
     return createHash("sha256")
       .update(JSON.stringify([this.yeses.ruleMark(ref, spec), kept.epoch]))
@@ -97,15 +114,16 @@ export class ActionEpochs {
     const before = this.records();
     if (!before) return;
     const next: Records = {};
+    let changed = false;
     for (const row of rows) {
       const actions: Records[string] = {};
       for (const spec of row.actions) {
         const revision = this.revisionOf(spec);
         const record = before[row.ref]?.[spec.name];
+        const same = record?.revision === revision;
+        if (record && !same) changed = true;
         actions[spec.name] =
-          !this.unproved && record?.revision === revision
-            ? record
-            : { revision, epoch: randomUUID() };
+          !this.unproved && same && record ? record : { revision, epoch: randomUUID() };
       }
       next[row.ref] = actions;
     }
@@ -123,19 +141,23 @@ export class ActionEpochs {
         if (!readable || named.has(`${ref}\u0000${name}`))
           next[ref] = { ...next[ref], [name]: before[ref]?.[name] as Records[string][string] };
     }
-    try {
-      if (isDeepStrictEqual(next, before) && !this.pending && !this.unproved) return;
-      this.kept = next;
-      this.pending = true;
-      this.store.writeActionEpochs(next);
-      this.pending = false;
-      if (this.unproved) {
+    if (!isDeepStrictEqual(next, before) || this.pending || this.unproved) {
+      const held = this.pending;
+      try {
+        this.store.writeActionEpochs(next);
+        this.kept = next;
+        this.pending = false;
         this.unproved = false;
-        this.store.setActionEpochsUnproved(false);
+      } catch {
+        // Only a changed action needs holding: its change stays in memory and `pending` holds binding back until a write lands. A write that only adds or prunes loses nothing.
+        if (changed || held) {
+          this.pending = true;
+          this.kept = next;
+          this.mark();
+        }
+        return;
       }
-    } catch {
-      // The change stays in memory and `pending` holds binding back; the next read writes again.
-      if (this.pending) this.remember();
     }
+    this.clearMarker();
   }
 }

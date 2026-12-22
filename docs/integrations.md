@@ -786,12 +786,15 @@ An entry's mark is one 48-character hash of the action's rule mark and its epoch
 The action owner mints a fresh epoch each time a read of the connections finds the action with another revision, so a connector that restores the old words never brings an ended entry back.
 An action whose epoch is not on record, because the file cannot be read or the write failed, has no mark: an entry cannot be added for it and no entry shows live under it.
 A failed epoch write stays inside the action owner and never stops another integration read or the off write.
-A change the action owner saw but could not save, or a read of a record it could not open, is also noted beside the record (`action-epochs.unproved`); the next read that can write, in this run or after a restart, gives every present action a fresh epoch and forgets the rest, so an entry bound before the gap stays ended.
+A changed action whose record could not be saved, or a record that could not be read, is also noted beside the record (`action-epochs.unproved`, when that can be written); the next read that can write, in this run or after a restart, gives every present action a fresh epoch and forgets the rest, so an entry bound before the gap stays ended.
+Nothing binds while that marker exists, so an entry saved meanwhile is never ended by a restart; a failed write that only adds or prunes records leaves every epoch as it was.
+If neither the record nor the marker can be written, a restart cannot know of the change: that is the limit of what one data folder can promise.
 The file keeps the actions of the connections present in a read and those a saved entry names, and it is read once and kept in memory.
 One action's metadata that the wire shape cannot carry (a server's field name outside `delegatedFieldNameSchema`, an over-long label) is refused for that action alone (`choiceOf`), with the words for unreadable inputs; the rest of the view is drawn.
 `delegatedLimitOver` names the limit an entry's exact values pass (fields, values per field, value length, total), and the form says so and keeps Add disabled; a place needs an action that declares a scope, and the form says an action without one is covered by exact values only.
 A policy file that cannot be read or parsed stays as it is when delegation is turned off: only a new mark is saved beside it (`delegated-reads.off-mark.json`), and delegation stays off.
-That off and its mark stand until the owner's fresh start commits, whatever happens to the file: if it reads again, it still shows as unreadable, off and without entries.
+That off and its mark stand until the owner's fresh start commits, whatever happens to the file: if it reads again, it still shows as unreadable, off and without entries, and a saved off that itself cannot be read counts as a saved off.
+A fresh start whose saved off cannot be removed reports the failure rather than success, since the policy stays off.
 Turning on or adding is the owner's fresh start: it first keeps a whole copy, 0600, as `delegated-reads.unreadable-<n>.json` beside the file, written to a private temporary file and linked into place so a kept copy is never overwritten (`IntegrationSettingsStore.writeDelegatedReads`).
 The first four copies are kept and the fifth is replaced whole by rename; when no copy can be kept the fresh start is refused and the bytes stay.
 Command search lists the delegated reads rows only where the home lists the `delegated-reads` change (`ThisMac.delegatedReads`, `SettingsPlace.drawnOn`).

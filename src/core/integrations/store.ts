@@ -552,14 +552,23 @@ export class IntegrationSettingsStore {
     }
   }
 
-  /** The turn-off saved beside the policy file, until a fresh start replaces it. */
-  private offOver(): { mark: string } | undefined {
+  /**
+   * The turn-off saved beside the policy file, until a fresh start replaces
+   * it. A marker that is there but cannot be read or parsed still counts as a
+   * saved off, with no mark of its own, so the state it held is never taken
+   * for absence.
+   */
+  private offOver(): { mark?: string } | undefined {
+    let text: string;
     try {
-      return z
-        .strictObject({ mark: z.string().max(64) })
-        .parse(JSON.parse(readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8")));
+      text = readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8");
+    } catch (error) {
+      return error instanceof Error && "code" in error && error.code === "ENOENT" ? undefined : {};
+    }
+    try {
+      return z.strictObject({ mark: z.string().max(64) }).parse(JSON.parse(text));
     } catch {
-      return undefined;
+      return {};
     }
   }
 
@@ -575,12 +584,12 @@ export class IntegrationSettingsStore {
     const parsed = delegatedReadsFileSchema.parse(value);
     if (!this.readDelegatedReads().readable) this.keepUnreadable();
     this.writeFile(DELEGATED_READS_FILE, parsed);
-    // If this cannot be removed the saved off keeps standing, which fails closed: the next fresh start copies and removes it again.
-    try {
-      rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
-    } catch {
-      // The committed write stands.
-    }
+    // A saved off that cannot be removed still governs, so the owner is told the fresh start did not take effect; the next try copies and removes it again.
+    this.removeSavedOff();
+  }
+
+  private removeSavedOff(): void {
+    rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
   }
 
   /**
