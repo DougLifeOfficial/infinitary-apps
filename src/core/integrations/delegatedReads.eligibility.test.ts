@@ -278,6 +278,10 @@ describe("which reads the owner may delegate", () => {
   it.each([
     ["a number below its minimum", { type: "integer", minimum: 10 }, 9, false],
     ["a number at its minimum", { type: "integer", minimum: 10 }, 10, true],
+    ["a number above its maximum", { type: "integer", maximum: 10 }, 11, false],
+    ["a number at its maximum", { type: "integer", maximum: 10 }, 10, true],
+    ["a schema of bounds alone", { minLength: 1 }, "x", false],
+    ["an empty schema inside oneOf", { oneOf: [{}, { type: "string" }] }, "x", false],
     [
       "a string under a pattern, which is never run in the home",
       { type: "string", pattern: "^[a-z]+$" },

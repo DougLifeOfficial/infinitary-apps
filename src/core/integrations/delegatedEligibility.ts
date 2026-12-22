@@ -141,6 +141,9 @@ function enforceable(schema: unknown): boolean {
   const field = schema as Record<string, unknown>;
   const used = Object.keys(field).filter((key) => !ANNOTATIONS.has(key));
   if (used.some((key) => !ENFORCED.includes(key))) return false;
+  // A schema that names no type, enumeration, constant or alternatives constrains nothing the check can match, so it is unreadable, never a non-match.
+  if (!["type", "enum", "const", "anyOf", "oneOf"].some((key) => field[key] !== undefined))
+    return false;
   for (const key of ["anyOf", "oneOf"] as const)
     if (field[key] !== undefined) {
       const branches = field[key];
@@ -175,13 +178,7 @@ function matches(field: Record<string, unknown>, value: unknown): boolean {
       return false;
     });
     if (!typed) return false;
-  } else if (
-    field.enum === undefined &&
-    !("const" in field) &&
-    field.anyOf === undefined &&
-    field.oneOf === undefined
-  )
-    return false;
+  }
   if (typeof value === "string") {
     // JSON Schema counts code points, not UTF-16 units.
     const length = [...value].length;
