@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ MCP 服务器标为“**破坏性**”的操作保留各自的规则；发送会
 连接或操作变化后，条目即告终止，需要你重新添加。
 你已批准的读取不会改变，条目只是在其基础上增加。
 没有指明单一位置的操作只能用其输入的精确值来涵盖，超出限制的条目会说明是哪一项限制。
-如果无法读取已保存的策略，委托读取保持关闭，并且在保存下一次更改时，会在旁边保留该文件的副本。
+如果无法读取已保存的策略，委托读取保持关闭，关闭不会改动该文件，再次开启时会先在旁边保留它的副本。
 已结束的条目仍留在列表中，你可以再次添加同一个读取。
 
 ## 读取任何人都能写的内容的船员 {#a-crewmate-that-reads-words-anyone-can-write}

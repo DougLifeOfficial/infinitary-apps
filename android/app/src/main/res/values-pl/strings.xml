@@ -6535,7 +6535,7 @@
     <string name="settingsDelegatedTitle">Delegowane odczyty</string>
     <string name="settingsDelegatedTurnOff">Wyłącz delegowane odczyty</string>
     <string name="settingsDelegatedUnreadable">Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.</string>
-    <string name="settingsDelegatedUnreadableKept">Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.</string>
+    <string name="settingsDelegatedUnreadableKept">Wyłączenie zostawia plik bez zmian. Ponowne włączenie najpierw zachowuje jego kopię obok.</string>
     <string name="settingsDelegatedYes">Tak</string>
     <string name="settingsDevicesAbilities">Co może robić</string>
     <string name="settingsDevicesAbilityControl">Może sterować twoim pierwszym oficerem</string>

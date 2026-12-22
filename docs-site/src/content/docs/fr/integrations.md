@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ Pour un outil d’un serveur MCP, le formulaire vous demande s’il accepte une 
 Une entrée prend fin quand sa connexion ou son action change, et vous la rajoutez.
 Les lectures que vous avez déjà approuvées ne changent pas, et une entrée ne fait que s’y ajouter.
 Une action qui ne désigne pas un seul lieu ne peut être couverte que par des valeurs exactes de ses entrées, et une entrée qui dépasse une limite dit laquelle.
-Si la politique enregistrée est illisible, les lectures déléguées restent désactivées et une copie de ce fichier est conservée à côté lors de l’enregistrement du prochain changement.
+Si la politique enregistrée est illisible, les lectures déléguées restent désactivées, les désactiver laisse le fichier tel quel et les réactiver conserve d’abord une copie à côté.
 Une entrée terminée reste dans la liste, et vous pouvez ajouter de nouveau la même lecture.
 
 ## Un équipier qui lit des mots que tout le monde peut écrire {#a-crewmate-that-reads-words-anyone-can-write}

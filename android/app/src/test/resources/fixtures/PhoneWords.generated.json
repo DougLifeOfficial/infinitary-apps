@@ -4479,7 +4479,7 @@
   {"said":{"m":"settingsDelegatedTitle"},"words":"Delegated reads"},
   {"said":{"m":"settingsDelegatedTurnOff"},"words":"Turn off delegated reads"},
   {"said":{"m":"settingsDelegatedUnreadable"},"words":"The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one."},
-  {"said":{"m":"settingsDelegatedUnreadableKept"},"words":"A copy of the unreadable file is kept beside it when the next change is saved."},
+  {"said":{"m":"settingsDelegatedUnreadableKept"},"words":"Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first."},
   {"said":{"m":"settingsDelegatedYes"},"words":"Yes"},
   {"said":{"m":"settingsDevicesAbilities"},"words":"What it can do"},
   {"said":{"m":"settingsDevicesAbilityControl"},"words":"Can control your first mate"},

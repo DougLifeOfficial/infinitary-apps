@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "委派讀取";
 "settingsDelegatedTurnOff" = "關閉委派讀取";
 "settingsDelegatedUnreadable" = "無法讀取已儲存的政策，因此委派讀取已關閉。重新開啟即可開始新的政策。";
-"settingsDelegatedUnreadableKept" = "儲存下一次變更時，會在旁邊保留無法讀取的檔案的副本。";
+"settingsDelegatedUnreadableKept" = "關閉不會更動該檔案；再次開啟時會先在旁邊保留它的副本。";
 "settingsDelegatedYes" = "是";
 "settingsDevicesAbilities" = "它能做什麼";
 "settingsDevicesAbilityControl" = "可以控制你的大副";

@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "Делегированное чтение";
 "settingsDelegatedTurnOff" = "Выключить делегированное чтение";
 "settingsDelegatedUnreadable" = "Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.";
-"settingsDelegatedUnreadableKept" = "При сохранении следующего изменения рядом остаётся копия нечитаемого файла.";
+"settingsDelegatedUnreadableKept" = "Выключение оставляет файл как есть. При повторном включении рядом сначала сохраняется его копия.";
 "settingsDelegatedYes" = "Да";
 "settingsDevicesAbilities" = "Что он может";
 "settingsDevicesAbilityControl" = "Может управлять вашим старпомом";

@@ -6322,7 +6322,7 @@
     <string name="settingsDelegatedTitle">Lectures déléguées</string>
     <string name="settingsDelegatedTurnOff">Désactiver les lectures déléguées</string>
     <string name="settingsDelegatedUnreadable">La politique enregistrée est illisible, donc les lectures déléguées sont désactivées. Réactivez-les pour en commencer une nouvelle.</string>
-    <string name="settingsDelegatedUnreadableKept">Une copie du fichier illisible est conservée à côté lors de l’enregistrement du prochain changement.</string>
+    <string name="settingsDelegatedUnreadableKept">Les désactiver laisse le fichier tel quel. Les réactiver conserve d’abord une copie à côté.</string>
     <string name="settingsDelegatedYes">Oui</string>
     <string name="settingsDevicesAbilities">Ce qu’il peut faire</string>
     <string name="settingsDevicesAbilityControl">Peut contrôler votre second</string>

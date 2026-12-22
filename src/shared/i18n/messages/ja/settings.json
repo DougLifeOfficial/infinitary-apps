@@ -538,7 +538,7 @@
   "settingsDelegatedTitle": "委任された読み取り",
   "settingsDelegatedTurnOff": "委任された読み取りをオフにする",
   "settingsDelegatedUnreadable": "保存されたポリシーを読み取れなかったため、委任された読み取りはオフです。もう一度オンにすると新しく始められます。",
-  "settingsDelegatedUnreadableKept": "次の変更を保存するとき、読み取れないファイルのコピーがその隣に残されます。",
+  "settingsDelegatedUnreadableKept": "オフにしてもファイルはそのままです。もう一度オンにすると、先にそのコピーが隣に残されます。",
   "settingsDelegatedYes": "はい",
   "settingsDevicesAbilities": "できること",
   "settingsDevicesAbilityControl": "一等航海士を操作できる",

@@ -6535,7 +6535,7 @@
     <string name="settingsDelegatedTitle">Делегированное чтение</string>
     <string name="settingsDelegatedTurnOff">Выключить делегированное чтение</string>
     <string name="settingsDelegatedUnreadable">Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.</string>
-    <string name="settingsDelegatedUnreadableKept">При сохранении следующего изменения рядом остаётся копия нечитаемого файла.</string>
+    <string name="settingsDelegatedUnreadableKept">Выключение оставляет файл как есть. При повторном включении рядом сначала сохраняется его копия.</string>
     <string name="settingsDelegatedYes">Да</string>
     <string name="settingsDevicesAbilities">Что он может</string>
     <string name="settingsDevicesAbilityControl">Может управлять вашим старпомом</string>

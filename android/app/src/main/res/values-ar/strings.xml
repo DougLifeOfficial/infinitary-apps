@@ -6961,7 +6961,7 @@
     <string name="settingsDelegatedTitle">القراءات المفوّضة</string>
     <string name="settingsDelegatedTurnOff">إيقاف القراءات المفوّضة</string>
     <string name="settingsDelegatedUnreadable">تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.</string>
-    <string name="settingsDelegatedUnreadableKept">تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.</string>
+    <string name="settingsDelegatedUnreadableKept">إيقافها يترك الملف كما هو. وتشغيلها مجددًا يحفظ أولًا نسخة منه بجانبه.</string>
     <string name="settingsDelegatedYes">نعم</string>
     <string name="settingsDevicesAbilities">ما يمكنه فعله</string>
     <string name="settingsDevicesAbilityControl">يمكنه التحكم في نائب القبطان</string>

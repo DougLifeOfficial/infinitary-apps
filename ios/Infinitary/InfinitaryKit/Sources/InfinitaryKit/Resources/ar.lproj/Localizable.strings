@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "القراءات المفوّضة";
 "settingsDelegatedTurnOff" = "إيقاف القراءات المفوّضة";
 "settingsDelegatedUnreadable" = "تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.";
-"settingsDelegatedUnreadableKept" = "تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.";
+"settingsDelegatedUnreadableKept" = "إيقافها يترك الملف كما هو. وتشغيلها مجددًا يحفظ أولًا نسخة منه بجانبه.";
 "settingsDelegatedYes" = "نعم";
 "settingsDevicesAbilities" = "ما يمكنه فعله";
 "settingsDevicesAbilityControl" = "يمكنه التحكم في نائب القبطان";

@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ Para uma ferramenta de um servidor MCP, o formulário pergunta se ela aceita uma
 Uma entrada termina quando sua conexão ou ação muda, e você a adiciona de novo.
 As leituras que você já aprovou não mudam, e uma entrada apenas se soma a elas.
 Uma ação que não indica um único lugar só pode ser coberta por valores exatos de suas entradas, e uma entrada que passa de um limite diz qual.
-Se a política salva não puder ser lida, as leituras delegadas continuam desligadas e, ao salvar a próxima alteração, uma cópia desse arquivo é mantida ao lado dele.
+Se a política salva não puder ser lida, as leituras delegadas continuam desligadas, desativá-las deixa o arquivo como está e, ao ativá-las de novo, uma cópia desse arquivo é mantida antes ao lado dele.
 Uma entrada encerrada continua na lista, e você pode adicionar a mesma leitura de novo.
 
 ## Um tripulante que lê textos que qualquer pessoa pode escrever {#a-crewmate-that-reads-words-anyone-can-write}

@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ MCP 伺服器標為「**破壞性**」的動作保留各自的規則；傳送會
 連線或操作變化後，項目即告終止，需要你重新新增。
 你已批准的讀取不會改變，條目只是在其基礎上增加。
 沒有指明單一位置的操作只能用其輸入的精確值來涵蓋，超出限制的條目會說明是哪一項限制。
-如果無法讀取已儲存的策略，委派讀取保持關閉，並且在儲存下一次變更時，會在旁邊保留該檔案的副本。
+如果無法讀取已儲存的策略，委派讀取保持關閉，關閉不會更動該檔案，再次開啟時會先在旁邊保留它的副本。
 已結束的條目仍留在清單中，你可以再次新增同一個讀取。
 
 ## 讀取任何人都能寫的內容的船員 {#a-crewmate-that-reads-words-anyone-can-write}

@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ Bei einem Werkzeug eines MCP-Servers fragt das Formular dich, ob es eine Anweisu
 Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert, und du fügst ihn neu hinzu.
 Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert, und ein Eintrag kommt nur hinzu.
 Eine Aktion, die keinen einzelnen Ort nennt, können nur genaue Werte ihrer Eingaben abdecken, und ein Eintrag, der ein Limit überschreitet, nennt das Limit.
-Lässt sich die gespeicherte Richtlinie nicht lesen, bleiben delegierte Lesezugriffe aus, und beim Speichern der nächsten Änderung bleibt eine Kopie dieser Datei daneben erhalten.
+Lässt sich die gespeicherte Richtlinie nicht lesen, bleiben delegierte Lesezugriffe aus, das Ausschalten lässt die Datei unverändert, und beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.
 Ein beendeter Eintrag bleibt in der Liste, und du kannst denselben Lesezugriff erneut hinzufügen.
 
 ## Ein Crewmitglied, das Texte liest, die jeder schreiben kann {#a-crewmate-that-reads-words-anyone-can-write}

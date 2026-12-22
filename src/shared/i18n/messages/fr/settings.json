@@ -550,7 +550,7 @@
   "settingsDelegatedTitle": "Lectures déléguées",
   "settingsDelegatedTurnOff": "Désactiver les lectures déléguées",
   "settingsDelegatedUnreadable": "La politique enregistrée est illisible, donc les lectures déléguées sont désactivées. Réactivez-les pour en commencer une nouvelle.",
-  "settingsDelegatedUnreadableKept": "Une copie du fichier illisible est conservée à côté lors de l’enregistrement du prochain changement.",
+  "settingsDelegatedUnreadableKept": "Les désactiver laisse le fichier tel quel. Les réactiver conserve d’abord une copie à côté.",
   "settingsDelegatedYes": "Oui",
   "settingsDevicesAbilities": "Ce qu’il peut faire",
   "settingsDevicesAbilityControl": "Peut contrôler votre second",

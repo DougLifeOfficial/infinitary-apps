@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -64,16 +64,20 @@ describe("the delegated read policy's file", () => {
     expect(policy.turnOff()).toBe(false);
   });
 
-  it("reads as off, unreadable, when the file holds something else, and turning off rewrites it", () => {
+  it("reads as off, unreadable, when the file holds something else, and turning off moves its mark and leaves the bytes", () => {
     const root = scratchDir("delegated-store-");
     writeFileSync(
       join(root, FILE),
       '{"version":1,"on":true,"mark":"x","entries":"all","decisions":[]}',
     );
     const { policy } = policyIn(root);
-    expect(policy.view()).toMatchObject({ on: false, readable: false });
+    const before = policy.view();
+    expect(before).toMatchObject({ on: false, readable: false });
     expect(policy.turnOff()).toBe(true);
-    expect(policy.view()).toMatchObject({ on: false, readable: true });
+    const after = policy.view();
+    expect(after).toMatchObject({ on: false, readable: false });
+    expect(after.mark).not.toBe(before.mark);
+    expect(readFileSync(join(root, FILE), "utf8")).toContain('"entries":"all"');
   });
 
   it("reads as off, unreadable, when the file cannot be read at all", () => {
@@ -140,6 +144,7 @@ describe("the delegated read policy's file", () => {
       () => rows,
       () => changes.push(1),
     );
+    door.settle(rows);
     const added = door.add(exact("/repos/acme/api"));
     expect(delegatedReadsViewSchema.safeParse(added).success).toBe(true);
     expect(added.entries.map((one) => [one.action, one.live])).toEqual([[GITHUB_READ.name, true]]);
@@ -247,7 +252,7 @@ describe("the delegated read policy's file", () => {
     expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
   });
 
-  // The owner's fresh start (turning on, adding) keeps the unreadable bytes or does not happen; saving off never waits on that.
+  // The owner's fresh start (turning on, adding) keeps the unreadable bytes or does not happen; turning off never replaces them.
   it("leaves the unreadable file as it was when a fresh start cannot keep its copy", () => {
     const root = scratchDir("delegated-store-");
     const bad = "not json";
@@ -260,27 +265,22 @@ describe("the delegated read policy's file", () => {
     expect(policy.view()).toMatchObject({ on: false, readable: false });
   });
 
-  it("saves off with a new mark even when the unreadable file's copy cannot be kept", () => {
+  it("saves off with a new mark and the original bytes when no copy can be kept, and a later fresh start keeps them", () => {
     const root = scratchDir("delegated-store-");
-    writeFileSync(join(root, FILE), "not json");
+    const bad = "not json";
+    writeFileSync(join(root, FILE), bad);
     for (let n = 1; n <= 5; n += 1) mkdirSync(join(root, `delegated-reads.unreadable-${n}.json`));
     const { policy } = policyIn(root);
     const before = policy.view().mark;
     expect(policy.turnOff()).toBe(true);
-    const after = policy.view();
-    expect(after).toMatchObject({ on: false, readable: true });
-    expect(after.mark).not.toBe(before);
-  });
-
-  it("makes a new mark and a readable file when turning off over an unreadable one", () => {
-    const root = scratchDir("delegated-store-");
-    writeFileSync(join(root, FILE), "not json");
-    const { policy } = policyIn(root);
-    const before = policy.view().mark;
-    expect(policy.turnOff()).toBe(true);
-    const after = policy.view();
-    expect(after).toMatchObject({ on: false, readable: true });
-    expect(after.mark).not.toBe(before);
+    expect(policy.view().mark).not.toBe(before);
+    expect(readFileSync(join(root, FILE), "utf8")).toBe(bad);
+    for (let n = 1; n <= 5; n += 1)
+      rmSync(join(root, `delegated-reads.unreadable-${n}.json`), { recursive: true });
+    policy.turnOn();
+    expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
+    expect(policy.view()).toMatchObject({ on: true, readable: true });
+    expect(readdirSync(root).filter((name) => name.includes("off-mark"))).toEqual([]);
   });
 
   it("replaces the last copy whole and owner-only once the numbered names run out", () => {

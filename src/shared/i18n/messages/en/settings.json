@@ -544,7 +544,7 @@
   "settingsDelegatedTitle": "Delegated reads",
   "settingsDelegatedTurnOff": "Turn off delegated reads",
   "settingsDelegatedUnreadable": "The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.",
-  "settingsDelegatedUnreadableKept": "A copy of the unreadable file is kept beside it when the next change is saved.",
+  "settingsDelegatedUnreadableKept": "Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.",
   "settingsDelegatedYes": "Yes",
   "settingsDevicesAbilities": "What it can do",
   "settingsDevicesAbilityControl": "Can control your first mate",

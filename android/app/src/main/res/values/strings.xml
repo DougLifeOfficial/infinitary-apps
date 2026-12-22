@@ -6109,7 +6109,7 @@
     <string name="settingsDelegatedTitle">Delegated reads</string>
     <string name="settingsDelegatedTurnOff">Turn off delegated reads</string>
     <string name="settingsDelegatedUnreadable">The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.</string>
-    <string name="settingsDelegatedUnreadableKept">A copy of the unreadable file is kept beside it when the next change is saved.</string>
+    <string name="settingsDelegatedUnreadableKept">Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.</string>
     <string name="settingsDelegatedYes">Yes</string>
     <string name="settingsDevicesAbilities">What it can do</string>
     <string name="settingsDevicesAbilityControl">Can control your first mate</string>

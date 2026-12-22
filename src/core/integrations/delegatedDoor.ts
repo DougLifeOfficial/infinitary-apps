@@ -4,6 +4,7 @@ import type {
   DelegatedReadsView,
 } from "@shared/delegatedReads";
 import type { IntegrationYeses } from "../yeses/integrationYeses";
+import { ActionEpochs } from "./actionEpochs";
 import type { IntegrationActionSpec } from "./binding";
 import { actionRevision } from "./delegatedEligibility";
 import { DelegatedReadPolicy } from "./delegatedReads";
@@ -22,6 +23,7 @@ type DoorRow = {
  */
 export class DelegatedReadsDoor<R extends DoorRow> {
   private readonly policy: DelegatedReadPolicy;
+  private readonly epochs: ActionEpochs;
 
   constructor(
     options: Pick<IntegrationsServiceOptions, "store" | "now" | "projects">,
@@ -30,6 +32,7 @@ export class DelegatedReadsDoor<R extends DoorRow> {
     rows: () => readonly R[],
     private readonly changed: () => void,
   ) {
+    this.epochs = new ActionEpochs(options.store, yeses);
     this.policy = new DelegatedReadPolicy(
       options.store,
       {
@@ -42,13 +45,18 @@ export class DelegatedReadsDoor<R extends DoorRow> {
           })),
         projects: () => options.projects?.() ?? [],
         revision: actionRevision,
-        bound: (row, spec) => ({
-          signature: actionRevision(spec),
-          mark: yeses.ruleMark(row.ref, spec),
-        }),
+        bound: (row, spec) => {
+          const mark = this.epochs.markOf(row.ref, spec);
+          return mark === undefined ? undefined : { signature: actionRevision(spec), mark };
+        },
       },
       options.now ?? Date.now,
     );
+  }
+
+  /** Every read of the connections notes their actions' epochs (`ActionEpochs`); it never throws. */
+  settle(rows: readonly R[]): void {
+    this.epochs.settle(rows.map((row) => ({ ref: row.ref, actions: row.connection.actions })));
   }
 
   view(): DelegatedReadsView {

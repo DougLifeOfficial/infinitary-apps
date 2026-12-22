@@ -42,8 +42,11 @@ export type PolicyWorld = {
   projects: () => readonly string[];
   /** An action's revision (`actionRevision`), which the form shows and an entry binds. */
   revision: (spec: IntegrationActionSpec) => string;
-  /** An action's revision and rule mark now, which an entry binds. */
-  bound: (row: PolicyRow, spec: IntegrationActionSpec) => { signature: string; mark: string };
+  /** An action's revision and mark now, which an entry binds; undefined when the mark cannot be vouched for. */
+  bound: (
+    row: PolicyRow,
+    spec: IntegrationActionSpec,
+  ) => { signature: string; mark: string } | undefined;
 };
 
 export class DelegatedReadPolicy {
@@ -69,12 +72,9 @@ export class DelegatedReadPolicy {
   }
 
   /** Write whole with a new mark, keeping the decisions. */
-  private write(
-    change: (file: DelegatedReadsFile) => DelegatedReadsFile,
-    recovery: "required" | "best-effort" = "required",
-  ): void {
+  private write(change: (file: DelegatedReadsFile) => DelegatedReadsFile): void {
     const { file } = this.state();
-    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() }, recovery);
+    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() });
   }
 
   turnOn(): void {
@@ -86,8 +86,9 @@ export class DelegatedReadPolicy {
   turnOff(): boolean {
     const { file, readable } = this.state();
     if (!file.on && readable) return false;
-    // Saving off never waits on keeping an unreadable file: the owner's fresh start is turning on or adding in a window.
-    this.write((current) => ({ ...current, on: false }), "best-effort");
+    // Over an unreadable file only the mark moves: the bytes wait for the owner's fresh start (turning on or adding in a window).
+    if (!readable) this.store.writeUnreadableOffMark(randomUUID());
+    else this.write((current) => ({ ...current, on: false }));
     return true;
   }
 
@@ -113,12 +114,15 @@ export class DelegatedReadPolicy {
       if (request.revision !== this.world.revision(spec))
         throw new DelegatedRefusal(m.integrationsDelegatedChanged({ action: spec.label }));
       const { resource, ownerSays } = resourceFor(spec, request);
+      const bound = this.world.bound(row, spec);
+      if (!bound)
+        throw new DelegatedRefusal(m.integrationsDelegatedChanged({ action: spec.label }));
       entry = {
         id: randomUUID(),
         project: request.project,
         connection: row.ref,
         action: spec.name,
-        ...this.world.bound(row, spec),
+        ...bound,
         resource,
         ...(ownerSays ? { ownerSays } : {}),
         at: this.now(),

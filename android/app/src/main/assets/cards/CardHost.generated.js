@@ -154770,35 +154770,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsDelegatedUnreadableKept() {
     switch (currentLanguage()) {
       case "ar":
-        return `تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.`;
+        return `إيقافها يترك الملف كما هو. وتشغيلها مجددًا يحفظ أولًا نسخة منه بجانبه.`;
       case "de":
-        return `Beim Speichern der nächsten Änderung bleibt eine Kopie der unlesbaren Datei daneben erhalten.`;
+        return `Ausschalten lässt die Datei unverändert. Beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.`;
       case "es":
-        return `Al guardar el siguiente cambio se conserva junto a él una copia del archivo ilegible.`;
+        return `Desactivarlas deja el archivo como está. Al activarlas de nuevo se conserva antes una copia junto a él.`;
       case "fr":
-        return `Une copie du fichier illisible est conservée à côté lors de l’enregistrement du prochain changement.`;
+        return `Les désactiver laisse le fichier tel quel. Les réactiver conserve d’abord une copie à côté.`;
       case "ja":
-        return `次の変更を保存するとき、読み取れないファイルのコピーがその隣に残されます。`;
+        return `オフにしてもファイルはそのままです。もう一度オンにすると、先にそのコピーが隣に残されます。`;
       case "ko":
-        return `다음 변경을 저장할 때 읽을 수 없는 파일의 사본이 옆에 보관됩니다.`;
+        return `끄더라도 파일은 그대로 둡니다. 다시 켜면 먼저 그 사본이 옆에 보관됩니다.`;
       case "pl":
-        return `Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.`;
+        return `Wyłączenie zostawia plik bez zmian. Ponowne włączenie najpierw zachowuje jego kopię obok.`;
       case "pt-BR":
-        return `Ao salvar a próxima alteração, uma cópia do arquivo ilegível é mantida ao lado dele.`;
+        return `Desativar deixa o arquivo como está. Ativar de novo mantém antes uma cópia dele ao lado.`;
       case "ru":
-        return `При сохранении следующего изменения рядом остаётся копия нечитаемого файла.`;
+        return `Выключение оставляет файл как есть. При повторном включении рядом сначала сохраняется его копия.`;
       case "vi":
-        return `Khi lưu thay đổi tiếp theo, một bản sao của tệp không đọc được sẽ được giữ bên cạnh.`;
+        return `Tắt không thay đổi tệp này. Bật lại sẽ giữ trước một bản sao của nó bên cạnh.`;
       case "zh-Hans":
-        return `保存下一次更改时，会在旁边保留无法读取的文件的副本。`;
+        return `关闭不会改动该文件；再次开启时会先在旁边保留它的副本。`;
       case "zh-Hant":
-        return `儲存下一次變更時，會在旁邊保留無法讀取的檔案的副本。`;
+        return `關閉不會更動該檔案；再次開啟時會先在旁邊保留它的副本。`;
       case "en-XA":
-        return `[Å çöþý öƒ ţĥé ûñŕéáðáƀļé ƒîļé îš ķéþţ ƀéšîðé îţ ŵĥéñ ţĥé ñéẋţ çĥáñĝé îš šáṽéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţûŕñîñĝ ţĥéɱ öƒƒ ļéáṽéš ţĥáţ ƒîļé áš îţ îš. Ţûŕñîñĝ ţĥéɱ öñ áĝáîñ ķééþš á çöþý öƒ îţ ƀéšîðé îţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A copy of the unreadable file is kept beside it when the next change is saved.‬`;
+        return `‮Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.‬`;
     }
-    return `A copy of the unreadable file is kept beside it when the next change is saved.`;
+    return `Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.`;
   }
   function settingsDelegatedYes() {
     switch (currentLanguage()) {

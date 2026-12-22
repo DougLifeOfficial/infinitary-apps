@@ -354,7 +354,7 @@ For a tool from an MCP server, the form asks you whether it takes a statement to
 An entry ends when its connection or action changes, and you add it again.
 Reads you already approved are unchanged, and an entry only adds to them.
 An action that does not name one place can be covered only by exact values of its inputs, and an entry that goes over a limit says which one.
-If the saved policy cannot be read, delegated reads stay off, and a copy of that file is kept beside it when the next change is saved.
+If the saved policy cannot be read, delegated reads stay off, turning them off leaves that file as it is, and turning them on again first keeps a copy of it beside it.
 An ended entry stays in the list, and you can add the same read again.
 
 ## A crewmate that reads words anyone can write

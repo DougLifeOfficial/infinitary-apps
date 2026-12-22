@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "위임된 읽기";
 "settingsDelegatedTurnOff" = "위임된 읽기 끄기";
 "settingsDelegatedUnreadable" = "저장된 정책을 읽을 수 없어 위임된 읽기가 꺼져 있습니다. 다시 켜면 새 정책이 시작됩니다.";
-"settingsDelegatedUnreadableKept" = "다음 변경을 저장할 때 읽을 수 없는 파일의 사본이 옆에 보관됩니다.";
+"settingsDelegatedUnreadableKept" = "끄더라도 파일은 그대로 둡니다. 다시 켜면 먼저 그 사본이 옆에 보관됩니다.";
 "settingsDelegatedYes" = "예";
 "settingsDevicesAbilities" = "할 수 있는 일";
 "settingsDevicesAbilityControl" = "일등항해사를 조작할 수 있음";

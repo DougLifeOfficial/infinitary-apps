@@ -5896,7 +5896,7 @@
     <string name="settingsDelegatedTitle">위임된 읽기</string>
     <string name="settingsDelegatedTurnOff">위임된 읽기 끄기</string>
     <string name="settingsDelegatedUnreadable">저장된 정책을 읽을 수 없어 위임된 읽기가 꺼져 있습니다. 다시 켜면 새 정책이 시작됩니다.</string>
-    <string name="settingsDelegatedUnreadableKept">다음 변경을 저장할 때 읽을 수 없는 파일의 사본이 옆에 보관됩니다.</string>
+    <string name="settingsDelegatedUnreadableKept">끄더라도 파일은 그대로 둡니다. 다시 켜면 먼저 그 사본이 옆에 보관됩니다.</string>
     <string name="settingsDelegatedYes">예</string>
     <string name="settingsDevicesAbilities">할 수 있는 일</string>
     <string name="settingsDevicesAbilityControl">일등항해사를 조작할 수 있음</string>

@@ -6109,7 +6109,7 @@
     <string name="settingsDelegatedTitle">Delegierte Lesezugriffe</string>
     <string name="settingsDelegatedTurnOff">Delegierte Lesezugriffe ausschalten</string>
     <string name="settingsDelegatedUnreadable">Die gespeicherte Richtlinie ließ sich nicht lesen, deshalb sind delegierte Lesezugriffe aus. Schalte sie wieder ein, um eine neue zu beginnen.</string>
-    <string name="settingsDelegatedUnreadableKept">Beim Speichern der nächsten Änderung bleibt eine Kopie der unlesbaren Datei daneben erhalten.</string>
+    <string name="settingsDelegatedUnreadableKept">Ausschalten lässt die Datei unverändert. Beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.</string>
     <string name="settingsDelegatedYes">Ja</string>
     <string name="settingsDevicesAbilities">Was er kann</string>
     <string name="settingsDevicesAbilityControl">Kann deinen ersten Offizier steuern</string>

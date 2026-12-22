@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "84ead277e7bd811e"
+    "436767942f6702c1"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -393,7 +393,7 @@ Với công cụ từ máy chủ MCP, biểu mẫu hỏi bạn nó có nhận c�
 Một mục kết thúc khi kết nối hoặc thao tác của nó thay đổi, và bạn thêm lại.
 Các thao tác đọc bạn đã duyệt không thay đổi, và một mục chỉ được thêm vào đó.
 Một thao tác không chỉ một nơi chỉ có thể được bao phủ bằng giá trị chính xác của đầu vào, và một mục vượt giới hạn sẽ nói rõ giới hạn nào.
-Nếu không đọc được chính sách đã lưu, quyền đọc được ủy quyền vẫn tắt, và khi lưu thay đổi tiếp theo, một bản sao của tệp đó được giữ bên cạnh.
+Nếu không đọc được chính sách đã lưu, quyền đọc được ủy quyền vẫn tắt, tắt không thay đổi tệp đó, và bật lại sẽ giữ trước một bản sao của nó bên cạnh.
 Một mục đã kết thúc vẫn nằm trong danh sách, và bạn có thể thêm lại chính thao tác đọc đó.
 
 ## Thủy thủ đọc nội dung mà bất kỳ ai cũng có thể viết {#a-crewmate-that-reads-words-anyone-can-write}

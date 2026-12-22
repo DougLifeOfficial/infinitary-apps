@@ -6322,7 +6322,7 @@
     <string name="settingsDelegatedTitle">Lecturas delegadas</string>
     <string name="settingsDelegatedTurnOff">Desactivar las lecturas delegadas</string>
     <string name="settingsDelegatedUnreadable">No se pudo leer la política guardada, así que las lecturas delegadas están desactivadas. Actívalas de nuevo para empezar una nueva.</string>
-    <string name="settingsDelegatedUnreadableKept">Al guardar el siguiente cambio se conserva junto a él una copia del archivo ilegible.</string>
+    <string name="settingsDelegatedUnreadableKept">Desactivarlas deja el archivo como está. Al activarlas de nuevo se conserva antes una copia junto a él.</string>
     <string name="settingsDelegatedYes">Sí</string>
     <string name="settingsDevicesAbilities">Qué puede hacer</string>
     <string name="settingsDevicesAbilityControl">Puede controlar a tu primer oficial</string>

@@ -1,6 +1,8 @@
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { delegatedEntrySchema } from "@shared/delegatedReads";
+import { describe, expect, it, vi } from "vitest";
 import {
   CONNECTIONS,
   GITHUB_READ,
@@ -24,66 +26,155 @@ import { IntegrationSettingsStore } from "./store";
 const GITHUB = CONNECTIONS[0]?.ref ?? "";
 const CHANGED: IntegrationActionSpec = { ...GITHUB_READ, destructive: true };
 const FILE = "delegated-reads.json";
+/** A rule mark as `writeRules` makes one. */
+const RULE = randomUUID();
 
-function world(epochs: ActionEpochs, offered: () => IntegrationActionSpec): PolicyWorld {
+const rowOf = (spec: IntegrationActionSpec, ref = GITHUB) => [{ ref, actions: [spec] }];
+
+function epochsIn(root: string) {
+  const store = new IntegrationSettingsStore(root);
+  return { store, epochs: new ActionEpochs(store, { ruleMark: () => RULE }) };
+}
+
+function worldOf(epochs: ActionEpochs, offered: () => IntegrationActionSpec): PolicyWorld {
   return {
     rows: () => [{ ...(CONNECTIONS[0] as (typeof CONNECTIONS)[number]), actions: [offered()] }],
     projects: () => [PROJECT],
     revision: actionRevision,
-    bound: (row, spec) => ({
-      signature: actionRevision(spec),
-      mark: epochs.epochOf(row.ref, spec),
-    }),
+    bound: (row, spec) => {
+      const mark = epochs.markOf(row.ref, spec);
+      return mark === undefined ? undefined : { signature: actionRevision(spec), mark };
+    },
   };
 }
 
-describe("an action's epoch", () => {
+describe("an action's mark", () => {
   it("changes when the action's words change and is not reused when they are restored", () => {
-    const store = new IntegrationSettingsStore(scratchDir("action-epochs-"));
-    const epochs = new ActionEpochs(store);
-    const row = (spec: IntegrationActionSpec) => [{ ref: GITHUB, actions: [spec] }];
-    epochs.settle(row(GITHUB_READ));
-    const first = epochs.epochOf(GITHUB, GITHUB_READ);
-    expect(first).not.toBe("");
-    epochs.settle(row(GITHUB_READ));
-    expect(epochs.epochOf(GITHUB, GITHUB_READ)).toBe(first);
-    epochs.settle(row(CHANGED));
-    const second = epochs.epochOf(GITHUB, CHANGED);
+    const { epochs } = epochsIn(scratchDir("action-epochs-"));
+    epochs.settle(rowOf(GITHUB_READ));
+    const first = epochs.markOf(GITHUB, GITHUB_READ);
+    expect(first).toBeDefined();
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBe(first);
+    epochs.settle(rowOf(CHANGED));
+    const second = epochs.markOf(GITHUB, CHANGED);
     expect(second).not.toBe(first);
-    epochs.settle(row(GITHUB_READ));
-    const third = epochs.epochOf(GITHUB, GITHUB_READ);
-    expect([first, second]).not.toContain(third);
+    epochs.settle(rowOf(GITHUB_READ));
+    expect([first, second]).not.toContain(epochs.markOf(GITHUB, GITHUB_READ));
   });
 
-  it("keeps its record while the connection is missing and writes nothing over an unreadable file", () => {
+  it("fits a saved entry beside a real rule mark", () => {
+    const { epochs } = epochsIn(scratchDir("action-epochs-"));
+    epochs.settle(rowOf(GITHUB_READ));
+    const mark = epochs.markOf(GITHUB, GITHUB_READ) ?? "";
+    expect(RULE).toHaveLength(36);
+    expect(
+      delegatedEntrySchema.safeParse({
+        id: randomUUID(),
+        project: PROJECT,
+        connection: GITHUB,
+        action: GITHUB_READ.name,
+        signature: actionRevision(GITHUB_READ),
+        mark,
+        resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+        at: 1,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("has none before the action is on record, and none while the record cannot be read", () => {
     const root = scratchDir("action-epochs-");
-    const store = new IntegrationSettingsStore(root);
-    const epochs = new ActionEpochs(store);
-    epochs.settle([{ ref: GITHUB, actions: [GITHUB_READ] }]);
-    const first = epochs.epochOf(GITHUB, GITHUB_READ);
+    const { epochs } = epochsIn(root);
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
+    const { epochs: restarted } = epochsIn(root);
+    writeFileSync(join(root, "action-epochs.json"), "not json");
+    restarted.settle(rowOf(GITHUB_READ));
+    expect(restarted.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
+    expect(readFileSync(join(root, "action-epochs.json"), "utf8")).toBe("not json");
+  });
+
+  it("stays absent when the record cannot be written, without throwing", () => {
+    const { store, epochs } = epochsIn(scratchDir("action-epochs-"));
+    const write = vi.spyOn(store, "writeActionEpochs").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    expect(() => epochs.settle(rowOf(GITHUB_READ))).not.toThrow();
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBeUndefined();
+    write.mockRestore();
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBeDefined();
+    // A change whose record failed to save binds nothing, though an older record of the action is on file.
+    vi.spyOn(store, "writeActionEpochs").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    epochs.settle(rowOf(CHANGED));
+    expect(epochs.markOf(GITHUB, CHANGED)).toBeUndefined();
+  });
+
+  it("reads the record once however many actions are asked", () => {
+    const { store, epochs } = epochsIn(scratchDir("action-epochs-"));
+    epochs.settle(rowOf(GITHUB_READ));
+    const read = vi.spyOn(store, "actionEpochs");
+    for (let n = 0; n < 50; n += 1) epochs.markOf(GITHUB, GITHUB_READ);
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the record keeps", () => {
+  it("forgets a connection that is gone unless a saved entry names it", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    const gone = "c-retired";
+    epochs.settle([...rowOf(GITHUB_READ), ...rowOf(GITHUB_READ, gone)]);
+    expect(Object.keys(store.actionEpochs() ?? {}).sort()).toEqual([GITHUB, gone].sort());
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(Object.keys(store.actionEpochs() ?? {})).toEqual([GITHUB]);
+  });
+
+  it("keeps the record of an action a saved entry names while the connection is away", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    const policy = new DelegatedReadPolicy(
+      store,
+      worldOf(epochs, () => GITHUB_READ),
+      () => 1,
+    );
+    epochs.settle(rowOf(GITHUB_READ));
+    policy.add({
+      project: PROJECT,
+      connection: GITHUB,
+      action: GITHUB_READ.name,
+      revision: revisionOf(GITHUB, GITHUB_READ.name),
+      resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+    });
+    const first = epochs.markOf(GITHUB, GITHUB_READ);
     epochs.settle([]);
-    epochs.settle([{ ref: GITHUB, actions: [] }]);
-    expect(epochs.epochOf(GITHUB, GITHUB_READ)).toBe(first);
-    const file = join(root, "action-epochs.json");
-    writeFileSync(file, "not json");
-    epochs.settle([{ ref: GITHUB, actions: [CHANGED] }]);
-    expect(readFileSync(file, "utf8")).toBe("not json");
-    chmodSync(file, 0o600);
+    epochs.settle(rowOf(GITHUB_READ));
+    expect(epochs.markOf(GITHUB, GITHUB_READ)).toBe(first);
+    expect(policy.view().entries[0]?.live).toBe(true);
+  });
+
+  it("keeps every record when the policy cannot be read", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    epochs.settle(rowOf(GITHUB_READ));
+    mkdirSync(join(root, FILE));
+    epochs.settle([]);
+    expect(Object.keys(store.actionEpochs() ?? {})).toEqual([GITHUB]);
   });
 });
 
 describe("an entry whose action changed and was restored", () => {
-  it("stays ended without any write to the policy", () => {
+  it("stays ended without any write to the policy, and a real rule mark still binds", () => {
     const root = scratchDir("action-epochs-");
-    const store = new IntegrationSettingsStore(root);
-    const epochs = new ActionEpochs(store);
+    const { store, epochs } = epochsIn(root);
     let offered: IntegrationActionSpec = GITHUB_READ;
     const policy = new DelegatedReadPolicy(
       store,
-      world(epochs, () => offered),
+      worldOf(epochs, () => offered),
       () => 1,
     );
-    epochs.settle([{ ref: GITHUB, actions: [offered] }]);
+    epochs.settle(rowOf(offered));
     policy.add({
       project: PROJECT,
       connection: GITHUB,
@@ -94,11 +185,31 @@ describe("an entry whose action changed and was restored", () => {
     expect(policy.view().entries[0]?.live).toBe(true);
     const written = readFileSync(join(root, FILE), "utf8");
     offered = CHANGED;
-    epochs.settle([{ ref: GITHUB, actions: [offered] }]);
+    epochs.settle(rowOf(offered));
     expect(policy.view().entries[0]?.live).toBe(false);
     offered = GITHUB_READ;
-    epochs.settle([{ ref: GITHUB, actions: [offered] }]);
+    epochs.settle(rowOf(offered));
     expect(policy.view().entries[0]?.live).toBe(false);
     expect(readFileSync(join(root, FILE), "utf8")).toBe(written);
+  });
+
+  it("refuses a new entry while the action's epoch is not on record", () => {
+    const root = scratchDir("action-epochs-");
+    const { store, epochs } = epochsIn(root);
+    const policy = new DelegatedReadPolicy(
+      store,
+      worldOf(epochs, () => GITHUB_READ),
+      () => 1,
+    );
+    expect(() =>
+      policy.add({
+        project: PROJECT,
+        connection: GITHUB,
+        action: GITHUB_READ.name,
+        revision: revisionOf(GITHUB, GITHUB_READ.name),
+        resource: { kind: "fields", fields: { path: ["/repos/acme/api"] } },
+      }),
+    ).toThrow("changed after this form showed it");
+    expect(policy.view().entries).toEqual([]);
   });
 });

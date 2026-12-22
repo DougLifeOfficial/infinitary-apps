@@ -550,7 +550,7 @@
   "settingsDelegatedTitle": "Lecturas delegadas",
   "settingsDelegatedTurnOff": "Desactivar las lecturas delegadas",
   "settingsDelegatedUnreadable": "No se pudo leer la política guardada, así que las lecturas delegadas están desactivadas. Actívalas de nuevo para empezar una nueva.",
-  "settingsDelegatedUnreadableKept": "Al guardar el siguiente cambio se conserva junto a él una copia del archivo ilegible.",
+  "settingsDelegatedUnreadableKept": "Desactivarlas deja el archivo como está. Al activarlas de nuevo se conserva antes una copia junto a él.",
   "settingsDelegatedYes": "Sí",
   "settingsDevicesAbilities": "Qué puede hacer",
   "settingsDevicesAbilityControl": "Puede controlar a tu primer oficial",

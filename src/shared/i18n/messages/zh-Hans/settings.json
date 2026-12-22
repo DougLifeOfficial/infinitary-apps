@@ -538,7 +538,7 @@
   "settingsDelegatedTitle": "委托读取",
   "settingsDelegatedTurnOff": "关闭委托读取",
   "settingsDelegatedUnreadable": "无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。",
-  "settingsDelegatedUnreadableKept": "保存下一次更改时，会在旁边保留无法读取的文件的副本。",
+  "settingsDelegatedUnreadableKept": "关闭不会改动该文件；再次开启时会先在旁边保留它的副本。",
   "settingsDelegatedYes": "是",
   "settingsDevicesAbilities": "它能做什么",
   "settingsDevicesAbilityControl": "可以控制你的大副",

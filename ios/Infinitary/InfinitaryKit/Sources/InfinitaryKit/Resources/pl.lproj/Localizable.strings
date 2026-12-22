@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "Delegowane odczyty";
 "settingsDelegatedTurnOff" = "Wyłącz delegowane odczyty";
 "settingsDelegatedUnreadable" = "Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.";
-"settingsDelegatedUnreadableKept" = "Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.";
+"settingsDelegatedUnreadableKept" = "Wyłączenie zostawia plik bez zmian. Ponowne włączenie najpierw zachowuje jego kopię obok.";
 "settingsDelegatedYes" = "Tak";
 "settingsDevicesAbilities" = "Co może robić";
 "settingsDevicesAbilityControl" = "Może sterować twoim pierwszym oficerem";

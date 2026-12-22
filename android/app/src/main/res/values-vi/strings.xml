@@ -5896,7 +5896,7 @@
     <string name="settingsDelegatedTitle">Quyền đọc được ủy quyền</string>
     <string name="settingsDelegatedTurnOff">Tắt quyền đọc được ủy quyền</string>
     <string name="settingsDelegatedUnreadable">Không đọc được chính sách đã lưu nên quyền đọc được ủy quyền đang tắt. Bật lại để bắt đầu chính sách mới.</string>
-    <string name="settingsDelegatedUnreadableKept">Khi lưu thay đổi tiếp theo, một bản sao của tệp không đọc được sẽ được giữ bên cạnh.</string>
+    <string name="settingsDelegatedUnreadableKept">Tắt không thay đổi tệp này. Bật lại sẽ giữ trước một bản sao của nó bên cạnh.</string>
     <string name="settingsDelegatedYes">Có</string>
     <string name="settingsDevicesAbilities">Máy này làm được gì</string>
     <string name="settingsDevicesAbilityControl">Có thể điều khiển thuyền phó của bạn</string>

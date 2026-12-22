@@ -5254,7 +5254,7 @@
 "settingsDelegatedTitle" = "Delegierte Lesezugriffe";
 "settingsDelegatedTurnOff" = "Delegierte Lesezugriffe ausschalten";
 "settingsDelegatedUnreadable" = "Die gespeicherte Richtlinie ließ sich nicht lesen, deshalb sind delegierte Lesezugriffe aus. Schalte sie wieder ein, um eine neue zu beginnen.";
-"settingsDelegatedUnreadableKept" = "Beim Speichern der nächsten Änderung bleibt eine Kopie der unlesbaren Datei daneben erhalten.";
+"settingsDelegatedUnreadableKept" = "Ausschalten lässt die Datei unverändert. Beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.";
 "settingsDelegatedYes" = "Ja";
 "settingsDevicesAbilities" = "Was er kann";
 "settingsDevicesAbilityControl" = "Kann deinen ersten Offizier steuern";

@@ -41,7 +41,6 @@ import {
 } from "../yeses/integrationYeses";
 import { coverReviewed, MODE_WORDS, modeKeepOf, type OutsideCaller } from "../yeses/outsideYeses";
 import { markShared, SEVERAL_WORDS, sharedServiceRefusal } from "./accounts";
-import { ActionEpochs } from "./actionEpochs";
 import { APP_EVENTS, appEventSource } from "./appEvents";
 import { AHEAD_WORDS, type AheadAnswer, askAhead } from "./askAhead";
 import type { IntegrationAskSent, IntegrationAskTaken } from "./askStore";
@@ -184,7 +183,6 @@ export class IntegrationsService {
   private readonly keeps: IntegrationPlaceKeeps;
   private readonly grants: PanelGrants;
   private readonly consent: CallConsent;
-  private readonly epochs: ActionEpochs;
   readonly delegatedReads: DelegatedReadsDoor<Row>;
 
   constructor(private readonly options: IntegrationsServiceOptions) {
@@ -192,13 +190,9 @@ export class IntegrationsService {
     this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
     this.consent = new CallConsent(this.yeses, options);
     this.names = new IntegrationConnectionNames(options.bindings, options.store, () => this.rows());
-    this.epochs = new ActionEpochs(options.store);
     this.delegatedReads = new DelegatedReadsDoor(
       options,
-      {
-        ruleMark: (ref, spec) =>
-          `${this.yeses.ruleMark(ref, spec)}:${this.epochs.epochOf(ref, spec)}`,
-      },
+      this.yeses,
       this.names,
       () => this.rows(),
       () => this.changed(),
@@ -1701,7 +1695,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     this.names.repairNames(rows, settings);
     const away = reconcileRows(this.options.store, rows);
     this.yeses.prune(rows.map(yesRow), away);
-    this.epochs.settle(rows.map((row) => ({ ref: row.ref, actions: row.connection.actions })));
+    this.delegatedReads.settle(rows);
     this.keeps.prune(rows.map((row) => row.ref));
     return rows;
   }
