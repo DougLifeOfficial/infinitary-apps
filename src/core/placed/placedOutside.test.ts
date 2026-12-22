@@ -36,7 +36,7 @@ import {
   stops,
   world,
 } from "../../../tests/helpers/placedWorld";
-import { descriptorsWholeHere } from "../../../tests/helpers/procWhole";
+import { descriptorsWholeHere, universeWholeHere } from "../../../tests/helpers/procWhole";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { renderFilesReply } from "../axi/fileCommands";
 import { renderIntegrationReply } from "../axi/integrationCommands";
@@ -296,7 +296,7 @@ describe("the integrations command on a computer that runs work", () => {
   it.skipIf(process.platform !== "linux")(
     "sends the proof its channel read with a call, and the home names the task itself",
     async (ctx) => {
-      if (!(await descriptorsWholeHere())) return ctx.skip();
+      if (!(await descriptorsWholeHere()) || !(await universeWholeHere())) return ctx.skip();
       const github = await standInGitHub();
       const at = await world(undefined, {
         jobs: true,

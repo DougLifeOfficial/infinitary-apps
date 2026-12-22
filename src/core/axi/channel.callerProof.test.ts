@@ -3,13 +3,13 @@ import type { CallerProof } from "@shared/callerProof";
 import { describe, expect, it } from "vitest";
 import { BIN_DIR, channelFixture } from "../../../tests/helpers/axiChannelFixture";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
-import { descriptorsWholeHere } from "../../../tests/helpers/procWhole";
+import { descriptorsWholeHere, universeWholeHere } from "../../../tests/helpers/procWhole";
 import type { TaskIntegrations } from "../integrations";
-import type { LoopbackEnds } from "../placed/loopbackCaller";
+import { type LoopbackEnds, loopbackPeers } from "../placed/loopbackCaller";
 import { readProcesses } from "../placed/processResources";
 import { processRoots } from "../placed/processRoots";
 import { ShellGroups } from "../placed/shellGroups";
-import type { TaskShell } from "./channel";
+import { proofBoundMs, type TaskShell } from "./channel";
 import { crewCommandTool } from "./crewCommandTool";
 
 const { openChannel } = channelFixture(bundleAxiProcess);
@@ -58,12 +58,24 @@ describe.skipIf(process.platform !== "linux")(
       return row.started;
     }
 
+    /** The real reader where this system shows every program; elsewhere (a namespace) the same reader told so, which the next test shows it needs. */
+    const here = async () =>
+      (await universeWholeHere())
+        ? {}
+        : {
+            callerReader: (at: LoopbackEnds) =>
+              loopbackPeers(at, true, undefined, async () => true),
+          };
+
     const CALL = 'infinitary-integrations-axi call GitHub read "{}"';
 
     it("proves a call from a program under the task's own root, and no other", async (ctx) => {
       if (!(await descriptorsWholeHere())) return ctx.skip();
       const roots = new Map<number, string>();
-      const channel = await openChannel(undefined, undefined, { processRoots: () => roots });
+      const channel = await openChannel(undefined, undefined, {
+        processRoots: () => roots,
+        ...(await here()),
+      });
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
       const b = channel.grant("task-b", { integrations: recording() });
@@ -100,10 +112,27 @@ describe.skipIf(process.platform !== "linux")(
       expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "unreadable" });
     });
 
+    it("reads a call unreadable where the system does not show every program, even when the caller is the task's own root", async () => {
+      const roots = new Map<number, string>();
+      const channel = await openChannel(undefined, undefined, {
+        processRoots: () => roots,
+        callerReader: (at) => loopbackPeers(at, true, undefined, async () => false),
+      });
+      const reach = recording();
+      const a = channel.grant("task-a", { integrations: reach });
+      const own = start(a, CALL);
+      roots.set(own.pid ?? 0, "task-a");
+      expect(await exited(own)).toBe(0);
+      expect(reach.proofs.at(-1)).toEqual({ status: "unproven", reason: "unreadable" });
+    });
+
     it("proves a Claude subagent's command as its parent task, since it runs under the same client", async (ctx) => {
       if (!(await descriptorsWholeHere())) return ctx.skip();
       const roots = new Map<number, string>();
-      const channel = await openChannel(undefined, undefined, { processRoots: () => roots });
+      const channel = await openChannel(undefined, undefined, {
+        processRoots: () => roots,
+        ...(await here()),
+      });
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
       // The client is task A's root; the subagent's shell is a child of it, two programs below.
@@ -118,6 +147,7 @@ describe.skipIf(process.platform !== "linux")(
       const groups = new ShellGroups();
       const channel = await openChannel(undefined, undefined, {
         processRoots: () => new Map(),
+        ...(await here()),
         shellGroups: groups,
       });
       const reach = recording();
@@ -130,7 +160,10 @@ describe.skipIf(process.platform !== "linux")(
 
     it("leaves the in-process command tool's call unproven, since the app's process serves every session", async (ctx) => {
       if (!(await descriptorsWholeHere())) return ctx.skip();
-      const channel = await openChannel(undefined, undefined, { processRoots: () => new Map() });
+      const channel = await openChannel(undefined, undefined, {
+        processRoots: () => new Map(),
+        ...(await here()),
+      });
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
       const answer = await crewCommandTool(a, process.cwd()).run({
@@ -171,6 +204,11 @@ describe.skipIf(process.platform !== "linux")(
     async function heldReading() {
       let release: () => void = () => {};
       let entered: () => void = () => {};
+      let heldOnce = false;
+      let stopped: () => void = () => {};
+      const stops = new Promise<void>((resolve) => {
+        stopped = resolve;
+      });
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
@@ -179,13 +217,17 @@ describe.skipIf(process.platform !== "linux")(
       });
       const channel = await openChannel(undefined, undefined, {
         processRoots: () => new Map(),
-        callerReader: async () => {
+        callerReader: async (_ends, signal) => {
+          // Only the first call is held; a later one is a barrier that comes straight back.
+          if (heldOnce) return { status: "unreadable" };
+          heldOnce = true;
+          signal.addEventListener("abort", () => stopped());
           entered();
           await held;
           return { status: "unreadable" };
         },
       });
-      return { channel, release, reading };
+      return { channel, release, reading, stops };
     }
 
     it("never calls an integration binding replaced while the caller was being read", async () => {
@@ -203,18 +245,44 @@ describe.skipIf(process.platform !== "linux")(
     });
 
     it("starts no call once its request ended while the caller was being read", async () => {
-      const { channel, release, reading } = await heldReading();
+      const { channel, release, reading, stops } = await heldReading();
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
       const running = start(a, CALL, true);
       await reading;
       process.kill(-(running.pid ?? 0), "SIGKILL");
-      await exited(running);
-      // Let the channel hear the connection close before the reading ends.
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      // The channel heard the connection close: it stopped the request's own reading.
+      await stops;
       release();
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(reach.proofs).toEqual([]);
+      // A second call, read straight back, answers after the ended one was let go.
+      expect(await exited(start(a, CALL))).toBe(0);
+      expect(reach.proofs).toEqual([{ status: "unproven", reason: "unreadable" }]);
+    });
+
+    it("holds a call for the lookup only as long as half of what a capped shell has left", () => {
+      expect(proofBoundMs(undefined)).toBe(5000);
+      expect(proofBoundMs(Date.now() + 60_000)).toBe(5000);
+      expect(proofBoundMs(Date.now() + 1_000)).toBeLessThanOrEqual(500);
+      expect(proofBoundMs(Date.now() - 1)).toBe(0);
+    });
+
+    it("stamps no birth on a root the app did not start", async () => {
+      // Program 1 stands for a program that took a launched root's number: not the app's own descendant.
+      const child = spawn("/bin/sleep", ["3"], { stdio: "ignore" });
+      const release = processRoots.addCaller(1, "task-a");
+      const own = processRoots.addCaller(child.pid ?? 0, "task-a");
+      try {
+        await expect
+          .poll(() => processRoots.birthOf(child.pid ?? 0), { timeout: 1_500 })
+          .toBeDefined();
+        // The reading for program 1 began first; a table read after it settles has seen it done.
+        await readProcesses();
+        expect(processRoots.birthOf(1)).toBeUndefined();
+      } finally {
+        own();
+        release();
+        child.kill();
+      }
     });
 
     it("keeps a newer registration of a number when an older one is released", async () => {
@@ -233,7 +301,7 @@ describe.skipIf(process.platform !== "linux")(
 
     it("proves through the registry's own roots only once their births are read", async (ctx) => {
       if (!(await descriptorsWholeHere())) return ctx.skip();
-      const channel = await openChannel(undefined, undefined, {});
+      const channel = await openChannel(undefined, undefined, { ...(await here()) });
       const reach = recording();
       const a = channel.grant("task-a", { integrations: reach });
       const child = start(a, `sleep 2; ${CALL}`);

@@ -5,8 +5,9 @@ import type { ProcessReading } from "./processResources";
 
 /**
  * Whether a program that called over a task's channel is that task's own
- * (docs/integrations.md, "Who asked"): read the loopback peer as
- * `loopbackCaller` does, then name its task from the process table alone.
+ * (docs/integrations.md, "Who asked"): read the loopback holders whole
+ * (`loopbackPeers`, only where the system shows every program), then name
+ * their task from the process table alone.
  *
  * A holder belongs to the task whose registered root (`ProcessRoots`: a Pi shell
  * job, a Claude or Antigravity client, a hook) is the nearest it descends

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { universeWholeHere } from "../../../tests/helpers/procWhole";
 import { proveCaller } from "./callerProof";
+import { sameGeneration } from "./loopbackCaller";
+import { procUniverseWhole } from "./openFiles";
 import type { ProcessReading } from "./processResources";
 
 const table = { peers: [] as number[], byPid: new Map<number, ProcessReading>() };
@@ -177,4 +180,35 @@ describe("a caller's proof over every process tree up to depth three", () => {
     expect(await prove(BORN)).toEqual({ status: "unproven", reason: "unreadable" });
     expect(await prove(undefined)).toEqual({ status: "unproven", reason: "unreadable" });
   });
+
+  it("takes a holder only when its birth and ancestry are one generation across the readings", () => {
+    const tree = (parent: number, holder = BORN) => [
+      row(1, 0, 1),
+      row(50, 1, 50),
+      row(60, parent, 60, holder),
+    ];
+    const same = tree(50);
+    expect(sameGeneration([60], same, same, same)?.get(60)?.parent).toBe(50);
+    // The number was another program's before the first reading ended.
+    expect(sameGeneration([60], tree(50, "Fri Nov 13 01:00:00 2026"), same, same)).toBeUndefined();
+    // The holder's parent changed between the last two readings.
+    expect(sameGeneration([60], same, same, tree(1))).toBeUndefined();
+    // An ancestor's birth changed between the last two.
+    expect(
+      sameGeneration([60], same, same, [
+        row(1, 0, 1),
+        row(50, 1, 50, "Fri Nov 13 01:00:00 2026"),
+        row(60, 50, 60),
+      ]),
+    ).toBeUndefined();
+    // A holder absent from the first reading.
+    expect(sameGeneration([60], [row(1, 0, 1)], same, same)).toBeUndefined();
+  });
+
+  it.skipIf(process.platform !== "linux")(
+    "sees this system as whole only where /proc shows every program, as the test helper reads it",
+    async () => {
+      expect(await procUniverseWhole()).toBe(await universeWholeHere());
+    },
+  );
 });

@@ -228,24 +228,22 @@ Each run of the old name keeps when it ran and from which working folder in the 
 
 A task's key file names the task its command acts for, and that is all it does: any program that reads the file can send a request (`docs/secrets.md`, "never an authenticated identity").
 For `infinitary-integrations-axi call` the channel also reads who called (a list, show, help or ask ahead reads none), as a typed `CallerProof` (`src/shared/callerProof.ts`; `proveCaller`, `src/core/placed/callerProof.ts`), and nothing reads the proof yet, so the answers are unchanged.
-After the key names its task, the channel reads which programs hold the loopback connection's client end the way `loopbackCaller` does (`loopbackPeers`).
+Proof is read on Linux only, and only where the system shows every program: this app is in the initial process namespace and `/proc` hides no program (`procUniverseWhole`, no `hidepid` or `subset=pid`).
+Anywhere else the call reads `unreadable`, or `unsupported` on a system other than Linux, and keeps its ordinary approval; a CI runner or a server is where proof comes, a desktop whose user service manager is non-dumpable and a container are not.
+Two limits remain: a thread that unshared its descriptor table from its leader is not read, and an observation names a program only by its number, so it is bound to a generation by births read before, between and after the two descriptor readings.
+The reading is whole or none: any program's descriptor table that fails to read, other than one whose program left, leaves the call `unreadable`, and so does a second reading whose holders differ, or a holder whose birth, parent or ancestry differs between readings (`sameGeneration`).
+The reading waits at most five seconds, or half of what a capped shell has left to answer if that is less, and the grant is checked again afterwards: a slow table leaves the call `unreadable` and on its ordinary approval, while a request that ended, a task revoked or an integration replaced meanwhile starts no call.
+A holder belongs to the task whose registered root (`processRoots`: a Pi shell job, a Claude client, an Antigravity program, a hook) is the nearest one it descends from, while the root's program has the birth stamp read when it was registered.
 The call is `proven` for the key's task only when every holder belongs to that task: one that no task owns, one that cannot be read, or one under another task's root leaves it unproven.
-The reading waits at most five seconds and the grant is checked again afterwards: a slow table leaves the call `unreadable` and on its ordinary approval, while a request that ended, a task revoked or an integration replaced meanwhile starts no call.
-A peer belongs to the task whose registered root (`processRoots`: a Pi shell job, a Claude client, an Antigravity program, a hook) is the nearest one it descends from while the root's program still has the birth stamp read when it was registered, so a kept shell group, whose claim no root verifies, proves nothing: a program only a kept group names reads `no-task`, though the captain's door still treats it as the crew's; Windows jobs are not read for proof.
-The Antigravity program is registered as its task's root while it runs (`AntigravitySession`), so a shell or hook it starts descends from it.
-The Antigravity program is a caller root only (`ProcessRoots.addCaller`): resource readings and the disk brake never read it, so its attribution and pausing are unchanged.
+A root's birth is kept only for a program this app started (a descendant of the app), read from the table after registration; a root whose birth is not read, or a program at its number that the app did not start, has none and so proves nothing.
+Each registration keeps its own birth and eligibility, and a browser page start is never a caller root.
+The Antigravity program is a caller root only (`ProcessRoots.addCaller`): its crewmate's shells and hooks descend from it, while resource readings and the disk brake never read it, so its attribution and pausing are unchanged.
 Native Grok Build and Cursor have no task launcher here, so no root is registered for them and their callers read as unproven; an xAI model through Pi is proven by Pi's shell-job roots.
 A Claude subagent runs in its task's own client, so it proves as that task.
-Otherwise it is `unproven` with one reason: `another-task` (a program under another task's root), `no-task` (under none, such as a program a shell left running after the shell ended, or one the person started), `unreadable` (the table or a parent could not be read) or `unsupported` (a system the reading does not cover).
+Otherwise it is `unproven` with one reason: `another-task` (a program under another task's root), `no-task` (under none, such as a program a shell left running after the shell ended, one only a kept shell group names, or one the person started), `unreadable` (the system, the table or a parent could not be read whole) or `unsupported` (a system the reading does not cover).
+A kept shell group is not proof: the shell-group claim is unchanged and its claims are not verified against a root.
 The app's own process serves every session, so a call from it, such as the in-process command tool a sandboxed Claude crewmate runs (`crewCommandTool`), reads `unproven`, `unsupported`: shell-less calls stay on today's approval.
-The reading is whole or none: any program's descriptor table that fails to read, other than one whose program left, leaves the call `unreadable`, and so does a second reading of the holders and their births that differs from the first.
-A program of another account, or a session service the system keeps non-dumpable (a desktop's user service manager), could hold the connection too, so on such a computer every call reads `unreadable` and keeps its ordinary approval; proof comes only where every table can be read, as on a CI runner or a server.
-The captain's door keeps its best-effort reading.
-Proof is read only on Linux (`proveCaller` returns `unsupported` on any other system), from roots a command shell can descend from: a Pi shell job, a Claude client, a hook and an Antigravity program, never a browser page start.
-The Mac (lsof) and Windows (job) readers are not proof paths and nothing runs them for proof; the checks are the Linux ones (`channel.callerProof.test.ts`, `callerProof.bounded.test.ts`), and native proof is deferred.
-A root counts only while its program has the birth stamp read for that registration, and each registration keeps its own birth and eligibility.
-A shell group claim is unchanged: it keeps the groups it kept before and is not proof.
-Any other call from the app's own process reads `unsupported`.
+The captain's door keeps its best-effort reading, its lsof and Windows job readers and its group check as before; none of them is a proof path, and native proof is deferred.
 A computer that runs work reads the proof on its own channel and sends it with the call (`inf:work:use-integration`, the `integration-caller-proof` contract change); the proof names the task it was read for, the home takes it only when that is the task it placed there (otherwise `another-task`), and a computer that sends none reads as `unproven`, `unsupported`.
 Readers, panels and the first mate carry no proof.
 

@@ -236,7 +236,7 @@ export type AxiChannelOptions = {
   /** The registered process roots whose descendants prove a caller; the process's own unless named (tests). */
   processRoots?: () => ReadonlyMap<number, string>;
   /** The reading of who holds a call's connection; tests observe which commands invoke it. */
-  callerReader?: (ends: LoopbackEnds) => ReturnType<typeof loopbackPeers>;
+  callerReader?: (ends: LoopbackEnds, signal: AbortSignal) => ReturnType<typeof loopbackPeers>;
   /** The app's own process number, which the in-process command tool calls from; this process unless named (tests). */
   appPid?: number;
   /** On Windows, the Git Bash the task commands' `.cmd` launchers run in (tests); absent asks `windowsBash`. */
@@ -395,12 +395,19 @@ const NO_CHANNEL_WORDS =
 /** Longest the process-table reading may hold a call; a slower read leaves the call unproven, never delayed. */
 const CALLER_PROOF_BOUND_MS = 5000;
 
-/** The proof, or an unreadable one once `stop` ends this request's own work. */
+/** The longest the lookup holds a call: its own bound, or half of what a capped shell has left to answer, so a call left unproven still starts and answers in time. */
+export function proofBoundMs(deadline: number | undefined): number {
+  const left = deadline === undefined ? Number.POSITIVE_INFINITY : (deadline - Date.now()) / 2;
+  return Math.max(0, Math.min(CALLER_PROOF_BOUND_MS, left));
+}
+
+/** The proof, or an unreadable one once `stop` ends this request's own work or `boundMs` pass. */
 function withinProofBound(
   reading: (stop: AbortSignal) => Promise<CallerProof>,
   stop: AbortController,
+  boundMs: number,
 ): Promise<CallerProof> {
-  const timer = setTimeout(() => stop.abort(), CALLER_PROOF_BOUND_MS);
+  const timer = setTimeout(() => stop.abort(), boundMs);
   const ended = new Promise<CallerProof>((resolve) => {
     stop.signal.addEventListener("abort", () =>
       resolve({ status: "unproven", reason: "unreadable" }),
@@ -712,11 +719,9 @@ export class AxiChannel {
       tool === INTEGRATIONS_COMMAND && argv[0] === "call"
         ? async (): Promise<CallerProof | undefined> => {
             const stop = new AbortController();
-            let ended = request.socket.destroyed;
-            request.socket.once("close", () => {
-              ended = true;
-              stop.abort();
-            });
+            if (request.socket.destroyed) return undefined;
+            const onClose = () => stop.abort();
+            request.socket.once("close", onClose);
             const proof = await withinProofBound(
               (signal) =>
                 proveCaller(ends, grant.taskId, {
@@ -727,13 +732,16 @@ export class AxiChannel {
                     : { birth: (pid: number) => processRoots.birthOf(pid) }),
                   read: (at) =>
                     this.options.callerReader
-                      ? this.options.callerReader(at)
+                      ? this.options.callerReader(at, signal)
                       : loopbackPeers(at, true, signal),
                 }),
               stop,
-            ).catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }));
+              proofBoundMs(deadline),
+            )
+              .catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
+              .finally(() => request.socket.off("close", onClose));
             // A request that ended starts nothing; one whose lookup only timed out goes on unproven.
-            return ended ? undefined : proof;
+            return request.socket.destroyed ? undefined : proof;
           }
         : undefined;
     answer(

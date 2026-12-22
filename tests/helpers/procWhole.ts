@@ -1,4 +1,4 @@
-import { readdir, readlink } from "node:fs/promises";
+import { readdir, readFile, readlink } from "node:fs/promises";
 
 /**
  * Whether every program's descriptors can be read here, which a proof of who
@@ -22,4 +22,19 @@ export async function descriptorsWholeHere(): Promise<boolean> {
     }
   }
   return true;
+}
+
+/**
+ * Whether /proc shows every program of the system: this process is in the
+ * initial process namespace and /proc hides no other account's programs. Read
+ * here on its own, as `descriptorsWholeHere` is; a user and process namespace
+ * (`unshare -rpf --mount-proc`) is not, so the tests that run in one give the
+ * proof reader a stand-in for this one fact.
+ */
+export async function universeWholeHere(): Promise<boolean> {
+  if ((await readlink("/proc/self/ns/pid")) !== "pid:[4026531836]") return false;
+  const mounts = (await readFile("/proc/self/mountinfo", "utf8")).split("\n");
+  return !mounts.some(
+    (line) => line.split(" ")[4] === "/proc" && /hidepid=[1-9a-z]|subset=pid/.test(line),
+  );
 }

@@ -3,8 +3,8 @@ import { z } from "zod";
 /**
  * Why a call over a task's channel is not proven to come from that task's own
  * program (docs/integrations.md, "Who asked"): the loopback caller sits under
- * another task's root or group, under none, could not be read, or the system
- * cannot be read at all.
+ * another task's root, under none, could not be read whole, or the system
+ * is not one that is read.
  */
 export const UNPROVEN_REASONS = ["another-task", "no-task", "unreadable", "unsupported"] as const;
 export type UnprovenReason = (typeof UNPROVEN_REASONS)[number];

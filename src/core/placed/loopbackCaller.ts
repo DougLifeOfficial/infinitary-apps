@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { hostPlatform } from "../platform";
-import { procOpenFiles, procOpenFilesChecked, procPids, readLsof } from "./openFiles";
+import {
+  procOpenFiles,
+  procOpenFilesChecked,
+  procPids,
+  procUniverseWhole,
+  readLsof,
+} from "./openFiles";
 import { descendsFrom, type ProcessReading, readProcesses } from "./processResources";
 import type { ShellGroup } from "./shellGroups";
 import { readWindowsLoopbackOwners } from "./windowsProcesses";
@@ -51,10 +57,10 @@ function peersFromLsof(text: string, ends: LoopbackEnds): number[] {
   return [...peers];
 }
 
-async function lsofPeers(ends: LoopbackEnds, whole: boolean): Promise<number[] | null> {
+async function lsofPeers(ends: LoopbackEnds): Promise<number[] | null> {
   const listed = await readLsof(
     [`-iTCP@${LOOPBACK}:${ends.clientPort}`, "-sTCP:ESTABLISHED", "-F", "pn"],
-    { timeoutMs: RESOURCE_READ_TIMEOUT_MS, requireComplete: whole },
+    { timeoutMs: RESOURCE_READ_TIMEOUT_MS },
   );
   return listed === null ? null : peersFromLsof(listed, ends);
 }
@@ -128,26 +134,14 @@ export function inCrewShell(
   byPid: ReadonlyMap<number, ProcessReading>,
   shells: (group: number) => ShellGroup | undefined,
 ): boolean {
-  return crewShellOf(row, byPid, shells) !== undefined;
-}
-
-/** The kept group `inCrewShell` finds a program in. */
-function crewShellOf(
-  row: ProcessReading,
-  byPid: ReadonlyMap<number, ProcessReading>,
-  shells: (group: number) => ShellGroup | undefined,
-): ShellGroup | undefined {
-  for (const { group, started } of row.outerGroups ?? []) {
-    const outer = shells(group);
-    if (outer && outer.started === started) return outer;
-  }
+  if (row.outerGroups?.some(({ group, started }) => shells(group)?.started === started))
+    return true;
   const shell = shells(row.group);
-  if (!shell) return undefined;
-  if (row.groupStarted !== undefined) return shell.started === row.groupStarted ? shell : undefined;
+  if (!shell) return false;
+  if (row.groupStarted !== undefined) return shell.started === row.groupStarted;
   const leader = byPid.get(row.group);
-  if (!leader || leader.exited || leader.group !== row.group) return shell;
-  const same = shell.started !== undefined ? leader.started === shell.started : !shell.shellEnded;
-  return same ? shell : undefined;
+  if (!leader || leader.exited || leader.group !== row.group) return true;
+  return shell.started !== undefined ? leader.started === shell.started : !shell.shellEnded;
 }
 
 /**
@@ -157,46 +151,84 @@ function crewShellOf(
  */
 export async function loopbackPeers(
   ends: LoopbackEnds,
-  /** Whether a reading cut short or unreadable is no reading at all, as a proof needs; the captain's door keeps what it could read. */
+  /** Whether a reading cut short, unreadable or not of every program is no reading at all, as a proof needs (Linux only); the captain's door keeps what it could read. */
   whole = false,
   /** Ends this request's own walk of the descriptor tables; a shared table read is never cancelled. */
   signal?: AbortSignal,
+  /** Whether this system shows every program (`procUniverseWhole`); a test that runs where it does not gives its own. */
+  universe: () => Promise<boolean> = procUniverseWhole,
 ): Promise<
   { status: "unsupported" | "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }
 > {
   const platform = hostPlatform();
   if (platform !== "darwin" && platform !== "linux" && platform !== "win32")
     return { status: "unsupported" };
+  if (whole && platform !== "linux") return { status: "unsupported" };
   if (!Number.isSafeInteger(ends.clientPort) || !Number.isSafeInteger(ends.serverPort))
     return { status: "unreadable" };
+  if (whole) return wholePeers(ends, signal, universe);
   const peers =
     platform === "darwin"
-      ? await lsofPeers(ends, whole)
+      ? await lsofPeers(ends)
       : platform === "win32"
         ? readWindowsLoopbackOwners(ends)
-        : await procPeers(ends, whole, signal);
+        : await procPeers(ends, false);
   if (!peers || peers.length === 0) return { status: "unreadable" };
   const rows = await readProcesses();
   if (!rows) return { status: "unreadable" };
-  if (whole) {
-    // Proof is read on Linux only. The holders were read before the table, so read both again:
-    // the same holders with the same births say no number changed hands in between.
-    const again = await procPeers(ends, true, signal);
-    const later = await readProcesses();
-    const same = (pid: number) => {
-      const before = rows.find((row) => row.pid === pid);
-      const after = later?.find((row) => row.pid === pid);
-      return before !== undefined && after !== undefined && before.started === after.started;
-    };
-    if (
-      !again ||
-      !later ||
-      [...again].sort().join() !== [...peers].sort().join() ||
-      !peers.every(same)
-    )
-      return { status: "unreadable" };
-  }
   return { peers, byPid: new Map(rows.map((row) => [row.pid, row])) };
+}
+
+/**
+ * The proof's reading, on Linux: every program the system shows has its
+ * descriptors read whole, twice, between three readings of the process table.
+ * A holder counts only when its birth is the same in all three and its
+ * ancestry the same in the last two, so the holders and the ownership chain
+ * come of one generation; anything else is unreadable.
+ */
+async function wholePeers(
+  ends: LoopbackEnds,
+  signal: AbortSignal | undefined,
+  universe: () => Promise<boolean>,
+): Promise<{ status: "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }> {
+  if (!(await universe())) return { status: "unreadable" };
+  const first = await readProcesses();
+  const peers = await procPeers(ends, true, signal);
+  const second = await readProcesses();
+  const again = await procPeers(ends, true, signal);
+  const third = await readProcesses();
+  if (!first || !second || !third || !peers || !again || peers.length === 0)
+    return { status: "unreadable" };
+  if ([...again].sort().join() !== [...peers].sort().join()) return { status: "unreadable" };
+  const byPid = sameGeneration(peers, first, second, third);
+  return byPid ? { peers, byPid } : { status: "unreadable" };
+}
+
+/**
+ * The latest table when every holder has one birth in all three readings and
+ * the same ancestry, with births, in the last two; otherwise none.
+ */
+export function sameGeneration(
+  peers: readonly number[],
+  first: ProcessReading[],
+  second: ProcessReading[],
+  third: ProcessReading[],
+): Map<number, ProcessReading> | undefined {
+  const table = (rows: ProcessReading[]) => new Map(rows.map((row) => [row.pid, row]));
+  const [a, b, c] = [table(first), table(second), table(third)];
+  const chain = (rows: Map<number, ProcessReading>, pid: number) => {
+    const parts: string[] = [];
+    for (let at = rows.get(pid), steps = 0; at && steps < 64; at = rows.get(at.parent), steps++)
+      parts.push(`${at.pid}:${at.parent}:${at.started}`);
+    return parts.join(",");
+  };
+  for (const pid of peers) {
+    const born = a.get(pid)?.started;
+    if (born === undefined || b.get(pid)?.started !== born || c.get(pid)?.started !== born)
+      return undefined;
+    if (chain(b, pid) !== chain(c, pid)) return undefined;
+  }
+  return c;
 }
 
 /**

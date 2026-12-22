@@ -1,4 +1,5 @@
-import { readProcesses } from "./processResources";
+import { hostPlatform } from "../platform";
+import { descendsFrom, readProcesses } from "./processResources";
 
 export type ProcessGroupOwner = { owner: string; started: string };
 
@@ -14,7 +15,7 @@ export class ProcessRoots {
   private readonly protectedRoots = new Set<number>();
 
   add(pid: number, owner: string, protect = false, proves = true): () => void {
-    const registration = this.begin(pid);
+    const registration = this.begin(pid, proves);
     this.roots.set(pid, owner);
     if (!proves) this.unproving.add(pid);
     if (protect) this.protectedRoots.add(pid);
@@ -35,7 +36,7 @@ export class ProcessRoots {
    * neither a program's attribution nor when it is paused.
    */
   addCaller(pid: number, owner: string): () => void {
-    const registration = this.begin(pid);
+    const registration = this.begin(pid, true);
     this.callerRoots.set(pid, owner);
     return () => {
       if (this.registrations.get(pid) !== registration) return;
@@ -46,7 +47,7 @@ export class ProcessRoots {
   }
 
   /** A new registration of a number: nothing of an earlier one (birth, exclusion) carries over. */
-  private begin(pid: number): object {
+  private begin(pid: number, proves: boolean): object {
     const registration = {};
     this.registrations.set(pid, registration);
     this.roots.delete(pid);
@@ -54,7 +55,8 @@ export class ProcessRoots {
     this.protectedRoots.delete(pid);
     this.births.delete(pid);
     this.unproving.delete(pid);
-    this.noteBirth(pid, registration);
+    // Only Linux reads proof, and only for roots a command shell can descend from.
+    if (proves && hostPlatform() === "linux") this.noteBirth(pid, registration);
     return registration;
   }
 
@@ -62,6 +64,9 @@ export class ProcessRoots {
    * The birth stamp read for a root soon after it was registered, or none
    * while it is unread: a later program that took the number has another, so
    * the proof of a caller names no root by number alone (`callerProof.ts`).
+   * A root is a program this app started, so a program at its number that the
+   * app did not start, as one that replaced it before the table was read is,
+   * is never stamped.
    */
   birthOf(pid: number): string | undefined {
     return this.births.get(pid);
@@ -70,8 +75,14 @@ export class ProcessRoots {
   private noteBirth(pid: number, registration: object): void {
     void readProcesses()
       .then((rows) => {
-        const row = rows?.find((candidate) => candidate.pid === pid);
-        if (row && !row.exited && this.registrations.get(pid) === registration)
+        const byPid = new Map((rows ?? []).map((candidate) => [candidate.pid, candidate]));
+        const row = byPid.get(pid);
+        if (
+          row &&
+          !row.exited &&
+          this.registrations.get(pid) === registration &&
+          descendsFrom(pid, process.pid, byPid) === true
+        )
           this.births.set(pid, row.started);
       })
       .catch(() => undefined);

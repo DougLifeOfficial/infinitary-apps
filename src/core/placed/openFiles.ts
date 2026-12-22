@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readdir, readlink } from "node:fs/promises";
+import { readdir, readFile, readlink } from "node:fs/promises";
 import { promisify } from "node:util";
 import { hostEnv } from "../hostEnv";
 
@@ -86,4 +86,26 @@ export async function procOpenFiles(pid: number): Promise<string[]> {
     fds.map((fd) => readlink(`/proc/${pid}/fd/${fd}`).catch(() => "")),
   );
   return targets.filter((target) => target !== "");
+}
+
+/** The process-namespace number the kernel gives the initial namespace, shown by `/proc/self/ns/pid`. */
+const INITIAL_PID_NAMESPACE = "pid:[4026531836]";
+
+/**
+ * Whether /proc shows every program of the system: this app is in the initial
+ * process namespace (a program in a namespace below it is shown with a number
+ * here) and /proc hides no other account's programs (`hidepid`, `subset=pid`).
+ * Only with this does a complete read of the descriptor tables say who holds a
+ * connection.
+ */
+export async function procUniverseWhole(): Promise<boolean> {
+  try {
+    if ((await readlink("/proc/self/ns/pid")) !== INITIAL_PID_NAMESPACE) return false;
+    const mounts = await readFile("/proc/self/mountinfo", "utf8");
+    const mine = mounts.split("\n").filter((line) => line.split(" ")[4] === "/proc");
+    if (mine.length === 0) return false;
+    return !mine.some((line) => /(^|[ ,])(hidepid=[1-9a-z]\w*|subset=pid)(,| |$)/.test(line));
+  } catch {
+    return false;
+  }
 }
