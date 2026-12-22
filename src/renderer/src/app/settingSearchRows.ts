@@ -10,6 +10,8 @@ import { commandMatches } from "./commandRows";
 /** A Settings row in command search: its title, and its section on a second line. */
 export type SettingSearchRow = {
   setting: { section: string; item: string };
+  /** Set on a row that turns the setting's switch off before it lands on it (`SettingsPlace.turnOff`). */
+  turnOff?: true;
   label: string;
   context: string;
   refusal: null;
@@ -92,15 +94,19 @@ export function settingSearchRows(query: string, facts: SettingSearchFacts): Set
   return SETTINGS_PLACES.flatMap((place) => {
     const section = facts.sectionLabel(place.section);
     if (section === undefined || !drawsPlace(place, facts)) return [];
+    const row = (label: string, turnOff?: true): SettingSearchRow => ({
+      setting: { section: place.section, item: place.item },
+      ...(turnOff ? { turnOff } : {}),
+      label,
+      context: section,
+      refusal: null,
+    });
+    const words = placeWords(place, section);
     const label = place.title();
-    if (!commandMatches(label, query, placeWords(place, section))) return [];
+    const off = place.turnOff?.();
     return [
-      {
-        setting: { section: place.section, item: place.item },
-        label,
-        context: section,
-        refusal: null,
-      },
+      ...(commandMatches(label, query, words) ? [row(label)] : []),
+      ...(off !== undefined && commandMatches(off, query, words) ? [row(off, true)] : []),
     ];
   });
 }

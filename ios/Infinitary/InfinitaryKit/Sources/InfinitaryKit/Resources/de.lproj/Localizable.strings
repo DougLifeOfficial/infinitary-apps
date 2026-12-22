@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "Nicht jetzt";
 "integrationsConnectOfferOpen" = "Öffne Integrationen, um dich bei %1$@ anzumelden.";
 "integrationsConnectOfferTitle" = "%1$@ verbinden";
+"integrationsDelegatedChanged" = "%1$@ hat sich geändert, nachdem dieses Formular es angezeigt hat. Wähle es erneut.";
 "integrationsDelegatedDestructive" = "%1$@ kann Daten zerstören und kann deshalb nicht delegiert werden. Wähle eine Aktion, die nur liest.";
 "integrationsDelegatedDuplicate" = "Diesen Eintrag gibt es schon.";
 "integrationsDelegatedExample" = "Die Beispielanfrage für %1$@ wurde abgelehnt: %2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ nimmt eine Anweisung entgegen oder liefert einen Schlüssel und kann deshalb nicht delegiert werden. Wähle ein Werkzeug, das beides nicht tut.";
 "integrationsDelegatedPlaceNone" = "Dieses Beispiel nennt keinen einzelnen Ort. Gib ein Beispiel an, das einen Ort liest.";
 "integrationsDelegatedUnknownField" = "%2$@ ist keine Eingabe von %1$@.";
-"integrationsDelegatedValueType" = "%1$@ nimmt nur Textwerte an.";
+"integrationsDelegatedValueType" = "Ein Wert für %1$@ wird von dieser Eingabe nicht akzeptiert. Verwende den Typ, den sie angibt.";
 "integrationsDelegatedWindowOnly" = "Nur der Eigentümer kann delegierte Lesezugriffe ändern, durch einen Klick in einem Infinitary-Fenster.";
 "integrationsDelegatedYieldsCredential" = "%1$@ kann Zugangsdaten zurückgeben und kann deshalb nicht delegiert werden. Wähle eine Aktion, die keine Geheimnisse liefert.";
 "integrationsDelegatedYieldsQuery" = "%1$@ führt eine Abfrage aus, die der Eigentümer nicht geschrieben hat, und kann deshalb nicht delegiert werden. Wähle eine Aktion, die einen festen Ort liest.";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "eine entfernte Verbindung";
 "settingsDelegatedKey" = "Kann es einen Schlüssel, ein Token oder ein Passwort liefern?";
 "settingsDelegatedKind" = "Was es abdeckt";
-"settingsDelegatedLead" = "Dein erster Offizier darf bei den Einträgen unten selbst entscheiden, einen Lesezugriff ohne Rückfrage auszuführen. Nur du kannst das einschalten oder die Einträge ändern.";
+"settingsDelegatedLead" = "Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.";
 "settingsDelegatedNo" = "Nein";
 "settingsDelegatedNoDecisions" = "Noch keine Entscheidungen.";
 "settingsDelegatedNone" = "Keine Einträge. Nichts ist delegiert.";
-"settingsDelegatedOff" = "Aus: Jeder Lesezugriff fragt wie gewohnt nach.";
-"settingsDelegatedOn" = "An: Der erste Offizier darf die unten aufgeführten Lesezugriffe ohne Rückfrage ausführen.";
+"settingsDelegatedOff" = "Aus: Nichts ist delegiert.";
+"settingsDelegatedOn" = "An: Die Einträge unten sind festgehalten. Lesezugriffe fragen weiter wie gewohnt nach.";
 "settingsDelegatedOwnerNote" = "Dieses Werkzeug stammt von einem Server, Infinitary kann also nicht erkennen, was es tut. Beantworte beide Fragen nach deinem Wissen darüber.";
 "settingsDelegatedPlace" = "Ein Ort, per Beispiel";
 "settingsDelegatedPlaceHelp" = "Gib eine Beispielanfrage an. Jeder Aufruf desselben Orts ist abgedeckt, ohne weitere Zusätze.";
+"settingsDelegatedPlaceOf" = "Ort: %1$@";
 "settingsDelegatedProject" = "Projekt";
 "settingsDelegatedProjectChoose" = "Projekt wählen";
 "settingsDelegatedRemove" = "Entfernen";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "Nimmt es eine Anweisung oder Abfrage zum Ausführen entgegen?";
 "settingsDelegatedSwitch" = "Delegierte Lesezugriffe";
 "settingsDelegatedTitle" = "Delegierte Lesezugriffe";
+"settingsDelegatedTurnOff" = "Delegierte Lesezugriffe ausschalten";
 "settingsDelegatedUnreadable" = "Die gespeicherte Richtlinie ließ sich nicht lesen, deshalb sind delegierte Lesezugriffe aus. Schalte sie wieder ein, um eine neue zu beginnen.";
 "settingsDelegatedYes" = "Ja";
 "settingsDevicesAbilities" = "Was er kann";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "Standards vorschlagen";
 "settingsProjectsDecisionCardsRecommendDescription" = "Jede Entscheidung wartet weiter auf dich, mit der Standardwahl und den empfohlenen Antworten des Crewmitglieds schon ausgewählt, sodass ein Klick sie übernimmt.";
 "settingsProjectsDelegated" = "Delegierte Lesezugriffe";
-"settingsProjectsDelegatedDescription" = "Lesezugriffe, die dein erster Offizier in diesem Projekt ohne Rückfrage ausführen darf. Ändere sie unter Einstellungen, Integrationen.";
-"settingsProjectsDelegatedOff" = "Der Schalter ist aus, deshalb gilt keiner davon.";
+"settingsProjectsDelegatedDescription" = "In diesem Projekt als delegierbar festgehaltene Lesezugriffe. Ändere sie unter Einstellungen, Integrationen.";
+"settingsProjectsDelegatedOff" = "Der Schalter ist aus.";
 "settingsProjectsDelivery" = "Als Pull Request dort angeboten, wo das Projekt liegt, gemeinsam mit deinen anderen bestätigten Änderungen als ein gebündelter Pull Request zusammengeführt, oder lokal zusammengeführt ohne Pull Request.";
 "settingsProjectsDeliveryNoBatch" = "Als Pull Request dort angeboten, wo das Projekt liegt, oder lokal zusammengeführt ohne Pull Request.";
 "settingsProjectsDeliveryTitle" = "Wohin Änderungen gehen";

@@ -2619,6 +2619,7 @@
     <string name="integrationsConnectOfferNotNow">今はしない</string>
     <string name="integrationsConnectOfferOpen">連携を開いて %1$s にサインインしてください。</string>
     <string name="integrationsConnectOfferTitle">%1$s に接続</string>
+    <string name="integrationsDelegatedChanged">%1$s は、このフォームに表示された後に変更されました。もう一度選んでください。</string>
     <string name="integrationsDelegatedDestructive">%1$s はデータを破壊する可能性があるため、委任できません。読み取りだけの操作を選んでください。</string>
     <string name="integrationsDelegatedDuplicate">その項目はすでにあります。</string>
     <string name="integrationsDelegatedExample">%1$s の例のリクエストは拒否されました: %2$s</string>
@@ -2635,7 +2636,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s は文を受け取るか鍵を返すため、委任できません。どちらもしないツールを選んでください。</string>
     <string name="integrationsDelegatedPlaceNone">この例は特定の場所を指していません。1 か所を読む例を指定してください。</string>
     <string name="integrationsDelegatedUnknownField">%2$s は %1$s の入力ではありません。</string>
-    <string name="integrationsDelegatedValueType">%1$s にはテキストの値のみ指定できます。</string>
+    <string name="integrationsDelegatedValueType">%1$s の値は、この入力が受け付けるものではありません。宣言されている型の値を使ってください。</string>
     <string name="integrationsDelegatedWindowOnly">委任された読み取りを変更できるのは所有者だけで、Infinitary のウインドウで操作して行います。</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s は認証情報を返す可能性があるため、委任できません。秘密を返さない操作を選んでください。</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s は所有者が書いていないクエリを実行するため、委任できません。決まった場所を読む操作を選んでください。</string>
@@ -5869,15 +5870,16 @@
     <string name="settingsDelegatedGone">削除された接続</string>
     <string name="settingsDelegatedKey">鍵・トークン・パスワードを返すことがありますか？</string>
     <string name="settingsDelegatedKind">対象</string>
-    <string name="settingsDelegatedLead">以下の項目については、一等航海士があなたに確認せず読み取りを実行するかどうかを判断できます。オンにしたり項目を変更したりできるのはあなただけです。</string>
+    <string name="settingsDelegatedLead">委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。</string>
     <string name="settingsDelegatedNo">いいえ</string>
     <string name="settingsDelegatedNoDecisions">まだ判断はありません。</string>
     <string name="settingsDelegatedNone">項目はありません。委任されているものはありません。</string>
-    <string name="settingsDelegatedOff">オフ: すべての読み取りで、これまでどおり確認します。</string>
-    <string name="settingsDelegatedOn">オン: 一等航海士は、以下に挙げた読み取りを確認なしで実行できます。</string>
+    <string name="settingsDelegatedOff">オフ: 何も委任されていません。</string>
+    <string name="settingsDelegatedOn">オン: 下のエントリを記録しています。読み取りはこれまでどおり確認を求めます。</string>
     <string name="settingsDelegatedOwnerNote">このツールはサーバーが提供するため、Infinitary には動作がわかりません。ご存じの内容に基づいて 2 つの質問に答えてください。</string>
     <string name="settingsDelegatedPlace">1 か所（例で指定）</string>
     <string name="settingsDelegatedPlaceHelp">例のリクエストを 1 つ指定してください。同じ場所へのすべての呼び出しが対象になり、他は何も加わりません。</string>
+    <string name="settingsDelegatedPlaceOf">場所: %1$s</string>
     <string name="settingsDelegatedProject">プロジェクト</string>
     <string name="settingsDelegatedProjectChoose">プロジェクトを選択</string>
     <string name="settingsDelegatedRemove">削除</string>
@@ -5886,6 +5888,7 @@
     <string name="settingsDelegatedStatement">実行する文やクエリを受け取りますか？</string>
     <string name="settingsDelegatedSwitch">委任された読み取り</string>
     <string name="settingsDelegatedTitle">委任された読み取り</string>
+    <string name="settingsDelegatedTurnOff">委任された読み取りをオフにする</string>
     <string name="settingsDelegatedUnreadable">保存されたポリシーを読み取れなかったため、委任された読み取りはオフです。もう一度オンにすると新しく始められます。</string>
     <string name="settingsDelegatedYes">はい</string>
     <string name="settingsDevicesAbilities">できること</string>
@@ -7237,8 +7240,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">既定をおすすめ</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">判断はこれまでどおりあなたを待ちますが、乗組員の既定の選択と推奨の回答があらかじめ選ばれていて、ワンタップで受け入れられます。</string>
     <string name="settingsProjectsDelegated">委任された読み取り</string>
-    <string name="settingsProjectsDelegatedDescription">このプロジェクトで、一等航海士が確認なしで実行できる読み取りです。設定の「連携」で変更できます。</string>
-    <string name="settingsProjectsDelegatedOff">スイッチがオフのため、どれも適用されません。</string>
+    <string name="settingsProjectsDelegatedDescription">このプロジェクトで委任可能として記録された読み取りです。設定の「連携」で変更できます。</string>
+    <string name="settingsProjectsDelegatedOff">スイッチはオフです。</string>
     <string name="settingsProjectsDelivery">プロジェクトの保管先でプルリクエストとして出すか、ほかの承認済みの変更とまとめて1つの一括プルリクエストとしてマージするか、プルリクエストなしでローカルマージします。</string>
     <string name="settingsProjectsDeliveryNoBatch">プロジェクトの保管先でプルリクエストとして出すか、プルリクエストなしでローカルマージします。</string>
     <string name="settingsProjectsDeliveryTitle">変更の届け方</string>

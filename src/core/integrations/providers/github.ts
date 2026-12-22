@@ -69,9 +69,6 @@ const ACTIONS: readonly IntegrationActionSpec[] = [
     description:
       "GET or HEAD one path of GitHub's REST API through the captain's GitHub sign-in, such as /user/repos?sort=updated&per_page=100 or /search/issues?q=...; it reaches whatever that sign-in may read. JSON only, no GraphQL; the answer's nextPath reads the next page.",
     input: z.strictObject({ path: pathSchema, method: z.enum(["GET", "HEAD"]).optional() }),
-    // The answer is what the sign-in may read of the project, never a statement or a key; the scope places the path.
-    yields: "none",
-    scopeBinds: ["path"],
   },
   {
     name: "write",

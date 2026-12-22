@@ -24,6 +24,7 @@ const request = {
   project: "p-none",
   connection: "c-none",
   action: "read",
+  revision: "r-none",
   resource: { kind: "fields" as const, fields: { path: ["/user"] } },
 };
 
@@ -82,6 +83,7 @@ describe("who may change the delegated read policy", () => {
       { kind: "firstmate", wake: "captain", action: "delegated-reads-off", evidence: "asked" },
       { kind: "device", deviceId: "d-crew" },
       { kind: "captain", panel: "Spend" },
+      { kind: "captain", view: "d-phone", phone: true },
     ] as const;
     for (const actor of actors) {
       await expect(home.dispatch(ON, [], actor)).rejects.toThrow(REFUSED);
@@ -89,6 +91,13 @@ describe("who may change the delegated read policy", () => {
       await expect(home.dispatch(REMOVE, ["e-none"], actor)).rejects.toThrow(REFUSED);
     }
     expect((await home.dispatch(VIEW, [])).on).toBe(false);
+  });
+
+  it("lets a paired computer's window turn it on and off, as the owner at another desktop", async () => {
+    const home = await booted();
+    const window = { kind: "captain", view: "d-mac" } as const;
+    expect((await home.dispatch(ON, [], window)).on).toBe(true);
+    expect((await home.dispatch(OFF, [], window)).on).toBe(false);
   });
 
   it("lets the first mate turn it off on the owner's words, and not turn it on", async () => {

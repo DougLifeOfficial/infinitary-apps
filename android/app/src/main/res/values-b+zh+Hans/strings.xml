@@ -2619,6 +2619,7 @@
     <string name="integrationsConnectOfferNotNow">暂不</string>
     <string name="integrationsConnectOfferOpen">打开“集成”登录 %1$s。</string>
     <string name="integrationsConnectOfferTitle">连接 %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s 在此表单显示后发生了变化。请重新选择。</string>
     <string name="integrationsDelegatedDestructive">%1$s 可能销毁数据，因此不能委托。请选择只读取的操作。</string>
     <string name="integrationsDelegatedDuplicate">该条目已存在。</string>
     <string name="integrationsDelegatedExample">%1$s 的示例请求被拒绝：%2$s</string>
@@ -2635,7 +2636,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s 接受语句或返回密钥，因此不能委托。请选择两者都不做的工具。</string>
     <string name="integrationsDelegatedPlaceNone">该示例没有指向单一位置。请给出读取单一位置的示例。</string>
     <string name="integrationsDelegatedUnknownField">%2$s 不是 %1$s 的输入。</string>
-    <string name="integrationsDelegatedValueType">%1$s 只接受文本值。</string>
+    <string name="integrationsDelegatedValueType">%1$s 的某个值不是该输入接受的值。请使用它声明的类型。</string>
     <string name="integrationsDelegatedWindowOnly">只有所有者可以更改委托读取，需要在 Infinitary 窗口中手动操作。</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s 可能返回凭据，因此不能委托。请选择不返回机密的操作。</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s 会运行所有者没有写过的查询，因此不能委托。请选择读取固定位置的操作。</string>
@@ -5869,15 +5870,16 @@
     <string name="settingsDelegatedGone">已移除的连接</string>
     <string name="settingsDelegatedKey">它是否可能返回密钥、令牌或密码？</string>
     <string name="settingsDelegatedKind">涵盖范围</string>
-    <string name="settingsDelegatedLead">对于下面的条目，允许大副自行决定在不询问你的情况下执行读取。只有你可以开启它或更改条目。</string>
+    <string name="settingsDelegatedLead">记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。</string>
     <string name="settingsDelegatedNo">否</string>
     <string name="settingsDelegatedNoDecisions">还没有决定。</string>
     <string name="settingsDelegatedNone">没有条目。没有任何委托。</string>
-    <string name="settingsDelegatedOff">已关闭：每次读取都照常询问你。</string>
-    <string name="settingsDelegatedOn">已开启：大副可以不经询问执行下面列出的读取。</string>
+    <string name="settingsDelegatedOff">已关闭：没有任何委托。</string>
+    <string name="settingsDelegatedOn">已开启：下方条目已记录。读取仍会像往常一样询问你。</string>
     <string name="settingsDelegatedOwnerNote">此工具来自服务器，Infinitary 无法得知它的作用。请根据你所知道的回答这两个问题。</string>
     <string name="settingsDelegatedPlace">单一位置（以示例指定）</string>
     <string name="settingsDelegatedPlaceHelp">给出一个示例请求。对同一位置的每次调用都被覆盖，不会附带其他内容。</string>
+    <string name="settingsDelegatedPlaceOf">位置：%1$s</string>
     <string name="settingsDelegatedProject">项目</string>
     <string name="settingsDelegatedProjectChoose">选择项目</string>
     <string name="settingsDelegatedRemove">移除</string>
@@ -5886,6 +5888,7 @@
     <string name="settingsDelegatedStatement">它是否接受要运行的语句或查询？</string>
     <string name="settingsDelegatedSwitch">委托读取</string>
     <string name="settingsDelegatedTitle">委托读取</string>
+    <string name="settingsDelegatedTurnOff">关闭委托读取</string>
     <string name="settingsDelegatedUnreadable">无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。</string>
     <string name="settingsDelegatedYes">是</string>
     <string name="settingsDevicesAbilities">它能做什么</string>
@@ -7237,8 +7240,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">推荐默认</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">每个决定仍然等你来选，船员的默认选项和推荐答案已预先选好，点一下即可接受。</string>
     <string name="settingsProjectsDelegated">委托读取</string>
-    <string name="settingsProjectsDelegatedDescription">你允许大副在此项目中不经询问执行的读取。可在设置的“集成”中更改。</string>
-    <string name="settingsProjectsDelegatedOff">开关已关闭，因此这些都不适用。</string>
+    <string name="settingsProjectsDelegatedDescription">此项目中记录为可委托的读取。可在设置的“集成”中更改。</string>
+    <string name="settingsProjectsDelegatedOff">开关已关闭。</string>
     <string name="settingsProjectsDelivery">在项目托管处以拉取请求提交、与你其他已批准的改动一起合成一个批量拉取请求合并，或不经拉取请求本地合并。</string>
     <string name="settingsProjectsDeliveryNoBatch">在项目托管处以拉取请求提交，或不经拉取请求本地合并。</string>
     <string name="settingsProjectsDeliveryTitle">改动去向</string>

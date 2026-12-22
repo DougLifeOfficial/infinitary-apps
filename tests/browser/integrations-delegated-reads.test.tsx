@@ -26,9 +26,10 @@ const READ: DelegatedChoice = {
   name: "GitHub · octo",
   action: "read",
   label: "Read from GitHub",
+  revision: "rev-read",
   fields: [
-    { name: "path", text: true, required: true },
-    { name: "method", text: false, required: false },
+    { name: "path", text: true, required: true, value: "string" },
+    { name: "method", text: false, required: false, value: "string" },
   ],
   place: true,
   asksOwner: false,
@@ -39,7 +40,8 @@ const SECRET: DelegatedChoice = {
   name: "GitHub · octo",
   action: "show_secret",
   label: "Show a secret",
-  fields: [{ name: "name", text: false, required: true }],
+  revision: "rev-secret",
+  fields: [{ name: "name", text: false, required: true, value: "string" }],
   place: false,
   asksOwner: false,
   refusal: "Show a secret can return a credential, so it cannot be delegated.",
@@ -83,6 +85,14 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** Reaches a button by focusing it and pressing Enter, as a person at the keyboard does. */
+async function pressed(name: string) {
+  const button = page.getByRole("button", { name });
+  await expect.element(button).toBeVisible();
+  (button.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+}
+
 function mounted(view: DelegatedReadsView, node = <DelegatedReadsBox />) {
   const bridge = fakeBridge({});
   let current = view;
@@ -105,7 +115,7 @@ test("draws off with no entries, and a press shows on at once while the home has
   await openSize();
   const home = mounted(OFF);
   const box = await shown('[data-delegated-reads="off"]');
-  expect(box.innerText).toContain("Off: every read asks you as usual.");
+  expect(box.innerText).toContain("Off: nothing is delegated.");
   expect(box.innerText).toContain("No entries. Nothing is delegated.");
   const answer = held<DelegatedReadsView>();
   home.bridge.answer("inf:integrations:delegated-reads:on", () => answer.promise);
@@ -129,7 +139,8 @@ test("draws off again when the home refuses to turn it on, saying why", async ()
   });
   const press = page.getByRole("switch", { name: "Delegated reads" });
   await expect.element(press).toHaveAttribute("aria-checked", "false");
-  await userEvent.click(press);
+  (press.element() as HTMLElement).focus();
+  await userEvent.keyboard(" ");
   await expect.element(page.getByText(/Only the owner can change delegated reads/)).toBeVisible();
   await expect.element(press).toHaveAttribute("aria-checked", "false");
 });
@@ -137,7 +148,7 @@ test("draws off again when the home refuses to turn it on, saying why", async ()
 test("says why an action cannot be delegated and keeps its entry from being added", async () => {
   await openSize();
   mounted(OFF);
-  await userEvent.click(page.getByRole("button", { name: "Add an entry" }));
+  await pressed("Add an entry");
   await userEvent.selectOptions(page.getByLabelText("Action"), "Show a secret (GitHub · octo)");
   const alert = await shown("[data-delegated-refusal]");
   expect(alert.innerText).toContain("cannot be delegated");
@@ -147,22 +158,22 @@ test("says why an action cannot be delegated and keeps its entry from being adde
   );
 });
 
-test("adds an exact-values entry from the keyboard, one value per line", async () => {
+test("adds an exact-values entry from the keyboard, keeping each value as typed", async () => {
   await openSize();
   const home = mounted(OFF);
   home.bridge.answer("inf:integrations:delegated-reads:add", () => ({
     ...OFF,
     entries: [ENTRY],
   }));
-  await userEvent.click(page.getByRole("button", { name: "Add an entry" }));
+  await pressed("Add an entry");
   await userEvent.selectOptions(page.getByLabelText("Project"), "Acme API");
   await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
   await userEvent.fill(
     page.getByLabelText("Values for path"),
-    "/repos/acme/api/issues\n/repos/acme/api/pulls",
+    " /repos/acme/api/issues \n/repos/acme/api/pulls",
   );
   await userEvent.keyboard("{Tab}");
-  await userEvent.click(page.getByRole("button", { name: "Add entry" }));
+  await pressed("Add entry");
   await expect
     .poll(() => home.bridge.requests("inf:integrations:delegated-reads:add"))
     .toEqual([
@@ -171,9 +182,10 @@ test("adds an exact-values entry from the keyboard, one value per line", async (
           project: "p-acme",
           connection: GITHUB,
           action: "read",
+          revision: "rev-read",
           resource: {
             kind: "fields",
-            fields: { path: ["/repos/acme/api/issues", "/repos/acme/api/pulls"] },
+            fields: { path: [" /repos/acme/api/issues ", "/repos/acme/api/pulls"] },
           },
         },
       ],
@@ -191,7 +203,7 @@ test("removes an entry, and says an entry ended once its action changed", async 
   expect(entry.getAttribute("data-delegated-live")).toBe("ended");
   expect(entry.innerText).toContain("Ended: the connection or the action changed");
   home.bridge.answer("inf:integrations:delegated-reads:remove", () => ({ ...OFF, on: true }));
-  await userEvent.click(page.getByRole("button", { name: "Remove" }));
+  await pressed("Remove");
   await expect
     .poll(() => home.bridge.requests("inf:integrations:delegated-reads:remove"))
     .toEqual([["e-1"]]);
@@ -242,7 +254,8 @@ test("a project's page lists its own entries and says the switch is off, and lis
     <ProjectDelegatedReads projectId="p-acme" />,
   );
   const list = await shown("[data-project-delegated-reads]");
-  expect(list.innerText).toContain("The switch is off, so none of these apply.");
+  expect(list.innerText).toContain("The switch is off.");
+  expect(document.querySelector("[data-setting='project-delegated-reads']")).not.toBeNull();
   expect(list.querySelectorAll("[data-project-delegated-entry]")).toHaveLength(1);
   expect(list.innerText).toContain("path = /repos/acme/api/issues");
 });
@@ -251,5 +264,5 @@ test("a project with no entry draws no row", async () => {
   await openSize();
   const home = mounted(OFF, <ProjectDelegatedReads projectId="p-acme" />);
   await expect.poll(() => home.bridge.requests("inf:integrations:delegated-reads").length).toBe(1);
-  expect(document.querySelector("#project-delegated-reads")).toBeNull();
+  expect(document.querySelector("[data-setting='project-delegated-reads']")).toBeNull();
 });

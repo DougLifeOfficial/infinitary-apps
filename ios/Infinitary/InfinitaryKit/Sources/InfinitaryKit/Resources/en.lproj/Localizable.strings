@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "Not now";
 "integrationsConnectOfferOpen" = "Open Integrations to sign in to %1$@.";
 "integrationsConnectOfferTitle" = "Connect %1$@";
+"integrationsDelegatedChanged" = "%1$@ changed after this form showed it. Choose it again.";
 "integrationsDelegatedDestructive" = "%1$@ can destroy data, so it cannot be delegated. Pick an action that only reads.";
 "integrationsDelegatedDuplicate" = "That entry already exists.";
 "integrationsDelegatedExample" = "The example request for %1$@ was refused: %2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ takes a statement or returns a key, so it cannot be delegated. Pick a tool that does neither.";
 "integrationsDelegatedPlaceNone" = "That example names no single place. Give an example that reads one place.";
 "integrationsDelegatedUnknownField" = "%2$@ is not an input of %1$@.";
-"integrationsDelegatedValueType" = "%1$@ takes text values only.";
+"integrationsDelegatedValueType" = "A value for %1$@ is not one that input accepts. Use the type it declares.";
 "integrationsDelegatedWindowOnly" = "Only the owner can change delegated reads, by pressing a control in an Infinitary window.";
 "integrationsDelegatedYieldsCredential" = "%1$@ can return a credential, so it cannot be delegated. Pick an action that returns no secrets.";
 "integrationsDelegatedYieldsQuery" = "%1$@ runs a query the owner did not write, so it cannot be delegated. Pick an action that reads a fixed place.";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "a removed connection";
 "settingsDelegatedKey" = "Can it return a key, token or password?";
 "settingsDelegatedKind" = "What it covers";
-"settingsDelegatedLead" = "Let your first mate decide, for the entries below, to run a read without asking you. Only you can turn this on or change the entries.";
+"settingsDelegatedLead" = "Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.";
 "settingsDelegatedNo" = "No";
 "settingsDelegatedNoDecisions" = "No decisions yet.";
 "settingsDelegatedNone" = "No entries. Nothing is delegated.";
-"settingsDelegatedOff" = "Off: every read asks you as usual.";
-"settingsDelegatedOn" = "On: the first mate may run the reads listed below without asking.";
+"settingsDelegatedOff" = "Off: nothing is delegated.";
+"settingsDelegatedOn" = "On: the entries below are recorded. Reads still ask you as usual.";
 "settingsDelegatedOwnerNote" = "This tool comes from a server, so Infinitary cannot tell what it does. Answer both questions from what you know of it.";
 "settingsDelegatedPlace" = "One place, by example";
 "settingsDelegatedPlaceHelp" = "Give one example request. Every call to the same place is covered, with nothing else added.";
+"settingsDelegatedPlaceOf" = "Place: %1$@";
 "settingsDelegatedProject" = "Project";
 "settingsDelegatedProjectChoose" = "Choose a project";
 "settingsDelegatedRemove" = "Remove";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "Does it take a statement or a query to run?";
 "settingsDelegatedSwitch" = "Delegated reads";
 "settingsDelegatedTitle" = "Delegated reads";
+"settingsDelegatedTurnOff" = "Turn off delegated reads";
 "settingsDelegatedUnreadable" = "The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.";
 "settingsDelegatedYes" = "Yes";
 "settingsDevicesAbilities" = "What it can do";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "Recommend defaults";
 "settingsProjectsDecisionCardsRecommendDescription" = "Each decision still waits for you, with the crewmate's default and recommended answers already picked, so one press accepts them.";
 "settingsProjectsDelegated" = "Delegated reads";
-"settingsProjectsDelegatedDescription" = "Reads you let the first mate run in this project without asking. Change them in Settings, Integrations.";
-"settingsProjectsDelegatedOff" = "The switch is off, so none of these apply.";
+"settingsProjectsDelegatedDescription" = "Reads recorded as delegable in this project. Change them in Settings, Integrations.";
+"settingsProjectsDelegatedOff" = "The switch is off.";
 "settingsProjectsDelivery" = "Offered as a pull request where the project lives, merged together with your other approved changes as one batch pull request, or merged locally with no pull request.";
 "settingsProjectsDeliveryNoBatch" = "Offered as a pull request where the project lives, or merged locally with no pull request.";
 "settingsProjectsDeliveryTitle" = "Where changes go";

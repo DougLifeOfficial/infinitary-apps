@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import type {
   DelegatedEntryRequest,
   DelegatedOwnerSays,
   DelegatedResource,
 } from "@shared/delegatedReads";
 import * as m from "@shared/i18n/messages.generated";
+import { actionSignature } from "../yeses/integrationYeses";
 import type { IntegrationActionSpec } from "./binding";
 import { WHOLE_ACTION } from "./scopes";
 
@@ -19,7 +21,15 @@ import { WHOLE_ACTION } from "./scopes";
 export class DelegatedRefusal extends Error {}
 
 /** One input field of an action, as its schema declares it. */
-export type InputField = { name: string; text: boolean; required: boolean };
+export type InputField = {
+  name: string;
+  text: boolean;
+  required: boolean;
+  /** The type of value the field takes, for a form that builds exact values. */
+  value: "string" | "number" | "boolean";
+  /** The schema the field's exact values are checked against. */
+  schema: unknown;
+};
 
 const SCALARS = new Set(["boolean", "integer", "number", "null"]);
 
@@ -61,14 +71,87 @@ export function inputFields(spec: IntegrationActionSpec): InputField[] | undefin
   }
   if (!schema || typeof schema !== "object") return undefined;
   const { properties, required } = schema as { properties?: unknown; required?: unknown };
-  if (properties === undefined) return [];
+  // A schema naming no properties says nothing of what the action accepts.
   if (!properties || typeof properties !== "object" || Array.isArray(properties)) return undefined;
   const needed = new Set(Array.isArray(required) ? required : []);
+  // An MCP server's input parser does not enforce the schema it advertises,
+  // so none of its bounds can be trusted: every field needs exact values.
+  const trusted = spec.mcpTool === undefined;
   return Object.entries(properties).map(([name, field]) => ({
     name,
-    text: !bounded(field),
+    text: !trusted || !bounded(field),
     required: needed.has(name),
+    value: valueKind(field),
+    schema: field,
   }));
+}
+
+/** The type of exact value a field's schema declares; text when it declares none. */
+function valueKind(schema: unknown): InputField["value"] {
+  const kinds = new Set<string>();
+  const gather = (one: unknown): void => {
+    if (!one || typeof one !== "object") return;
+    const field = one as Record<string, unknown>;
+    for (const value of Array.isArray(field.enum)
+      ? field.enum
+      : "const" in field
+        ? [field.const]
+        : [])
+      kinds.add(typeof value);
+    for (const type of Array.isArray(field.type) ? field.type : [field.type])
+      kinds.add(type === "integer" ? "number" : String(type));
+    for (const key of ["anyOf", "oneOf"] as const)
+      if (Array.isArray(field[key])) field[key].forEach(gather);
+  };
+  gather(schema);
+  return kinds.size === 1 && (kinds.has("number") || kinds.has("boolean"))
+    ? (kinds.values().next().value as InputField["value"])
+    : "string";
+}
+
+/** Whether one exact value is one the field's own schema admits. */
+function admits(schema: unknown, value: unknown): boolean {
+  if (!schema || typeof schema !== "object") return typeof value === "string";
+  const field = schema as Record<string, unknown>;
+  if (Array.isArray(field.enum)) return field.enum.includes(value);
+  if ("const" in field) return field.const === value;
+  for (const key of ["anyOf", "oneOf"] as const)
+    if (Array.isArray(field[key])) return field[key].some((one) => admits(one, value));
+  const types = Array.isArray(field.type) ? field.type : [field.type];
+  return types.some((type) => {
+    if (type === "string") return typeof value === "string";
+    if (type === "boolean") return typeof value === "boolean";
+    if (type === "integer") return Number.isInteger(value);
+    if (type === "number") return typeof value === "number";
+    return false;
+  });
+}
+
+/**
+ * The one revision an entry, the form that built it and its liveness check
+ * share: the action's signature with everything an entry rests on that the
+ * signature leaves out. Any change of it ends the entry.
+ */
+export function actionRevision(spec: IntegrationActionSpec): string {
+  let schema: unknown = null;
+  try {
+    schema = spec.schema ?? spec.input.toJSONSchema({ io: "input" });
+  } catch {
+    // An unreadable schema keeps its entry out anyway (`inputFields`).
+  }
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        actionSignature(spec),
+        spec.effect,
+        spec.destructive ?? false,
+        spec.yields ?? null,
+        spec.scopeBinds ?? null,
+        spec.mcpTool ?? null,
+        schema,
+      ]),
+    )
+    .digest("hex");
 }
 
 /**
@@ -106,7 +189,7 @@ function checkedFields(
       throw new DelegatedRefusal(
         m.integrationsDelegatedUnknownField({ field: name, action: spec.label }),
       );
-    if (field.text && !given[name]?.every((value) => typeof value === "string"))
+    if (!given[name]?.every((value) => admits(field.schema, value)))
       throw new DelegatedRefusal(m.integrationsDelegatedValueType({ field: name }));
   }
 }
@@ -131,7 +214,7 @@ export function resourceFor(
   if (request.resource.kind === "fields") {
     const given = request.resource.fields;
     checkedFields(spec, fields, given);
-    const unbound = fields.filter((field) => field.text && !(field.name in given));
+    const unbound = fields.filter((field) => field.text && !Object.hasOwn(given, field.name));
     if (unbound.length > 0)
       throw new DelegatedRefusal(
         m.integrationsDelegatedFreeText({
@@ -165,5 +248,5 @@ export function resourceFor(
   }
   if (placed.key === WHOLE_ACTION.key)
     throw new DelegatedRefusal(m.integrationsDelegatedPlaceNone());
-  return { resource: { kind: "place", key: placed.key, words: placed.words }, ...said };
+  return { resource: { kind: "place", key: placed.key }, ...said };
 }

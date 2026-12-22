@@ -2429,6 +2429,7 @@ integrationsConnectOfferButton
 integrationsConnectOfferNotNow		
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
+integrationsDelegatedChanged	action	
 integrationsDelegatedDestructive	action	
 integrationsDelegatedDuplicate		
 integrationsDelegatedExample	action,why	
@@ -5448,6 +5449,7 @@ settingsDelegatedOn
 settingsDelegatedOwnerNote		
 settingsDelegatedPlace		
 settingsDelegatedPlaceHelp		
+settingsDelegatedPlaceOf	place	
 settingsDelegatedProject		
 settingsDelegatedProjectChoose		
 settingsDelegatedRemove		
@@ -5456,6 +5458,7 @@ settingsDelegatedSave
 settingsDelegatedStatement		
 settingsDelegatedSwitch		
 settingsDelegatedTitle		
+settingsDelegatedTurnOff		
 settingsDelegatedUnreadable		
 settingsDelegatedYes		
 settingsDevicesAbilities		

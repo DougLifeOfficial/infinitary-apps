@@ -1,9 +1,11 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
 import {
   DELEGATED_DECISIONS_MAX,
   DELEGATED_ENTRIES_MAX,
   DELEGATED_FIELDS_MAX,
+  DELEGATED_RESOURCE_BYTES_MAX,
   DELEGATED_VALUE_MAX,
   DELEGATED_VALUES_MAX,
   delegatedEntryRequestSchema,
@@ -14,6 +16,7 @@ import {
   GITHUB_READ,
   PROJECT,
   policyIn,
+  revisionOf,
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 
@@ -29,6 +32,7 @@ const read = (values: unknown) => ({
   project: PROJECT,
   connection: GITHUB,
   action: GITHUB_READ.name,
+  revision: revisionOf(GITHUB, GITHUB_READ.name),
   resource: { kind: "fields", fields: { path: values } },
 });
 
@@ -71,6 +75,25 @@ describe("what the delegated read policy takes in", () => {
     expect(
       delegatedEntryRequestSchema.safeParse(withFields(DELEGATED_FIELDS_MAX + 1)).success,
     ).toBe(false);
+  });
+
+  it(`keeps one entry's exact values within ${DELEGATED_RESOURCE_BYTES_MAX} characters, so a full policy still fits a link`, () => {
+    const long = (count: number) =>
+      read(Array.from({ length: count }, (_, n) => `/${n}`.padEnd(DELEGATED_VALUE_MAX, "a")));
+    expect(delegatedEntryRequestSchema.safeParse(long(3)).success).toBe(true);
+    expect(delegatedEntryRequestSchema.safeParse(long(4)).success).toBe(false);
+    const { policy } = policyIn(scratchDir("delegated-bounded-"));
+    for (let n = 0; n < DELEGATED_ENTRIES_MAX; n += 1)
+      policy.add(
+        delegatedEntryRequestSchema.parse({
+          ...long(4),
+          resource: {
+            kind: "fields",
+            fields: { path: Array.from({ length: 4 }, (_, v) => `/${n}-${v}`.padEnd(2000, "a")) },
+          },
+        }),
+      );
+    expect(JSON.stringify(policy.view()).length).toBeLessThan(CONNECTION_MAX_FRAME_BYTES / 8);
   });
 
   it(`reads a file holding more than ${DELEGATED_ENTRIES_MAX} entries or ${DELEGATED_DECISIONS_MAX} decisions as unreadable and off`, () => {

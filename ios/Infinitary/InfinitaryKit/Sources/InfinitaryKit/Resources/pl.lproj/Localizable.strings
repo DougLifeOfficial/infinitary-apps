@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "Nie teraz";
 "integrationsConnectOfferOpen" = "Otwórz Integracje, aby zalogować się do %1$@.";
 "integrationsConnectOfferTitle" = "Połącz %1$@";
+"integrationsDelegatedChanged" = "%1$@ zmieniło się po wyświetleniu w tym formularzu. Wybierz je ponownie.";
 "integrationsDelegatedDestructive" = "%1$@ może niszczyć dane, więc nie można go delegować. Wybierz działanie, które tylko odczytuje.";
 "integrationsDelegatedDuplicate" = "Taki wpis już istnieje.";
 "integrationsDelegatedExample" = "Przykładowe żądanie dla %1$@ zostało odrzucone: %2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ przyjmuje instrukcję lub zwraca klucz, więc nie można go delegować. Wybierz narzędzie, które nie robi żadnej z tych rzeczy.";
 "integrationsDelegatedPlaceNone" = "Ten przykład nie wskazuje jednego miejsca. Podaj przykład czytający jedno miejsce.";
 "integrationsDelegatedUnknownField" = "%2$@ nie jest polem działania %1$@.";
-"integrationsDelegatedValueType" = "%1$@ przyjmuje tylko wartości tekstowe.";
+"integrationsDelegatedValueType" = "Wartość pola %1$@ nie jest akceptowana przez to wejście. Użyj typu, który deklaruje.";
 "integrationsDelegatedWindowOnly" = "Tylko właściciel może zmieniać delegowane odczyty, naciskając przycisk w oknie Infinitary.";
 "integrationsDelegatedYieldsCredential" = "%1$@ może zwracać dane uwierzytelniające, więc nie można go delegować. Wybierz działanie, które nie zwraca sekretów.";
 "integrationsDelegatedYieldsQuery" = "%1$@ wykonuje zapytanie, którego właściciel nie napisał, więc nie można go delegować. Wybierz działanie czytające stałe miejsce.";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "usunięte połączenie";
 "settingsDelegatedKey" = "Czy może zwrócić klucz, token lub hasło?";
 "settingsDelegatedKind" = "Czego dotyczy";
-"settingsDelegatedLead" = "Pozwól pierwszemu oficerowi zdecydować, dla poniższych wpisów, czy wykonać odczyt bez pytania cię. Tylko ty możesz to włączyć lub zmienić wpisy.";
+"settingsDelegatedLead" = "Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.";
 "settingsDelegatedNo" = "Nie";
 "settingsDelegatedNoDecisions" = "Brak decyzji.";
 "settingsDelegatedNone" = "Brak wpisów. Nic nie jest delegowane.";
-"settingsDelegatedOff" = "Wyłączone: każdy odczyt jak zwykle pyta o zgodę.";
-"settingsDelegatedOn" = "Włączone: pierwszy oficer może wykonywać wymienione poniżej odczyty bez pytania.";
+"settingsDelegatedOff" = "Wyłączone: nic nie jest delegowane.";
+"settingsDelegatedOn" = "Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.";
 "settingsDelegatedOwnerNote" = "To narzędzie pochodzi z serwera, więc Infinitary nie wie, co robi. Odpowiedz na oba pytania na podstawie tego, co o nim wiesz.";
 "settingsDelegatedPlace" = "Jedno miejsce, na przykładzie";
 "settingsDelegatedPlaceHelp" = "Podaj jedno przykładowe żądanie. Obejmuje każde wywołanie tego samego miejsca, bez niczego dodatkowego.";
+"settingsDelegatedPlaceOf" = "Miejsce: %1$@";
 "settingsDelegatedProject" = "Projekt";
 "settingsDelegatedProjectChoose" = "Wybierz projekt";
 "settingsDelegatedRemove" = "Usuń";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "Czy przyjmuje instrukcję lub zapytanie do wykonania?";
 "settingsDelegatedSwitch" = "Delegowane odczyty";
 "settingsDelegatedTitle" = "Delegowane odczyty";
+"settingsDelegatedTurnOff" = "Wyłącz delegowane odczyty";
 "settingsDelegatedUnreadable" = "Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.";
 "settingsDelegatedYes" = "Tak";
 "settingsDevicesAbilities" = "Co może robić";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "Polecaj opcje";
 "settingsProjectsDecisionCardsRecommendDescription" = "Każda decyzja nadal czeka na ciebie, ale opcje domyślne i polecane odpowiedzi członka załogi są już zaznaczone, więc wystarczy jedno naciśnięcie, aby je przyjąć.";
 "settingsProjectsDelegated" = "Delegowane odczyty";
-"settingsProjectsDelegatedDescription" = "Odczyty, które pierwszy oficer może w tym projekcie wykonywać bez pytania. Zmienisz je w Ustawieniach, Integracje.";
-"settingsProjectsDelegatedOff" = "Przełącznik jest wyłączony, więc żaden wpis nie obowiązuje.";
+"settingsProjectsDelegatedDescription" = "Odczyty zapisane w tym projekcie jako możliwe do delegowania. Zmienisz je w Ustawieniach, Integracje.";
+"settingsProjectsDelegatedOff" = "Przełącznik jest wyłączony.";
 "settingsProjectsDelivery" = "Proponowane jako pull request tam, gdzie znajduje się projekt, scalane razem z innymi twoimi zatwierdzonymi zmianami jako jeden zbiorczy pull request albo scalane lokalnie bez pull requesta.";
 "settingsProjectsDeliveryNoBatch" = "Proponowane jako pull request tam, gdzie znajduje się projekt, albo scalane lokalnie bez pull requesta.";
 "settingsProjectsDeliveryTitle" = "Dokąd trafiają zmiany";

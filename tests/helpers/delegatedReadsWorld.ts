@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { IntegrationActionSpec } from "../../src/core/integrations/binding";
+import { actionRevision } from "../../src/core/integrations/delegatedEligibility";
 import {
   DelegatedReadPolicy,
   type PolicyRow,
@@ -7,9 +8,8 @@ import {
 } from "../../src/core/integrations/delegatedReads";
 import { forgeScope } from "../../src/core/integrations/scopes";
 import { IntegrationSettingsStore } from "../../src/core/integrations/store";
-import { actionSignature, signatureHolds } from "../../src/core/yeses/integrationYeses";
 
-/** GitHub's read as the kind declares it: a path anyone could write, bound to one project by its scope. */
+/** A forge-style read that declares a place: a path anyone could write, bound to one project by its scope. */
 export const GITHUB_READ: IntegrationActionSpec = {
   name: "read",
   label: "Read from GitHub",
@@ -141,7 +141,8 @@ export function policyIn(
     rows?: readonly PolicyRow[];
     marks?: RuleMarks;
     now?: () => number;
-    held?: (spec: IntegrationActionSpec, signature: string) => boolean;
+    /** The actions have changed since the entries were written. */
+    revised?: boolean;
   } = {},
 ): { policy: DelegatedReadPolicy; store: IntegrationSettingsStore; marks: RuleMarks } {
   const marks = options.marks ?? {};
@@ -149,11 +150,11 @@ export function policyIn(
   const world: PolicyWorld = {
     rows: () => rows,
     projects: () => [PROJECT, OTHER_PROJECT],
+    revision: actionRevision,
     bound: (row, spec) => ({
-      signature: actionSignature(spec),
+      signature: options.revised ? `${actionRevision(spec)}-revised` : actionRevision(spec),
       mark: marks[`${row.ref}/${spec.name}`] ?? "",
     }),
-    holds: options.held ?? signatureHolds,
   };
   const store = new IntegrationSettingsStore(root);
   return {
@@ -161,4 +162,13 @@ export function policyIn(
     store,
     marks,
   };
+}
+
+/** The revision a form would carry back for one action of the fixture connections. */
+export function revisionOf(connection: string, action: string): string {
+  const spec = CONNECTIONS.find((row) => row.ref === connection)?.actions.find(
+    (one) => one.name === action,
+  );
+  if (!spec) throw new Error(`no fixture action ${connection}/${action}`);
+  return actionRevision(spec);
 }

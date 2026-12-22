@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "Не сейчас";
 "integrationsConnectOfferOpen" = "Откройте Интеграции, чтобы войти в %1$@.";
 "integrationsConnectOfferTitle" = "Подключить %1$@";
+"integrationsDelegatedChanged" = "%1$@ изменилось после того, как форма его показала. Выберите его снова.";
 "integrationsDelegatedDestructive" = "%1$@ может уничтожать данные, поэтому его нельзя делегировать. Выберите действие, которое только читает.";
 "integrationsDelegatedDuplicate" = "Такая запись уже есть.";
 "integrationsDelegatedExample" = "Пример запроса для %1$@ отклонён: %2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ принимает инструкцию или возвращает ключ, поэтому его нельзя делегировать. Выберите инструмент, который не делает ни того ни другого.";
 "integrationsDelegatedPlaceNone" = "Этот пример не указывает на одно место. Приведите пример, читающий одно место.";
 "integrationsDelegatedUnknownField" = "%2$@ не является полем действия %1$@.";
-"integrationsDelegatedValueType" = "%1$@ принимает только текстовые значения.";
+"integrationsDelegatedValueType" = "Значение для %1$@ это поле не принимает. Используйте заявленный им тип.";
 "integrationsDelegatedWindowOnly" = "Менять делегированное чтение может только владелец, нажав элемент управления в окне Infinitary.";
 "integrationsDelegatedYieldsCredential" = "%1$@ может вернуть учётные данные, поэтому его нельзя делегировать. Выберите действие, не возвращающее секреты.";
 "integrationsDelegatedYieldsQuery" = "%1$@ выполняет запрос, который владелец не писал, поэтому его нельзя делегировать. Выберите действие, читающее фиксированное место.";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "удалённое подключение";
 "settingsDelegatedKey" = "Может ли он вернуть ключ, токен или пароль?";
 "settingsDelegatedKind" = "Что охватывает";
-"settingsDelegatedLead" = "Позвольте старпому самому решать, для записей ниже, выполнять чтение без вашего вопроса. Включить это или изменить записи можете только вы.";
+"settingsDelegatedLead" = "Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.";
 "settingsDelegatedNo" = "Нет";
 "settingsDelegatedNoDecisions" = "Решений пока нет.";
 "settingsDelegatedNone" = "Записей нет. Ничего не делегировано.";
-"settingsDelegatedOff" = "Выключено: любое чтение, как обычно, спрашивает вас.";
-"settingsDelegatedOn" = "Включено: старпом может без вопросов выполнять чтение из списка ниже.";
+"settingsDelegatedOff" = "Выключено: ничего не делегировано.";
+"settingsDelegatedOn" = "Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.";
 "settingsDelegatedOwnerNote" = "Этот инструмент предоставлен сервером, поэтому Infinitary не знает, что он делает. Ответьте на оба вопроса по тому, что вам известно.";
 "settingsDelegatedPlace" = "Одно место, по примеру";
 "settingsDelegatedPlaceHelp" = "Укажите один пример запроса. Покрывается каждый вызов того же места, и ничего больше.";
+"settingsDelegatedPlaceOf" = "Место: %1$@";
 "settingsDelegatedProject" = "Проект";
 "settingsDelegatedProjectChoose" = "Выберите проект";
 "settingsDelegatedRemove" = "Удалить";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "Принимает ли он инструкцию или запрос для выполнения?";
 "settingsDelegatedSwitch" = "Делегированное чтение";
 "settingsDelegatedTitle" = "Делегированное чтение";
+"settingsDelegatedTurnOff" = "Выключить делегированное чтение";
 "settingsDelegatedUnreadable" = "Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.";
 "settingsDelegatedYes" = "Да";
 "settingsDevicesAbilities" = "Что он может";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "Рекомендовать варианты";
 "settingsProjectsDecisionCardsRecommendDescription" = "Каждое решение по-прежнему ждёт вас, но варианты по умолчанию и рекомендованные ответы члена экипажа уже выбраны, так что их можно принять одним нажатием.";
 "settingsProjectsDelegated" = "Делегированное чтение";
-"settingsProjectsDelegatedDescription" = "Чтение, которое старпом может выполнять в этом проекте без вопросов. Изменить можно в Настройках, Интеграции.";
-"settingsProjectsDelegatedOff" = "Переключатель выключен, поэтому ничто из этого не действует.";
+"settingsProjectsDelegatedDescription" = "Чтение, записанное в этом проекте как делегируемое. Изменить можно в Настройках, Интеграции.";
+"settingsProjectsDelegatedOff" = "Переключатель выключен.";
 "settingsProjectsDelivery" = "Предлагаются как пул-реквест там, где размещён проект, сливаются вместе с другими вашими одобренными изменениями одним пакетным пул-реквестом или сливаются локально, без пул-реквеста.";
 "settingsProjectsDeliveryNoBatch" = "Предлагаются как пул-реквест там, где размещён проект, или сливаются локально, без пул-реквеста.";
 "settingsProjectsDeliveryTitle" = "Куда идут изменения";

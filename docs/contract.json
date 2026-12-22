@@ -63893,16 +63893,11 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 65536
-                        },
-                        "words": {
-                          "type": "string",
-                          "maxLength": 65536
                         }
                       },
                       "required": [
                         "kind",
-                        "key",
-                        "words"
+                        "key"
                       ]
                     }
                   ]
@@ -64003,6 +63998,10 @@
                   "type": "string",
                   "maxLength": 64
                 },
+                "revision": {
+                  "type": "string",
+                  "maxLength": 64
+                },
                 "fields": {
                   "maxItems": 64,
                   "type": "array",
@@ -64018,12 +64017,21 @@
                       },
                       "required": {
                         "type": "boolean"
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
                       }
                     },
                     "required": [
                       "name",
                       "text",
-                      "required"
+                      "required",
+                      "value"
                     ]
                   }
                 },
@@ -64044,6 +64052,7 @@
                 "name",
                 "action",
                 "label",
+                "revision",
                 "fields",
                 "place",
                 "asksOwner"
@@ -64167,16 +64176,11 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 65536
-                        },
-                        "words": {
-                          "type": "string",
-                          "maxLength": 65536
                         }
                       },
                       "required": [
                         "kind",
-                        "key",
-                        "words"
+                        "key"
                       ]
                     }
                   ]
@@ -64277,6 +64281,10 @@
                   "type": "string",
                   "maxLength": 64
                 },
+                "revision": {
+                  "type": "string",
+                  "maxLength": 64
+                },
                 "fields": {
                   "maxItems": 64,
                   "type": "array",
@@ -64292,12 +64300,21 @@
                       },
                       "required": {
                         "type": "boolean"
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
                       }
                     },
                     "required": [
                       "name",
                       "text",
-                      "required"
+                      "required",
+                      "value"
                     ]
                   }
                 },
@@ -64318,6 +64335,7 @@
                 "name",
                 "action",
                 "label",
+                "revision",
                 "fields",
                 "place",
                 "asksOwner"
@@ -64441,16 +64459,11 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 65536
-                        },
-                        "words": {
-                          "type": "string",
-                          "maxLength": 65536
                         }
                       },
                       "required": [
                         "kind",
-                        "key",
-                        "words"
+                        "key"
                       ]
                     }
                   ]
@@ -64551,6 +64564,10 @@
                   "type": "string",
                   "maxLength": 64
                 },
+                "revision": {
+                  "type": "string",
+                  "maxLength": 64
+                },
                 "fields": {
                   "maxItems": 64,
                   "type": "array",
@@ -64566,12 +64583,21 @@
                       },
                       "required": {
                         "type": "boolean"
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
                       }
                     },
                     "required": [
                       "name",
                       "text",
-                      "required"
+                      "required",
+                      "value"
                     ]
                   }
                 },
@@ -64592,6 +64618,7 @@
                 "name",
                 "action",
                 "label",
+                "revision",
                 "fields",
                 "place",
                 "asksOwner"
@@ -64631,6 +64658,10 @@
               "action": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{0,47}$"
+              },
+              "revision": {
+                "type": "string",
+                "maxLength": 64
               },
               "resource": {
                 "oneOf": [
@@ -64718,6 +64749,7 @@
               "project",
               "connection",
               "action",
+              "revision",
               "resource"
             ],
             "additionalProperties": false
@@ -64825,16 +64857,11 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 65536
-                        },
-                        "words": {
-                          "type": "string",
-                          "maxLength": 65536
                         }
                       },
                       "required": [
                         "kind",
-                        "key",
-                        "words"
+                        "key"
                       ]
                     }
                   ]
@@ -64935,6 +64962,10 @@
                   "type": "string",
                   "maxLength": 64
                 },
+                "revision": {
+                  "type": "string",
+                  "maxLength": 64
+                },
                 "fields": {
                   "maxItems": 64,
                   "type": "array",
@@ -64950,12 +64981,21 @@
                       },
                       "required": {
                         "type": "boolean"
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
                       }
                     },
                     "required": [
                       "name",
                       "text",
-                      "required"
+                      "required",
+                      "value"
                     ]
                   }
                 },
@@ -64976,6 +65016,7 @@
                 "name",
                 "action",
                 "label",
+                "revision",
                 "fields",
                 "place",
                 "asksOwner"
@@ -65107,16 +65148,11 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 65536
-                        },
-                        "words": {
-                          "type": "string",
-                          "maxLength": 65536
                         }
                       },
                       "required": [
                         "kind",
-                        "key",
-                        "words"
+                        "key"
                       ]
                     }
                   ]
@@ -65217,6 +65253,10 @@
                   "type": "string",
                   "maxLength": 64
                 },
+                "revision": {
+                  "type": "string",
+                  "maxLength": 64
+                },
                 "fields": {
                   "maxItems": 64,
                   "type": "array",
@@ -65232,12 +65272,21 @@
                       },
                       "required": {
                         "type": "boolean"
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
                       }
                     },
                     "required": [
                       "name",
                       "text",
-                      "required"
+                      "required",
+                      "value"
                     ]
                   }
                 },
@@ -65258,6 +65307,7 @@
                 "name",
                 "action",
                 "label",
+                "revision",
                 "fields",
                 "place",
                 "asksOwner"

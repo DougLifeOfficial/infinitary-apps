@@ -2619,6 +2619,7 @@
     <string name="integrationsConnectOfferNotNow">Để sau</string>
     <string name="integrationsConnectOfferOpen">Mở Tích hợp để đăng nhập vào %1$s.</string>
     <string name="integrationsConnectOfferTitle">Kết nối %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s đã thay đổi sau khi biểu mẫu này hiển thị nó. Hãy chọn lại.</string>
     <string name="integrationsDelegatedDestructive">%1$s có thể phá hủy dữ liệu nên không thể ủy quyền. Hãy chọn thao tác chỉ đọc.</string>
     <string name="integrationsDelegatedDuplicate">Mục đó đã tồn tại.</string>
     <string name="integrationsDelegatedExample">Yêu cầu ví dụ cho %1$s bị từ chối: %2$s</string>
@@ -2635,7 +2636,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s nhận một câu lệnh hoặc trả về khóa nên không thể ủy quyền. Hãy chọn công cụ không làm cả hai việc đó.</string>
     <string name="integrationsDelegatedPlaceNone">Ví dụ đó không chỉ ra một vị trí cụ thể. Hãy đưa ví dụ đọc một vị trí.</string>
     <string name="integrationsDelegatedUnknownField">%2$s không phải là trường của %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s chỉ nhận giá trị văn bản.</string>
+    <string name="integrationsDelegatedValueType">Một giá trị của %1$s không được trường này chấp nhận. Hãy dùng kiểu mà nó khai báo.</string>
     <string name="integrationsDelegatedWindowOnly">Chỉ chủ sở hữu mới đổi được quyền đọc được ủy quyền, bằng cách nhấn một nút trong cửa sổ Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s có thể trả về thông tin xác thực nên không thể ủy quyền. Hãy chọn thao tác không trả về bí mật.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s chạy một truy vấn mà chủ sở hữu không viết nên không thể ủy quyền. Hãy chọn thao tác đọc một vị trí cố định.</string>
@@ -5869,15 +5870,16 @@
     <string name="settingsDelegatedGone">một kết nối đã xóa</string>
     <string name="settingsDelegatedKey">Nó có thể trả về khóa, token hoặc mật khẩu không?</string>
     <string name="settingsDelegatedKind">Phạm vi</string>
-    <string name="settingsDelegatedLead">Cho phép thuyền phó của bạn tự quyết định, với các mục bên dưới, chạy một thao tác đọc mà không hỏi bạn. Chỉ bạn mới bật được mục này hoặc đổi các mục.</string>
+    <string name="settingsDelegatedLead">Ghi lại những thao tác đọc bạn sẵn sàng ủy quyền. Hiện tại các thao tác đọc vẫn hỏi bạn như thường lệ. Chỉ bạn mới bật được mục này hoặc đổi các mục.</string>
     <string name="settingsDelegatedNo">Không</string>
     <string name="settingsDelegatedNoDecisions">Chưa có quyết định nào.</string>
     <string name="settingsDelegatedNone">Chưa có mục nào. Không có gì được ủy quyền.</string>
-    <string name="settingsDelegatedOff">Tắt: mọi thao tác đọc vẫn hỏi bạn như thường lệ.</string>
-    <string name="settingsDelegatedOn">Bật: thuyền phó có thể chạy các thao tác đọc liệt kê bên dưới mà không cần hỏi.</string>
+    <string name="settingsDelegatedOff">Tắt: không có gì được ủy quyền.</string>
+    <string name="settingsDelegatedOn">Bật: các mục bên dưới đã được ghi lại. Các thao tác đọc vẫn hỏi bạn như thường lệ.</string>
     <string name="settingsDelegatedOwnerNote">Công cụ này đến từ một máy chủ nên Infinitary không biết nó làm gì. Hãy trả lời hai câu hỏi theo hiểu biết của bạn.</string>
     <string name="settingsDelegatedPlace">Một vị trí, theo ví dụ</string>
     <string name="settingsDelegatedPlaceHelp">Nhập một yêu cầu ví dụ. Mọi lệnh gọi tới cùng vị trí đều được bao phủ, không thêm gì khác.</string>
+    <string name="settingsDelegatedPlaceOf">Nơi: %1$s</string>
     <string name="settingsDelegatedProject">Dự án</string>
     <string name="settingsDelegatedProjectChoose">Chọn một dự án</string>
     <string name="settingsDelegatedRemove">Xóa</string>
@@ -5886,6 +5888,7 @@
     <string name="settingsDelegatedStatement">Nó có nhận câu lệnh hoặc truy vấn để chạy không?</string>
     <string name="settingsDelegatedSwitch">Quyền đọc được ủy quyền</string>
     <string name="settingsDelegatedTitle">Quyền đọc được ủy quyền</string>
+    <string name="settingsDelegatedTurnOff">Tắt quyền đọc được ủy quyền</string>
     <string name="settingsDelegatedUnreadable">Không đọc được chính sách đã lưu nên quyền đọc được ủy quyền đang tắt. Bật lại để bắt đầu chính sách mới.</string>
     <string name="settingsDelegatedYes">Có</string>
     <string name="settingsDevicesAbilities">Máy này làm được gì</string>
@@ -7237,8 +7240,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Đề xuất mặc định</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Mỗi quyết định vẫn chờ bạn, với câu trả lời mặc định và được đề xuất của thủy thủ đã chọn sẵn, nên chỉ cần nhấn một lần để chấp nhận.</string>
     <string name="settingsProjectsDelegated">Quyền đọc được ủy quyền</string>
-    <string name="settingsProjectsDelegatedDescription">Các thao tác đọc thuyền phó có thể chạy trong dự án này mà không hỏi. Đổi trong Cài đặt, Tích hợp.</string>
-    <string name="settingsProjectsDelegatedOff">Công tắc đang tắt nên không mục nào áp dụng.</string>
+    <string name="settingsProjectsDelegatedDescription">Các thao tác đọc được ghi nhận là có thể ủy quyền trong dự án này. Đổi trong Cài đặt, Tích hợp.</string>
+    <string name="settingsProjectsDelegatedOff">Công tắc đang tắt.</string>
     <string name="settingsProjectsDelivery">Đề xuất dưới dạng pull request tại nơi lưu trữ dự án, gộp chung với các thay đổi đã duyệt khác thành một pull request theo lô, hoặc gộp cục bộ không cần pull request.</string>
     <string name="settingsProjectsDeliveryNoBatch">Đề xuất dưới dạng pull request tại nơi lưu trữ dự án, hoặc gộp cục bộ không cần pull request.</string>
     <string name="settingsProjectsDeliveryTitle">Nơi chuyển các thay đổi</string>

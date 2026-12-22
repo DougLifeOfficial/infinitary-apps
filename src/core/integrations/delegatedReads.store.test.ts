@@ -7,6 +7,7 @@ import {
   KEY_READ,
   PROJECT,
   policyIn,
+  revisionOf,
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 
@@ -23,6 +24,7 @@ const exact = (path: string) => ({
   project: PROJECT,
   connection: GITHUB,
   action: GITHUB_READ.name,
+  revision: revisionOf(GITHUB, GITHUB_READ.name),
   resource: { kind: "fields" as const, fields: { path: [path] } },
 });
 
@@ -105,7 +107,7 @@ describe("the delegated read policy's file", () => {
     expect(policy.view().entries[0]?.live).toBe(true);
     marks[`${GITHUB}/${GITHUB_READ.name}`] = "rule-changed";
     expect(policy.view().entries[0]?.live).toBe(false);
-    const changed = policyIn(root, { held: () => false });
+    const changed = policyIn(root, { revised: true });
     expect(changed.policy.view().entries[0]?.live).toBe(false);
   });
 

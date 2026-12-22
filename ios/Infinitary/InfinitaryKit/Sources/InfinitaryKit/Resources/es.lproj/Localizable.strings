@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "Ahora no";
 "integrationsConnectOfferOpen" = "Abre Integraciones para iniciar sesión en %1$@.";
 "integrationsConnectOfferTitle" = "Conectar %1$@";
+"integrationsDelegatedChanged" = "%1$@ cambió después de que este formulario lo mostrara. Elígelo de nuevo.";
 "integrationsDelegatedDestructive" = "%1$@ puede destruir datos, así que no se puede delegar. Elige una acción que solo lea.";
 "integrationsDelegatedDuplicate" = "Esa entrada ya existe.";
 "integrationsDelegatedExample" = "Se rechazó la solicitud de ejemplo para %1$@: %2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ acepta una sentencia o devuelve una clave, así que no se puede delegar. Elige una herramienta que no haga ninguna de las dos cosas.";
 "integrationsDelegatedPlaceNone" = "Ese ejemplo no nombra un lugar concreto. Da un ejemplo que lea un solo lugar.";
 "integrationsDelegatedUnknownField" = "%2$@ no es una entrada de %1$@.";
-"integrationsDelegatedValueType" = "%1$@ solo admite valores de texto.";
+"integrationsDelegatedValueType" = "Un valor de %1$@ no es de los que admite esa entrada. Usa el tipo que declara.";
 "integrationsDelegatedWindowOnly" = "Solo el propietario puede cambiar las lecturas delegadas, pulsando un control en una ventana de Infinitary.";
 "integrationsDelegatedYieldsCredential" = "%1$@ puede devolver una credencial, así que no se puede delegar. Elige una acción que no devuelva secretos.";
 "integrationsDelegatedYieldsQuery" = "%1$@ ejecuta una consulta que el propietario no escribió, así que no se puede delegar. Elige una acción que lea un lugar fijo.";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "una conexión eliminada";
 "settingsDelegatedKey" = "¿Puede devolver una clave, un token o una contraseña?";
 "settingsDelegatedKind" = "Qué cubre";
-"settingsDelegatedLead" = "Deja que tu primer oficial decida, para las entradas de abajo, ejecutar una lectura sin preguntarte. Solo tú puedes activarlo o cambiar las entradas.";
+"settingsDelegatedLead" = "Anota qué lecturas estás dispuesto a delegar. Por ahora las lecturas siguen preguntándote como siempre. Solo tú puedes activarlo o cambiar las entradas.";
 "settingsDelegatedNo" = "No";
 "settingsDelegatedNoDecisions" = "Aún no hay decisiones.";
 "settingsDelegatedNone" = "Sin entradas. No se delega nada.";
-"settingsDelegatedOff" = "Desactivado: cada lectura te pregunta como siempre.";
-"settingsDelegatedOn" = "Activado: el primer oficial puede ejecutar sin preguntar las lecturas de la lista.";
+"settingsDelegatedOff" = "Desactivado: no se delega nada.";
+"settingsDelegatedOn" = "Activado: las entradas de abajo quedan anotadas. Las lecturas siguen preguntándote como siempre.";
 "settingsDelegatedOwnerNote" = "Esta herramienta viene de un servidor, así que Infinitary no puede saber qué hace. Responde las dos preguntas según lo que sepas de ella.";
 "settingsDelegatedPlace" = "Un lugar, con un ejemplo";
 "settingsDelegatedPlaceHelp" = "Da una solicitud de ejemplo. Se cubre toda llamada al mismo lugar, sin nada más añadido.";
+"settingsDelegatedPlaceOf" = "Lugar: %1$@";
 "settingsDelegatedProject" = "Proyecto";
 "settingsDelegatedProjectChoose" = "Elige un proyecto";
 "settingsDelegatedRemove" = "Quitar";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "¿Acepta una sentencia o consulta para ejecutar?";
 "settingsDelegatedSwitch" = "Lecturas delegadas";
 "settingsDelegatedTitle" = "Lecturas delegadas";
+"settingsDelegatedTurnOff" = "Desactivar las lecturas delegadas";
 "settingsDelegatedUnreadable" = "No se pudo leer la política guardada, así que las lecturas delegadas están desactivadas. Actívalas de nuevo para empezar una nueva.";
 "settingsDelegatedYes" = "Sí";
 "settingsDevicesAbilities" = "Qué puede hacer";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "Recomendar por defecto";
 "settingsProjectsDecisionCardsRecommendDescription" = "Cada decisión sigue esperándote, con la opción por defecto y las respuestas recomendadas del tripulante ya marcadas, así que un toque las acepta.";
 "settingsProjectsDelegated" = "Lecturas delegadas";
-"settingsProjectsDelegatedDescription" = "Lecturas que dejas que el primer oficial ejecute en este proyecto sin preguntar. Cámbialas en Configuración, Integraciones.";
-"settingsProjectsDelegatedOff" = "El interruptor está apagado, así que ninguna se aplica.";
+"settingsProjectsDelegatedDescription" = "Lecturas anotadas como delegables en este proyecto. Cámbialas en Configuración, Integraciones.";
+"settingsProjectsDelegatedOff" = "El interruptor está apagado.";
 "settingsProjectsDelivery" = "Se ofrece como solicitud de incorporación de cambios donde se aloja el proyecto, se fusiona junto con tus otros cambios aprobados como una sola solicitud de incorporación de cambios por lotes, o se fusiona localmente sin solicitud de incorporación de cambios.";
 "settingsProjectsDeliveryNoBatch" = "Se ofrece como solicitud de incorporación de cambios donde se aloja el proyecto, o se fusiona localmente sin solicitud de incorporación de cambios.";
 "settingsProjectsDeliveryTitle" = "Adónde van los cambios";

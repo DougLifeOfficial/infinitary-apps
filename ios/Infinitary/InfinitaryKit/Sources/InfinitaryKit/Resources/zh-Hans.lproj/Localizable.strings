@@ -2337,6 +2337,7 @@
 "integrationsConnectOfferNotNow" = "暂不";
 "integrationsConnectOfferOpen" = "打开“集成”登录 %1$@。";
 "integrationsConnectOfferTitle" = "连接 %1$@";
+"integrationsDelegatedChanged" = "%1$@ 在此表单显示后发生了变化。请重新选择。";
 "integrationsDelegatedDestructive" = "%1$@ 可能销毁数据，因此不能委托。请选择只读取的操作。";
 "integrationsDelegatedDuplicate" = "该条目已存在。";
 "integrationsDelegatedExample" = "%1$@ 的示例请求被拒绝：%2$@";
@@ -2353,7 +2354,7 @@
 "integrationsDelegatedOwnerYes" = "%1$@ 接受语句或返回密钥，因此不能委托。请选择两者都不做的工具。";
 "integrationsDelegatedPlaceNone" = "该示例没有指向单一位置。请给出读取单一位置的示例。";
 "integrationsDelegatedUnknownField" = "%2$@ 不是 %1$@ 的输入。";
-"integrationsDelegatedValueType" = "%1$@ 只接受文本值。";
+"integrationsDelegatedValueType" = "%1$@ 的某个值不是该输入接受的值。请使用它声明的类型。";
 "integrationsDelegatedWindowOnly" = "只有所有者可以更改委托读取，需要在 Infinitary 窗口中手动操作。";
 "integrationsDelegatedYieldsCredential" = "%1$@ 可能返回凭据，因此不能委托。请选择不返回机密的操作。";
 "integrationsDelegatedYieldsQuery" = "%1$@ 会运行所有者没有写过的查询，因此不能委托。请选择读取固定位置的操作。";
@@ -5227,15 +5228,16 @@
 "settingsDelegatedGone" = "已移除的连接";
 "settingsDelegatedKey" = "它是否可能返回密钥、令牌或密码？";
 "settingsDelegatedKind" = "涵盖范围";
-"settingsDelegatedLead" = "对于下面的条目，允许大副自行决定在不询问你的情况下执行读取。只有你可以开启它或更改条目。";
+"settingsDelegatedLead" = "记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。";
 "settingsDelegatedNo" = "否";
 "settingsDelegatedNoDecisions" = "还没有决定。";
 "settingsDelegatedNone" = "没有条目。没有任何委托。";
-"settingsDelegatedOff" = "已关闭：每次读取都照常询问你。";
-"settingsDelegatedOn" = "已开启：大副可以不经询问执行下面列出的读取。";
+"settingsDelegatedOff" = "已关闭：没有任何委托。";
+"settingsDelegatedOn" = "已开启：下方条目已记录。读取仍会像往常一样询问你。";
 "settingsDelegatedOwnerNote" = "此工具来自服务器，Infinitary 无法得知它的作用。请根据你所知道的回答这两个问题。";
 "settingsDelegatedPlace" = "单一位置（以示例指定）";
 "settingsDelegatedPlaceHelp" = "给出一个示例请求。对同一位置的每次调用都被覆盖，不会附带其他内容。";
+"settingsDelegatedPlaceOf" = "位置：%1$@";
 "settingsDelegatedProject" = "项目";
 "settingsDelegatedProjectChoose" = "选择项目";
 "settingsDelegatedRemove" = "移除";
@@ -5244,6 +5246,7 @@
 "settingsDelegatedStatement" = "它是否接受要运行的语句或查询？";
 "settingsDelegatedSwitch" = "委托读取";
 "settingsDelegatedTitle" = "委托读取";
+"settingsDelegatedTurnOff" = "关闭委托读取";
 "settingsDelegatedUnreadable" = "无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。";
 "settingsDelegatedYes" = "是";
 "settingsDevicesAbilities" = "它能做什么";
@@ -6487,8 +6490,8 @@
 "settingsProjectsDecisionCardsRecommend" = "推荐默认";
 "settingsProjectsDecisionCardsRecommendDescription" = "每个决定仍然等你来选，船员的默认选项和推荐答案已预先选好，点一下即可接受。";
 "settingsProjectsDelegated" = "委托读取";
-"settingsProjectsDelegatedDescription" = "你允许大副在此项目中不经询问执行的读取。可在设置的“集成”中更改。";
-"settingsProjectsDelegatedOff" = "开关已关闭，因此这些都不适用。";
+"settingsProjectsDelegatedDescription" = "此项目中记录为可委托的读取。可在设置的“集成”中更改。";
+"settingsProjectsDelegatedOff" = "开关已关闭。";
 "settingsProjectsDelivery" = "在项目托管处以拉取请求提交、与你其他已批准的改动一起合成一个批量拉取请求合并，或不经拉取请求本地合并。";
 "settingsProjectsDeliveryNoBatch" = "在项目托管处以拉取请求提交，或不经拉取请求本地合并。";
 "settingsProjectsDeliveryTitle" = "改动去向";

@@ -214,7 +214,6 @@ export function actionsOf(
           }
         : {}),
       input: z.strictObject({ uri: z.string().min(1).max(2048) }),
-      yields: "none",
     });
   }
   return actions;

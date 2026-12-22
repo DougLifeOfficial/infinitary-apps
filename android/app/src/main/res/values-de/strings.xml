@@ -2712,6 +2712,7 @@
     <string name="integrationsConnectOfferNotNow">Nicht jetzt</string>
     <string name="integrationsConnectOfferOpen">Öffne Integrationen, um dich bei %1$s anzumelden.</string>
     <string name="integrationsConnectOfferTitle">%1$s verbinden</string>
+    <string name="integrationsDelegatedChanged">%1$s hat sich geändert, nachdem dieses Formular es angezeigt hat. Wähle es erneut.</string>
     <string name="integrationsDelegatedDestructive">%1$s kann Daten zerstören und kann deshalb nicht delegiert werden. Wähle eine Aktion, die nur liest.</string>
     <string name="integrationsDelegatedDuplicate">Diesen Eintrag gibt es schon.</string>
     <string name="integrationsDelegatedExample">Die Beispielanfrage für %1$s wurde abgelehnt: %2$s</string>
@@ -2728,7 +2729,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s nimmt eine Anweisung entgegen oder liefert einen Schlüssel und kann deshalb nicht delegiert werden. Wähle ein Werkzeug, das beides nicht tut.</string>
     <string name="integrationsDelegatedPlaceNone">Dieses Beispiel nennt keinen einzelnen Ort. Gib ein Beispiel an, das einen Ort liest.</string>
     <string name="integrationsDelegatedUnknownField">%2$s ist keine Eingabe von %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s nimmt nur Textwerte an.</string>
+    <string name="integrationsDelegatedValueType">Ein Wert für %1$s wird von dieser Eingabe nicht akzeptiert. Verwende den Typ, den sie angibt.</string>
     <string name="integrationsDelegatedWindowOnly">Nur der Eigentümer kann delegierte Lesezugriffe ändern, durch einen Klick in einem Infinitary-Fenster.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s kann Zugangsdaten zurückgeben und kann deshalb nicht delegiert werden. Wähle eine Aktion, die keine Geheimnisse liefert.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s führt eine Abfrage aus, die der Eigentümer nicht geschrieben hat, und kann deshalb nicht delegiert werden. Wähle eine Aktion, die einen festen Ort liest.</string>
@@ -6082,15 +6083,16 @@
     <string name="settingsDelegatedGone">eine entfernte Verbindung</string>
     <string name="settingsDelegatedKey">Kann es einen Schlüssel, ein Token oder ein Passwort liefern?</string>
     <string name="settingsDelegatedKind">Was es abdeckt</string>
-    <string name="settingsDelegatedLead">Dein erster Offizier darf bei den Einträgen unten selbst entscheiden, einen Lesezugriff ohne Rückfrage auszuführen. Nur du kannst das einschalten oder die Einträge ändern.</string>
+    <string name="settingsDelegatedLead">Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.</string>
     <string name="settingsDelegatedNo">Nein</string>
     <string name="settingsDelegatedNoDecisions">Noch keine Entscheidungen.</string>
     <string name="settingsDelegatedNone">Keine Einträge. Nichts ist delegiert.</string>
-    <string name="settingsDelegatedOff">Aus: Jeder Lesezugriff fragt wie gewohnt nach.</string>
-    <string name="settingsDelegatedOn">An: Der erste Offizier darf die unten aufgeführten Lesezugriffe ohne Rückfrage ausführen.</string>
+    <string name="settingsDelegatedOff">Aus: Nichts ist delegiert.</string>
+    <string name="settingsDelegatedOn">An: Die Einträge unten sind festgehalten. Lesezugriffe fragen weiter wie gewohnt nach.</string>
     <string name="settingsDelegatedOwnerNote">Dieses Werkzeug stammt von einem Server, Infinitary kann also nicht erkennen, was es tut. Beantworte beide Fragen nach deinem Wissen darüber.</string>
     <string name="settingsDelegatedPlace">Ein Ort, per Beispiel</string>
     <string name="settingsDelegatedPlaceHelp">Gib eine Beispielanfrage an. Jeder Aufruf desselben Orts ist abgedeckt, ohne weitere Zusätze.</string>
+    <string name="settingsDelegatedPlaceOf">Ort: %1$s</string>
     <string name="settingsDelegatedProject">Projekt</string>
     <string name="settingsDelegatedProjectChoose">Projekt wählen</string>
     <string name="settingsDelegatedRemove">Entfernen</string>
@@ -6099,6 +6101,7 @@
     <string name="settingsDelegatedStatement">Nimmt es eine Anweisung oder Abfrage zum Ausführen entgegen?</string>
     <string name="settingsDelegatedSwitch">Delegierte Lesezugriffe</string>
     <string name="settingsDelegatedTitle">Delegierte Lesezugriffe</string>
+    <string name="settingsDelegatedTurnOff">Delegierte Lesezugriffe ausschalten</string>
     <string name="settingsDelegatedUnreadable">Die gespeicherte Richtlinie ließ sich nicht lesen, deshalb sind delegierte Lesezugriffe aus. Schalte sie wieder ein, um eine neue zu beginnen.</string>
     <string name="settingsDelegatedYes">Ja</string>
     <string name="settingsDevicesAbilities">Was er kann</string>
@@ -7486,8 +7489,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Standards vorschlagen</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Jede Entscheidung wartet weiter auf dich, mit der Standardwahl und den empfohlenen Antworten des Crewmitglieds schon ausgewählt, sodass ein Klick sie übernimmt.</string>
     <string name="settingsProjectsDelegated">Delegierte Lesezugriffe</string>
-    <string name="settingsProjectsDelegatedDescription">Lesezugriffe, die dein erster Offizier in diesem Projekt ohne Rückfrage ausführen darf. Ändere sie unter Einstellungen, Integrationen.</string>
-    <string name="settingsProjectsDelegatedOff">Der Schalter ist aus, deshalb gilt keiner davon.</string>
+    <string name="settingsProjectsDelegatedDescription">In diesem Projekt als delegierbar festgehaltene Lesezugriffe. Ändere sie unter Einstellungen, Integrationen.</string>
+    <string name="settingsProjectsDelegatedOff">Der Schalter ist aus.</string>
     <string name="settingsProjectsDelivery">Als Pull Request dort angeboten, wo das Projekt liegt, gemeinsam mit deinen anderen bestätigten Änderungen als ein gebündelter Pull Request zusammengeführt, oder lokal zusammengeführt ohne Pull Request.</string>
     <string name="settingsProjectsDeliveryNoBatch">Als Pull Request dort angeboten, wo das Projekt liegt, oder lokal zusammengeführt ohne Pull Request.</string>
     <string name="settingsProjectsDeliveryTitle">Wohin Änderungen gehen</string>

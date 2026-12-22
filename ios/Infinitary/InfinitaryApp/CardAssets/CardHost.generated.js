@@ -88772,6 +88772,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Connect ${name}`;
   }
+  function integrationsDelegatedChanged(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر ${action} بعد أن عرضه هذا النموذج. اختره مرة أخرى.`;
+      case "de":
+        return `${action} hat sich geändert, nachdem dieses Formular es angezeigt hat. Wähle es erneut.`;
+      case "es":
+        return `${action} cambió después de que este formulario lo mostrara. Elígelo de nuevo.`;
+      case "fr":
+        return `${action} a changé depuis son affichage dans ce formulaire. Choisissez-le à nouveau.`;
+      case "ja":
+        return `${action} は、このフォームに表示された後に変更されました。もう一度選んでください。`;
+      case "ko":
+        return `${action}이(가) 이 양식에 표시된 뒤 바뀌었습니다. 다시 선택하세요.`;
+      case "pl":
+        return `${action} zmieniło się po wyświetleniu w tym formularzu. Wybierz je ponownie.`;
+      case "pt-BR":
+        return `${action} mudou depois que este formulário o mostrou. Escolha-o de novo.`;
+      case "ru":
+        return `${action} изменилось после того, как форма его показала. Выберите его снова.`;
+      case "vi":
+        return `${action} đã thay đổi sau khi biểu mẫu này hiển thị nó. Hãy chọn lại.`;
+      case "zh-Hans":
+        return `${action} 在此表单显示后发生了变化。请重新选择。`;
+      case "zh-Hant":
+        return `${action} 在此表單顯示後發生了變化。請重新選擇。`;
+      case "en-XA":
+        return `[${action} çĥáñĝéð áƒţéŕ ţĥîš ƒöŕɱ šĥöŵéð îţ. Çĥööšé îţ áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ changed after this form showed it. Choose it again.‬`;
+    }
+    return `${action} changed after this form showed it. Choose it again.`;
+  }
   function integrationsDelegatedDestructive(input2) {
     const action = input2.action;
     switch (currentLanguage()) {
@@ -89319,35 +89353,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const field = input2.field;
     switch (currentLanguage()) {
       case "ar":
-        return `${field} يقبل قيمًا نصية فقط.`;
+        return `قيمة ${field} ليست مما يقبله هذا الإدخال. استخدم النوع الذي يعلنه.`;
       case "de":
-        return `${field} nimmt nur Textwerte an.`;
+        return `Ein Wert für ${field} wird von dieser Eingabe nicht akzeptiert. Verwende den Typ, den sie angibt.`;
       case "es":
-        return `${field} solo admite valores de texto.`;
+        return `Un valor de ${field} no es de los que admite esa entrada. Usa el tipo que declara.`;
       case "fr":
-        return `${field} n’accepte que des valeurs de texte.`;
+        return `Une valeur de ${field} n’est pas acceptée par cette entrée. Utilisez le type qu’elle déclare.`;
       case "ja":
-        return `${field} にはテキストの値のみ指定できます。`;
+        return `${field} の値は、この入力が受け付けるものではありません。宣言されている型の値を使ってください。`;
       case "ko":
-        return `${field}에는 텍스트 값만 쓸 수 있습니다.`;
+        return `${field}의 값이 이 입력에서 허용되지 않습니다. 입력이 선언한 형식의 값을 쓰세요.`;
       case "pl":
-        return `${field} przyjmuje tylko wartości tekstowe.`;
+        return `Wartość pola ${field} nie jest akceptowana przez to wejście. Użyj typu, który deklaruje.`;
       case "pt-BR":
-        return `${field} aceita apenas valores de texto.`;
+        return `Um valor de ${field} não é aceito por essa entrada. Use o tipo que ela declara.`;
       case "ru":
-        return `${field} принимает только текстовые значения.`;
+        return `Значение для ${field} это поле не принимает. Используйте заявленный им тип.`;
       case "vi":
-        return `${field} chỉ nhận giá trị văn bản.`;
+        return `Một giá trị của ${field} không được trường này chấp nhận. Hãy dùng kiểu mà nó khai báo.`;
       case "zh-Hans":
-        return `${field} 只接受文本值。`;
+        return `${field} 的某个值不是该输入接受的值。请使用它声明的类型。`;
       case "zh-Hant":
-        return `${field} 只接受文字值。`;
+        return `${field} 的某個值不是該輸入接受的值。請使用它宣告的類型。`;
       case "en-XA":
-        return `[${field} ţáķéš ţéẋţ ṽáļûéš öñļý. ~~~~~~~~]`;
+        return `[Å ṽáļûé ƒöŕ ${field} îš ñöţ öñé ţĥáţ îñþûţ áççéþţš. Ûšé ţĥé ţýþé îţ ðéçļáŕéš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${field}‮ takes text values only.‬`;
+        return `‮A value for ‬${field}‮ is not one that input accepts. Use the type it declares.‬`;
     }
-    return `${field} takes text values only.`;
+    return `A value for ${field} is not one that input accepts. Use the type it declares.`;
   }
   function integrationsDelegatedWindowOnly() {
     switch (currentLanguage()) {
@@ -153866,35 +153900,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsDelegatedLead() {
     switch (currentLanguage()) {
       case "ar":
-        return `اسمح لنائب القبطان بأن يقرر، للإدخالات أدناه، تنفيذ قراءة دون أن يسألك. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.`;
+        return `سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.`;
       case "de":
-        return `Dein erster Offizier darf bei den Einträgen unten selbst entscheiden, einen Lesezugriff ohne Rückfrage auszuführen. Nur du kannst das einschalten oder die Einträge ändern.`;
+        return `Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.`;
       case "es":
-        return `Deja que tu primer oficial decida, para las entradas de abajo, ejecutar una lectura sin preguntarte. Solo tú puedes activarlo o cambiar las entradas.`;
+        return `Anota qué lecturas estás dispuesto a delegar. Por ahora las lecturas siguen preguntándote como siempre. Solo tú puedes activarlo o cambiar las entradas.`;
       case "fr":
-        return `Laissez votre second décider, pour les entrées ci-dessous, d’exécuter une lecture sans vous demander. Vous seul pouvez l’activer ou modifier les entrées.`;
+        return `Notez les lectures que vous acceptez de déléguer. Pour l’instant, les lectures vous demandent comme d’habitude. Vous seul pouvez l’activer ou modifier les entrées.`;
       case "ja":
-        return `以下の項目については、一等航海士があなたに確認せず読み取りを実行するかどうかを判断できます。オンにしたり項目を変更したりできるのはあなただけです。`;
+        return `委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。`;
       case "ko":
-        return `아래 항목에 한해 일등항해사가 묻지 않고 읽기를 실행할지 스스로 정하게 합니다. 이를 켜거나 항목을 바꿀 수 있는 사람은 나뿐입니다.`;
+        return `위임해도 되는 읽기를 기록합니다. 지금은 읽기가 평소처럼 계속 확인을 요청합니다. 켜거나 항목을 바꾸는 것은 본인만 할 수 있습니다.`;
       case "pl":
-        return `Pozwól pierwszemu oficerowi zdecydować, dla poniższych wpisów, czy wykonać odczyt bez pytania cię. Tylko ty możesz to włączyć lub zmienić wpisy.`;
+        return `Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.`;
       case "pt-BR":
-        return `Deixe seu imediato decidir, para as entradas abaixo, executar uma leitura sem perguntar a você. Somente você pode ativar isso ou alterar as entradas.`;
+        return `Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.`;
       case "ru":
-        return `Позвольте старпому самому решать, для записей ниже, выполнять чтение без вашего вопроса. Включить это или изменить записи можете только вы.`;
+        return `Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.`;
       case "vi":
-        return `Cho phép thuyền phó của bạn tự quyết định, với các mục bên dưới, chạy một thao tác đọc mà không hỏi bạn. Chỉ bạn mới bật được mục này hoặc đổi các mục.`;
+        return `Ghi lại những thao tác đọc bạn sẵn sàng ủy quyền. Hiện tại các thao tác đọc vẫn hỏi bạn như thường lệ. Chỉ bạn mới bật được mục này hoặc đổi các mục.`;
       case "zh-Hans":
-        return `对于下面的条目，允许大副自行决定在不询问你的情况下执行读取。只有你可以开启它或更改条目。`;
+        return `记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。`;
       case "zh-Hant":
-        return `對於下面的項目，允許大副自行決定在不詢問你的情況下執行讀取。只有你可以開啟它或變更項目。`;
+        return `記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。`;
       case "en-XA":
-        return `[Ļéţ ýöûŕ ƒîŕšţ ɱáţé ðéçîðé, ƒöŕ ţĥé éñţŕîéš ƀéļöŵ, ţö ŕûñ á ŕéáð ŵîţĥöûţ ášķîñĝ ýöû. Öñļý ýöû çáñ ţûŕñ ţĥîš öñ öŕ çĥáñĝé ţĥé éñţŕîéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŕéçöŕð ŵĥîçĥ ŕéáðš ýöû áŕé ŵîļļîñĝ ţö ðéļéĝáţé. Ŕéáðš šţîļļ ášķ ýöû áš ûšûáļ ƒöŕ ñöŵ. Öñļý ýöû çáñ ţûŕñ ţĥîš öñ öŕ çĥáñĝé ţĥé éñţŕîéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Let your first mate decide, for the entries below, to run a read without asking you. Only you can turn this on or change the entries.‬`;
+        return `‮Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.‬`;
     }
-    return `Let your first mate decide, for the entries below, to run a read without asking you. Only you can turn this on or change the entries.`;
+    return `Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.`;
   }
   function settingsDelegatedNo() {
     switch (currentLanguage()) {
@@ -153998,68 +154032,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsDelegatedOff() {
     switch (currentLanguage()) {
       case "ar":
-        return `متوقف: كل قراءة تسألك كالمعتاد.`;
+        return `متوقف: لا شيء مفوَّض.`;
       case "de":
-        return `Aus: Jeder Lesezugriff fragt wie gewohnt nach.`;
+        return `Aus: Nichts ist delegiert.`;
       case "es":
-        return `Desactivado: cada lectura te pregunta como siempre.`;
+        return `Desactivado: no se delega nada.`;
       case "fr":
-        return `Désactivé : chaque lecture vous demande comme d’habitude.`;
+        return `Désactivé : rien n’est délégué.`;
       case "ja":
-        return `オフ: すべての読み取りで、これまでどおり確認します。`;
+        return `オフ: 何も委任されていません。`;
       case "ko":
-        return `꺼짐: 모든 읽기는 평소처럼 묻습니다.`;
+        return `꺼짐: 위임된 것이 없습니다.`;
       case "pl":
-        return `Wyłączone: każdy odczyt jak zwykle pyta o zgodę.`;
+        return `Wyłączone: nic nie jest delegowane.`;
       case "pt-BR":
-        return `Desativado: toda leitura pergunta a você, como de costume.`;
+        return `Desligado: nada é delegado.`;
       case "ru":
-        return `Выключено: любое чтение, как обычно, спрашивает вас.`;
+        return `Выключено: ничего не делегировано.`;
       case "vi":
-        return `Tắt: mọi thao tác đọc vẫn hỏi bạn như thường lệ.`;
+        return `Tắt: không có gì được ủy quyền.`;
       case "zh-Hans":
-        return `已关闭：每次读取都照常询问你。`;
+        return `已关闭：没有任何委托。`;
       case "zh-Hant":
-        return `已關閉：每次讀取都照常詢問你。`;
+        return `已關閉：沒有任何委派。`;
       case "en-XA":
-        return `[Öƒƒ: éṽéŕý ŕéáð ášķš ýöû áš ûšûáļ. ~~~~~~~~~~~~]`;
+        return `[Öƒƒ: ñöţĥîñĝ îš ðéļéĝáţéð. ~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Off: every read asks you as usual.‬`;
+        return `‮Off: nothing is delegated.‬`;
     }
-    return `Off: every read asks you as usual.`;
+    return `Off: nothing is delegated.`;
   }
   function settingsDelegatedOn() {
     switch (currentLanguage()) {
       case "ar":
-        return `قيد التشغيل: يجوز لنائب القبطان تنفيذ القراءات المدرجة أدناه دون سؤال.`;
+        return `قيد التشغيل: الإدخالات أدناه مسجّلة. ما زالت القراءات تسألك كالمعتاد.`;
       case "de":
-        return `An: Der erste Offizier darf die unten aufgeführten Lesezugriffe ohne Rückfrage ausführen.`;
+        return `An: Die Einträge unten sind festgehalten. Lesezugriffe fragen weiter wie gewohnt nach.`;
       case "es":
-        return `Activado: el primer oficial puede ejecutar sin preguntar las lecturas de la lista.`;
+        return `Activado: las entradas de abajo quedan anotadas. Las lecturas siguen preguntándote como siempre.`;
       case "fr":
-        return `Activé : le second peut exécuter sans demander les lectures listées ci-dessous.`;
+        return `Activé : les entrées ci-dessous sont enregistrées. Les lectures vous demandent comme d’habitude.`;
       case "ja":
-        return `オン: 一等航海士は、以下に挙げた読み取りを確認なしで実行できます。`;
+        return `オン: 下のエントリを記録しています。読み取りはこれまでどおり確認を求めます。`;
       case "ko":
-        return `켜짐: 일등항해사가 아래에 나열된 읽기를 묻지 않고 실행할 수 있습니다.`;
+        return `켜짐: 아래 항목이 기록되어 있습니다. 읽기는 평소처럼 확인을 요청합니다.`;
       case "pl":
-        return `Włączone: pierwszy oficer może wykonywać wymienione poniżej odczyty bez pytania.`;
+        return `Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.`;
       case "pt-BR":
-        return `Ativado: o imediato pode executar sem perguntar as leituras listadas abaixo.`;
+        return `Ligado: as entradas abaixo estão registradas. As leituras continuam perguntando como de costume.`;
       case "ru":
-        return `Включено: старпом может без вопросов выполнять чтение из списка ниже.`;
+        return `Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.`;
       case "vi":
-        return `Bật: thuyền phó có thể chạy các thao tác đọc liệt kê bên dưới mà không cần hỏi.`;
+        return `Bật: các mục bên dưới đã được ghi lại. Các thao tác đọc vẫn hỏi bạn như thường lệ.`;
       case "zh-Hans":
-        return `已开启：大副可以不经询问执行下面列出的读取。`;
+        return `已开启：下方条目已记录。读取仍会像往常一样询问你。`;
       case "zh-Hant":
-        return `已開啟：大副可以不經詢問執行下面列出的讀取。`;
+        return `已開啟：下方項目已記錄。讀取仍會像往常一樣詢問你。`;
       case "en-XA":
-        return `[Öñ: ţĥé ƒîŕšţ ɱáţé ɱáý ŕûñ ţĥé ŕéáðš ļîšţéð ƀéļöŵ ŵîţĥöûţ ášķîñĝ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Öñ: ţĥé éñţŕîéš ƀéļöŵ áŕé ŕéçöŕðéð. Ŕéáðš šţîļļ ášķ ýöû áš ûšûáļ. ~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮On: the first mate may run the reads listed below without asking.‬`;
+        return `‮On: the entries below are recorded. Reads still ask you as usual.‬`;
     }
-    return `On: the first mate may run the reads listed below without asking.`;
+    return `On: the entries below are recorded. Reads still ask you as usual.`;
   }
   function settingsDelegatedOwnerNote() {
     switch (currentLanguage()) {
@@ -154159,6 +154193,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Give one example request. Every call to the same place is covered, with nothing else added.‬`;
     }
     return `Give one example request. Every call to the same place is covered, with nothing else added.`;
+  }
+  function settingsDelegatedPlaceOf(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المكان: ${place}`;
+      case "de":
+        return `Ort: ${place}`;
+      case "es":
+        return `Lugar: ${place}`;
+      case "fr":
+        return `Lieu : ${place}`;
+      case "ja":
+        return `場所: ${place}`;
+      case "ko":
+        return `장소: ${place}`;
+      case "pl":
+        return `Miejsce: ${place}`;
+      case "pt-BR":
+        return `Local: ${place}`;
+      case "ru":
+        return `Место: ${place}`;
+      case "vi":
+        return `Nơi: ${place}`;
+      case "zh-Hans":
+        return `位置：${place}`;
+      case "zh-Hant":
+        return `位置：${place}`;
+      case "en-XA":
+        return `[Þļáçé: ${place} ~~~]`;
+      case "ar-XB":
+        return `‮Place: ‬${place}`;
+    }
+    return `Place: ${place}`;
   }
   function settingsDelegatedProject() {
     switch (currentLanguage()) {
@@ -154425,6 +154493,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Delegated reads‬`;
     }
     return `Delegated reads`;
+  }
+  function settingsDelegatedTurnOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيقاف القراءات المفوّضة`;
+      case "de":
+        return `Delegierte Lesezugriffe ausschalten`;
+      case "es":
+        return `Desactivar las lecturas delegadas`;
+      case "fr":
+        return `Désactiver les lectures déléguées`;
+      case "ja":
+        return `委任された読み取りをオフにする`;
+      case "ko":
+        return `위임된 읽기 끄기`;
+      case "pl":
+        return `Wyłącz delegowane odczyty`;
+      case "pt-BR":
+        return `Desligar as leituras delegadas`;
+      case "ru":
+        return `Выключить делегированное чтение`;
+      case "vi":
+        return `Tắt quyền đọc được ủy quyền`;
+      case "zh-Hans":
+        return `关闭委托读取`;
+      case "zh-Hant":
+        return `關閉委派讀取`;
+      case "en-XA":
+        return `[Ţûŕñ öƒƒ ðéļéĝáţéð ŕéáðš ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn off delegated reads‬`;
+    }
+    return `Turn off delegated reads`;
   }
   function settingsDelegatedUnreadable() {
     switch (currentLanguage()) {
@@ -200326,68 +200427,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsProjectsDelegatedDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `قراءات سمحت لنائب القبطان بتنفيذها في هذا المشروع دون سؤال. غيّرها من الإعدادات ثم التكاملات.`;
+        return `قراءات مسجّلة كقابلة للتفويض في هذا المشروع. غيّرها من الإعدادات ثم التكاملات.`;
       case "de":
-        return `Lesezugriffe, die dein erster Offizier in diesem Projekt ohne Rückfrage ausführen darf. Ändere sie unter Einstellungen, Integrationen.`;
+        return `In diesem Projekt als delegierbar festgehaltene Lesezugriffe. Ändere sie unter Einstellungen, Integrationen.`;
       case "es":
-        return `Lecturas que dejas que el primer oficial ejecute en este proyecto sin preguntar. Cámbialas en Configuración, Integraciones.`;
+        return `Lecturas anotadas como delegables en este proyecto. Cámbialas en Configuración, Integraciones.`;
       case "fr":
-        return `Lectures que votre second peut exécuter sans demander dans ce projet. Modifiez-les dans Réglages, Intégrations.`;
+        return `Lectures notées comme déléguables dans ce projet. Modifiez-les dans Réglages, Intégrations.`;
       case "ja":
-        return `このプロジェクトで、一等航海士が確認なしで実行できる読み取りです。設定の「連携」で変更できます。`;
+        return `このプロジェクトで委任可能として記録された読み取りです。設定の「連携」で変更できます。`;
       case "ko":
-        return `이 프로젝트에서 일등항해사가 묻지 않고 실행하도록 허용한 읽기입니다. 설정의 연동에서 바꿀 수 있습니다.`;
+        return `이 프로젝트에서 위임 가능하다고 기록된 읽기입니다. 설정의 연동에서 바꿀 수 있습니다.`;
       case "pl":
-        return `Odczyty, które pierwszy oficer może w tym projekcie wykonywać bez pytania. Zmienisz je w Ustawieniach, Integracje.`;
+        return `Odczyty zapisane w tym projekcie jako możliwe do delegowania. Zmienisz je w Ustawieniach, Integracje.`;
       case "pt-BR":
-        return `Leituras que o imediato pode executar neste projeto sem perguntar. Altere em Ajustes, Integrações.`;
+        return `Leituras registradas como delegáveis neste projeto. Altere em Ajustes, Integrações.`;
       case "ru":
-        return `Чтение, которое старпом может выполнять в этом проекте без вопросов. Изменить можно в Настройках, Интеграции.`;
+        return `Чтение, записанное в этом проекте как делегируемое. Изменить можно в Настройках, Интеграции.`;
       case "vi":
-        return `Các thao tác đọc thuyền phó có thể chạy trong dự án này mà không hỏi. Đổi trong Cài đặt, Tích hợp.`;
+        return `Các thao tác đọc được ghi nhận là có thể ủy quyền trong dự án này. Đổi trong Cài đặt, Tích hợp.`;
       case "zh-Hans":
-        return `你允许大副在此项目中不经询问执行的读取。可在设置的“集成”中更改。`;
+        return `此项目中记录为可委托的读取。可在设置的“集成”中更改。`;
       case "zh-Hant":
-        return `你允許大副在此專案中不經詢問執行的讀取。可在設定的「整合」中變更。`;
+        return `此專案中記錄為可委派的讀取。可在設定的「整合」中變更。`;
       case "en-XA":
-        return `[Ŕéáðš ýöû ļéţ ţĥé ƒîŕšţ ɱáţé ŕûñ îñ ţĥîš þŕöĵéçţ ŵîţĥöûţ ášķîñĝ. Çĥáñĝé ţĥéɱ îñ Šéţţîñĝš, Îñţéĝŕáţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŕéáðš ŕéçöŕðéð áš ðéļéĝáƀļé îñ ţĥîš þŕöĵéçţ. Çĥáñĝé ţĥéɱ îñ Šéţţîñĝš, Îñţéĝŕáţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Reads you let the first mate run in this project without asking. Change them in Settings, Integrations.‬`;
+        return `‮Reads recorded as delegable in this project. Change them in Settings, Integrations.‬`;
     }
-    return `Reads you let the first mate run in this project without asking. Change them in Settings, Integrations.`;
+    return `Reads recorded as delegable in this project. Change them in Settings, Integrations.`;
   }
   function settingsProjectsDelegatedOff() {
     switch (currentLanguage()) {
       case "ar":
-        return `المفتاح متوقف، لذا لا ينطبق أيٌّ منها.`;
+        return `المفتاح متوقف.`;
       case "de":
-        return `Der Schalter ist aus, deshalb gilt keiner davon.`;
+        return `Der Schalter ist aus.`;
       case "es":
-        return `El interruptor está apagado, así que ninguna se aplica.`;
+        return `El interruptor está apagado.`;
       case "fr":
-        return `L’interrupteur est désactivé, donc aucune ne s’applique.`;
+        return `L’interrupteur est désactivé.`;
       case "ja":
-        return `スイッチがオフのため、どれも適用されません。`;
+        return `スイッチはオフです。`;
       case "ko":
-        return `스위치가 꺼져 있어 아무것도 적용되지 않습니다.`;
+        return `스위치가 꺼져 있습니다.`;
       case "pl":
-        return `Przełącznik jest wyłączony, więc żaden wpis nie obowiązuje.`;
+        return `Przełącznik jest wyłączony.`;
       case "pt-BR":
-        return `A chave está desligada, então nenhuma se aplica.`;
+        return `A chave está desligada.`;
       case "ru":
-        return `Переключатель выключен, поэтому ничто из этого не действует.`;
+        return `Переключатель выключен.`;
       case "vi":
-        return `Công tắc đang tắt nên không mục nào áp dụng.`;
+        return `Công tắc đang tắt.`;
       case "zh-Hans":
-        return `开关已关闭，因此这些都不适用。`;
+        return `开关已关闭。`;
       case "zh-Hant":
-        return `開關已關閉，因此這些都不適用。`;
+        return `開關已關閉。`;
       case "en-XA":
-        return `[Ţĥé šŵîţçĥ îš öƒƒ, šö ñöñé öƒ ţĥéšé áþþļý. ~~~~~~~~~~~~~~]`;
+        return `[Ţĥé šŵîţçĥ îš öƒƒ. ~~~~~~]`;
       case "ar-XB":
-        return `‮The switch is off, so none of these apply.‬`;
+        return `‮The switch is off.‬`;
     }
-    return `The switch is off, so none of these apply.`;
+    return `The switch is off.`;
   }
   function settingsProjectsDelivery() {
     switch (currentLanguage()) {
@@ -267241,6 +267342,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferNotNow,
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
+    integrationsDelegatedChanged,
     integrationsDelegatedDestructive,
     integrationsDelegatedDuplicate,
     integrationsDelegatedExample,
@@ -269032,6 +269134,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDelegatedOwnerNote,
     settingsDelegatedPlace,
     settingsDelegatedPlaceHelp,
+    settingsDelegatedPlaceOf,
     settingsDelegatedProject,
     settingsDelegatedProjectChoose,
     settingsDelegatedRemove,
@@ -269040,6 +269143,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDelegatedStatement,
     settingsDelegatedSwitch,
     settingsDelegatedTitle,
+    settingsDelegatedTurnOff,
     settingsDelegatedUnreadable,
     settingsDelegatedYes,
     settingsDevicesAbilities,
@@ -274418,6 +274522,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferNotNow": [],
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
+    "integrationsDelegatedChanged": ["action"],
     "integrationsDelegatedDestructive": ["action"],
     "integrationsDelegatedDuplicate": [],
     "integrationsDelegatedExample": ["action", "why"],
@@ -276209,6 +276314,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDelegatedOwnerNote": [],
     "settingsDelegatedPlace": [],
     "settingsDelegatedPlaceHelp": [],
+    "settingsDelegatedPlaceOf": ["place"],
     "settingsDelegatedProject": [],
     "settingsDelegatedProjectChoose": [],
     "settingsDelegatedRemove": [],
@@ -276217,6 +276323,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDelegatedStatement": [],
     "settingsDelegatedSwitch": [],
     "settingsDelegatedTitle": [],
+    "settingsDelegatedTurnOff": [],
     "settingsDelegatedUnreadable": [],
     "settingsDelegatedYes": [],
     "settingsDevicesAbilities": [],

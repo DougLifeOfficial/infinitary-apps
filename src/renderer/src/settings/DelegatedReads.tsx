@@ -67,19 +67,20 @@ export function useDelegatedReads(): {
   return { view, loaded, absent, set };
 }
 
-/** The value a typed line stands for in a field the action does not take as text. */
-function typed(line: string, text: boolean): string | number | boolean {
-  if (text) return line;
-  if (line === "true") return true;
-  if (line === "false") return false;
+/** The value a typed line stands for in a field of the type the action declares; a line that is not one stays text, which the home refuses. */
+function typed(
+  line: string,
+  kind: DelegatedChoice["fields"][number]["value"],
+): string | number | boolean {
+  if (kind === "boolean" && (line === "true" || line === "false")) return line === "true";
   const number = Number(line);
-  return line.trim() !== "" && Number.isFinite(number) ? number : line;
+  return kind === "number" && line.trim() !== "" && Number.isFinite(number) ? number : line;
 }
 
-function linesOf(value: string | undefined): string[] {
-  return (value ?? "")
+/** One exact value per line, spaces kept; only an empty line is skipped. */
+function linesOf(values: Record<string, string>, name: string): string[] {
+  return (Object.hasOwn(values, name) ? (values[name] ?? "") : "")
     .split("\n")
-    .map((line) => line.trim())
     .filter((line) => line !== "");
 }
 
@@ -108,13 +109,14 @@ function requestOf(form: Form, choice: DelegatedChoice | undefined): DelegatedEn
   if (!choice || form.project === "") return null;
   if (choice.asksOwner && (form.statement === null || form.key === null)) return null;
   const given = choice.fields.flatMap((field) => {
-    const lines = linesOf(form.values[field.name]);
+    const lines = linesOf(form.values, field.name);
     return lines.length > 0 ? [[field, lines] as const] : [];
   });
   const base = {
     project: form.project,
     connection: choice.connection,
     action: choice.action,
+    revision: choice.revision,
     ...(choice.asksOwner
       ? { ownerSays: { takesStatement: form.statement === true, returnsKey: form.key === true } }
       : {}),
@@ -125,7 +127,7 @@ function requestOf(form: Form, choice: DelegatedChoice | undefined): DelegatedEn
         resource: {
           kind: "place",
           example: Object.fromEntries(
-            given.map(([field, lines]) => [field.name, typed(lines[0] ?? "", field.text)]),
+            given.map(([field, lines]) => [field.name, typed(lines[0] ?? "", field.value)]),
           ),
         },
       }
@@ -136,7 +138,7 @@ function requestOf(form: Form, choice: DelegatedChoice | undefined): DelegatedEn
           fields: Object.fromEntries(
             given.map(([field, lines]) => [
               field.name,
-              lines.map((line) => typed(line, field.text)),
+              lines.map((line) => typed(line, field.value)),
             ]),
           ),
         },
@@ -369,7 +371,9 @@ export function DelegatedReadsBox() {
                     rows={2}
                     mono
                     spellCheck={false}
-                    value={form.values[field.name] ?? ""}
+                    value={
+                      Object.hasOwn(form.values, field.name) ? (form.values[field.name] ?? "") : ""
+                    }
                     onChange={(event) =>
                       setForm({
                         ...form,

@@ -2805,6 +2805,7 @@
     <string name="integrationsConnectOfferNotNow">Agora não</string>
     <string name="integrationsConnectOfferOpen">Abra Integrações para fazer login em %1$s.</string>
     <string name="integrationsConnectOfferTitle">Conectar %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s mudou depois que este formulário o mostrou. Escolha-o de novo.</string>
     <string name="integrationsDelegatedDestructive">%1$s pode destruir dados, então não pode ser delegada. Escolha uma ação que só leia.</string>
     <string name="integrationsDelegatedDuplicate">Essa entrada já existe.</string>
     <string name="integrationsDelegatedExample">A solicitação de exemplo para %1$s foi recusada: %2$s</string>
@@ -2821,7 +2822,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s aceita uma instrução ou devolve uma chave, então não pode ser delegada. Escolha uma ferramenta que não faça nenhuma das duas coisas.</string>
     <string name="integrationsDelegatedPlaceNone">Esse exemplo não indica um local específico. Informe um exemplo que leia um único local.</string>
     <string name="integrationsDelegatedUnknownField">%2$s não é uma entrada de %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s aceita apenas valores de texto.</string>
+    <string name="integrationsDelegatedValueType">Um valor de %1$s não é aceito por essa entrada. Use o tipo que ela declara.</string>
     <string name="integrationsDelegatedWindowOnly">Somente o proprietário pode alterar as leituras delegadas, pressionando um controle em uma janela do Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s pode devolver uma credencial, então não pode ser delegada. Escolha uma ação que não devolva segredos.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s executa uma consulta que o proprietário não escreveu, então não pode ser delegada. Escolha uma ação que leia um local fixo.</string>
@@ -6295,15 +6296,16 @@
     <string name="settingsDelegatedGone">uma conexão removida</string>
     <string name="settingsDelegatedKey">Ele pode devolver uma chave, token ou senha?</string>
     <string name="settingsDelegatedKind">O que cobre</string>
-    <string name="settingsDelegatedLead">Deixe seu imediato decidir, para as entradas abaixo, executar uma leitura sem perguntar a você. Somente você pode ativar isso ou alterar as entradas.</string>
+    <string name="settingsDelegatedLead">Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.</string>
     <string name="settingsDelegatedNo">Não</string>
     <string name="settingsDelegatedNoDecisions">Nenhuma decisão ainda.</string>
     <string name="settingsDelegatedNone">Nenhuma entrada. Nada está delegado.</string>
-    <string name="settingsDelegatedOff">Desativado: toda leitura pergunta a você, como de costume.</string>
-    <string name="settingsDelegatedOn">Ativado: o imediato pode executar sem perguntar as leituras listadas abaixo.</string>
+    <string name="settingsDelegatedOff">Desligado: nada é delegado.</string>
+    <string name="settingsDelegatedOn">Ligado: as entradas abaixo estão registradas. As leituras continuam perguntando como de costume.</string>
     <string name="settingsDelegatedOwnerNote">Esta ferramenta vem de um servidor, então o Infinitary não sabe o que ela faz. Responda às duas perguntas com base no que você sabe sobre ela.</string>
     <string name="settingsDelegatedPlace">Um local, por exemplo</string>
     <string name="settingsDelegatedPlaceHelp">Informe uma solicitação de exemplo. Toda chamada ao mesmo local é coberta, sem nada a mais.</string>
+    <string name="settingsDelegatedPlaceOf">Local: %1$s</string>
     <string name="settingsDelegatedProject">Projeto</string>
     <string name="settingsDelegatedProjectChoose">Escolha um projeto</string>
     <string name="settingsDelegatedRemove">Remover</string>
@@ -6312,6 +6314,7 @@
     <string name="settingsDelegatedStatement">Ele aceita uma instrução ou consulta para executar?</string>
     <string name="settingsDelegatedSwitch">Leituras delegadas</string>
     <string name="settingsDelegatedTitle">Leituras delegadas</string>
+    <string name="settingsDelegatedTurnOff">Desligar as leituras delegadas</string>
     <string name="settingsDelegatedUnreadable">Não foi possível ler a política salva, então as leituras delegadas estão desativadas. Ative de novo para começar uma nova.</string>
     <string name="settingsDelegatedYes">Sim</string>
     <string name="settingsDevicesAbilities">O que ele pode fazer</string>
@@ -7735,8 +7738,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Recomendar padrões</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Cada decisão continua esperando por você, com a opção padrão e as respostas recomendadas do tripulante já marcadas, então um toque as aceita.</string>
     <string name="settingsProjectsDelegated">Leituras delegadas</string>
-    <string name="settingsProjectsDelegatedDescription">Leituras que o imediato pode executar neste projeto sem perguntar. Altere em Ajustes, Integrações.</string>
-    <string name="settingsProjectsDelegatedOff">A chave está desligada, então nenhuma se aplica.</string>
+    <string name="settingsProjectsDelegatedDescription">Leituras registradas como delegáveis neste projeto. Altere em Ajustes, Integrações.</string>
+    <string name="settingsProjectsDelegatedOff">A chave está desligada.</string>
     <string name="settingsProjectsDelivery">Oferecido como solicitação de pull onde o projeto fica, mesclado junto com suas outras alterações aprovadas como uma única solicitação de pull em lote, ou mesclado localmente sem solicitação de pull.</string>
     <string name="settingsProjectsDeliveryNoBatch">Oferecido como solicitação de pull onde o projeto fica, ou mesclado localmente sem solicitação de pull.</string>
     <string name="settingsProjectsDeliveryTitle">Para onde vão as alterações</string>

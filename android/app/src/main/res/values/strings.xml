@@ -2712,6 +2712,7 @@
     <string name="integrationsConnectOfferNotNow">Not now</string>
     <string name="integrationsConnectOfferOpen">Open Integrations to sign in to %1$s.</string>
     <string name="integrationsConnectOfferTitle">Connect %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s changed after this form showed it. Choose it again.</string>
     <string name="integrationsDelegatedDestructive">%1$s can destroy data, so it cannot be delegated. Pick an action that only reads.</string>
     <string name="integrationsDelegatedDuplicate">That entry already exists.</string>
     <string name="integrationsDelegatedExample">The example request for %1$s was refused: %2$s</string>
@@ -2728,7 +2729,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s takes a statement or returns a key, so it cannot be delegated. Pick a tool that does neither.</string>
     <string name="integrationsDelegatedPlaceNone">That example names no single place. Give an example that reads one place.</string>
     <string name="integrationsDelegatedUnknownField">%2$s is not an input of %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s takes text values only.</string>
+    <string name="integrationsDelegatedValueType">A value for %1$s is not one that input accepts. Use the type it declares.</string>
     <string name="integrationsDelegatedWindowOnly">Only the owner can change delegated reads, by pressing a control in an Infinitary window.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s can return a credential, so it cannot be delegated. Pick an action that returns no secrets.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s runs a query the owner did not write, so it cannot be delegated. Pick an action that reads a fixed place.</string>
@@ -6082,15 +6083,16 @@
     <string name="settingsDelegatedGone">a removed connection</string>
     <string name="settingsDelegatedKey">Can it return a key, token or password?</string>
     <string name="settingsDelegatedKind">What it covers</string>
-    <string name="settingsDelegatedLead">Let your first mate decide, for the entries below, to run a read without asking you. Only you can turn this on or change the entries.</string>
+    <string name="settingsDelegatedLead">Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.</string>
     <string name="settingsDelegatedNo">No</string>
     <string name="settingsDelegatedNoDecisions">No decisions yet.</string>
     <string name="settingsDelegatedNone">No entries. Nothing is delegated.</string>
-    <string name="settingsDelegatedOff">Off: every read asks you as usual.</string>
-    <string name="settingsDelegatedOn">On: the first mate may run the reads listed below without asking.</string>
+    <string name="settingsDelegatedOff">Off: nothing is delegated.</string>
+    <string name="settingsDelegatedOn">On: the entries below are recorded. Reads still ask you as usual.</string>
     <string name="settingsDelegatedOwnerNote">This tool comes from a server, so Infinitary cannot tell what it does. Answer both questions from what you know of it.</string>
     <string name="settingsDelegatedPlace">One place, by example</string>
     <string name="settingsDelegatedPlaceHelp">Give one example request. Every call to the same place is covered, with nothing else added.</string>
+    <string name="settingsDelegatedPlaceOf">Place: %1$s</string>
     <string name="settingsDelegatedProject">Project</string>
     <string name="settingsDelegatedProjectChoose">Choose a project</string>
     <string name="settingsDelegatedRemove">Remove</string>
@@ -6099,6 +6101,7 @@
     <string name="settingsDelegatedStatement">Does it take a statement or a query to run?</string>
     <string name="settingsDelegatedSwitch">Delegated reads</string>
     <string name="settingsDelegatedTitle">Delegated reads</string>
+    <string name="settingsDelegatedTurnOff">Turn off delegated reads</string>
     <string name="settingsDelegatedUnreadable">The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.</string>
     <string name="settingsDelegatedYes">Yes</string>
     <string name="settingsDevicesAbilities">What it can do</string>
@@ -7486,8 +7489,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Recommend defaults</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Each decision still waits for you, with the crewmate\'s default and recommended answers already picked, so one press accepts them.</string>
     <string name="settingsProjectsDelegated">Delegated reads</string>
-    <string name="settingsProjectsDelegatedDescription">Reads you let the first mate run in this project without asking. Change them in Settings, Integrations.</string>
-    <string name="settingsProjectsDelegatedOff">The switch is off, so none of these apply.</string>
+    <string name="settingsProjectsDelegatedDescription">Reads recorded as delegable in this project. Change them in Settings, Integrations.</string>
+    <string name="settingsProjectsDelegatedOff">The switch is off.</string>
     <string name="settingsProjectsDelivery">Offered as a pull request where the project lives, merged together with your other approved changes as one batch pull request, or merged locally with no pull request.</string>
     <string name="settingsProjectsDeliveryNoBatch">Offered as a pull request where the project lives, or merged locally with no pull request.</string>
     <string name="settingsProjectsDeliveryTitle">Where changes go</string>

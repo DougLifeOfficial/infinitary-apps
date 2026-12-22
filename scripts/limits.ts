@@ -1294,6 +1294,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     DELEGATED_VALUE_MAX: physical(
       "The request is refused naming the limit; the owner gives a shorter value",
     ),
+    DELEGATED_RESOURCE_BYTES_MAX: physical(
+      "The request is refused naming the limit; the owner adds a second entry for the rest",
+    ),
     DELEGATED_DECISIONS_MAX: physical(
       "The oldest decision leaves Settings' recent list; nothing else reads the list",
     ),

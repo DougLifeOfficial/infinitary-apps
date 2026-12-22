@@ -2898,6 +2898,7 @@
     <string name="integrationsConnectOfferNotNow">Не сейчас</string>
     <string name="integrationsConnectOfferOpen">Откройте Интеграции, чтобы войти в %1$s.</string>
     <string name="integrationsConnectOfferTitle">Подключить %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s изменилось после того, как форма его показала. Выберите его снова.</string>
     <string name="integrationsDelegatedDestructive">%1$s может уничтожать данные, поэтому его нельзя делегировать. Выберите действие, которое только читает.</string>
     <string name="integrationsDelegatedDuplicate">Такая запись уже есть.</string>
     <string name="integrationsDelegatedExample">Пример запроса для %1$s отклонён: %2$s</string>
@@ -2914,7 +2915,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s принимает инструкцию или возвращает ключ, поэтому его нельзя делегировать. Выберите инструмент, который не делает ни того ни другого.</string>
     <string name="integrationsDelegatedPlaceNone">Этот пример не указывает на одно место. Приведите пример, читающий одно место.</string>
     <string name="integrationsDelegatedUnknownField">%2$s не является полем действия %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s принимает только текстовые значения.</string>
+    <string name="integrationsDelegatedValueType">Значение для %1$s это поле не принимает. Используйте заявленный им тип.</string>
     <string name="integrationsDelegatedWindowOnly">Менять делегированное чтение может только владелец, нажав элемент управления в окне Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s может вернуть учётные данные, поэтому его нельзя делегировать. Выберите действие, не возвращающее секреты.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s выполняет запрос, который владелец не писал, поэтому его нельзя делегировать. Выберите действие, читающее фиксированное место.</string>
@@ -6508,15 +6509,16 @@
     <string name="settingsDelegatedGone">удалённое подключение</string>
     <string name="settingsDelegatedKey">Может ли он вернуть ключ, токен или пароль?</string>
     <string name="settingsDelegatedKind">Что охватывает</string>
-    <string name="settingsDelegatedLead">Позвольте старпому самому решать, для записей ниже, выполнять чтение без вашего вопроса. Включить это или изменить записи можете только вы.</string>
+    <string name="settingsDelegatedLead">Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.</string>
     <string name="settingsDelegatedNo">Нет</string>
     <string name="settingsDelegatedNoDecisions">Решений пока нет.</string>
     <string name="settingsDelegatedNone">Записей нет. Ничего не делегировано.</string>
-    <string name="settingsDelegatedOff">Выключено: любое чтение, как обычно, спрашивает вас.</string>
-    <string name="settingsDelegatedOn">Включено: старпом может без вопросов выполнять чтение из списка ниже.</string>
+    <string name="settingsDelegatedOff">Выключено: ничего не делегировано.</string>
+    <string name="settingsDelegatedOn">Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.</string>
     <string name="settingsDelegatedOwnerNote">Этот инструмент предоставлен сервером, поэтому Infinitary не знает, что он делает. Ответьте на оба вопроса по тому, что вам известно.</string>
     <string name="settingsDelegatedPlace">Одно место, по примеру</string>
     <string name="settingsDelegatedPlaceHelp">Укажите один пример запроса. Покрывается каждый вызов того же места, и ничего больше.</string>
+    <string name="settingsDelegatedPlaceOf">Место: %1$s</string>
     <string name="settingsDelegatedProject">Проект</string>
     <string name="settingsDelegatedProjectChoose">Выберите проект</string>
     <string name="settingsDelegatedRemove">Удалить</string>
@@ -6525,6 +6527,7 @@
     <string name="settingsDelegatedStatement">Принимает ли он инструкцию или запрос для выполнения?</string>
     <string name="settingsDelegatedSwitch">Делегированное чтение</string>
     <string name="settingsDelegatedTitle">Делегированное чтение</string>
+    <string name="settingsDelegatedTurnOff">Выключить делегированное чтение</string>
     <string name="settingsDelegatedUnreadable">Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.</string>
     <string name="settingsDelegatedYes">Да</string>
     <string name="settingsDevicesAbilities">Что он может</string>
@@ -7984,8 +7987,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Рекомендовать варианты</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Каждое решение по-прежнему ждёт вас, но варианты по умолчанию и рекомендованные ответы члена экипажа уже выбраны, так что их можно принять одним нажатием.</string>
     <string name="settingsProjectsDelegated">Делегированное чтение</string>
-    <string name="settingsProjectsDelegatedDescription">Чтение, которое старпом может выполнять в этом проекте без вопросов. Изменить можно в Настройках, Интеграции.</string>
-    <string name="settingsProjectsDelegatedOff">Переключатель выключен, поэтому ничто из этого не действует.</string>
+    <string name="settingsProjectsDelegatedDescription">Чтение, записанное в этом проекте как делегируемое. Изменить можно в Настройках, Интеграции.</string>
+    <string name="settingsProjectsDelegatedOff">Переключатель выключен.</string>
     <string name="settingsProjectsDelivery">Предлагаются как пул-реквест там, где размещён проект, сливаются вместе с другими вашими одобренными изменениями одним пакетным пул-реквестом или сливаются локально, без пул-реквеста.</string>
     <string name="settingsProjectsDeliveryNoBatch">Предлагаются как пул-реквест там, где размещён проект, или сливаются локально, без пул-реквеста.</string>
     <string name="settingsProjectsDeliveryTitle">Куда идут изменения</string>

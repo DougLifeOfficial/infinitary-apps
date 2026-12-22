@@ -2435,6 +2435,7 @@ public enum PhoneMessages {
     public static func `integrationsConnectOfferNotNow`() -> String { PhoneWords.format("integrationsConnectOfferNotNow", []) }
     public static func `integrationsConnectOfferOpen`(`name`: String) -> String { PhoneWords.format("integrationsConnectOfferOpen", [`name`]) }
     public static func `integrationsConnectOfferTitle`(`name`: String) -> String { PhoneWords.format("integrationsConnectOfferTitle", [`name`]) }
+    public static func `integrationsDelegatedChanged`(`action`: String) -> String { PhoneWords.format("integrationsDelegatedChanged", [`action`]) }
     public static func `integrationsDelegatedDestructive`(`action`: String) -> String { PhoneWords.format("integrationsDelegatedDestructive", [`action`]) }
     public static func `integrationsDelegatedDuplicate`() -> String { PhoneWords.format("integrationsDelegatedDuplicate", []) }
     public static func `integrationsDelegatedExample`(`action`: String, `why`: String) -> String { PhoneWords.format("integrationsDelegatedExample", [`action`, `why`]) }
@@ -5454,6 +5455,7 @@ public enum PhoneMessages {
     public static func `settingsDelegatedOwnerNote`() -> String { PhoneWords.format("settingsDelegatedOwnerNote", []) }
     public static func `settingsDelegatedPlace`() -> String { PhoneWords.format("settingsDelegatedPlace", []) }
     public static func `settingsDelegatedPlaceHelp`() -> String { PhoneWords.format("settingsDelegatedPlaceHelp", []) }
+    public static func `settingsDelegatedPlaceOf`(`place`: String) -> String { PhoneWords.format("settingsDelegatedPlaceOf", [`place`]) }
     public static func `settingsDelegatedProject`() -> String { PhoneWords.format("settingsDelegatedProject", []) }
     public static func `settingsDelegatedProjectChoose`() -> String { PhoneWords.format("settingsDelegatedProjectChoose", []) }
     public static func `settingsDelegatedRemove`() -> String { PhoneWords.format("settingsDelegatedRemove", []) }
@@ -5462,6 +5464,7 @@ public enum PhoneMessages {
     public static func `settingsDelegatedStatement`() -> String { PhoneWords.format("settingsDelegatedStatement", []) }
     public static func `settingsDelegatedSwitch`() -> String { PhoneWords.format("settingsDelegatedSwitch", []) }
     public static func `settingsDelegatedTitle`() -> String { PhoneWords.format("settingsDelegatedTitle", []) }
+    public static func `settingsDelegatedTurnOff`() -> String { PhoneWords.format("settingsDelegatedTurnOff", []) }
     public static func `settingsDelegatedUnreadable`() -> String { PhoneWords.format("settingsDelegatedUnreadable", []) }
     public static func `settingsDelegatedYes`() -> String { PhoneWords.format("settingsDelegatedYes", []) }
     public static func `settingsDevicesAbilities`() -> String { PhoneWords.format("settingsDevicesAbilities", []) }
@@ -11011,6 +11014,7 @@ extension PhoneWords {
         "integrationsConnectOfferNotNow": [],
         "integrationsConnectOfferOpen": ["name"],
         "integrationsConnectOfferTitle": ["name"],
+        "integrationsDelegatedChanged": ["action"],
         "integrationsDelegatedDestructive": ["action"],
         "integrationsDelegatedDuplicate": [],
         "integrationsDelegatedExample": ["action", "why"],
@@ -14030,6 +14034,7 @@ extension PhoneWords {
         "settingsDelegatedOwnerNote": [],
         "settingsDelegatedPlace": [],
         "settingsDelegatedPlaceHelp": [],
+        "settingsDelegatedPlaceOf": ["place"],
         "settingsDelegatedProject": [],
         "settingsDelegatedProjectChoose": [],
         "settingsDelegatedRemove": [],
@@ -14038,6 +14043,7 @@ extension PhoneWords {
         "settingsDelegatedStatement": [],
         "settingsDelegatedSwitch": [],
         "settingsDelegatedTitle": [],
+        "settingsDelegatedTurnOff": [],
         "settingsDelegatedUnreadable": [],
         "settingsDelegatedYes": [],
         "settingsDevicesAbilities": [],

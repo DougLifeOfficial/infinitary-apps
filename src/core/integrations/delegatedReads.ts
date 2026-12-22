@@ -38,10 +38,10 @@ export type PolicyWorld = {
   rows: () => readonly PolicyRow[];
   /** The ids of the projects the person has. */
   projects: () => readonly string[];
-  /** An action's signature and rule mark now, which an entry binds. */
+  /** An action's revision (`actionRevision`), which the form shows and an entry binds. */
+  revision: (spec: IntegrationActionSpec) => string;
+  /** An action's revision and rule mark now, which an entry binds. */
   bound: (row: PolicyRow, spec: IntegrationActionSpec) => { signature: string; mark: string };
-  /** Whether a kept signature still binds the action. */
-  holds: (spec: IntegrationActionSpec, signature: string) => boolean;
 };
 
 export class DelegatedReadPolicy {
@@ -101,6 +101,8 @@ export class DelegatedReadPolicy {
       throw new DelegatedRefusal(
         m.integrationsDelegatedNoAction({ name: row.name, action: request.action }),
       );
+    if (request.revision !== this.world.revision(spec))
+      throw new DelegatedRefusal(m.integrationsDelegatedChanged({ action: spec.label }));
     const { resource, ownerSays } = resourceFor(spec, request);
     const entry: DelegatedEntry = {
       id: randomUUID(),
@@ -154,7 +156,7 @@ export class DelegatedReadPolicy {
       const live =
         !!row &&
         !!spec &&
-        this.world.holds(spec, entry.signature) &&
+        this.world.bound(row, spec).signature === entry.signature &&
         this.world.bound(row, spec).mark === entry.mark;
       return {
         id: entry.id,
@@ -178,7 +180,13 @@ export class DelegatedReadPolicy {
           name: row.name,
           action: spec.name,
           label: spec.label,
-          fields: fields ?? [],
+          revision: this.world.revision(spec),
+          fields: (fields ?? []).map(({ name, text, required, value }) => ({
+            name,
+            text,
+            required,
+            value,
+          })),
           place: spec.scope !== undefined,
           asksOwner: spec.yields === undefined && spec.mcpTool !== undefined,
           ...(refusal ? { refusal } : {}),

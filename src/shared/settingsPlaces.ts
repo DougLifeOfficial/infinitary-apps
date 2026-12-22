@@ -23,6 +23,11 @@ export type SettingsPlace = {
    */
   words?: () => string;
   /**
+   * The words of an off-only action command search lists beside the row, which
+   * turns the row's switch off and lands on the row; it never turns anything on.
+   */
+  turnOff?: () => string;
+  /**
    * The kind of window that draws the row, where not every one does: `home`
    * only where the first mate lives, not on a computer that controls it;
    * `home-settings` there and in views of a first mate that offers them;
@@ -300,7 +305,12 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     title: () => INBOX_WORDS.title,
     words: m.settingsPlaceWordsInbox,
   },
-  { section: "integrations", item: "delegated-reads", title: m.settingsDelegatedTitle },
+  {
+    section: "integrations",
+    item: "delegated-reads",
+    title: m.settingsDelegatedTitle,
+    turnOff: m.settingsDelegatedTurnOff,
+  },
   // Drawn only once the Infinitary command has been turned on.
   {
     section: "integrations",

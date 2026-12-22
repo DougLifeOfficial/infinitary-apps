@@ -2898,6 +2898,7 @@
     <string name="integrationsConnectOfferNotNow">Nie teraz</string>
     <string name="integrationsConnectOfferOpen">Otwórz Integracje, aby zalogować się do %1$s.</string>
     <string name="integrationsConnectOfferTitle">Połącz %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s zmieniło się po wyświetleniu w tym formularzu. Wybierz je ponownie.</string>
     <string name="integrationsDelegatedDestructive">%1$s może niszczyć dane, więc nie można go delegować. Wybierz działanie, które tylko odczytuje.</string>
     <string name="integrationsDelegatedDuplicate">Taki wpis już istnieje.</string>
     <string name="integrationsDelegatedExample">Przykładowe żądanie dla %1$s zostało odrzucone: %2$s</string>
@@ -2914,7 +2915,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s przyjmuje instrukcję lub zwraca klucz, więc nie można go delegować. Wybierz narzędzie, które nie robi żadnej z tych rzeczy.</string>
     <string name="integrationsDelegatedPlaceNone">Ten przykład nie wskazuje jednego miejsca. Podaj przykład czytający jedno miejsce.</string>
     <string name="integrationsDelegatedUnknownField">%2$s nie jest polem działania %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s przyjmuje tylko wartości tekstowe.</string>
+    <string name="integrationsDelegatedValueType">Wartość pola %1$s nie jest akceptowana przez to wejście. Użyj typu, który deklaruje.</string>
     <string name="integrationsDelegatedWindowOnly">Tylko właściciel może zmieniać delegowane odczyty, naciskając przycisk w oknie Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s może zwracać dane uwierzytelniające, więc nie można go delegować. Wybierz działanie, które nie zwraca sekretów.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s wykonuje zapytanie, którego właściciel nie napisał, więc nie można go delegować. Wybierz działanie czytające stałe miejsce.</string>
@@ -6508,15 +6509,16 @@
     <string name="settingsDelegatedGone">usunięte połączenie</string>
     <string name="settingsDelegatedKey">Czy może zwrócić klucz, token lub hasło?</string>
     <string name="settingsDelegatedKind">Czego dotyczy</string>
-    <string name="settingsDelegatedLead">Pozwól pierwszemu oficerowi zdecydować, dla poniższych wpisów, czy wykonać odczyt bez pytania cię. Tylko ty możesz to włączyć lub zmienić wpisy.</string>
+    <string name="settingsDelegatedLead">Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.</string>
     <string name="settingsDelegatedNo">Nie</string>
     <string name="settingsDelegatedNoDecisions">Brak decyzji.</string>
     <string name="settingsDelegatedNone">Brak wpisów. Nic nie jest delegowane.</string>
-    <string name="settingsDelegatedOff">Wyłączone: każdy odczyt jak zwykle pyta o zgodę.</string>
-    <string name="settingsDelegatedOn">Włączone: pierwszy oficer może wykonywać wymienione poniżej odczyty bez pytania.</string>
+    <string name="settingsDelegatedOff">Wyłączone: nic nie jest delegowane.</string>
+    <string name="settingsDelegatedOn">Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.</string>
     <string name="settingsDelegatedOwnerNote">To narzędzie pochodzi z serwera, więc Infinitary nie wie, co robi. Odpowiedz na oba pytania na podstawie tego, co o nim wiesz.</string>
     <string name="settingsDelegatedPlace">Jedno miejsce, na przykładzie</string>
     <string name="settingsDelegatedPlaceHelp">Podaj jedno przykładowe żądanie. Obejmuje każde wywołanie tego samego miejsca, bez niczego dodatkowego.</string>
+    <string name="settingsDelegatedPlaceOf">Miejsce: %1$s</string>
     <string name="settingsDelegatedProject">Projekt</string>
     <string name="settingsDelegatedProjectChoose">Wybierz projekt</string>
     <string name="settingsDelegatedRemove">Usuń</string>
@@ -6525,6 +6527,7 @@
     <string name="settingsDelegatedStatement">Czy przyjmuje instrukcję lub zapytanie do wykonania?</string>
     <string name="settingsDelegatedSwitch">Delegowane odczyty</string>
     <string name="settingsDelegatedTitle">Delegowane odczyty</string>
+    <string name="settingsDelegatedTurnOff">Wyłącz delegowane odczyty</string>
     <string name="settingsDelegatedUnreadable">Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.</string>
     <string name="settingsDelegatedYes">Tak</string>
     <string name="settingsDevicesAbilities">Co może robić</string>
@@ -7984,8 +7987,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Polecaj opcje</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Każda decyzja nadal czeka na ciebie, ale opcje domyślne i polecane odpowiedzi członka załogi są już zaznaczone, więc wystarczy jedno naciśnięcie, aby je przyjąć.</string>
     <string name="settingsProjectsDelegated">Delegowane odczyty</string>
-    <string name="settingsProjectsDelegatedDescription">Odczyty, które pierwszy oficer może w tym projekcie wykonywać bez pytania. Zmienisz je w Ustawieniach, Integracje.</string>
-    <string name="settingsProjectsDelegatedOff">Przełącznik jest wyłączony, więc żaden wpis nie obowiązuje.</string>
+    <string name="settingsProjectsDelegatedDescription">Odczyty zapisane w tym projekcie jako możliwe do delegowania. Zmienisz je w Ustawieniach, Integracje.</string>
+    <string name="settingsProjectsDelegatedOff">Przełącznik jest wyłączony.</string>
     <string name="settingsProjectsDelivery">Proponowane jako pull request tam, gdzie znajduje się projekt, scalane razem z innymi twoimi zatwierdzonymi zmianami jako jeden zbiorczy pull request albo scalane lokalnie bez pull requesta.</string>
     <string name="settingsProjectsDeliveryNoBatch">Proponowane jako pull request tam, gdzie znajduje się projekt, albo scalane lokalnie bez pull requesta.</string>
     <string name="settingsProjectsDeliveryTitle">Dokąd trafiają zmiany</string>

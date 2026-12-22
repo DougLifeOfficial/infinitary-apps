@@ -11,12 +11,15 @@ import {
   MCP_TOOL,
   PROJECT,
   policyIn,
+  revisionOf,
   SEARCH_READ,
   SQL_READ,
   UNDECLARED_READ,
 } from "../../../tests/helpers/delegatedReadsWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { IntegrationActionSpec } from "./binding";
+import { actionRefusal, actionRevision } from "./delegatedEligibility";
+import { githubIntegration } from "./providers/github";
 import { WHOLE_ACTION } from "./scopes";
 
 /**
@@ -34,6 +37,7 @@ function request(connection: string, action: string, resource: unknown, ownerSay
     project: PROJECT,
     connection,
     action,
+    revision: revisionOf(connection, action),
     resource,
     ...(ownerSays ? { ownerSays } : {}),
   });
@@ -57,7 +61,7 @@ describe("which reads the owner may delegate", () => {
     });
   });
 
-  it("takes a read of one place by an example and keeps the scope's key and words", () => {
+  it("takes a read of one place by an example and keeps the scope's key", () => {
     const { policy } = policyIn(scratchDir("delegated-eligibility-"));
     const entry = policy.add(
       request(GITHUB, GITHUB_READ.name, {
@@ -68,7 +72,6 @@ describe("which reads the owner may delegate", () => {
     expect(entry.resource).toEqual({
       kind: "place",
       key: "GET /repos/acme/api",
-      words: "GET requests to acme/api",
     });
   });
 
@@ -128,7 +131,7 @@ describe("which reads the owner may delegate", () => {
       /token is not an input of Read from GitHub/,
     );
     expect(adding(GITHUB, GITHUB_READ.name, fields({ path: [7] }))).toThrow(
-      /path takes text values only/,
+      /A value for path is not one that input accepts/,
     );
   });
 
@@ -154,7 +157,10 @@ describe("which reads the owner may delegate", () => {
       rows: [{ ref: GITHUB, id: "github", name: "GitHub · octo", actions: [whole] }],
     });
     expect(() =>
-      policy.add(request(GITHUB, whole.name, { kind: "place", example: { path: "/user" } })),
+      policy.add({
+        ...request(GITHUB, whole.name, { kind: "place", example: { path: "/user" } }),
+        revision: actionRevision(whole),
+      }),
     ).toThrow(/names no single place/);
   });
 
@@ -168,29 +174,32 @@ describe("which reads the owner may delegate", () => {
       rows: [{ ref: GITHUB, id: "github", name: "GitHub · octo", actions: [loose] }],
     });
     expect(() =>
-      policy.add(request(GITHUB, loose.name, { kind: "place", example: { path: "/repos/a/b" } })),
+      policy.add({
+        ...request(GITHUB, loose.name, { kind: "place", example: { path: "/repos/a/b" } }),
+        revision: actionRevision(loose),
+      }),
     ).toThrow(/accepts free text in note/);
   });
 
   it("asks the owner both questions for an MCP tool and keeps the answers with the entry", () => {
-    expect(adding(DESK, MCP_TOOL.name, fields({ number: [41] }))).toThrow(
+    expect(adding(DESK, MCP_TOOL.name, fields({ number: [41], board: ["support"] }))).toThrow(
       /answer both questions about it first/,
     );
     expect(
-      adding(DESK, MCP_TOOL.name, fields({ number: [41] }), {
+      adding(DESK, MCP_TOOL.name, fields({ number: [41], board: ["support"] }), {
         takesStatement: true,
         returnsKey: false,
       }),
     ).toThrow(/takes a statement or returns a key/);
     expect(
-      adding(DESK, MCP_TOOL.name, fields({ number: [41] }), {
+      adding(DESK, MCP_TOOL.name, fields({ number: [41], board: ["support"] }), {
         takesStatement: false,
         returnsKey: true,
       }),
     ).toThrow(/takes a statement or returns a key/);
     const { policy } = policyIn(scratchDir("delegated-eligibility-"));
     const entry = policy.add(
-      request(DESK, MCP_TOOL.name, fields({ number: [41, 42] }), {
+      request(DESK, MCP_TOOL.name, fields({ number: [41, 42], board: ["support"] }), {
         takesStatement: false,
         returnsKey: false,
       }),
@@ -202,6 +211,82 @@ describe("which reads the owner may delegate", () => {
     expect(
       adding(DESK, MCP_TEXT_TOOL.name, fields({}), { takesStatement: false, returnsKey: false }),
     ).toThrow(/accepts free text in words/);
+  });
+
+  it("does not delegate a forge's read, which sends any path the sign-in may read", () => {
+    const [connection] = githubIntegration({
+      signIns: {
+        stateOf: () => "ok",
+        loginOf: () => "octo",
+        checkNow: async () => {},
+        signOut: () => {},
+      },
+      gateway: {} as never,
+    }).connections();
+    const read = connection?.actions.find((action) => action.name === "read");
+    expect(read && actionRefusal(read)).toMatch(
+      /does not say whether it returns a query or a credential/,
+    );
+    expect(read?.scopeBinds).toBeUndefined();
+  });
+
+  it("asks exact values for every input of an MCP tool, since its advertised bounds are not enforced", () => {
+    expect(
+      adding(DESK, MCP_TOOL.name, fields({ number: [41] }), {
+        takesStatement: false,
+        returnsKey: false,
+      }),
+    ).toThrow(/accepts free text in board/);
+  });
+
+  it("refuses an MCP tool whose schema names no properties", () => {
+    const bare: IntegrationActionSpec = { ...MCP_TOOL, schema: { type: "object" } };
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"), {
+      rows: [{ ref: DESK, id: "mcp", name: "Support desk", actions: [bare] }],
+    });
+    expect(() =>
+      policy.add({
+        ...request(DESK, bare.name, fields({}), { takesStatement: false, returnsKey: false }),
+        revision: actionRevision(bare),
+      }),
+    ).toThrow(/inputs of Get a ticket cannot be read/);
+  });
+
+  it("refuses a value its input's schema does not admit, and reads only a field's own values", () => {
+    const answer = { takesStatement: false, returnsKey: false };
+    expect(
+      adding(DESK, MCP_TOOL.name, fields({ number: [4.5], board: ["support"] }), answer),
+    ).toThrow(/A value for number is not one that input accepts/);
+    expect(adding(DESK, MCP_TOOL.name, fields({ number: [41], board: ["other"] }), answer)).toThrow(
+      /A value for board is not one that input accepts/,
+    );
+    const inherited: IntegrationActionSpec = {
+      ...MCP_TOOL,
+      schema: { type: "object", properties: { toString: { type: "string" } } },
+    };
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"), {
+      rows: [{ ref: DESK, id: "mcp", name: "Support desk", actions: [inherited] }],
+    });
+    expect(() =>
+      policy.add({
+        ...request(DESK, inherited.name, fields({}), answer),
+        revision: actionRevision(inherited),
+      }),
+    ).toThrow(/accepts free text in toString/);
+  });
+
+  it("ends a request, and an entry, once the action changed after the form showed it", () => {
+    const { policy } = policyIn(scratchDir("delegated-eligibility-"));
+    const stale = {
+      ...request(GITHUB, GITHUB_READ.name, fields({ path: ["/user"] })),
+      revision: "old",
+    };
+    expect(() => policy.add(stale)).toThrow(/changed after this form showed it/);
+    const changed: IntegrationActionSpec = { ...GITHUB_READ, scopeBinds: ["path", "method"] };
+    expect(actionRevision(changed)).not.toBe(actionRevision(GITHUB_READ));
+    expect(actionRevision({ ...GITHUB_READ, yields: "credential" })).not.toBe(
+      actionRevision(GITHUB_READ),
+    );
   });
 
   it("refuses a project, a connection or an action that does not exist, and a repeat", () => {

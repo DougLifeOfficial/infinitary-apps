@@ -2805,6 +2805,7 @@
     <string name="integrationsConnectOfferNotNow">Pas maintenant</string>
     <string name="integrationsConnectOfferOpen">Ouvrez Intégrations pour vous connecter à %1$s.</string>
     <string name="integrationsConnectOfferTitle">Connecter %1$s</string>
+    <string name="integrationsDelegatedChanged">%1$s a changé depuis son affichage dans ce formulaire. Choisissez-le à nouveau.</string>
     <string name="integrationsDelegatedDestructive">%1$s peut détruire des données, donc il ne peut pas être délégué. Choisissez une action qui ne fait que lire.</string>
     <string name="integrationsDelegatedDuplicate">Cette entrée existe déjà.</string>
     <string name="integrationsDelegatedExample">La requête d’exemple pour %1$s a été refusée : %2$s</string>
@@ -2821,7 +2822,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s accepte une instruction ou renvoie une clé, donc il ne peut pas être délégué. Choisissez un outil qui ne fait ni l’un ni l’autre.</string>
     <string name="integrationsDelegatedPlaceNone">Cet exemple ne désigne aucun emplacement précis. Donnez un exemple qui lit un seul emplacement.</string>
     <string name="integrationsDelegatedUnknownField">%2$s n’est pas une entrée de %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s n’accepte que des valeurs de texte.</string>
+    <string name="integrationsDelegatedValueType">Une valeur de %1$s n’est pas acceptée par cette entrée. Utilisez le type qu’elle déclare.</string>
     <string name="integrationsDelegatedWindowOnly">Seul le propriétaire peut modifier les lectures déléguées, en appuyant sur une commande dans une fenêtre Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s peut renvoyer un identifiant secret, donc il ne peut pas être délégué. Choisissez une action qui ne renvoie aucun secret.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s exécute une requête que le propriétaire n’a pas écrite, donc il ne peut pas être délégué. Choisissez une action qui lit un emplacement fixe.</string>
@@ -6295,15 +6296,16 @@
     <string name="settingsDelegatedGone">une connexion supprimée</string>
     <string name="settingsDelegatedKey">Peut-il renvoyer une clé, un jeton ou un mot de passe ?</string>
     <string name="settingsDelegatedKind">Ce qu’elle couvre</string>
-    <string name="settingsDelegatedLead">Laissez votre second décider, pour les entrées ci-dessous, d’exécuter une lecture sans vous demander. Vous seul pouvez l’activer ou modifier les entrées.</string>
+    <string name="settingsDelegatedLead">Notez les lectures que vous acceptez de déléguer. Pour l’instant, les lectures vous demandent comme d’habitude. Vous seul pouvez l’activer ou modifier les entrées.</string>
     <string name="settingsDelegatedNo">Non</string>
     <string name="settingsDelegatedNoDecisions">Aucune décision pour l’instant.</string>
     <string name="settingsDelegatedNone">Aucune entrée. Rien n’est délégué.</string>
-    <string name="settingsDelegatedOff">Désactivé : chaque lecture vous demande comme d’habitude.</string>
-    <string name="settingsDelegatedOn">Activé : le second peut exécuter sans demander les lectures listées ci-dessous.</string>
+    <string name="settingsDelegatedOff">Désactivé : rien n’est délégué.</string>
+    <string name="settingsDelegatedOn">Activé : les entrées ci-dessous sont enregistrées. Les lectures vous demandent comme d’habitude.</string>
     <string name="settingsDelegatedOwnerNote">Cet outil vient d’un serveur, donc Infinitary ne peut pas savoir ce qu’il fait. Répondez aux deux questions d’après ce que vous en savez.</string>
     <string name="settingsDelegatedPlace">Un emplacement, par exemple</string>
     <string name="settingsDelegatedPlaceHelp">Donnez une requête d’exemple. Tout appel au même emplacement est couvert, sans rien d’autre.</string>
+    <string name="settingsDelegatedPlaceOf">Lieu : %1$s</string>
     <string name="settingsDelegatedProject">Projet</string>
     <string name="settingsDelegatedProjectChoose">Choisir un projet</string>
     <string name="settingsDelegatedRemove">Supprimer</string>
@@ -6312,6 +6314,7 @@
     <string name="settingsDelegatedStatement">Accepte-t-il une instruction ou une requête à exécuter ?</string>
     <string name="settingsDelegatedSwitch">Lectures déléguées</string>
     <string name="settingsDelegatedTitle">Lectures déléguées</string>
+    <string name="settingsDelegatedTurnOff">Désactiver les lectures déléguées</string>
     <string name="settingsDelegatedUnreadable">La politique enregistrée est illisible, donc les lectures déléguées sont désactivées. Réactivez-les pour en commencer une nouvelle.</string>
     <string name="settingsDelegatedYes">Oui</string>
     <string name="settingsDevicesAbilities">Ce qu’il peut faire</string>
@@ -7735,8 +7738,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">Proposer les choix par défaut</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">Chaque décision vous attend toujours, avec l’option par défaut et les réponses recommandées de l’équipier déjà cochées : un seul clic les accepte.</string>
     <string name="settingsProjectsDelegated">Lectures déléguées</string>
-    <string name="settingsProjectsDelegatedDescription">Lectures que votre second peut exécuter sans demander dans ce projet. Modifiez-les dans Réglages, Intégrations.</string>
-    <string name="settingsProjectsDelegatedOff">L’interrupteur est désactivé, donc aucune ne s’applique.</string>
+    <string name="settingsProjectsDelegatedDescription">Lectures notées comme déléguables dans ce projet. Modifiez-les dans Réglages, Intégrations.</string>
+    <string name="settingsProjectsDelegatedOff">L’interrupteur est désactivé.</string>
     <string name="settingsProjectsDelivery">Proposé en demande de tirage là où le projet est hébergé, fusionné avec vos autres modifications approuvées en une seule demande de tirage groupée, ou fusionné localement sans demande de tirage.</string>
     <string name="settingsProjectsDeliveryNoBatch">Proposé en demande de tirage là où le projet est hébergé, ou fusionné localement sans demande de tirage.</string>
     <string name="settingsProjectsDeliveryTitle">Où vont les modifications</string>

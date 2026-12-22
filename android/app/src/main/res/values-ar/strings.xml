@@ -3084,6 +3084,7 @@
     <string name="integrationsConnectOfferNotNow">ليس الآن</string>
     <string name="integrationsConnectOfferOpen">افتح التكاملات لتسجيل الدخول إلى %1$s.</string>
     <string name="integrationsConnectOfferTitle">ربط %1$s</string>
+    <string name="integrationsDelegatedChanged">تغيّر %1$s بعد أن عرضه هذا النموذج. اختره مرة أخرى.</string>
     <string name="integrationsDelegatedDestructive">%1$s قد يتلف البيانات، لذا لا يمكن تفويضه. اختر إجراءً يقرأ فقط.</string>
     <string name="integrationsDelegatedDuplicate">هذا الإدخال موجود بالفعل.</string>
     <string name="integrationsDelegatedExample">تم رفض مثال الطلب لـ %1$s: %2$s</string>
@@ -3100,7 +3101,7 @@
     <string name="integrationsDelegatedOwnerYes">%1$s يقبل عبارة أو يُرجع مفتاحًا، لذا لا يمكن تفويضه. اختر أداة لا تفعل أيًّا منهما.</string>
     <string name="integrationsDelegatedPlaceNone">هذا المثال لا يحدد مكانًا واحدًا. أعطِ مثالًا يقرأ مكانًا واحدًا.</string>
     <string name="integrationsDelegatedUnknownField">%2$s ليس مُدخلًا في %1$s.</string>
-    <string name="integrationsDelegatedValueType">%1$s يقبل قيمًا نصية فقط.</string>
+    <string name="integrationsDelegatedValueType">قيمة %1$s ليست مما يقبله هذا الإدخال. استخدم النوع الذي يعلنه.</string>
     <string name="integrationsDelegatedWindowOnly">يمكن للمالك وحده تغيير القراءات المفوّضة، بالضغط على عنصر تحكم في نافذة Infinitary.</string>
     <string name="integrationsDelegatedYieldsCredential">%1$s قد يُرجع بيانات اعتماد، لذا لا يمكن تفويضه. اختر إجراءً لا يُرجع أسرارًا.</string>
     <string name="integrationsDelegatedYieldsQuery">%1$s ينفّذ استعلامًا لم يكتبه المالك، لذا لا يمكن تفويضه. اختر إجراءً يقرأ مكانًا ثابتًا.</string>
@@ -6934,15 +6935,16 @@
     <string name="settingsDelegatedGone">اتصال محذوف</string>
     <string name="settingsDelegatedKey">هل يمكن أن يُرجع مفتاحًا أو رمزًا أو كلمة مرور؟</string>
     <string name="settingsDelegatedKind">ما الذي يغطيه</string>
-    <string name="settingsDelegatedLead">اسمح لنائب القبطان بأن يقرر، للإدخالات أدناه، تنفيذ قراءة دون أن يسألك. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.</string>
+    <string name="settingsDelegatedLead">سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.</string>
     <string name="settingsDelegatedNo">لا</string>
     <string name="settingsDelegatedNoDecisions">لا قرارات بعد.</string>
     <string name="settingsDelegatedNone">لا إدخالات. لا شيء مفوّض.</string>
-    <string name="settingsDelegatedOff">متوقف: كل قراءة تسألك كالمعتاد.</string>
-    <string name="settingsDelegatedOn">قيد التشغيل: يجوز لنائب القبطان تنفيذ القراءات المدرجة أدناه دون سؤال.</string>
+    <string name="settingsDelegatedOff">متوقف: لا شيء مفوَّض.</string>
+    <string name="settingsDelegatedOn">قيد التشغيل: الإدخالات أدناه مسجّلة. ما زالت القراءات تسألك كالمعتاد.</string>
     <string name="settingsDelegatedOwnerNote">هذه الأداة تأتي من خادم، لذا لا يستطيع Infinitary معرفة ما تفعله. أجب عن السؤالين بحسب ما تعرفه عنها.</string>
     <string name="settingsDelegatedPlace">مكان واحد، بمثال</string>
     <string name="settingsDelegatedPlaceHelp">أعطِ مثالًا واحدًا للطلب. تُغطّى كل استدعاءات المكان نفسه دون أي إضافة أخرى.</string>
+    <string name="settingsDelegatedPlaceOf">المكان: %1$s</string>
     <string name="settingsDelegatedProject">المشروع</string>
     <string name="settingsDelegatedProjectChoose">اختر مشروعًا</string>
     <string name="settingsDelegatedRemove">إزالة</string>
@@ -6951,6 +6953,7 @@
     <string name="settingsDelegatedStatement">هل يقبل عبارة أو استعلامًا ليشغّله؟</string>
     <string name="settingsDelegatedSwitch">القراءات المفوّضة</string>
     <string name="settingsDelegatedTitle">القراءات المفوّضة</string>
+    <string name="settingsDelegatedTurnOff">إيقاف القراءات المفوّضة</string>
     <string name="settingsDelegatedUnreadable">تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.</string>
     <string name="settingsDelegatedYes">نعم</string>
     <string name="settingsDevicesAbilities">ما يمكنه فعله</string>
@@ -8482,8 +8485,8 @@
     <string name="settingsProjectsDecisionCardsRecommend">اقتراح الافتراضيات</string>
     <string name="settingsProjectsDecisionCardsRecommendDescription">كل قرار ما زال ينتظرك، مع تحديد الخيار الافتراضي والإجابات الموصى بها من فرد الطاقم مسبقًا، فتكفي ضغطة واحدة لقبولها.</string>
     <string name="settingsProjectsDelegated">القراءات المفوّضة</string>
-    <string name="settingsProjectsDelegatedDescription">قراءات سمحت لنائب القبطان بتنفيذها في هذا المشروع دون سؤال. غيّرها من الإعدادات ثم التكاملات.</string>
-    <string name="settingsProjectsDelegatedOff">المفتاح متوقف، لذا لا ينطبق أيٌّ منها.</string>
+    <string name="settingsProjectsDelegatedDescription">قراءات مسجّلة كقابلة للتفويض في هذا المشروع. غيّرها من الإعدادات ثم التكاملات.</string>
+    <string name="settingsProjectsDelegatedOff">المفتاح متوقف.</string>
     <string name="settingsProjectsDelivery">يُقدَّم كطلب سحب حيث يُستضاف المشروع، أو يُدمج مع تغييراتك الأخرى الموافق عليها كطلب سحب مجمّع واحد، أو يُدمج محليًا دون طلب سحب.</string>
     <string name="settingsProjectsDeliveryNoBatch">يُقدَّم كطلب سحب حيث يُستضاف المشروع، أو يُدمج محليًا دون طلب سحب.</string>
     <string name="settingsProjectsDeliveryTitle">إلى أين تذهب التغييرات</string>

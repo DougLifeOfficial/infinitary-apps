@@ -756,17 +756,24 @@ A home without this change sends no `groupRules`, and Settings then draws each a
 
 ## Delegated reads
 
-The owner's delegated read policy lets reads they listed run without asking each time; it is off until the owner turns it on.
+The owner's delegated read policy records which reads the owner is willing to delegate; it is off until the owner turns it on.
+It only stores the policy: every read still asks as usual until a later part of the plan reads it.
 `IntegrationsService` is the only writer of `integrations/delegated-reads.json` in the user data folder (`DelegatedReadPolicy`, `delegatedReads.ts`): 0600, written whole, and a file that cannot be read or parsed reads as off.
 It holds one switch with its mark, entries, and the last 20 decisions.
 The mark is a fresh id each time the switch or an entry is written, so a later part that binds a decision to the policy sees a change.
-An entry names a project, a connection by its reference, an action by its signature and rule mark, and a resource: exact values of named input fields, or the place facts of a kind with a scope (`scope().key` and `words`), never a free-text field.
-It is live only while its connection and action still exist and the action's signature and rule mark still hold; otherwise Settings shows it as ended.
-`delegatedEligibility.ts` refuses an entry, in words that say what passes, unless the action declares `effect: "reads"`, is not `destructive`, declares `yields` as `none` (a built-in kind declares `query` or `credential` where it can; an action that declares nothing is refused, and an MCP tool takes the owner's answers to two questions, whether it takes a statement to run and whether it can return a key), and every free-text input field is bound to exact values.
+An entry names a project, a connection by its reference, an action by its signature and rule mark, and a resource: exact values of named input fields, or the key of the place a kind's scope names (`scope().key`, drawn in Settings as "Place: key"), never a free-text field.
+An entry binds the action's revision (`actionRevision`, which adds the schema, the `yields` and `scopeBinds` declarations and the MCP tool to the signature) and its rule mark; the form carries the revision it showed back with the request, and the policy refuses the request when the action has changed since.
+It is live only while its connection and action still exist and both still hold; otherwise Settings shows it as ended.
+An entry's exact values total at most 8192 characters, so a full policy stays small enough to send whole.
+`delegatedEligibility.ts` refuses an entry, in words that say what passes, unless the action declares `effect: "reads"`, is not `destructive`, declares `yields` as `none` (a kind declares it only for an operation it can show does neither, never for a wrapper that sends any path, so no forge or MCP-resource read is delegable yet; an action that declares nothing is refused, and an MCP tool takes the owner's answers to two questions, whether it takes a statement to run and whether it can return a key), and every free-text input field is bound to exact values.
+An MCP server's parser does not enforce the schema it advertises, so every input of an MCP tool needs exact values, and a schema that names no properties is refused.
+Each exact value must be one its field's schema admits.
 A call that carries any field outside the action's declared inputs does not match an entry's exact values, so a later match must compare the whole input.
-A place is only offered by an action that declares `scopeBinds`, the free-text fields its scope covers.
-Turning the switch on, adding an entry and removing one (`inf:integrations:delegated-reads:on`, `:add`, `:remove`, the `OWNER_WINDOW_CHANNELS` of `ipc.ts`) are window-only requests: the dispatcher refuses them from `infinitary-axi api`, `app_change`, a crewmate, a hook, a brief, a branch name, `.infinitary/settings.json` and a connected device, and the policy refuses them again when a command asked.
-Turning it off, the `delegated-reads-off` action, works from any window, `infinitary-axi`, command search and the first mate on the owner's words, and moves the switch mark.
+A place is only offered by an action that declares `scopeBinds`, the free-text fields its scope covers; no shipped kind does yet.
+Turning the switch on, adding an entry and removing one (`inf:integrations:delegated-reads:on`, `:add`, `:remove`, the `OWNER_WINDOW_CHANNELS` of `ipc.ts`) are window-only requests: the dispatcher refuses them from `infinitary-axi api`, `app_change`, a crewmate, a hook, a brief, a branch name, `.infinitary/settings.json`, a connected device and a paired phone or tablet (its actor carries `phone`), and the policy refuses them again when a command asked.
+A paired desktop window may turn it on, as the owner at another computer.
+A project the form names is checked against the projects the person has (`taskProtocol.projects()`).
+Turning it off, the `delegated-reads-off` action, works from any window, `infinitary-axi`, command search (a Turn off delegated reads row beside the setting's own, `SettingsPlace.turnOff`) and the first mate on the owner's words, and moves the switch mark.
 Settings -> Integrations draws the box after Connections (`DelegatedReads.tsx`): the switch, the entries with Remove, the Add form and the recent decisions, all from the keyboard; each project's page lists its entries (`ProjectDelegatedReads`).
 
 ## Settings -> Integrations

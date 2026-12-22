@@ -71,7 +71,8 @@ type SearchRow = CommandRow | FirstMateSearchRow | CardSearchRow | SettingSearch
 
 function rowIdentity(row: SearchRow): string {
   if ("cardId" in row) return `card:${row.cardId}`;
-  if ("setting" in row) return `setting:${row.setting.section}:${row.setting.item}`;
+  if ("setting" in row)
+    return `setting:${row.setting.section}:${row.setting.item}${row.turnOff ? ":off" : ""}`;
   if ("firstMateId" in row) return `first-mate:${row.firstMateId}`;
   return `command:${row.id}`;
 }
@@ -224,6 +225,8 @@ function SearchPanel({
       void showFirstMate(row.firstMateId, { menu: true });
     } else if ("setting" in row) {
       closeCommandSearch();
+      // A turn-off that fails leaves the box showing the switch on, which is the answer.
+      if (row.turnOff) void window.infinitary.integrations.delegatedReads.turnOff().catch(() => {});
       beginPointing();
       useShellStore.setState(settingsPlaceState(row.setting));
     } else if ("cardId" in row) {

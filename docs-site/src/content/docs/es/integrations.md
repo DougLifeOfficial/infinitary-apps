@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "2a9120099dad4e69"
+    "effd1caf477fa569"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -381,15 +381,15 @@ Consulta [Paneles](/es/panels/).
 
 ## Lecturas que tu primer oficial puede ejecutar sin preguntar {#delegated-reads}
 
-Las lecturas delegadas dejan que tu primer oficial ejecute una lectura que enumeraste sin preguntarte cada vez.
-Están desactivadas hasta que las actives.
+Las lecturas delegadas anotan qué lecturas estás dispuesto a delegar.
+Están desactivadas hasta que las actives, y por ahora cada lectura te sigue preguntando como siempre.
 Abre **Configuración**, luego **Integraciones**, y busca **Lecturas delegadas** después de tus conexiones.
 Solo tú puedes activarlas o cambiar las entradas, pulsando un control en una ventana de Infinitary: tu primer oficial, un tripulante, un panel, el comando Infinitary y los archivos de un proyecto no pueden.
 Desactivarlas funciona desde cualquier ventana, desde la búsqueda de comandos o pidiéndoselo a tu primer oficial.
 Pulsa **Añadir una entrada**, elige el proyecto, la conexión y la acción, y da los valores exactos de las entradas o, para leer un solo lugar, una solicitud de ejemplo.
 Se rechaza una entrada, con palabras que dicen qué pasaría, salvo que la acción solo lea, no pueda destruir datos, no pueda ejecutar una consulta que no escribiste ni devolver una clave, y cada entrada de texto libre tenga valores exactos.
 Para una herramienta de un servidor MCP, el formulario te pregunta si acepta una sentencia para ejecutar y si puede devolver una clave, porque el servidor no lo dice.
-**Decisiones recientes** muestra lo que se ejecutó y lo que te preguntó, y la página de cada proyecto enumera sus entradas.
+**Decisiones recientes** mostrará lo que decidió tu primer oficial cuando use la política, y la página de cada proyecto enumera sus entradas.
 Una entrada termina cuando cambia su conexión o su acción, y la añades de nuevo.
 
 ## Un tripulante que lee palabras que cualquiera puede escribir {#a-crewmate-that-reads-words-anyone-can-write}

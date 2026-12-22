@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as m from "./i18n/messages.generated";
 import { integrationActionNameSchema, integrationIdSchema, PLACE_TEXT_MAX } from "./integrations";
 
 /**
@@ -17,6 +18,8 @@ export const DELEGATED_FIELDS_MAX = 16;
 export const DELEGATED_VALUES_MAX = 16;
 /** The longest exact value, which no free text may exceed. */
 export const DELEGATED_VALUE_MAX = 2048;
+/** The longest an entry's exact values may be in all, so the policy stays small enough to send whole. */
+export const DELEGATED_RESOURCE_BYTES_MAX = 8192;
 /** The most decisions kept for Settings' recent list; the oldest go first. */
 export const DELEGATED_DECISIONS_MAX = 20;
 
@@ -34,21 +37,18 @@ export type DelegatedValue = z.infer<typeof delegatedValueSchema>;
 const fieldValuesSchema = z
   .record(delegatedFieldNameSchema, z.array(delegatedValueSchema).min(1).max(DELEGATED_VALUES_MAX))
   // i18n-exempt: a contract refusal for a request no form of Settings builds
-  .refine((fields) => Object.keys(fields).length <= DELEGATED_FIELDS_MAX, "too many fields");
+  .refine((fields) => Object.keys(fields).length <= DELEGATED_FIELDS_MAX, "too many fields")
+  // i18n-exempt: a contract refusal for a request no form of Settings builds
+  .refine((fields) => JSON.stringify(fields).length <= DELEGATED_RESOURCE_BYTES_MAX, "too large");
 
 /**
  * What an entry covers of a call's input: the exact values of named input
  * fields, or the place facts of a kind that declares a scope, such as one
- * GitHub project (`IntegrationActionSpec.scope`), kept as the scope's key and
- * its English words.
+ * GitHub project (`IntegrationActionSpec.scope`), kept as the scope's key.
  */
 export const delegatedResourceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("fields"), fields: fieldValuesSchema }),
-  z.strictObject({
-    kind: z.literal("place"),
-    key: z.string().min(1).max(PLACE_TEXT_MAX),
-    words: z.string().max(PLACE_TEXT_MAX),
-  }),
+  z.strictObject({ kind: z.literal("place"), key: z.string().min(1).max(PLACE_TEXT_MAX) }),
 ]);
 export type DelegatedResource = z.infer<typeof delegatedResourceSchema>;
 
@@ -72,7 +72,7 @@ export const delegatedEntrySchema = z.strictObject({
   /** The connection by its reference (docs/integrations.md, "Which connection"). */
   connection: z.string().min(1).max(64),
   action: integrationActionNameSchema,
-  /** The action's signature and rule mark when the owner added the entry; a change of either ends it. */
+  /** The action's revision (`actionRevision`) and rule mark when the owner added the entry; a change of either ends it. */
   signature: z.string().max(65_536),
   mark: z.string().max(64),
   resource: delegatedResourceSchema,
@@ -114,6 +114,8 @@ export const delegatedFieldViewSchema = z.strictObject({
   /** Free text: no entry covers the action until the field is bound to exact values. */
   text: z.boolean(),
   required: z.boolean(),
+  /** The type of exact value the field takes. */
+  value: z.enum(["string", "number", "boolean"]),
 });
 
 /** An action the form can name, with why an entry for it would be refused now. */
@@ -123,6 +125,8 @@ export const delegatedChoiceSchema = z.strictObject({
   name: z.string().max(256),
   action: integrationActionNameSchema,
   label: z.string().max(64),
+  /** The action's revision as the form shows it, which a request for it must carry back. */
+  revision: z.string().max(64),
   fields: z.array(delegatedFieldViewSchema).max(64),
   /** The kind declares a place for the action, so an entry may cover a place instead of exact values. */
   place: z.boolean(),
@@ -169,6 +173,8 @@ export const delegatedEntryRequestSchema = z.strictObject({
   project: z.string().min(1).max(64),
   connection: z.string().min(1).max(64),
   action: integrationActionNameSchema,
+  /** The revision of the action the form showed (`DelegatedChoice.revision`); another ends the request. */
+  revision: z.string().max(64),
   resource: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("fields"), fields: fieldValuesSchema }),
     z.strictObject({ kind: z.literal("place"), example: z.record(z.string(), z.unknown()) }),
@@ -180,7 +186,7 @@ export type DelegatedEntryRequest = z.infer<typeof delegatedEntryRequestSchema>;
 /** The words an entry's resource reads as in a list, in the order its fields are saved. */
 export function delegatedResourceText(resource: DelegatedResource): string {
   return resource.kind === "place"
-    ? resource.words
+    ? m.settingsDelegatedPlaceOf({ place: resource.key })
     : Object.entries(resource.fields)
         .map(([name, values]) => `${name} = ${values.map(String).join(", ")}`)
         .join("; ");

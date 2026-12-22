@@ -3,8 +3,9 @@ import type {
   DelegatedEntryRequest,
   DelegatedReadsView,
 } from "@shared/delegatedReads";
-import { actionSignature, type IntegrationYeses, signatureHolds } from "../yeses/integrationYeses";
+import type { IntegrationYeses } from "../yeses/integrationYeses";
 import type { IntegrationActionSpec } from "./binding";
+import { actionRevision } from "./delegatedEligibility";
 import { DelegatedReadPolicy } from "./delegatedReads";
 import type { IntegrationsServiceOptions } from "./serviceTypes";
 
@@ -40,11 +41,11 @@ export class DelegatedReadsDoor<R extends DoorRow> {
             actions: row.connection.actions,
           })),
         projects: () => options.projects?.() ?? [],
+        revision: actionRevision,
         bound: (row, spec) => ({
-          signature: actionSignature(spec),
+          signature: actionRevision(spec),
           mark: yeses.ruleMark(row.ref, spec),
         }),
-        holds: signatureHolds,
       },
       options.now ?? Date.now,
     );

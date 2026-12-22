@@ -1552,6 +1552,8 @@ export type ActionActor =
       panel?: string;
       /** The paired view (a phone, or a Mac that controls this one) that asked, by its device id. */
       view?: string;
+      /** Set when that paired view is a phone or tablet app, never a desktop window. */
+      phone?: true;
       /** The contract version that paired view's hello spoke, as its connection heard it. */
       viewVersion?: string;
       /** The contract changes that paired view's hello listed, as its connection heard them. */

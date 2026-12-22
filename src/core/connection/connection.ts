@@ -249,6 +249,7 @@ function askerOf(
       ? {
           kind: "captain",
           view: device.id,
+          ...(phone ? { phone: true as const } : {}),
           viewVersion: version,
           ...(changes ? { viewChanges: changes } : {}),
         }
