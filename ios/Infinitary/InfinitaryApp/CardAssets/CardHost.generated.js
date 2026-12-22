@@ -153462,6 +153462,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Ran ${action} on ${connection}`;
   }
+  function settingsDelegatedApprovalsNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القراءات التي وافقت عليها سابقًا لم تتغير. الإدخال يضيف إليها فقط.`;
+      case "de":
+        return `Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert. Ein Eintrag kommt nur hinzu.`;
+      case "es":
+        return `Las lecturas que ya aprobaste no cambian. Una entrada solo se suma a ellas.`;
+      case "fr":
+        return `Les lectures que vous avez déjà approuvées ne changent pas. Une entrée ne fait que s’y ajouter.`;
+      case "ja":
+        return `すでに承認した読み取りは変わりません。エントリはそれに追加されるだけです。`;
+      case "ko":
+        return `이미 승인한 읽기는 바뀌지 않습니다. 항목은 그 위에 더해질 뿐입니다.`;
+      case "pl":
+        return `Odczyty, które już zatwierdzono, pozostają bez zmian. Wpis tylko je uzupełnia.`;
+      case "pt-BR":
+        return `As leituras que você já aprovou não mudam. Uma entrada apenas se soma a elas.`;
+      case "ru":
+        return `Уже одобренные вами чтения не меняются. Запись лишь дополняет их.`;
+      case "vi":
+        return `Các thao tác đọc bạn đã duyệt không thay đổi. Một mục chỉ được thêm vào đó.`;
+      case "zh-Hans":
+        return `你已批准的读取不会改变。条目只是在其基础上增加。`;
+      case "zh-Hant":
+        return `你已批准的讀取不會改變。條目只是在其基礎上增加。`;
+      case "en-XA":
+        return `[Ŕéáðš ýöû áļŕéáðý áþþŕöṽéð áŕé ûñçĥáñĝéð. Åñ éñţŕý öñļý áððš ţö ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reads you already approved are unchanged. An entry only adds to them.‬`;
+    }
+    return `Reads you already approved are unchanged. An entry only adds to them.`;
+  }
   function settingsDelegatedCancel() {
     switch (currentLanguage()) {
       case "ar":
@@ -153930,6 +153963,147 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.`;
   }
+  function settingsDelegatedLimitFields(input2) {
+    const count = input2.count;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن للإدخال أن يغطي ${max} مدخلًا على الأكثر، وهذا يحدد ${count}. أزل بعض المدخلات.`;
+      case "de":
+        return `Ein Eintrag kann höchstens ${max} Eingaben abdecken, dieser nennt ${count}. Entferne einige Eingaben.`;
+      case "es":
+        return `Una entrada puede cubrir como máximo ${max} entradas y esta indica ${count}. Quita algunas.`;
+      case "fr":
+        return `Une entrée peut couvrir au plus ${max} entrées, et celle-ci en indique ${count}. Retirez-en quelques-unes.`;
+      case "ja":
+        return `1 つのエントリが対象にできる入力は最大 ${max} 個で、これは ${count} 個です。入力を減らしてください。`;
+      case "ko":
+        return `항목 하나는 입력을 최대 ${max}개까지 적용할 수 있는데 이 항목은 ${count}개입니다. 입력을 줄이세요.`;
+      case "pl":
+        return `Wpis może obejmować najwyżej ${max} pól, a ten podaje ${count}. Usuń część pól.`;
+      case "pt-BR":
+        return `Uma entrada pode cobrir no máximo ${max} entradas, e esta informa ${count}. Remova algumas.`;
+      case "ru":
+        return `Одна запись может покрывать не более ${max} полей, а здесь их ${count}. Уберите часть полей.`;
+      case "vi":
+        return `Một mục chỉ bao phủ tối đa ${max} đầu vào, mục này có ${count}. Hãy bỏ bớt đầu vào.`;
+      case "zh-Hans":
+        return `一个条目最多涵盖 ${max} 个输入，此条目给了 ${count} 个。请删去一些输入。`;
+      case "zh-Hant":
+        return `一個條目最多涵蓋 ${max} 個輸入，此條目給了 ${count} 個。請刪去一些輸入。`;
+      case "en-XA":
+        return `[Åñ éñţŕý çáñ çöṽéŕ áţ ɱöšţ ${max} îñþûţš, áñð ţĥîš öñé ĝîṽéš ${count}. Ŕéɱöṽé šöɱé îñþûţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮An entry can cover at most ‬${max}‮ inputs, and this one gives ‬${count}‮. Remove some inputs.‬`;
+    }
+    return `An entry can cover at most ${max} inputs, and this one gives ${count}. Remove some inputs.`;
+  }
+  function settingsDelegatedLimitTotal(input2) {
+    const count = input2.count;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مجموع القيم ${count} حرفًا، والإدخال يتسع لـ ${max} على الأكثر. أزل قيمًا أو اختصرها.`;
+      case "de":
+        return `Die Werte zusammen umfassen ${count} Zeichen, ein Eintrag fasst höchstens ${max}. Entferne Werte oder kürze sie.`;
+      case "es":
+        return `Los valores suman ${count} caracteres y una entrada admite como máximo ${max}. Quita valores o acórtalos.`;
+      case "fr":
+        return `Les valeurs font ensemble ${count} caractères, et une entrée en contient au plus ${max}. Retirez des valeurs ou raccourcissez-les.`;
+      case "ja":
+        return `値の合計は ${count} 文字で、1 つのエントリに入るのは最大 ${max} 文字です。値を減らすか短くしてください。`;
+      case "ko":
+        return `값의 합계가 ${count}자인데 항목 하나에는 최대 ${max}자까지 담을 수 있습니다. 값을 줄이거나 짧게 하세요.`;
+      case "pl":
+        return `Wartości razem mają ${count} znaków, a wpis mieści najwyżej ${max}. Usuń wartości lub je skróć.`;
+      case "pt-BR":
+        return `Os valores somam ${count} caracteres, e uma entrada comporta no máximo ${max}. Remova valores ou encurte-os.`;
+      case "ru":
+        return `Все значения вместе занимают ${count} символов, а запись вмещает не более ${max}. Уберите значения или сократите их.`;
+      case "vi":
+        return `Tổng các giá trị là ${count} ký tự, mà một mục chứa tối đa ${max}. Hãy bỏ bớt hoặc rút ngắn giá trị.`;
+      case "zh-Hans":
+        return `这些值合计 ${count} 个字符，而一个条目最多容纳 ${max} 个。请删去一些值或缩短它们。`;
+      case "zh-Hant":
+        return `這些值合計 ${count} 個字元，而一個條目最多容納 ${max} 個。請刪去一些值或縮短它們。`;
+      case "en-XA":
+        return `[Ţĥé ṽáļûéš ţöĝéţĥéŕ áŕé ${count} çĥáŕáçţéŕš, áñð áñ éñţŕý ĥöļðš áţ ɱöšţ ${max}. Ŕéɱöṽé ṽáļûéš öŕ šĥöŕţéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The values together are ‬${count}‮ characters, and an entry holds at most ‬${max}‮. Remove values or shorten them.‬`;
+    }
+    return `The values together are ${count} characters, and an entry holds at most ${max}. Remove values or shorten them.`;
+  }
+  function settingsDelegatedLimitValue(input2) {
+    const field = input2.field;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيمة في ${field} أطول من ${max} حرفًا. اختصرها.`;
+      case "de":
+        return `Ein Wert für ${field} ist länger als ${max} Zeichen. Kürze ihn.`;
+      case "es":
+        return `Un valor de ${field} supera los ${max} caracteres. Acórtalo.`;
+      case "fr":
+        return `Une valeur de ${field} dépasse ${max} caractères. Raccourcissez-la.`;
+      case "ja":
+        return `${field} の値が ${max} 文字を超えています。短くしてください。`;
+      case "ko":
+        return `${field}의 값이 ${max}자를 넘습니다. 줄이세요.`;
+      case "pl":
+        return `Wartość pola ${field} jest dłuższa niż ${max} znaków. Skróć ją.`;
+      case "pt-BR":
+        return `Um valor de ${field} tem mais de ${max} caracteres. Encurte-o.`;
+      case "ru":
+        return `Значение для ${field} длиннее ${max} символов. Сократите его.`;
+      case "vi":
+        return `Một giá trị của ${field} dài hơn ${max} ký tự. Hãy rút ngắn.`;
+      case "zh-Hans":
+        return `${field} 的某个值超过 ${max} 个字符。请缩短。`;
+      case "zh-Hant":
+        return `${field} 的某個值超過 ${max} 個字元。請縮短。`;
+      case "en-XA":
+        return `[Å ṽáļûé ƒöŕ ${field} îš ļöñĝéŕ ţĥáñ ${max} çĥáŕáçţéŕš. Šĥöŕţéñ îţ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A value for ‬${field}‮ is longer than ‬${max}‮ characters. Shorten it.‬`;
+    }
+    return `A value for ${field} is longer than ${max} characters. Shorten it.`;
+  }
+  function settingsDelegatedLimitValues(input2) {
+    const count = input2.count;
+    const field = input2.field;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن أن يكون لـ ${field} ${max} قيمة دقيقة على الأكثر، وهنا ${count}. أزل بعض القيم.`;
+      case "de":
+        return `${field} kann höchstens ${max} genaue Werte haben, hier sind es ${count}. Entferne einige Werte.`;
+      case "es":
+        return `${field} puede tener como máximo ${max} valores exactos y aquí hay ${count}. Quita algunos.`;
+      case "fr":
+        return `${field} peut avoir au plus ${max} valeurs exactes, et il y en a ${count}. Retirez-en quelques-unes.`;
+      case "ja":
+        return `${field} の正確な値は最大 ${max} 個で、現在 ${count} 個あります。値を減らしてください。`;
+      case "ko":
+        return `${field}에는 정확한 값을 최대 ${max}개까지 둘 수 있는데 지금 ${count}개입니다. 값을 줄이세요.`;
+      case "pl":
+        return `${field} może mieć najwyżej ${max} dokładnych wartości, a podano ${count}. Usuń część wartości.`;
+      case "pt-BR":
+        return `${field} pode ter no máximo ${max} valores exatos, e aqui há ${count}. Remova alguns.`;
+      case "ru":
+        return `У ${field} может быть не более ${max} точных значений, а здесь ${count}. Уберите часть значений.`;
+      case "vi":
+        return `${field} chỉ có tối đa ${max} giá trị chính xác, hiện có ${count}. Hãy bỏ bớt giá trị.`;
+      case "zh-Hans":
+        return `${field} 最多可有 ${max} 个精确值，现在有 ${count} 个。请删去一些值。`;
+      case "zh-Hant":
+        return `${field} 最多可有 ${max} 個精確值，現在有 ${count} 個。請刪去一些值。`;
+      case "en-XA":
+        return `[${field} çáñ ĥáṽé áţ ɱöšţ ${max} éẋáçţ ṽáļûéš, áñð ţĥîš ĝîṽéš ${count}. Ŕéɱöṽé šöɱé ṽáļûéš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${field}‮ can have at most ‬${max}‮ exact values, and this gives ‬${count}‮. Remove some values.‬`;
+    }
+    return `${field} can have at most ${max} exact values, and this gives ${count}. Remove some values.`;
+  }
   function settingsDelegatedNo() {
     switch (currentLanguage()) {
       case "ar":
@@ -153995,6 +154169,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮No decisions yet.‬`;
     }
     return `No decisions yet.`;
+  }
+  function settingsDelegatedNoPlaceNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الإجراء لا يحدد مكانًا واحدًا، لذا لا تغطيه إلا القيم الدقيقة لمدخلاته.`;
+      case "de":
+        return `Diese Aktion nennt keinen einzelnen Ort, daher können nur genaue Werte ihrer Eingaben sie abdecken.`;
+      case "es":
+        return `Esta acción no indica un único lugar, así que solo pueden cubrirla valores exactos de sus entradas.`;
+      case "fr":
+        return `Cette action ne désigne pas un seul lieu ; seules des valeurs exactes de ses entrées peuvent la couvrir.`;
+      case "ja":
+        return `この操作は 1 つの場所を指さないため、入力の正確な値だけが対象にできます。`;
+      case "ko":
+        return `이 동작은 한 곳을 가리키지 않으므로 입력의 정확한 값만 적용할 수 있습니다.`;
+      case "pl":
+        return `To działanie nie wskazuje jednego miejsca, więc mogą je obejmować tylko dokładne wartości jego pól.`;
+      case "pt-BR":
+        return `Esta ação não indica um único lugar, então só valores exatos de suas entradas podem cobri-la.`;
+      case "ru":
+        return `Это действие не указывает одно место, поэтому его могут покрывать только точные значения его полей.`;
+      case "vi":
+        return `Thao tác này không chỉ một nơi, nên chỉ các giá trị chính xác của đầu vào mới bao phủ được.`;
+      case "zh-Hans":
+        return `此操作没有指明单一位置，因此只能用其输入的精确值来涵盖。`;
+      case "zh-Hant":
+        return `此操作沒有指明單一位置，因此只能用其輸入的精確值來涵蓋。`;
+      case "en-XA":
+        return `[Ţĥîš áçţîöñ ðöéš ñöţ ñáɱé öñé þļáçé, šö öñļý éẋáçţ ṽáļûéš öƒ îţš îñþûţš çáñ çöṽéŕ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This action does not name one place, so only exact values of its inputs can cover it.‬`;
+    }
+    return `This action does not name one place, so only exact values of its inputs can cover it.`;
   }
   function settingsDelegatedNone() {
     switch (currentLanguage()) {
@@ -154559,6 +154766,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.‬`;
     }
     return `The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.`;
+  }
+  function settingsDelegatedUnreadableKept() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.`;
+      case "de":
+        return `Beim Speichern der nächsten Änderung bleibt eine Kopie der unlesbaren Datei daneben erhalten.`;
+      case "es":
+        return `Al guardar el siguiente cambio se conserva junto a él una copia del archivo ilegible.`;
+      case "fr":
+        return `Une copie du fichier illisible est conservée à côté lors de l’enregistrement du prochain changement.`;
+      case "ja":
+        return `次の変更を保存するとき、読み取れないファイルのコピーがその隣に残されます。`;
+      case "ko":
+        return `다음 변경을 저장할 때 읽을 수 없는 파일의 사본이 옆에 보관됩니다.`;
+      case "pl":
+        return `Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.`;
+      case "pt-BR":
+        return `Ao salvar a próxima alteração, uma cópia do arquivo ilegível é mantida ao lado dele.`;
+      case "ru":
+        return `При сохранении следующего изменения рядом остаётся копия нечитаемого файла.`;
+      case "vi":
+        return `Khi lưu thay đổi tiếp theo, một bản sao của tệp không đọc được sẽ được giữ bên cạnh.`;
+      case "zh-Hans":
+        return `保存下一次更改时，会在旁边保留无法读取的文件的副本。`;
+      case "zh-Hant":
+        return `儲存下一次變更時，會在旁邊保留無法讀取的檔案的副本。`;
+      case "en-XA":
+        return `[Å çöþý öƒ ţĥé ûñŕéáðáƀļé ƒîļé îš ķéþţ ƀéšîðé îţ ŵĥéñ ţĥé ñéẋţ çĥáñĝé îš šáṽéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A copy of the unreadable file is kept beside it when the next change is saved.‬`;
+    }
+    return `A copy of the unreadable file is kept beside it when the next change is saved.`;
   }
   function settingsDelegatedYes() {
     switch (currentLanguage()) {
@@ -269112,6 +269352,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDelegatedActionOption,
     settingsDelegatedAdd,
     settingsDelegatedAllowed,
+    settingsDelegatedApprovalsNote,
     settingsDelegatedCancel,
     settingsDelegatedDecisions,
     settingsDelegatedDenied,
@@ -269126,8 +269367,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDelegatedKey,
     settingsDelegatedKind,
     settingsDelegatedLead,
+    settingsDelegatedLimitFields,
+    settingsDelegatedLimitTotal,
+    settingsDelegatedLimitValue,
+    settingsDelegatedLimitValues,
     settingsDelegatedNo,
     settingsDelegatedNoDecisions,
+    settingsDelegatedNoPlaceNote,
     settingsDelegatedNone,
     settingsDelegatedOff,
     settingsDelegatedOn,
@@ -269145,6 +269391,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDelegatedTitle,
     settingsDelegatedTurnOff,
     settingsDelegatedUnreadable,
+    settingsDelegatedUnreadableKept,
     settingsDelegatedYes,
     settingsDevicesAbilities,
     settingsDevicesAbilityControl,
@@ -276292,6 +276539,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDelegatedActionOption": ["action", "connection"],
     "settingsDelegatedAdd": [],
     "settingsDelegatedAllowed": ["action", "connection"],
+    "settingsDelegatedApprovalsNote": [],
     "settingsDelegatedCancel": [],
     "settingsDelegatedDecisions": [],
     "settingsDelegatedDenied": ["action", "connection"],
@@ -276306,8 +276554,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDelegatedKey": [],
     "settingsDelegatedKind": [],
     "settingsDelegatedLead": [],
+    "settingsDelegatedLimitFields": ["count", "max"],
+    "settingsDelegatedLimitTotal": ["count", "max"],
+    "settingsDelegatedLimitValue": ["field", "max"],
+    "settingsDelegatedLimitValues": ["count", "field", "max"],
     "settingsDelegatedNo": [],
     "settingsDelegatedNoDecisions": [],
+    "settingsDelegatedNoPlaceNote": [],
     "settingsDelegatedNone": [],
     "settingsDelegatedOff": [],
     "settingsDelegatedOn": [],
@@ -276325,6 +276578,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDelegatedTitle": [],
     "settingsDelegatedTurnOff": [],
     "settingsDelegatedUnreadable": [],
+    "settingsDelegatedUnreadableKept": [],
     "settingsDelegatedYes": [],
     "settingsDevicesAbilities": [],
     "settingsDevicesAbilityControl": [],
@@ -294708,6 +294962,12 @@ ${startersHtml()}`;
        * (docs/integrations.md, "X").
        */
       xIntegration: literal(true).optional(),
+      /**
+       * The first mate's computer keeps the delegated read policy (the
+       * `delegated-reads` contract change), so Settings → Integrations and
+       * command search offer its box and its turn-off.
+       */
+      delegatedReads: literal(true).optional(),
       homeUsageTaskSort: literal(true).optional(),
       /**
        * What this Mac's cards ask of the first mate there, read from its latest
