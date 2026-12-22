@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@ (%2$@)";
 "settingsDelegatedAdd" = "Добавить запись";
 "settingsDelegatedAllowed" = "Выполнено %1$@ в %2$@";
+"settingsDelegatedApprovalsNote" = "Уже одобренные вами чтения не меняются. Запись лишь дополняет их.";
 "settingsDelegatedCancel" = "Отмена";
 "settingsDelegatedDecisions" = "Недавние решения";
 "settingsDelegatedDenied" = "Спросил вас про %1$@ в %2$@";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "Может ли он вернуть ключ, токен или пароль?";
 "settingsDelegatedKind" = "Что охватывает";
 "settingsDelegatedLead" = "Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.";
+"settingsDelegatedLimitFields" = "Одна запись может покрывать не более %2$@ полей, а здесь их %1$@. Уберите часть полей.";
+"settingsDelegatedLimitTotal" = "Все значения вместе занимают %1$@ символов, а запись вмещает не более %2$@. Уберите значения или сократите их.";
+"settingsDelegatedLimitValue" = "Значение для %1$@ длиннее %2$@ символов. Сократите его.";
+"settingsDelegatedLimitValues" = "У %2$@ может быть не более %3$@ точных значений, а здесь %1$@. Уберите часть значений.";
 "settingsDelegatedNo" = "Нет";
 "settingsDelegatedNoDecisions" = "Решений пока нет.";
+"settingsDelegatedNoPlaceNote" = "Это действие не указывает одно место, поэтому его могут покрывать только точные значения его полей.";
 "settingsDelegatedNone" = "Записей нет. Ничего не делегировано.";
 "settingsDelegatedOff" = "Выключено: ничего не делегировано.";
 "settingsDelegatedOn" = "Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "Делегированное чтение";
 "settingsDelegatedTurnOff" = "Выключить делегированное чтение";
 "settingsDelegatedUnreadable" = "Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.";
+"settingsDelegatedUnreadableKept" = "При сохранении следующего изменения рядом остаётся копия нечитаемого файла.";
 "settingsDelegatedYes" = "Да";
 "settingsDevicesAbilities" = "Что он может";
 "settingsDevicesAbilityControl" = "Может управлять вашим старпомом";

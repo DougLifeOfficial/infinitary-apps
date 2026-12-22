@@ -391,6 +391,10 @@ Une entrée est refusée, avec des mots disant ce qui passerait, sauf si l’act
 Pour un outil d’un serveur MCP, le formulaire vous demande s’il accepte une instruction à exécuter et s’il peut renvoyer une clé, car le serveur ne le dit pas.
 **Décisions récentes** montrera ce que votre second a décidé une fois qu’il utilisera la politique, et la page de chaque projet liste ses entrées.
 Une entrée prend fin quand sa connexion ou son action change, et vous la rajoutez.
+Les lectures que vous avez déjà approuvées ne changent pas, et une entrée ne fait que s’y ajouter.
+Une action qui ne désigne pas un seul lieu ne peut être couverte que par des valeurs exactes de ses entrées, et une entrée qui dépasse une limite dit laquelle.
+Si la politique enregistrée est illisible, les lectures déléguées restent désactivées et une copie de ce fichier est conservée à côté lors de l’enregistrement du prochain changement.
+Une entrée terminée reste dans la liste, et vous pouvez ajouter de nouveau la même lecture.
 
 ## Un équipier qui lit des mots que tout le monde peut écrire {#a-crewmate-that-reads-words-anyone-can-write}
 

@@ -6496,6 +6496,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">Dodaj wpis</string>
     <string name="settingsDelegatedAllowed">Wykonano %1$s w %2$s</string>
+    <string name="settingsDelegatedApprovalsNote">Odczyty, które już zatwierdzono, pozostają bez zmian. Wpis tylko je uzupełnia.</string>
     <string name="settingsDelegatedCancel">Anuluj</string>
     <string name="settingsDelegatedDecisions">Ostatnie decyzje</string>
     <string name="settingsDelegatedDenied">Zapytano cię o %1$s w %2$s</string>
@@ -6510,8 +6511,13 @@
     <string name="settingsDelegatedKey">Czy może zwrócić klucz, token lub hasło?</string>
     <string name="settingsDelegatedKind">Czego dotyczy</string>
     <string name="settingsDelegatedLead">Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.</string>
+    <string name="settingsDelegatedLimitFields">Wpis może obejmować najwyżej %2$s pól, a ten podaje %1$s. Usuń część pól.</string>
+    <string name="settingsDelegatedLimitTotal">Wartości razem mają %1$s znaków, a wpis mieści najwyżej %2$s. Usuń wartości lub je skróć.</string>
+    <string name="settingsDelegatedLimitValue">Wartość pola %1$s jest dłuższa niż %2$s znaków. Skróć ją.</string>
+    <string name="settingsDelegatedLimitValues">%2$s może mieć najwyżej %3$s dokładnych wartości, a podano %1$s. Usuń część wartości.</string>
     <string name="settingsDelegatedNo">Nie</string>
     <string name="settingsDelegatedNoDecisions">Brak decyzji.</string>
+    <string name="settingsDelegatedNoPlaceNote">To działanie nie wskazuje jednego miejsca, więc mogą je obejmować tylko dokładne wartości jego pól.</string>
     <string name="settingsDelegatedNone">Brak wpisów. Nic nie jest delegowane.</string>
     <string name="settingsDelegatedOff">Wyłączone: nic nie jest delegowane.</string>
     <string name="settingsDelegatedOn">Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.</string>
@@ -6529,6 +6535,7 @@
     <string name="settingsDelegatedTitle">Delegowane odczyty</string>
     <string name="settingsDelegatedTurnOff">Wyłącz delegowane odczyty</string>
     <string name="settingsDelegatedUnreadable">Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.</string>
+    <string name="settingsDelegatedUnreadableKept">Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.</string>
     <string name="settingsDelegatedYes">Tak</string>
     <string name="settingsDevicesAbilities">Co może robić</string>
     <string name="settingsDevicesAbilityControl">Może sterować twoim pierwszym oficerem</string>

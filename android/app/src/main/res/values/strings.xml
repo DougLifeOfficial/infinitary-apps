@@ -6070,6 +6070,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">Add an entry</string>
     <string name="settingsDelegatedAllowed">Ran %1$s on %2$s</string>
+    <string name="settingsDelegatedApprovalsNote">Reads you already approved are unchanged. An entry only adds to them.</string>
     <string name="settingsDelegatedCancel">Cancel</string>
     <string name="settingsDelegatedDecisions">Recent decisions</string>
     <string name="settingsDelegatedDenied">Asked you about %1$s on %2$s</string>
@@ -6084,8 +6085,13 @@
     <string name="settingsDelegatedKey">Can it return a key, token or password?</string>
     <string name="settingsDelegatedKind">What it covers</string>
     <string name="settingsDelegatedLead">Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.</string>
+    <string name="settingsDelegatedLimitFields">An entry can cover at most %2$s inputs, and this one gives %1$s. Remove some inputs.</string>
+    <string name="settingsDelegatedLimitTotal">The values together are %1$s characters, and an entry holds at most %2$s. Remove values or shorten them.</string>
+    <string name="settingsDelegatedLimitValue">A value for %1$s is longer than %2$s characters. Shorten it.</string>
+    <string name="settingsDelegatedLimitValues">%2$s can have at most %3$s exact values, and this gives %1$s. Remove some values.</string>
     <string name="settingsDelegatedNo">No</string>
     <string name="settingsDelegatedNoDecisions">No decisions yet.</string>
+    <string name="settingsDelegatedNoPlaceNote">This action does not name one place, so only exact values of its inputs can cover it.</string>
     <string name="settingsDelegatedNone">No entries. Nothing is delegated.</string>
     <string name="settingsDelegatedOff">Off: nothing is delegated.</string>
     <string name="settingsDelegatedOn">On: the entries below are recorded. Reads still ask you as usual.</string>
@@ -6103,6 +6109,7 @@
     <string name="settingsDelegatedTitle">Delegated reads</string>
     <string name="settingsDelegatedTurnOff">Turn off delegated reads</string>
     <string name="settingsDelegatedUnreadable">The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.</string>
+    <string name="settingsDelegatedUnreadableKept">A copy of the unreadable file is kept beside it when the next change is saved.</string>
     <string name="settingsDelegatedYes">Yes</string>
     <string name="settingsDevicesAbilities">What it can do</string>
     <string name="settingsDevicesAbilityControl">Can control your first mate</string>

@@ -6496,6 +6496,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">Добавить запись</string>
     <string name="settingsDelegatedAllowed">Выполнено %1$s в %2$s</string>
+    <string name="settingsDelegatedApprovalsNote">Уже одобренные вами чтения не меняются. Запись лишь дополняет их.</string>
     <string name="settingsDelegatedCancel">Отмена</string>
     <string name="settingsDelegatedDecisions">Недавние решения</string>
     <string name="settingsDelegatedDenied">Спросил вас про %1$s в %2$s</string>
@@ -6510,8 +6511,13 @@
     <string name="settingsDelegatedKey">Может ли он вернуть ключ, токен или пароль?</string>
     <string name="settingsDelegatedKind">Что охватывает</string>
     <string name="settingsDelegatedLead">Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.</string>
+    <string name="settingsDelegatedLimitFields">Одна запись может покрывать не более %2$s полей, а здесь их %1$s. Уберите часть полей.</string>
+    <string name="settingsDelegatedLimitTotal">Все значения вместе занимают %1$s символов, а запись вмещает не более %2$s. Уберите значения или сократите их.</string>
+    <string name="settingsDelegatedLimitValue">Значение для %1$s длиннее %2$s символов. Сократите его.</string>
+    <string name="settingsDelegatedLimitValues">У %2$s может быть не более %3$s точных значений, а здесь %1$s. Уберите часть значений.</string>
     <string name="settingsDelegatedNo">Нет</string>
     <string name="settingsDelegatedNoDecisions">Решений пока нет.</string>
+    <string name="settingsDelegatedNoPlaceNote">Это действие не указывает одно место, поэтому его могут покрывать только точные значения его полей.</string>
     <string name="settingsDelegatedNone">Записей нет. Ничего не делегировано.</string>
     <string name="settingsDelegatedOff">Выключено: ничего не делегировано.</string>
     <string name="settingsDelegatedOn">Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.</string>
@@ -6529,6 +6535,7 @@
     <string name="settingsDelegatedTitle">Делегированное чтение</string>
     <string name="settingsDelegatedTurnOff">Выключить делегированное чтение</string>
     <string name="settingsDelegatedUnreadable">Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.</string>
+    <string name="settingsDelegatedUnreadableKept">При сохранении следующего изменения рядом остаётся копия нечитаемого файла.</string>
     <string name="settingsDelegatedYes">Да</string>
     <string name="settingsDevicesAbilities">Что он может</string>
     <string name="settingsDevicesAbilityControl">Может управлять вашим старпомом</string>

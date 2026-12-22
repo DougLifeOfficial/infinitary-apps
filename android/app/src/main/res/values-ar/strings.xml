@@ -6922,6 +6922,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">إضافة إدخال</string>
     <string name="settingsDelegatedAllowed">نُفّذ %1$s على %2$s</string>
+    <string name="settingsDelegatedApprovalsNote">القراءات التي وافقت عليها سابقًا لم تتغير. الإدخال يضيف إليها فقط.</string>
     <string name="settingsDelegatedCancel">إلغاء</string>
     <string name="settingsDelegatedDecisions">القرارات الأخيرة</string>
     <string name="settingsDelegatedDenied">سُئلت عن %1$s على %2$s</string>
@@ -6936,8 +6937,13 @@
     <string name="settingsDelegatedKey">هل يمكن أن يُرجع مفتاحًا أو رمزًا أو كلمة مرور؟</string>
     <string name="settingsDelegatedKind">ما الذي يغطيه</string>
     <string name="settingsDelegatedLead">سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.</string>
+    <string name="settingsDelegatedLimitFields">يمكن للإدخال أن يغطي %2$s مدخلًا على الأكثر، وهذا يحدد %1$s. أزل بعض المدخلات.</string>
+    <string name="settingsDelegatedLimitTotal">مجموع القيم %1$s حرفًا، والإدخال يتسع لـ %2$s على الأكثر. أزل قيمًا أو اختصرها.</string>
+    <string name="settingsDelegatedLimitValue">قيمة في %1$s أطول من %2$s حرفًا. اختصرها.</string>
+    <string name="settingsDelegatedLimitValues">يمكن أن يكون لـ %2$s %3$s قيمة دقيقة على الأكثر، وهنا %1$s. أزل بعض القيم.</string>
     <string name="settingsDelegatedNo">لا</string>
     <string name="settingsDelegatedNoDecisions">لا قرارات بعد.</string>
+    <string name="settingsDelegatedNoPlaceNote">هذا الإجراء لا يحدد مكانًا واحدًا، لذا لا تغطيه إلا القيم الدقيقة لمدخلاته.</string>
     <string name="settingsDelegatedNone">لا إدخالات. لا شيء مفوّض.</string>
     <string name="settingsDelegatedOff">متوقف: لا شيء مفوَّض.</string>
     <string name="settingsDelegatedOn">قيد التشغيل: الإدخالات أدناه مسجّلة. ما زالت القراءات تسألك كالمعتاد.</string>
@@ -6955,6 +6961,7 @@
     <string name="settingsDelegatedTitle">القراءات المفوّضة</string>
     <string name="settingsDelegatedTurnOff">إيقاف القراءات المفوّضة</string>
     <string name="settingsDelegatedUnreadable">تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.</string>
+    <string name="settingsDelegatedUnreadableKept">تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.</string>
     <string name="settingsDelegatedYes">نعم</string>
     <string name="settingsDevicesAbilities">ما يمكنه فعله</string>
     <string name="settingsDevicesAbilityControl">يمكنه التحكم في نائب القبطان</string>

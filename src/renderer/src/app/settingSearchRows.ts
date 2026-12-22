@@ -62,6 +62,8 @@ export function drawsPlace(place: SettingsPlace, facts: SettingSearchFacts): boo
       return facts.grouping;
     case "presence":
       return facts.presence;
+    case "delegated-reads":
+      return home || thisMac?.delegatedReads === true;
     case "state":
       return false;
   }

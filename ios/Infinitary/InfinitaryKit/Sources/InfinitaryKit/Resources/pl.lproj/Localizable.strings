@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@ (%2$@)";
 "settingsDelegatedAdd" = "Dodaj wpis";
 "settingsDelegatedAllowed" = "Wykonano %1$@ w %2$@";
+"settingsDelegatedApprovalsNote" = "Odczyty, które już zatwierdzono, pozostają bez zmian. Wpis tylko je uzupełnia.";
 "settingsDelegatedCancel" = "Anuluj";
 "settingsDelegatedDecisions" = "Ostatnie decyzje";
 "settingsDelegatedDenied" = "Zapytano cię o %1$@ w %2$@";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "Czy może zwrócić klucz, token lub hasło?";
 "settingsDelegatedKind" = "Czego dotyczy";
 "settingsDelegatedLead" = "Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.";
+"settingsDelegatedLimitFields" = "Wpis może obejmować najwyżej %2$@ pól, a ten podaje %1$@. Usuń część pól.";
+"settingsDelegatedLimitTotal" = "Wartości razem mają %1$@ znaków, a wpis mieści najwyżej %2$@. Usuń wartości lub je skróć.";
+"settingsDelegatedLimitValue" = "Wartość pola %1$@ jest dłuższa niż %2$@ znaków. Skróć ją.";
+"settingsDelegatedLimitValues" = "%2$@ może mieć najwyżej %3$@ dokładnych wartości, a podano %1$@. Usuń część wartości.";
 "settingsDelegatedNo" = "Nie";
 "settingsDelegatedNoDecisions" = "Brak decyzji.";
+"settingsDelegatedNoPlaceNote" = "To działanie nie wskazuje jednego miejsca, więc mogą je obejmować tylko dokładne wartości jego pól.";
 "settingsDelegatedNone" = "Brak wpisów. Nic nie jest delegowane.";
 "settingsDelegatedOff" = "Wyłączone: nic nie jest delegowane.";
 "settingsDelegatedOn" = "Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "Delegowane odczyty";
 "settingsDelegatedTurnOff" = "Wyłącz delegowane odczyty";
 "settingsDelegatedUnreadable" = "Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.";
+"settingsDelegatedUnreadableKept" = "Przy zapisie następnej zmiany obok pliku zostaje kopia nieczytelnego pliku.";
 "settingsDelegatedYes" = "Tak";
 "settingsDevicesAbilities" = "Co może robić";
 "settingsDevicesAbilityControl" = "Może sterować twoim pierwszym oficerem";

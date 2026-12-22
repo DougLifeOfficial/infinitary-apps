@@ -5857,6 +5857,7 @@
     <string name="settingsDelegatedActionOption">%1$s（%2$s）</string>
     <string name="settingsDelegatedAdd">添加条目</string>
     <string name="settingsDelegatedAllowed">已执行 %2$s 上的 %1$s</string>
+    <string name="settingsDelegatedApprovalsNote">你已批准的读取不会改变。条目只是在其基础上增加。</string>
     <string name="settingsDelegatedCancel">取消</string>
     <string name="settingsDelegatedDecisions">最近的决定</string>
     <string name="settingsDelegatedDenied">就 %2$s 上的 %1$s 询问了你</string>
@@ -5871,8 +5872,13 @@
     <string name="settingsDelegatedKey">它是否可能返回密钥、令牌或密码？</string>
     <string name="settingsDelegatedKind">涵盖范围</string>
     <string name="settingsDelegatedLead">记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。</string>
+    <string name="settingsDelegatedLimitFields">一个条目最多涵盖 %2$s 个输入，此条目给了 %1$s 个。请删去一些输入。</string>
+    <string name="settingsDelegatedLimitTotal">这些值合计 %1$s 个字符，而一个条目最多容纳 %2$s 个。请删去一些值或缩短它们。</string>
+    <string name="settingsDelegatedLimitValue">%1$s 的某个值超过 %2$s 个字符。请缩短。</string>
+    <string name="settingsDelegatedLimitValues">%2$s 最多可有 %3$s 个精确值，现在有 %1$s 个。请删去一些值。</string>
     <string name="settingsDelegatedNo">否</string>
     <string name="settingsDelegatedNoDecisions">还没有决定。</string>
+    <string name="settingsDelegatedNoPlaceNote">此操作没有指明单一位置，因此只能用其输入的精确值来涵盖。</string>
     <string name="settingsDelegatedNone">没有条目。没有任何委托。</string>
     <string name="settingsDelegatedOff">已关闭：没有任何委托。</string>
     <string name="settingsDelegatedOn">已开启：下方条目已记录。读取仍会像往常一样询问你。</string>
@@ -5890,6 +5896,7 @@
     <string name="settingsDelegatedTitle">委托读取</string>
     <string name="settingsDelegatedTurnOff">关闭委托读取</string>
     <string name="settingsDelegatedUnreadable">无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。</string>
+    <string name="settingsDelegatedUnreadableKept">保存下一次更改时，会在旁边保留无法读取的文件的副本。</string>
     <string name="settingsDelegatedYes">是</string>
     <string name="settingsDevicesAbilities">它能做什么</string>
     <string name="settingsDevicesAbilityControl">可以控制你的大副</string>

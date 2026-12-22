@@ -391,6 +391,10 @@ Ein Eintrag wird abgelehnt, mit Worten dazu, was durchgeht, außer die Aktion li
 Bei einem Werkzeug eines MCP-Servers fragt das Formular dich, ob es eine Anweisung zum Ausführen annimmt und ob es einen Schlüssel zurückgeben kann, weil der Server das nicht sagt.
 **Letzte Entscheidungen** zeigt künftig, was dein erster Offizier entschieden hat, sobald er die Richtlinie nutzt, und die Seite jedes Projekts listet seine Einträge.
 Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert, und du fügst ihn neu hinzu.
+Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert, und ein Eintrag kommt nur hinzu.
+Eine Aktion, die keinen einzelnen Ort nennt, können nur genaue Werte ihrer Eingaben abdecken, und ein Eintrag, der ein Limit überschreitet, nennt das Limit.
+Lässt sich die gespeicherte Richtlinie nicht lesen, bleiben delegierte Lesezugriffe aus, und beim Speichern der nächsten Änderung bleibt eine Kopie dieser Datei daneben erhalten.
+Ein beendeter Eintrag bleibt in der Liste, und du kannst denselben Lesezugriff erneut hinzufügen.
 
 ## Ein Crewmitglied, das Texte liest, die jeder schreiben kann {#a-crewmate-that-reads-words-anyone-can-write}
 

@@ -5857,6 +5857,7 @@
     <string name="settingsDelegatedActionOption">%1$s（%2$s）</string>
     <string name="settingsDelegatedAdd">項目を追加</string>
     <string name="settingsDelegatedAllowed">%2$s の %1$s を実行</string>
+    <string name="settingsDelegatedApprovalsNote">すでに承認した読み取りは変わりません。エントリはそれに追加されるだけです。</string>
     <string name="settingsDelegatedCancel">キャンセル</string>
     <string name="settingsDelegatedDecisions">最近の判断</string>
     <string name="settingsDelegatedDenied">%2$s の %1$s について確認</string>
@@ -5871,8 +5872,13 @@
     <string name="settingsDelegatedKey">鍵・トークン・パスワードを返すことがありますか？</string>
     <string name="settingsDelegatedKind">対象</string>
     <string name="settingsDelegatedLead">委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。</string>
+    <string name="settingsDelegatedLimitFields">1 つのエントリが対象にできる入力は最大 %2$s 個で、これは %1$s 個です。入力を減らしてください。</string>
+    <string name="settingsDelegatedLimitTotal">値の合計は %1$s 文字で、1 つのエントリに入るのは最大 %2$s 文字です。値を減らすか短くしてください。</string>
+    <string name="settingsDelegatedLimitValue">%1$s の値が %2$s 文字を超えています。短くしてください。</string>
+    <string name="settingsDelegatedLimitValues">%2$s の正確な値は最大 %3$s 個で、現在 %1$s 個あります。値を減らしてください。</string>
     <string name="settingsDelegatedNo">いいえ</string>
     <string name="settingsDelegatedNoDecisions">まだ判断はありません。</string>
+    <string name="settingsDelegatedNoPlaceNote">この操作は 1 つの場所を指さないため、入力の正確な値だけが対象にできます。</string>
     <string name="settingsDelegatedNone">項目はありません。委任されているものはありません。</string>
     <string name="settingsDelegatedOff">オフ: 何も委任されていません。</string>
     <string name="settingsDelegatedOn">オン: 下のエントリを記録しています。読み取りはこれまでどおり確認を求めます。</string>
@@ -5890,6 +5896,7 @@
     <string name="settingsDelegatedTitle">委任された読み取り</string>
     <string name="settingsDelegatedTurnOff">委任された読み取りをオフにする</string>
     <string name="settingsDelegatedUnreadable">保存されたポリシーを読み取れなかったため、委任された読み取りはオフです。もう一度オンにすると新しく始められます。</string>
+    <string name="settingsDelegatedUnreadableKept">次の変更を保存するとき、読み取れないファイルのコピーがその隣に残されます。</string>
     <string name="settingsDelegatedYes">はい</string>
     <string name="settingsDevicesAbilities">できること</string>
     <string name="settingsDevicesAbilityControl">一等航海士を操作できる</string>

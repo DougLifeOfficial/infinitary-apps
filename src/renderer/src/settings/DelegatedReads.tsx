@@ -1,7 +1,9 @@
 import {
   type DelegatedChoice,
   type DelegatedEntryRequest,
+  type DelegatedLimit,
   type DelegatedReadsView,
+  delegatedLimitOver,
   delegatedResourceText,
 } from "@shared/delegatedReads";
 import { formatDateTime } from "@shared/i18n/format";
@@ -105,6 +107,24 @@ const EMPTY_FORM: Form = {
   key: null,
 };
 
+/** What to change, naming the limit that was passed; the form cannot split one entry into two. */
+function limitText(over: DelegatedLimit): string {
+  switch (over.limit) {
+    case "fields":
+      return m.settingsDelegatedLimitFields({ max: String(over.max), count: String(over.count) });
+    case "values":
+      return m.settingsDelegatedLimitValues({
+        field: over.field,
+        max: String(over.max),
+        count: String(over.count),
+      });
+    case "value":
+      return m.settingsDelegatedLimitValue({ field: over.field, max: String(over.max) });
+    case "total":
+      return m.settingsDelegatedLimitTotal({ max: String(over.max), count: String(over.count) });
+  }
+}
+
 const choiceKey = (choice: DelegatedChoice) => `${choice.connection}\u0000${choice.action}`;
 
 /** The request a form makes, or null while it lacks a project, an action or the owner's two answers. */
@@ -198,6 +218,9 @@ export function DelegatedReadsBox() {
   }, [choice, form.revision]);
   const request = stale ? null : requestOf(form, choice);
   const refusal = choice?.refusal;
+  const over =
+    request?.resource.kind === "fields" ? delegatedLimitOver(request.resource.fields) : undefined;
+  const overText = over && limitText(over);
   if (absent) return null;
   return (
     <section
@@ -233,9 +256,12 @@ export function DelegatedReadsBox() {
       </p>
       {loaded && !view.readable && (
         <p className="fm-integrations-door-note" role="status" data-delegated-unreadable="">
-          {m.settingsDelegatedUnreadable()}
+          {m.settingsDelegatedUnreadable()} {m.settingsDelegatedUnreadableKept()}
         </p>
       )}
+      <p className="fm-integrations-door-note" data-delegated-approvals="">
+        {m.settingsDelegatedApprovalsNote()}
+      </p>
       <SettingError error={error} surface="delegated-reads" />
       <div className="fm-integrations-keys-head">{m.settingsDelegatedEntries()}</div>
       {view.entries.length === 0 ? (
@@ -361,6 +387,15 @@ export function DelegatedReadsBox() {
               {m.integrationsDelegatedChanged({ action: choice.label })}
             </p>
           )}
+          {overText && (
+            <p
+              role="alert"
+              data-delegated-limit={over?.limit}
+              className="fm-integrations-door-note"
+            >
+              {overText}
+            </p>
+          )}
           {refusal && (
             <p role="alert" data-delegated-refusal="" className="fm-integrations-door-note">
               {refusal}
@@ -368,6 +403,11 @@ export function DelegatedReadsBox() {
           )}
           {choice && !refusal && (
             <>
+              {!choice.place && (
+                <p className="fm-integrations-door-note" data-delegated-no-place="">
+                  {m.settingsDelegatedNoPlaceNote()}
+                </p>
+              )}
               {choice.place && (
                 <fieldset className="fm-forges-field" style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend>{m.settingsDelegatedKind()}</legend>
@@ -448,7 +488,7 @@ export function DelegatedReadsBox() {
               type="submit"
               variant="primary"
               size="sm"
-              disabled={!request || !!refusal || busy}
+              disabled={!request || !!refusal || !!over || busy}
             >
               {m.settingsDelegatedSave()}
             </Button>

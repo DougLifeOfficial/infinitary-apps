@@ -93,7 +93,11 @@ export function ProjectDelegatedReads({ projectId }: { projectId: string }) {
           )}
           <ul style={{ margin: 0, paddingInlineStart: "1.2em" }}>
             {entries.map((entry) => (
-              <li key={entry.id} data-project-delegated-entry={entry.id}>
+              <li
+                key={entry.id}
+                data-project-delegated-entry={entry.id}
+                data-project-delegated-live={entry.live ? "live" : "ended"}
+              >
                 {m.settingsDelegatedEntryLine({
                   action: entry.label ?? entry.action,
                   connection: entry.name ?? m.settingsDelegatedGone(),
@@ -102,6 +106,11 @@ export function ProjectDelegatedReads({ projectId }: { projectId: string }) {
                   {" · "}
                   {delegatedResourceText(entry.resource)}
                 </span>
+                {!entry.live && (
+                  <span style={{ display: "block", color: "var(--warn)" }}>
+                    {m.settingsDelegatedEnded()}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

@@ -5857,6 +5857,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">항목 추가</string>
     <string name="settingsDelegatedAllowed">%2$s의 %1$s 실행함</string>
+    <string name="settingsDelegatedApprovalsNote">이미 승인한 읽기는 바뀌지 않습니다. 항목은 그 위에 더해질 뿐입니다.</string>
     <string name="settingsDelegatedCancel">취소</string>
     <string name="settingsDelegatedDecisions">최근 결정</string>
     <string name="settingsDelegatedDenied">%2$s의 %1$s에 대해 물어봄</string>
@@ -5871,8 +5872,13 @@
     <string name="settingsDelegatedKey">키, 토큰 또는 비밀번호를 반환할 수 있나요?</string>
     <string name="settingsDelegatedKind">적용 범위</string>
     <string name="settingsDelegatedLead">위임해도 되는 읽기를 기록합니다. 지금은 읽기가 평소처럼 계속 확인을 요청합니다. 켜거나 항목을 바꾸는 것은 본인만 할 수 있습니다.</string>
+    <string name="settingsDelegatedLimitFields">항목 하나는 입력을 최대 %2$s개까지 적용할 수 있는데 이 항목은 %1$s개입니다. 입력을 줄이세요.</string>
+    <string name="settingsDelegatedLimitTotal">값의 합계가 %1$s자인데 항목 하나에는 최대 %2$s자까지 담을 수 있습니다. 값을 줄이거나 짧게 하세요.</string>
+    <string name="settingsDelegatedLimitValue">%1$s의 값이 %2$s자를 넘습니다. 줄이세요.</string>
+    <string name="settingsDelegatedLimitValues">%2$s에는 정확한 값을 최대 %3$s개까지 둘 수 있는데 지금 %1$s개입니다. 값을 줄이세요.</string>
     <string name="settingsDelegatedNo">아니요</string>
     <string name="settingsDelegatedNoDecisions">아직 결정이 없습니다.</string>
+    <string name="settingsDelegatedNoPlaceNote">이 동작은 한 곳을 가리키지 않으므로 입력의 정확한 값만 적용할 수 있습니다.</string>
     <string name="settingsDelegatedNone">항목이 없습니다. 위임된 것이 없습니다.</string>
     <string name="settingsDelegatedOff">꺼짐: 위임된 것이 없습니다.</string>
     <string name="settingsDelegatedOn">켜짐: 아래 항목이 기록되어 있습니다. 읽기는 평소처럼 확인을 요청합니다.</string>
@@ -5890,6 +5896,7 @@
     <string name="settingsDelegatedTitle">위임된 읽기</string>
     <string name="settingsDelegatedTurnOff">위임된 읽기 끄기</string>
     <string name="settingsDelegatedUnreadable">저장된 정책을 읽을 수 없어 위임된 읽기가 꺼져 있습니다. 다시 켜면 새 정책이 시작됩니다.</string>
+    <string name="settingsDelegatedUnreadableKept">다음 변경을 저장할 때 읽을 수 없는 파일의 사본이 옆에 보관됩니다.</string>
     <string name="settingsDelegatedYes">예</string>
     <string name="settingsDevicesAbilities">할 수 있는 일</string>
     <string name="settingsDevicesAbilityControl">일등항해사를 조작할 수 있음</string>

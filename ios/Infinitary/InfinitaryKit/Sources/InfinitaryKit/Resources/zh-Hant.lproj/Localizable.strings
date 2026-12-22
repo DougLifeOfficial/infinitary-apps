@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@（%2$@）";
 "settingsDelegatedAdd" = "新增項目";
 "settingsDelegatedAllowed" = "已執行 %2$@ 上的 %1$@";
+"settingsDelegatedApprovalsNote" = "你已批准的讀取不會改變。條目只是在其基礎上增加。";
 "settingsDelegatedCancel" = "取消";
 "settingsDelegatedDecisions" = "最近的決定";
 "settingsDelegatedDenied" = "就 %2$@ 上的 %1$@ 詢問了你";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "它是否可能回傳金鑰、權杖或密碼？";
 "settingsDelegatedKind" = "涵蓋範圍";
 "settingsDelegatedLead" = "記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。";
+"settingsDelegatedLimitFields" = "一個條目最多涵蓋 %2$@ 個輸入，此條目給了 %1$@ 個。請刪去一些輸入。";
+"settingsDelegatedLimitTotal" = "這些值合計 %1$@ 個字元，而一個條目最多容納 %2$@ 個。請刪去一些值或縮短它們。";
+"settingsDelegatedLimitValue" = "%1$@ 的某個值超過 %2$@ 個字元。請縮短。";
+"settingsDelegatedLimitValues" = "%2$@ 最多可有 %3$@ 個精確值，現在有 %1$@ 個。請刪去一些值。";
 "settingsDelegatedNo" = "否";
 "settingsDelegatedNoDecisions" = "還沒有決定。";
+"settingsDelegatedNoPlaceNote" = "此操作沒有指明單一位置，因此只能用其輸入的精確值來涵蓋。";
 "settingsDelegatedNone" = "沒有項目。沒有任何委派。";
 "settingsDelegatedOff" = "已關閉：沒有任何委派。";
 "settingsDelegatedOn" = "已開啟：下方項目已記錄。讀取仍會像往常一樣詢問你。";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "委派讀取";
 "settingsDelegatedTurnOff" = "關閉委派讀取";
 "settingsDelegatedUnreadable" = "無法讀取已儲存的政策，因此委派讀取已關閉。重新開啟即可開始新的政策。";
+"settingsDelegatedUnreadableKept" = "儲存下一次變更時，會在旁邊保留無法讀取的檔案的副本。";
 "settingsDelegatedYes" = "是";
 "settingsDevicesAbilities" = "它能做什麼";
 "settingsDevicesAbilityControl" = "可以控制你的大副";

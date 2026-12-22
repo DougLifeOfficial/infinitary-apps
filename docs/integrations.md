@@ -779,6 +779,12 @@ A paired desktop window may turn it on, as the owner at another computer.
 A project the form names is checked against the projects the person has (`taskProtocol.projects()`).
 Turning it off, the `delegated-reads-off` action, works from any window, `infinitary-axi`, command search (a Turn off delegated reads row beside the setting's own, `SettingsPlace.turnOff`) and the first mate on the owner's words, and moves the switch mark.
 Settings -> Integrations draws the box after Connections (`DelegatedReads.tsx`): the switch, the entries with Remove, the Add form and the recent decisions, all from the keyboard; each project's page lists its entries (`ProjectDelegatedReads`).
+Entries and reads already approved stay as they were; the policy only adds to them.
+An entry ended by a changed action or rule stays listed as history, is labelled ended on the project's page too, and does not stop the same read being added again; only a live entry with the same project, connection, action and resource is a duplicate.
+One action's metadata that the wire shape cannot carry (a server's field name outside `delegatedFieldNameSchema`, an over-long label) is refused for that action alone (`choiceOf`), with the words for unreadable inputs; the rest of the view is drawn.
+`delegatedLimitOver` names the limit an entry's exact values pass (fields, values per field, value length, total), and the form says so and keeps Add disabled; a place needs an action that declares a scope, and the form says an action without one is covered by exact values only.
+A policy file that cannot be read or parsed is copied, 0600, to `delegated-reads.unreadable-<n>.json` beside it before the first write replaces it (`IntegrationSettingsStore.writeDelegatedReads`); the first four copies are kept, the fifth is replaced by later ones, and delegation stays off throughout.
+Command search lists the delegated reads rows only where the home lists the `delegated-reads` change (`ThisMac.delegatedReads`, `SettingsPlace.drawnOn`).
 
 ## Settings -> Integrations
 

@@ -352,6 +352,10 @@ An entry is refused, with words saying what would pass, unless the action only r
 For a tool from an MCP server, the form asks you whether it takes a statement to run and whether it can return a key, since the server does not say.
 **Recent decisions** will show what your first mate decided once it uses the policy, and each project's page lists its entries.
 An entry ends when its connection or action changes, and you add it again.
+Reads you already approved are unchanged, and an entry only adds to them.
+An action that does not name one place can be covered only by exact values of its inputs, and an entry that goes over a limit says which one.
+If the saved policy cannot be read, delegated reads stay off, and a copy of that file is kept beside it when the next change is saved.
+An ended entry stays in the list, and you can add the same read again.
 
 ## A crewmate that reads words anyone can write
 

@@ -391,6 +391,10 @@ Uma entrada é recusada, com palavras dizendo o que passaria, a menos que a aç�
 Para uma ferramenta de um servidor MCP, o formulário pergunta se ela aceita uma instrução para executar e se pode devolver uma chave, porque o servidor não informa.
 **Decisões recentes** mostrará o que o imediato decidiu quando usar a política, e a página de cada projeto lista suas entradas.
 Uma entrada termina quando sua conexão ou ação muda, e você a adiciona de novo.
+As leituras que você já aprovou não mudam, e uma entrada apenas se soma a elas.
+Uma ação que não indica um único lugar só pode ser coberta por valores exatos de suas entradas, e uma entrada que passa de um limite diz qual.
+Se a política salva não puder ser lida, as leituras delegadas continuam desligadas e, ao salvar a próxima alteração, uma cópia desse arquivo é mantida ao lado dele.
+Uma entrada encerrada continua na lista, e você pode adicionar a mesma leitura de novo.
 
 ## Um tripulante que lê textos que qualquer pessoa pode escrever {#a-crewmate-that-reads-words-anyone-can-write}
 

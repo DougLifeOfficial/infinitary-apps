@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@ (%2$@)";
 "settingsDelegatedAdd" = "Adicionar uma entrada";
 "settingsDelegatedAllowed" = "%1$@ executada em %2$@";
+"settingsDelegatedApprovalsNote" = "As leituras que você já aprovou não mudam. Uma entrada apenas se soma a elas.";
 "settingsDelegatedCancel" = "Cancelar";
 "settingsDelegatedDecisions" = "Decisões recentes";
 "settingsDelegatedDenied" = "Perguntou a você sobre %1$@ em %2$@";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "Ele pode devolver uma chave, token ou senha?";
 "settingsDelegatedKind" = "O que cobre";
 "settingsDelegatedLead" = "Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.";
+"settingsDelegatedLimitFields" = "Uma entrada pode cobrir no máximo %2$@ entradas, e esta informa %1$@. Remova algumas.";
+"settingsDelegatedLimitTotal" = "Os valores somam %1$@ caracteres, e uma entrada comporta no máximo %2$@. Remova valores ou encurte-os.";
+"settingsDelegatedLimitValue" = "Um valor de %1$@ tem mais de %2$@ caracteres. Encurte-o.";
+"settingsDelegatedLimitValues" = "%2$@ pode ter no máximo %3$@ valores exatos, e aqui há %1$@. Remova alguns.";
 "settingsDelegatedNo" = "Não";
 "settingsDelegatedNoDecisions" = "Nenhuma decisão ainda.";
+"settingsDelegatedNoPlaceNote" = "Esta ação não indica um único lugar, então só valores exatos de suas entradas podem cobri-la.";
 "settingsDelegatedNone" = "Nenhuma entrada. Nada está delegado.";
 "settingsDelegatedOff" = "Desligado: nada é delegado.";
 "settingsDelegatedOn" = "Ligado: as entradas abaixo estão registradas. As leituras continuam perguntando como de costume.";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "Leituras delegadas";
 "settingsDelegatedTurnOff" = "Desligar as leituras delegadas";
 "settingsDelegatedUnreadable" = "Não foi possível ler a política salva, então as leituras delegadas estão desativadas. Ative de novo para começar uma nova.";
+"settingsDelegatedUnreadableKept" = "Ao salvar a próxima alteração, uma cópia do arquivo ilegível é mantida ao lado dele.";
 "settingsDelegatedYes" = "Sim";
 "settingsDevicesAbilities" = "O que ele pode fazer";
 "settingsDevicesAbilityControl" = "Pode controlar seu imediato";

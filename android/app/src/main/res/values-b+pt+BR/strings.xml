@@ -6283,6 +6283,7 @@
     <string name="settingsDelegatedActionOption">%1$s (%2$s)</string>
     <string name="settingsDelegatedAdd">Adicionar uma entrada</string>
     <string name="settingsDelegatedAllowed">%1$s executada em %2$s</string>
+    <string name="settingsDelegatedApprovalsNote">As leituras que você já aprovou não mudam. Uma entrada apenas se soma a elas.</string>
     <string name="settingsDelegatedCancel">Cancelar</string>
     <string name="settingsDelegatedDecisions">Decisões recentes</string>
     <string name="settingsDelegatedDenied">Perguntou a você sobre %1$s em %2$s</string>
@@ -6297,8 +6298,13 @@
     <string name="settingsDelegatedKey">Ele pode devolver uma chave, token ou senha?</string>
     <string name="settingsDelegatedKind">O que cobre</string>
     <string name="settingsDelegatedLead">Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.</string>
+    <string name="settingsDelegatedLimitFields">Uma entrada pode cobrir no máximo %2$s entradas, e esta informa %1$s. Remova algumas.</string>
+    <string name="settingsDelegatedLimitTotal">Os valores somam %1$s caracteres, e uma entrada comporta no máximo %2$s. Remova valores ou encurte-os.</string>
+    <string name="settingsDelegatedLimitValue">Um valor de %1$s tem mais de %2$s caracteres. Encurte-o.</string>
+    <string name="settingsDelegatedLimitValues">%2$s pode ter no máximo %3$s valores exatos, e aqui há %1$s. Remova alguns.</string>
     <string name="settingsDelegatedNo">Não</string>
     <string name="settingsDelegatedNoDecisions">Nenhuma decisão ainda.</string>
+    <string name="settingsDelegatedNoPlaceNote">Esta ação não indica um único lugar, então só valores exatos de suas entradas podem cobri-la.</string>
     <string name="settingsDelegatedNone">Nenhuma entrada. Nada está delegado.</string>
     <string name="settingsDelegatedOff">Desligado: nada é delegado.</string>
     <string name="settingsDelegatedOn">Ligado: as entradas abaixo estão registradas. As leituras continuam perguntando como de costume.</string>
@@ -6316,6 +6322,7 @@
     <string name="settingsDelegatedTitle">Leituras delegadas</string>
     <string name="settingsDelegatedTurnOff">Desligar as leituras delegadas</string>
     <string name="settingsDelegatedUnreadable">Não foi possível ler a política salva, então as leituras delegadas estão desativadas. Ative de novo para começar uma nova.</string>
+    <string name="settingsDelegatedUnreadableKept">Ao salvar a próxima alteração, uma cópia do arquivo ilegível é mantida ao lado dele.</string>
     <string name="settingsDelegatedYes">Sim</string>
     <string name="settingsDevicesAbilities">O que ele pode fazer</string>
     <string name="settingsDevicesAbilityControl">Pode controlar seu imediato</string>

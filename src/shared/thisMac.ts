@@ -212,6 +212,12 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * (docs/integrations.md, "X").
      */
     xIntegration: z.literal(true).optional(),
+    /**
+     * The first mate's computer keeps the delegated read policy (the
+     * `delegated-reads` contract change), so Settings → Integrations and
+     * command search offer its box and its turn-off.
+     */
+    delegatedReads: z.literal(true).optional(),
     homeUsageTaskSort: z.literal(true).optional(),
     /**
      * What this Mac's cards ask of the first mate there, read from its latest

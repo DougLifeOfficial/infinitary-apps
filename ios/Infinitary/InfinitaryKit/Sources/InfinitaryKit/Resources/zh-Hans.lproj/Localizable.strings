@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@（%2$@）";
 "settingsDelegatedAdd" = "添加条目";
 "settingsDelegatedAllowed" = "已执行 %2$@ 上的 %1$@";
+"settingsDelegatedApprovalsNote" = "你已批准的读取不会改变。条目只是在其基础上增加。";
 "settingsDelegatedCancel" = "取消";
 "settingsDelegatedDecisions" = "最近的决定";
 "settingsDelegatedDenied" = "就 %2$@ 上的 %1$@ 询问了你";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "它是否可能返回密钥、令牌或密码？";
 "settingsDelegatedKind" = "涵盖范围";
 "settingsDelegatedLead" = "记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。";
+"settingsDelegatedLimitFields" = "一个条目最多涵盖 %2$@ 个输入，此条目给了 %1$@ 个。请删去一些输入。";
+"settingsDelegatedLimitTotal" = "这些值合计 %1$@ 个字符，而一个条目最多容纳 %2$@ 个。请删去一些值或缩短它们。";
+"settingsDelegatedLimitValue" = "%1$@ 的某个值超过 %2$@ 个字符。请缩短。";
+"settingsDelegatedLimitValues" = "%2$@ 最多可有 %3$@ 个精确值，现在有 %1$@ 个。请删去一些值。";
 "settingsDelegatedNo" = "否";
 "settingsDelegatedNoDecisions" = "还没有决定。";
+"settingsDelegatedNoPlaceNote" = "此操作没有指明单一位置，因此只能用其输入的精确值来涵盖。";
 "settingsDelegatedNone" = "没有条目。没有任何委托。";
 "settingsDelegatedOff" = "已关闭：没有任何委托。";
 "settingsDelegatedOn" = "已开启：下方条目已记录。读取仍会像往常一样询问你。";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "委托读取";
 "settingsDelegatedTurnOff" = "关闭委托读取";
 "settingsDelegatedUnreadable" = "无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。";
+"settingsDelegatedUnreadableKept" = "保存下一次更改时，会在旁边保留无法读取的文件的副本。";
 "settingsDelegatedYes" = "是";
 "settingsDevicesAbilities" = "它能做什么";
 "settingsDevicesAbilityControl" = "可以控制你的大副";

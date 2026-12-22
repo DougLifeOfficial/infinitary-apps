@@ -321,3 +321,69 @@ test("an open form whose action changed under it clears its answers and asks for
       ],
     ]);
 });
+
+const STATUS: DelegatedChoice = {
+  connection: GITHUB,
+  integration: "github",
+  name: "GitHub · octo",
+  action: "status",
+  label: "Read a status",
+  revision: "rev-status",
+  fields: [{ name: "name", text: false, required: true, value: "string" }],
+  place: false,
+  asksOwner: false,
+};
+
+test("says what passes when the values go over a limit, naming the limit, and keeps the entry from being added", async () => {
+  await openSize();
+  mounted(OFF);
+  await pressed("Add an entry");
+  await userEvent.selectOptions(page.getByLabelText("Project"), "Acme API");
+  await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
+  const values = page.getByLabelText("Values for path");
+  await userEvent.type(
+    values,
+    Array.from({ length: 17 }, (_, n) => `/repos/acme/api/${n}`).join("{Enter}"),
+  );
+  const alert = await shown("[data-delegated-limit]");
+  expect(alert.getAttribute("data-delegated-limit")).toBe("values");
+  expect(alert.innerText).toContain("path can have at most 16 exact values, and this gives 17");
+  expect(page.getByRole("button", { name: "Add entry" }).element()).toHaveProperty(
+    "disabled",
+    true,
+  );
+});
+
+test("says existing approvals are unchanged, and that an action naming no place is covered by exact values only", async () => {
+  await openSize();
+  mounted({ ...OFF, choices: [READ, STATUS] });
+  const box = await shown("[data-delegated-approvals]");
+  expect(box.innerText).toContain("Reads you already approved are unchanged.");
+  await pressed("Add an entry");
+  await userEvent.selectOptions(page.getByLabelText("Action"), "Read from GitHub (GitHub · octo)");
+  expect(document.querySelector("[data-delegated-no-place]")).toBeNull();
+  await userEvent.selectOptions(page.getByLabelText("Action"), "Read a status (GitHub · octo)");
+  const note = await shown("[data-delegated-no-place]");
+  expect(note.innerText).toContain("only exact values of its inputs can cover it");
+});
+
+test("says a copy of an unreadable policy is kept when the next change is saved", async () => {
+  await openSize();
+  mounted({ ...OFF, readable: false });
+  const note = await shown("[data-delegated-unreadable]");
+  expect(note.innerText).toContain("A copy of the unreadable file is kept beside it");
+});
+
+test("a project's page labels an ended entry and does not label a live one", async () => {
+  await openSize();
+  mounted(
+    { ...OFF, on: true, entries: [ENTRY, { ...ENTRY, id: "e-2", live: false }] },
+    <ProjectDelegatedReads projectId="p-acme" />,
+  );
+  const list = await shown("[data-project-delegated-reads]");
+  const ended = list.querySelector('[data-project-delegated-entry="e-2"]') as HTMLElement;
+  const live = list.querySelector('[data-project-delegated-entry="e-1"]') as HTMLElement;
+  expect(ended.getAttribute("data-project-delegated-live")).toBe("ended");
+  expect(ended.innerText).toContain("Ended: the connection or the action changed");
+  expect(live.innerText).not.toContain("Ended");
+});

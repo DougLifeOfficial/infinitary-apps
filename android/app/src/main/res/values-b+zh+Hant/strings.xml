@@ -5857,6 +5857,7 @@
     <string name="settingsDelegatedActionOption">%1$s（%2$s）</string>
     <string name="settingsDelegatedAdd">新增項目</string>
     <string name="settingsDelegatedAllowed">已執行 %2$s 上的 %1$s</string>
+    <string name="settingsDelegatedApprovalsNote">你已批准的讀取不會改變。條目只是在其基礎上增加。</string>
     <string name="settingsDelegatedCancel">取消</string>
     <string name="settingsDelegatedDecisions">最近的決定</string>
     <string name="settingsDelegatedDenied">就 %2$s 上的 %1$s 詢問了你</string>
@@ -5871,8 +5872,13 @@
     <string name="settingsDelegatedKey">它是否可能回傳金鑰、權杖或密碼？</string>
     <string name="settingsDelegatedKind">涵蓋範圍</string>
     <string name="settingsDelegatedLead">記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。</string>
+    <string name="settingsDelegatedLimitFields">一個條目最多涵蓋 %2$s 個輸入，此條目給了 %1$s 個。請刪去一些輸入。</string>
+    <string name="settingsDelegatedLimitTotal">這些值合計 %1$s 個字元，而一個條目最多容納 %2$s 個。請刪去一些值或縮短它們。</string>
+    <string name="settingsDelegatedLimitValue">%1$s 的某個值超過 %2$s 個字元。請縮短。</string>
+    <string name="settingsDelegatedLimitValues">%2$s 最多可有 %3$s 個精確值，現在有 %1$s 個。請刪去一些值。</string>
     <string name="settingsDelegatedNo">否</string>
     <string name="settingsDelegatedNoDecisions">還沒有決定。</string>
+    <string name="settingsDelegatedNoPlaceNote">此操作沒有指明單一位置，因此只能用其輸入的精確值來涵蓋。</string>
     <string name="settingsDelegatedNone">沒有項目。沒有任何委派。</string>
     <string name="settingsDelegatedOff">已關閉：沒有任何委派。</string>
     <string name="settingsDelegatedOn">已開啟：下方項目已記錄。讀取仍會像往常一樣詢問你。</string>
@@ -5890,6 +5896,7 @@
     <string name="settingsDelegatedTitle">委派讀取</string>
     <string name="settingsDelegatedTurnOff">關閉委派讀取</string>
     <string name="settingsDelegatedUnreadable">無法讀取已儲存的政策，因此委派讀取已關閉。重新開啟即可開始新的政策。</string>
+    <string name="settingsDelegatedUnreadableKept">儲存下一次變更時，會在旁邊保留無法讀取的檔案的副本。</string>
     <string name="settingsDelegatedYes">是</string>
     <string name="settingsDevicesAbilities">它能做什麼</string>
     <string name="settingsDevicesAbilityControl">可以控制你的大副</string>

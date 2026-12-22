@@ -5215,6 +5215,7 @@
 "settingsDelegatedActionOption" = "%1$@ (%2$@)";
 "settingsDelegatedAdd" = "إضافة إدخال";
 "settingsDelegatedAllowed" = "نُفّذ %1$@ على %2$@";
+"settingsDelegatedApprovalsNote" = "القراءات التي وافقت عليها سابقًا لم تتغير. الإدخال يضيف إليها فقط.";
 "settingsDelegatedCancel" = "إلغاء";
 "settingsDelegatedDecisions" = "القرارات الأخيرة";
 "settingsDelegatedDenied" = "سُئلت عن %1$@ على %2$@";
@@ -5229,8 +5230,13 @@
 "settingsDelegatedKey" = "هل يمكن أن يُرجع مفتاحًا أو رمزًا أو كلمة مرور؟";
 "settingsDelegatedKind" = "ما الذي يغطيه";
 "settingsDelegatedLead" = "سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.";
+"settingsDelegatedLimitFields" = "يمكن للإدخال أن يغطي %2$@ مدخلًا على الأكثر، وهذا يحدد %1$@. أزل بعض المدخلات.";
+"settingsDelegatedLimitTotal" = "مجموع القيم %1$@ حرفًا، والإدخال يتسع لـ %2$@ على الأكثر. أزل قيمًا أو اختصرها.";
+"settingsDelegatedLimitValue" = "قيمة في %1$@ أطول من %2$@ حرفًا. اختصرها.";
+"settingsDelegatedLimitValues" = "يمكن أن يكون لـ %2$@ %3$@ قيمة دقيقة على الأكثر، وهنا %1$@. أزل بعض القيم.";
 "settingsDelegatedNo" = "لا";
 "settingsDelegatedNoDecisions" = "لا قرارات بعد.";
+"settingsDelegatedNoPlaceNote" = "هذا الإجراء لا يحدد مكانًا واحدًا، لذا لا تغطيه إلا القيم الدقيقة لمدخلاته.";
 "settingsDelegatedNone" = "لا إدخالات. لا شيء مفوّض.";
 "settingsDelegatedOff" = "متوقف: لا شيء مفوَّض.";
 "settingsDelegatedOn" = "قيد التشغيل: الإدخالات أدناه مسجّلة. ما زالت القراءات تسألك كالمعتاد.";
@@ -5248,6 +5254,7 @@
 "settingsDelegatedTitle" = "القراءات المفوّضة";
 "settingsDelegatedTurnOff" = "إيقاف القراءات المفوّضة";
 "settingsDelegatedUnreadable" = "تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.";
+"settingsDelegatedUnreadableKept" = "تُحفظ نسخة من الملف غير المقروء بجانبه عند حفظ التغيير التالي.";
 "settingsDelegatedYes" = "نعم";
 "settingsDevicesAbilities" = "ما يمكنه فعله";
 "settingsDevicesAbilityControl" = "يمكنه التحكم في نائب القبطان";

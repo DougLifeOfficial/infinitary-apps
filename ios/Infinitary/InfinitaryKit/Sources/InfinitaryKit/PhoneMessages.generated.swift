@@ -5433,6 +5433,7 @@ public enum PhoneMessages {
     public static func `settingsDelegatedActionOption`(`action`: String, `connection`: String) -> String { PhoneWords.format("settingsDelegatedActionOption", [`action`, `connection`]) }
     public static func `settingsDelegatedAdd`() -> String { PhoneWords.format("settingsDelegatedAdd", []) }
     public static func `settingsDelegatedAllowed`(`action`: String, `connection`: String) -> String { PhoneWords.format("settingsDelegatedAllowed", [`action`, `connection`]) }
+    public static func `settingsDelegatedApprovalsNote`() -> String { PhoneWords.format("settingsDelegatedApprovalsNote", []) }
     public static func `settingsDelegatedCancel`() -> String { PhoneWords.format("settingsDelegatedCancel", []) }
     public static func `settingsDelegatedDecisions`() -> String { PhoneWords.format("settingsDelegatedDecisions", []) }
     public static func `settingsDelegatedDenied`(`action`: String, `connection`: String) -> String { PhoneWords.format("settingsDelegatedDenied", [`action`, `connection`]) }
@@ -5447,8 +5448,13 @@ public enum PhoneMessages {
     public static func `settingsDelegatedKey`() -> String { PhoneWords.format("settingsDelegatedKey", []) }
     public static func `settingsDelegatedKind`() -> String { PhoneWords.format("settingsDelegatedKind", []) }
     public static func `settingsDelegatedLead`() -> String { PhoneWords.format("settingsDelegatedLead", []) }
+    public static func `settingsDelegatedLimitFields`(`count`: String, `max`: String) -> String { PhoneWords.format("settingsDelegatedLimitFields", [`count`, `max`]) }
+    public static func `settingsDelegatedLimitTotal`(`count`: String, `max`: String) -> String { PhoneWords.format("settingsDelegatedLimitTotal", [`count`, `max`]) }
+    public static func `settingsDelegatedLimitValue`(`field`: String, `max`: String) -> String { PhoneWords.format("settingsDelegatedLimitValue", [`field`, `max`]) }
+    public static func `settingsDelegatedLimitValues`(`count`: String, `field`: String, `max`: String) -> String { PhoneWords.format("settingsDelegatedLimitValues", [`count`, `field`, `max`]) }
     public static func `settingsDelegatedNo`() -> String { PhoneWords.format("settingsDelegatedNo", []) }
     public static func `settingsDelegatedNoDecisions`() -> String { PhoneWords.format("settingsDelegatedNoDecisions", []) }
+    public static func `settingsDelegatedNoPlaceNote`() -> String { PhoneWords.format("settingsDelegatedNoPlaceNote", []) }
     public static func `settingsDelegatedNone`() -> String { PhoneWords.format("settingsDelegatedNone", []) }
     public static func `settingsDelegatedOff`() -> String { PhoneWords.format("settingsDelegatedOff", []) }
     public static func `settingsDelegatedOn`() -> String { PhoneWords.format("settingsDelegatedOn", []) }
@@ -5466,6 +5472,7 @@ public enum PhoneMessages {
     public static func `settingsDelegatedTitle`() -> String { PhoneWords.format("settingsDelegatedTitle", []) }
     public static func `settingsDelegatedTurnOff`() -> String { PhoneWords.format("settingsDelegatedTurnOff", []) }
     public static func `settingsDelegatedUnreadable`() -> String { PhoneWords.format("settingsDelegatedUnreadable", []) }
+    public static func `settingsDelegatedUnreadableKept`() -> String { PhoneWords.format("settingsDelegatedUnreadableKept", []) }
     public static func `settingsDelegatedYes`() -> String { PhoneWords.format("settingsDelegatedYes", []) }
     public static func `settingsDevicesAbilities`() -> String { PhoneWords.format("settingsDevicesAbilities", []) }
     public static func `settingsDevicesAbilityControl`() -> String { PhoneWords.format("settingsDevicesAbilityControl", []) }
@@ -14012,6 +14019,7 @@ extension PhoneWords {
         "settingsDelegatedActionOption": ["action", "connection"],
         "settingsDelegatedAdd": [],
         "settingsDelegatedAllowed": ["action", "connection"],
+        "settingsDelegatedApprovalsNote": [],
         "settingsDelegatedCancel": [],
         "settingsDelegatedDecisions": [],
         "settingsDelegatedDenied": ["action", "connection"],
@@ -14026,8 +14034,13 @@ extension PhoneWords {
         "settingsDelegatedKey": [],
         "settingsDelegatedKind": [],
         "settingsDelegatedLead": [],
+        "settingsDelegatedLimitFields": ["count", "max"],
+        "settingsDelegatedLimitTotal": ["count", "max"],
+        "settingsDelegatedLimitValue": ["field", "max"],
+        "settingsDelegatedLimitValues": ["count", "field", "max"],
         "settingsDelegatedNo": [],
         "settingsDelegatedNoDecisions": [],
+        "settingsDelegatedNoPlaceNote": [],
         "settingsDelegatedNone": [],
         "settingsDelegatedOff": [],
         "settingsDelegatedOn": [],
@@ -14045,6 +14058,7 @@ extension PhoneWords {
         "settingsDelegatedTitle": [],
         "settingsDelegatedTurnOff": [],
         "settingsDelegatedUnreadable": [],
+        "settingsDelegatedUnreadableKept": [],
         "settingsDelegatedYes": [],
         "settingsDevicesAbilities": [],
         "settingsDevicesAbilityControl": [],
