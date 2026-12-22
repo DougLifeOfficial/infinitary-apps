@@ -374,9 +374,13 @@ describe("the delegated read policy's file", () => {
       const root = scratchDir("delegated-store-");
       writeFileSync(join(root, FILE), "not json");
       const { policy, store } = policyIn(root);
-      const mark = (policy.turnOff(), policy.view().mark);
+      policy.turnOff();
+      const mark = policy.view().mark;
       const removal = vi
-        .spyOn(store as unknown as { holdSavedOff(): boolean }, "holdSavedOff")
+        .spyOn(
+          store as unknown as { holdSavedOff(mark: string): string | undefined },
+          "holdSavedOff",
+        )
         .mockImplementation(() => {
           throw new Error("permission denied");
         });
@@ -398,7 +402,10 @@ describe("the delegated read policy's file", () => {
       for (let n = 1; n <= 4; n += 1)
         writeFileSync(join(root, `delegated-reads.unreadable-${n}.json`), `older ${n}`);
       const hold = vi
-        .spyOn(store as unknown as { holdSavedOff(): boolean }, "holdSavedOff")
+        .spyOn(
+          store as unknown as { holdSavedOff(mark: string): string | undefined },
+          "holdSavedOff",
+        )
         .mockImplementation(() => {
           throw new Error("permission denied");
         });
@@ -422,6 +429,52 @@ describe("the delegated read policy's file", () => {
         expect(policy.view()).toMatchObject({ on: false, mark, entries: [] });
         expect(policy.turnOff()).toBe(false);
       }
+    });
+
+    it("keeps the saved off in force when a fresh start stopped after setting it aside, and ignores it once the new policy holds its mark", () => {
+      const root = scratchDir("delegated-store-");
+      const on = savedWithEntry(root);
+      writeFileSync(join(root, FILE), "not json");
+      const first = policyIn(root).policy;
+      first.turnOff();
+      const mark = first.view().mark;
+      restore(root, on);
+      const saved = join(root, "delegated-reads.off-mark.json");
+      renameSync(saved, `${saved}.held-interrupted`);
+      for (const policy of [first, policyIn(root).policy]) {
+        expect(policy.view()).toMatchObject({ on: false, readable: false, mark, entries: [] });
+      }
+      // The same leftover next to a policy that holds its mark is the committed start's, and inert.
+      const committed = JSON.parse(on) as { mark: string };
+      writeFileSync(join(root, FILE), JSON.stringify({ ...committed, mark: "interrupted" }));
+      expect(policyIn(root).policy.view()).toMatchObject({ on: true, readable: true });
+    });
+
+    it("answers a committed fresh start as done through the door when the set-aside saved off cannot be removed", () => {
+      const root = scratchDir("delegated-store-");
+      writeFileSync(join(root, FILE), "not json");
+      const { store } = policyIn(root);
+      const rows = CONNECTIONS.map((row) => ({
+        ref: row.ref,
+        name: row.name,
+        connection: { id: row.id, actions: row.actions },
+      }));
+      const changes: number[] = [];
+      const door = new DelegatedReadsDoor(
+        { store, now: () => 1_767_000_000_000, projects: () => [PROJECT] },
+        { ruleMark: () => "" },
+        { rowName: (row) => row.name },
+        () => rows,
+        () => changes.push(1),
+      );
+      door.turnOff();
+      // A folder in the saved off's place cannot be removed once set aside.
+      rmSync(join(root, "delegated-reads.off-mark.json"));
+      mkdirSync(join(root, "delegated-reads.off-mark.json"));
+      const on = door.turnOn();
+      expect(on).toMatchObject({ on: true, readable: true });
+      expect(changes).toHaveLength(2);
+      expect(policyIn(root).policy.view()).toMatchObject({ on: true, readable: true });
     });
 
     it("keeps delegation off when the saved off cannot be read, across a restart", () => {

@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "436767942f6702c1"
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -390,7 +390,7 @@ Drücke **Eintrag hinzufügen**, wähle Projekt, Verbindung und Aktion und gib d
 Ein Eintrag wird abgelehnt, mit Worten dazu, was durchgeht, außer die Aktion liest nur, kann keine Daten zerstören, keine Abfrage ausführen, die du nicht geschrieben hast, und keinen Schlüssel zurückgeben, und jede Eingabe mit freiem Text hat genaue Werte.
 Bei einem Werkzeug eines MCP-Servers fragt das Formular dich, ob es eine Anweisung zum Ausführen annimmt und ob es einen Schlüssel zurückgeben kann, weil der Server das nicht sagt.
 **Letzte Entscheidungen** zeigt künftig, was dein erster Offizier entschieden hat, sobald er die Richtlinie nutzt, und die Seite jedes Projekts listet seine Einträge.
-Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert, und du fügst ihn neu hinzu.
+Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert und wenn Infinitary neu startet, und du fügst ihn neu hinzu.
 Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert, und ein Eintrag kommt nur hinzu.
 Eine Aktion, die keinen einzelnen Ort nennt, können nur genaue Werte ihrer Eingaben abdecken, und ein Eintrag, der ein Limit überschreitet, nennt das Limit.
 Lässt sich die gespeicherte Richtlinie nicht lesen, bleiben delegierte Lesezugriffe aus, das Ausschalten lässt die Datei unverändert, und beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.

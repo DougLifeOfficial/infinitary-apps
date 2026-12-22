@@ -351,7 +351,7 @@ Press **Add an entry**, choose the project, the connection and the action, then 
 An entry is refused, with words saying what would pass, unless the action only reads, cannot destroy data, cannot run a query you did not write or return a key, and every input that takes free text has exact values.
 For a tool from an MCP server, the form asks you whether it takes a statement to run and whether it can return a key, since the server does not say.
 **Recent decisions** will show what your first mate decided once it uses the policy, and each project's page lists its entries.
-An entry ends when its connection or action changes, and you add it again.
+An entry ends when its connection or action changes, and when Infinitary restarts, and you add it again.
 Reads you already approved are unchanged, and an entry only adds to them.
 An action that does not name one place can be covered only by exact values of its inputs, and an entry that goes over a limit says which one.
 If the saved policy cannot be read, delegated reads stay off, turning them off leaves that file as it is, and turning them on again first keeps a copy of it beside it.

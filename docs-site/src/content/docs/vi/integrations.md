@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "436767942f6702c1"
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -390,7 +390,7 @@ Nhấn **Thêm một mục**, chọn dự án, kết nối và thao tác, rồi 
 Một mục bị từ chối, kèm lời nói rõ điều gì sẽ được chấp nhận, trừ khi thao tác chỉ đọc, không thể phá hủy dữ liệu, không thể chạy truy vấn bạn không viết hay trả về khóa, và mọi trường nhận văn bản tự do đều có giá trị chính xác.
 Với công cụ từ máy chủ MCP, biểu mẫu hỏi bạn nó có nhận câu lệnh để chạy không và có thể trả về khóa không, vì máy chủ không nói.
 **Quyết định gần đây** sẽ cho thấy điều thuyền phó đã quyết định khi nó dùng chính sách này, và trang của mỗi dự án liệt kê các mục của nó.
-Một mục kết thúc khi kết nối hoặc thao tác của nó thay đổi, và bạn thêm lại.
+Một mục kết thúc khi kết nối hoặc thao tác của nó thay đổi và khi Infinitary khởi động lại, và bạn thêm lại.
 Các thao tác đọc bạn đã duyệt không thay đổi, và một mục chỉ được thêm vào đó.
 Một thao tác không chỉ một nơi chỉ có thể được bao phủ bằng giá trị chính xác của đầu vào, và một mục vượt giới hạn sẽ nói rõ giới hạn nào.
 Nếu không đọc được chính sách đã lưu, quyền đọc được ủy quyền vẫn tắt, tắt không thay đổi tệp đó, và bật lại sẽ giữ trước một bản sao của nó bên cạnh.

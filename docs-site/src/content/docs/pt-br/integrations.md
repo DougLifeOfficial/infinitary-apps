@@ -27,7 +27,7 @@ source:
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
   "#delegated-reads":
-    "436767942f6702c1"
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -390,7 +390,7 @@ Pressione **Adicionar uma entrada**, escolha o projeto, a conexão e a ação, e
 Uma entrada é recusada, com palavras dizendo o que passaria, a menos que a ação só leia, não possa destruir dados, não possa executar uma consulta que você não escreveu nem devolver uma chave, e toda entrada de texto livre tenha valores exatos.
 Para uma ferramenta de um servidor MCP, o formulário pergunta se ela aceita uma instrução para executar e se pode devolver uma chave, porque o servidor não informa.
 **Decisões recentes** mostrará o que o imediato decidiu quando usar a política, e a página de cada projeto lista suas entradas.
-Uma entrada termina quando sua conexão ou ação muda, e você a adiciona de novo.
+Uma entrada termina quando sua conexão ou ação muda e quando o Infinitary reinicia, e você a adiciona de novo.
 As leituras que você já aprovou não mudam, e uma entrada apenas se soma a elas.
 Uma ação que não indica um único lugar só pode ser coberta por valores exatos de suas entradas, e uma entrada que passa de um limite diz qual.
 Se a política salva não puder ser lida, as leituras delegadas continuam desligadas, desativá-las deixa o arquivo como está e, ao ativá-las de novo, uma cópia desse arquivo é mantida antes ao lado dele.
