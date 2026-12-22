@@ -38,6 +38,7 @@ const DELEGATED_READS_FILE = "delegated-reads.json";
 /** An unreadable policy file's kept copies (`writeDelegatedReads`). */
 export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-${number}.json`;
 const UNREADABLE_COPIES_MAX = 5;
+const ACTION_EPOCHS_FILE = "action-epochs.json";
 
 /** The policy of a data folder with none: off, with no entries and no mark. */
 export const NO_DELEGATED_READS: DelegatedReadsFile = {
@@ -388,6 +389,36 @@ export class IntegrationSettingsStore {
   }
 
   /**
+   * Each action's revision as last seen, with the epoch minted when that
+   * revision first appeared (`ActionEpochs`). Undefined when the file is
+   * there but unreadable, so nothing is written over what it held.
+   */
+  actionEpochs(): Record<string, Record<string, { revision: string; epoch: string }>> | undefined {
+    let text: string;
+    try {
+      text = readFileSync(join(this.root, ACTION_EPOCHS_FILE), "utf8");
+    } catch (error) {
+      return error instanceof Error && "code" in error && error.code === "ENOENT" ? {} : undefined;
+    }
+    try {
+      return z
+        .record(
+          z.string(),
+          z.record(z.string(), z.strictObject({ revision: z.string(), epoch: z.string() })),
+        )
+        .parse(JSON.parse(text));
+    } catch {
+      return undefined;
+    }
+  }
+
+  writeActionEpochs(
+    value: Record<string, Record<string, { revision: string; epoch: string }>>,
+  ): void {
+    this.writeFile(ACTION_EPOCHS_FILE, value);
+  }
+
+  /**
    * The actions the person set to Asks you on a connection whose place asks
    * itself (`IntegrationBinding.asksItself`), by connection reference: such
    * an action otherwise starts at Always allowed. A missing file holds none;
@@ -497,12 +528,23 @@ export class IntegrationSettingsStore {
    * Only `IntegrationsService`, through its policy, writes this file. A file
    * that is there but cannot be read is the person's only copy of whatever
    * it held, so it is copied beside itself, owner-only, before the first
-   * write replaces it, and never overwritten by a later copy: delegation
-   * stays off either way (`readDelegatedReads`).
+   * write replaces it: delegation stays off either way
+   * (`readDelegatedReads`). A write that starts a fresh policy (turning on,
+   * adding) needs the copy kept; turning off is `best-effort`, so a copy that
+   * cannot be kept never stops the switch from saving off with a new mark.
    */
-  writeDelegatedReads(value: DelegatedReadsFile): void {
+  writeDelegatedReads(
+    value: DelegatedReadsFile,
+    recovery: "required" | "best-effort" = "required",
+  ): void {
     const parsed = delegatedReadsFileSchema.parse(value);
-    if (!this.readDelegatedReads().readable) this.keepUnreadable();
+    if (!this.readDelegatedReads().readable) {
+      try {
+        this.keepUnreadable();
+      } catch (error) {
+        if (recovery === "required") throw error;
+      }
+    }
     this.writeFile(DELEGATED_READS_FILE, parsed);
   }
 
@@ -515,17 +557,19 @@ export class IntegrationSettingsStore {
     }
     // The first copies are kept; once the numbered names run out the last one is replaced.
     const bytes = readFileSync(file);
-    for (let number = 1; number <= UNREADABLE_COPIES_MAX; number++) {
+    for (let number = 1; number < UNREADABLE_COPIES_MAX; number++) {
       try {
-        writeFileSync(join(this.root, UNREADABLE_COPY(number)), bytes, {
-          mode: 0o600,
-          flag: number === UNREADABLE_COPIES_MAX ? "w" : "wx",
-        });
+        writeFileSync(join(this.root, UNREADABLE_COPY(number)), bytes, { mode: 0o600, flag: "wx" });
         return;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       }
     }
+    // Renaming a private temporary file over the last copy keeps the old one whole if this write fails and leaves the new one 0600.
+    const last = join(this.root, UNREADABLE_COPY(UNREADABLE_COPIES_MAX));
+    const temp = `${last}.${process.pid}.tmp`;
+    writeFileSync(temp, bytes, { mode: 0o600 });
+    renameSync(temp, last);
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

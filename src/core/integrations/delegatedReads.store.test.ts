@@ -247,16 +247,29 @@ describe("the delegated read policy's file", () => {
     expect(readFileSync(join(root, "delegated-reads.unreadable-1.json"), "utf8")).toBe(bad);
   });
 
-  it("leaves the unreadable file as it was and stays off when its copy cannot be kept", () => {
+  // The owner's fresh start (turning on, adding) keeps the unreadable bytes or does not happen; saving off never waits on that.
+  it("leaves the unreadable file as it was when a fresh start cannot keep its copy", () => {
     const root = scratchDir("delegated-store-");
     const bad = "not json";
     writeFileSync(join(root, FILE), bad);
     // A folder in every copy's place makes keeping a copy fail, as a full disk would.
     for (let n = 1; n <= 5; n += 1) mkdirSync(join(root, `delegated-reads.unreadable-${n}.json`));
     const { policy } = policyIn(root);
-    expect(() => policy.turnOff()).toThrow();
+    expect(() => policy.turnOn()).toThrow();
     expect(readFileSync(join(root, FILE), "utf8")).toBe(bad);
     expect(policy.view()).toMatchObject({ on: false, readable: false });
+  });
+
+  it("saves off with a new mark even when the unreadable file's copy cannot be kept", () => {
+    const root = scratchDir("delegated-store-");
+    writeFileSync(join(root, FILE), "not json");
+    for (let n = 1; n <= 5; n += 1) mkdirSync(join(root, `delegated-reads.unreadable-${n}.json`));
+    const { policy } = policyIn(root);
+    const before = policy.view().mark;
+    expect(policy.turnOff()).toBe(true);
+    const after = policy.view();
+    expect(after).toMatchObject({ on: false, readable: true });
+    expect(after.mark).not.toBe(before);
   });
 
   it("makes a new mark and a readable file when turning off over an unreadable one", () => {
@@ -268,6 +281,20 @@ describe("the delegated read policy's file", () => {
     const after = policy.view();
     expect(after).toMatchObject({ on: false, readable: true });
     expect(after.mark).not.toBe(before);
+  });
+
+  it("replaces the last copy whole and owner-only once the numbered names run out", () => {
+    const root = scratchDir("delegated-store-");
+    for (let n = 1; n <= 5; n += 1)
+      writeFileSync(join(root, `delegated-reads.unreadable-${n}.json`), `older ${n}`, {
+        mode: 0o644,
+      });
+    writeFileSync(join(root, FILE), "newest bytes");
+    policyIn(root).policy.turnOn();
+    const last = join(root, "delegated-reads.unreadable-5.json");
+    expect(readFileSync(last, "utf8")).toBe("newest bytes");
+    expect(statSync(last).mode & 0o777).toBe(0o600);
+    expect(readFileSync(join(root, "delegated-reads.unreadable-4.json"), "utf8")).toBe("older 4");
   });
 
   it("copies nothing when the file was readable or absent", () => {

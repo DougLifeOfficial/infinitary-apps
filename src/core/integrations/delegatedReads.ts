@@ -69,9 +69,12 @@ export class DelegatedReadPolicy {
   }
 
   /** Write whole with a new mark, keeping the decisions. */
-  private write(change: (file: DelegatedReadsFile) => DelegatedReadsFile): void {
+  private write(
+    change: (file: DelegatedReadsFile) => DelegatedReadsFile,
+    recovery: "required" | "best-effort" = "required",
+  ): void {
     const { file } = this.state();
-    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() });
+    this.store.writeDelegatedReads({ ...change(file), version: 1, mark: randomUUID() }, recovery);
   }
 
   turnOn(): void {
@@ -83,7 +86,8 @@ export class DelegatedReadPolicy {
   turnOff(): boolean {
     const { file, readable } = this.state();
     if (!file.on && readable) return false;
-    this.write((current) => ({ ...current, on: false }));
+    // Saving off never waits on keeping an unreadable file: the owner's fresh start is turning on or adding in a window.
+    this.write((current) => ({ ...current, on: false }), "best-effort");
     return true;
   }
 
