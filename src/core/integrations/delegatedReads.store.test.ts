@@ -376,7 +376,7 @@ describe("the delegated read policy's file", () => {
       const { policy, store } = policyIn(root);
       const mark = (policy.turnOff(), policy.view().mark);
       const removal = vi
-        .spyOn(store as unknown as { removeSavedOff(): void }, "removeSavedOff")
+        .spyOn(store as unknown as { holdSavedOff(): boolean }, "holdSavedOff")
         .mockImplementation(() => {
           throw new Error("permission denied");
         });
@@ -386,6 +386,42 @@ describe("the delegated read policy's file", () => {
       removal.mockRestore();
       policy.turnOn();
       expect(policy.view()).toMatchObject({ on: true, readable: true });
+    });
+
+    it("keeps the original policy through repeated denial of a fresh start and keeps it when a retry lands, with slots one to four taken", () => {
+      const root = scratchDir("delegated-store-");
+      const on = savedWithEntry(root);
+      writeFileSync(join(root, FILE), "not json");
+      const { policy, store } = policyIn(root);
+      policy.turnOff();
+      restore(root, on);
+      for (let n = 1; n <= 4; n += 1)
+        writeFileSync(join(root, `delegated-reads.unreadable-${n}.json`), `older ${n}`);
+      const hold = vi
+        .spyOn(store as unknown as { holdSavedOff(): boolean }, "holdSavedOff")
+        .mockImplementation(() => {
+          throw new Error("permission denied");
+        });
+      expect(() => policy.turnOn()).toThrow();
+      expect(() => policy.add(exact("/repos/acme/web"))).toThrow();
+      expect(readFileSync(join(root, FILE), "utf8")).toBe(on);
+      hold.mockRestore();
+      policy.turnOn();
+      expect(readFileSync(join(root, "delegated-reads.unreadable-5.json"), "utf8")).toBe(on);
+      expect(policy.view()).toMatchObject({ on: true, readable: true, entries: [] });
+    });
+
+    it("keeps the saved off mark while the policy file is missing, across a restart", () => {
+      const root = scratchDir("delegated-store-");
+      writeFileSync(join(root, FILE), "not json");
+      const first = policyIn(root).policy;
+      first.turnOff();
+      const mark = first.view().mark;
+      rmSync(join(root, FILE));
+      for (const policy of [first, policyIn(root).policy]) {
+        expect(policy.view()).toMatchObject({ on: false, mark, entries: [] });
+        expect(policy.turnOff()).toBe(false);
+      }
     });
 
     it("keeps delegation off when the saved off cannot be read, across a restart", () => {

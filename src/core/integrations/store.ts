@@ -542,7 +542,12 @@ export class IntegrationSettingsStore {
       text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
     } catch (error) {
       const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
-      return missing ? { file: NO_DELEGATED_READS, readable: true } : unreadable;
+      if (!missing) return unreadable;
+      // A turn-off saved while the file is gone stands: the mark moved and must not return to the fresh folder's.
+      return {
+        file: off?.mark === undefined ? NO_DELEGATED_READS : unreadable.file,
+        readable: true,
+      };
     }
     try {
       const file = delegatedReadsFileSchema.parse(JSON.parse(text));
@@ -583,13 +588,40 @@ export class IntegrationSettingsStore {
   writeDelegatedReads(value: DelegatedReadsFile): void {
     const parsed = delegatedReadsFileSchema.parse(value);
     if (!this.readDelegatedReads().readable) this.keepUnreadable();
-    this.writeFile(DELEGATED_READS_FILE, parsed);
-    // A saved off that cannot be removed still governs, so the owner is told the fresh start did not take effect; the next try copies and removes it again.
-    this.removeSavedOff();
+    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const file = join(this.root, DELEGATED_READS_FILE);
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, `${JSON.stringify(parsed)}\n`, { mode: 0o600 });
+    // The saved off is set aside before the new policy lands: a refusal leaves the original file and the saved off as they were, and a failed landing puts the saved off back.
+    const marker = join(this.root, UNREADABLE_OFF_MARK_FILE);
+    let held = false;
+    try {
+      held = this.holdSavedOff();
+      renameSync(temp, file);
+    } catch (error) {
+      rmSync(temp, { force: true });
+      if (held) {
+        try {
+          renameSync(`${marker}.held`, marker);
+        } catch {
+          // The held copy stays beside it for the next fresh start.
+        }
+      }
+      throw error;
+    }
+    rmSync(`${marker}.held`, { force: true });
   }
 
-  private removeSavedOff(): void {
-    rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
+  /** Sets the saved off aside, reporting whether there was one. */
+  private holdSavedOff(): boolean {
+    const marker = join(this.root, UNREADABLE_OFF_MARK_FILE);
+    try {
+      renameSync(marker, `${marker}.held`);
+      return true;
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
+      throw error;
+    }
   }
 
   /**

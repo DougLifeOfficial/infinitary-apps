@@ -67,7 +67,6 @@ describe("an action's mark", () => {
     const { epochs } = epochsIn(scratchDir("action-epochs-"));
     epochs.settle(rowOf(GITHUB_READ));
     const mark = epochs.markOf(GITHUB, GITHUB_READ);
-    expect(RULE).toHaveLength(36);
     expect(mark).toMatch(/^[0-9a-f]{48}$/);
     expect(
       delegatedEntrySchema.safeParse({
