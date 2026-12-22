@@ -11,7 +11,6 @@ import { keepsOneAccount } from "@shared/providers";
 import type { Reasoning } from "@shared/reasoning";
 import { hostEnv, withTaskShell } from "../hostEnv";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
-import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { stageRunbookSkills } from "../runbooks/runbooks";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
@@ -587,15 +586,8 @@ export class AntigravitySession implements ModelSession {
       if (ownSignInLink) releaseLink(ownSignInLink);
       throw caught;
     }
-    // Its crewmate's shells and hooks descend from this program, so it is the
-    // task's root for the proof of who called a task command (`callerProof.ts`).
-    const releaseRoot =
-      this.spec.owner !== FIRSTMATE_SESSION_ID && acp.pid !== undefined
-        ? processRoots.addCaller(acp.pid, this.spec.owner)
-        : undefined;
     acp.onNotification((method, params) => this.onNotification(acp, method, params));
     acp.onExit(() => {
-      releaseRoot?.();
       this.onExit(acp);
       if (ownSignInLink) releaseLink(ownSignInLink);
     });

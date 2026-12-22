@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "integration-caller-proof",
-      "reason": "Internal: the task channel reads which program made an integrations call as a typed caller proof that nothing reads yet, and the Antigravity program is registered as a caller-only root that resource readings and the disk brake never read. Connector approvals, answers, attribution and pausing are unchanged."
+      "reason": "Internal: each integrations call carries a typed caller proof, unproven and unsupported for every call, that nothing reads yet. Connector approvals, answers, attribution and pausing are unchanged."
     }
   ]
 }

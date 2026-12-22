@@ -2,9 +2,9 @@ import { z } from "zod";
 
 /**
  * Why a call over a task's channel is not proven to come from that task's own
- * program (docs/integrations.md, "Who asked"): the loopback caller sits under
- * another task's root, under none, could not be read whole, or the system
- * is not one that is read.
+ * program (docs/integrations.md, "Who asked"). The channel gives only
+ * `unsupported` today, since no reading of who called is trusted; the other
+ * reasons are for a reading that is.
  */
 export const UNPROVEN_REASONS = ["another-task", "no-task", "unreadable", "unsupported"] as const;
 export type UnprovenReason = (typeof UNPROVEN_REASONS)[number];
@@ -12,7 +12,7 @@ export type UnprovenReason = (typeof UNPROVEN_REASONS)[number];
 /**
  * Whether a call came from the task its key names. The key file alone names a
  * task and is never an authenticated identity (docs/secrets.md); this is the
- * stronger fact, read from the system's process table.
+ * stronger fact, which no call has yet.
  */
 export type CallerProof =
   | { status: "proven"; taskId: string }

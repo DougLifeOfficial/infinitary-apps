@@ -34,11 +34,8 @@ import {
 } from "../integrations";
 import { JOB_ID } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
-import { proveCaller } from "../placed/callerProof";
 import type { LoadClaim, LoadReceipt, TaskLoad } from "../placed/loadLine";
 import { loadDiskWords, loadLargeWords, loadWaitWords } from "../placed/loadWords";
-import { type LoopbackEnds, loopbackPeers } from "../placed/loopbackCaller";
-import { processRoots } from "../placed/processRoots";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
 import { hostPlatform } from "../platform";
 import type { SecretAskInput } from "../secrets/asks";
@@ -233,12 +230,6 @@ export type AxiChannelOptions = {
    * running until its task closes. Without it, nothing is kept.
    */
   shellGroups?: Pick<ShellGroups, "add">;
-  /** The registered process roots whose descendants prove a caller; the process's own unless named (tests). */
-  processRoots?: () => ReadonlyMap<number, string>;
-  /** The reading of who holds a call's connection; tests observe which commands invoke it. */
-  callerReader?: (ends: LoopbackEnds, signal: AbortSignal) => ReturnType<typeof loopbackPeers>;
-  /** The app's own process number, which the in-process command tool calls from; this process unless named (tests). */
-  appPid?: number;
   /** On Windows, the Git Bash the task commands' `.cmd` launchers run in (tests); absent asks `windowsBash`. */
   windowsBash?: () => string | undefined;
   /** Platform override for tests; defaults to `hostPlatform()`. */
@@ -252,6 +243,8 @@ export { AXI_ADDRESS_ENV, AXI_BASH_ENV, AXI_KEY_ENV, AXI_VERSION_ENV } from "./n
 const KEY_HEADER = AXI_KEY_HEADER;
 
 /** Time a command needs around its operation: the launcher, the process, the answer's way back. */
+const UNPROVEN_CALLER: CallerProof = { status: "unproven", reason: "unsupported" };
+
 const CAP_MARGIN_MS = 750;
 /** A command process that has not answered by now is stopped. */
 const PROCESS_BOUND_MS = 60_000;
@@ -387,33 +380,6 @@ function receiptAnswer(receipt: InjectAnswer): SecretsAnswer {
 
 function failed(message: string, code: string, exitCode = 1): Outcome {
   return { exitCode, stdout: `error: ${message}\ncode: ${code}\n` };
-}
-
-const NO_CHANNEL_WORDS =
-  "This shell's key names no task this app is running: run the command in your task's own shell.";
-
-/** Longest the process-table reading may hold a call; a slower read leaves the call unproven, never delayed. */
-const CALLER_PROOF_BOUND_MS = 5000;
-
-/** The longest the lookup holds a call: its own bound, or half of what a capped shell has left to answer, so a call left unproven still starts and answers in time. */
-export function proofBoundMs(deadline: number | undefined): number {
-  const left = deadline === undefined ? Number.POSITIVE_INFINITY : (deadline - Date.now()) / 2;
-  return Math.max(0, Math.min(CALLER_PROOF_BOUND_MS, left));
-}
-
-/** The proof, or an unreadable one once `stop` ends this request's own work or `boundMs` pass. */
-function withinProofBound(
-  reading: (stop: AbortSignal) => Promise<CallerProof>,
-  stop: AbortController,
-  boundMs: number,
-): Promise<CallerProof> {
-  const timer = setTimeout(() => stop.abort(), boundMs);
-  const ended = new Promise<CallerProof>((resolve) => {
-    stop.signal.addEventListener("abort", () =>
-      resolve({ status: "unproven", reason: "unreadable" }),
-    );
-  });
-  return Promise.race([reading(stop.signal), ended]).finally(() => clearTimeout(timer));
 }
 
 export class AxiChannel {
@@ -650,7 +616,12 @@ export class AxiChannel {
         : undefined;
     if (!grant) {
       request.resume();
-      answer(failed(NO_CHANNEL_WORDS, "NO_CHANNEL"));
+      answer(
+        failed(
+          "This shell's key names no task this app is running: run the command in your task's own shell.",
+          "NO_CHANNEL",
+        ),
+      );
       return;
     }
     const body = await this.readBody(request);
@@ -666,9 +637,7 @@ export class AxiChannel {
       const pid = Number(form.get("pid"));
       const groups = this.options.shellGroups;
       if (groups && Number.isSafeInteger(pid) && pid > 0) {
-        const kept = await claimShellGroup(groups, grant.taskId, pid, {
-          ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
-        }).catch(() => false);
+        const kept = await claimShellGroup(groups, grant.taskId, pid).catch(() => false);
         if (!kept)
           console.warn(
             `[task-commands] kept no shell group for program ${pid} of task ${grant.taskId}, so the command door cannot refuse what it leaves running`,
@@ -708,50 +677,13 @@ export class AxiChannel {
       );
       return;
     }
-    const argv = form.getAll("arg");
-    // Only a new integrations call reads the proof, and only as it is dispatched,
-    // so no other command, nor one parked or refused, waits on the process table.
-    const ends = {
-      clientPort: Number(request.socket.remotePort),
-      serverPort: Number(request.socket.localPort),
-    };
-    const proofOf =
-      tool === INTEGRATIONS_COMMAND && argv[0] === "call"
-        ? async (): Promise<CallerProof | undefined> => {
-            const stop = new AbortController();
-            if (request.socket.destroyed) return undefined;
-            const onClose = () => stop.abort();
-            request.socket.once("close", onClose);
-            const proof = await withinProofBound(
-              (signal) =>
-                proveCaller(ends, grant.taskId, {
-                  ...(this.options.appPid !== undefined ? { appPid: this.options.appPid } : {}),
-                  roots: this.options.processRoots ?? (() => processRoots.readCallers()),
-                  ...(this.options.processRoots
-                    ? {}
-                    : { birth: (pid: number) => processRoots.birthOf(pid) }),
-                  read: (at) =>
-                    this.options.callerReader
-                      ? this.options.callerReader(at, signal)
-                      : loopbackPeers(at, true, signal),
-                }),
-              stop,
-              proofBoundMs(deadline),
-            )
-              .catch((): CallerProof => ({ status: "unproven", reason: "unreadable" }))
-              .finally(() => request.socket.off("close", onClose));
-            // A request that ended starts nothing; one whose lookup only timed out goes on unproven.
-            return request.socket.destroyed ? undefined : proof;
-          }
-        : undefined;
     answer(
       await this.run(grant, {
         tool,
-        argv,
+        argv: form.getAll("arg"),
         bin: form.get("bin") || tool,
         cwd: form.get("cwd") ?? "",
         deadline,
-        ...(proofOf ? { proofOf } : {}),
         ...(appSpecs ? { toolSpecs: appSpecs } : {}),
       }),
     );
@@ -781,7 +713,6 @@ export class AxiChannel {
       bin: string;
       cwd: string;
       deadline?: number;
-      proofOf?: () => Promise<CallerProof | undefined>;
       toolSpecs?: readonly BridgeToolSpec[];
     },
   ): Promise<Outcome> {
@@ -887,12 +818,7 @@ export class AxiChannel {
    */
   private async call(
     grant: Grant,
-    command: {
-      tool: string;
-      cwd: string;
-      deadline?: number;
-      proofOf?: () => Promise<CallerProof | undefined>;
-    },
+    command: { tool: string; cwd: string; deadline?: number },
     message: AxiCallMessage,
     stopsAt: number,
     signal?: AbortSignal,
@@ -927,7 +853,6 @@ export class AxiChannel {
               grant,
               message,
               AbortSignal.timeout(Math.max(0, stopsAt - CAP_MARGIN_MS - Date.now())),
-              command.proofOf,
             )
           : tool === SECRETS_COMMAND
             ? this.secret(grant, message, command.cwd)
@@ -1064,7 +989,6 @@ export class AxiChannel {
     grant: Grant,
     message: AxiCallMessage,
     signal: AbortSignal,
-    proofOf?: () => Promise<CallerProof | undefined>,
   ): Promise<IntegrationChannelAnswer> {
     const integrations = grant.tools.integrations;
     if (!integrations) return { text: "This task has no integrations.", refused: "refused" };
@@ -1080,19 +1004,14 @@ export class AxiChannel {
         case "integrations.call": {
           const { name, action, input, reason } = (message.input ??
             {}) as IntegrationOpInput["integrations.call"];
-          const proof = await proofOf?.();
-          if (grant.tools.integrations !== integrations || signal.aborted || (proofOf && !proof))
-            return { text: NO_CHANNEL_WORDS, refused: "refused" };
-          // The lookup waits on the system's tables; a grant revoked meanwhile starts no call.
-          if (this.grants.get(grant.taskId) !== grant)
-            return { text: NO_CHANNEL_WORDS, refused: "refused" };
           return await integrations.call(
             String(name ?? ""),
             String(action ?? ""),
             input,
             signal,
             reason,
-            proof,
+            // No program of a task's shell is proven to be that task's: no reading of who called is trusted yet.
+            UNPROVEN_CALLER,
           );
         }
         case "integrations.ahead": {

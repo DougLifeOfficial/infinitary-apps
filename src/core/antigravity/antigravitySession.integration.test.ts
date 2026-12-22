@@ -23,7 +23,6 @@ import { codingSpec } from "../../../tests/helpers/codingSession";
 import { crewmateToolDelegate } from "../../../tests/helpers/crewmateToolDelegate";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
-import { processRoots } from "../placed/processRoots";
 import { actionKey } from "../policy/actionOrder";
 import type { ActionGateAsk } from "../policy/gateCall";
 import type { ModelSession, SessionEvent, SessionResume, SessionSpec } from "../session/session";
@@ -369,31 +368,6 @@ describe.runIf(process.platform === "linux")("an Antigravity crewmate's program 
     expect(readFileSync(`/proc/${programs[0]}/oom_score_adj`, "utf8").trim()).toBe(
       String(TASK_OOM_SCORE_ADJ),
     );
-  });
-});
-
-describe("an Antigravity crewmate's program as its task's root", () => {
-  // INA-6 part 1: a shell or hook the program starts descends from it, so it
-  // is the root the proof of who called a task command reads (`callerProof.ts`).
-  it("is registered as the task's root while it runs and released once it stops", async () => {
-    const run = setUp({
-      version: "1.5.4",
-      models: [GEMINI],
-      currentModel: GEMINI.id,
-      turns: [[{ say: "Done." }]],
-    });
-    const ownRoots = () =>
-      [...processRoots.readCallers()]
-        .filter(([, owner]) => owner === run.spec.owner)
-        .map(([pid]) => pid);
-    expect(ownRoots()).toEqual([]);
-    const session = await run.start();
-    const [program, ...more] = ownRoots();
-    expect(more).toEqual([]);
-    expect(program).toBeGreaterThan(0);
-    session.dispose();
-    await session.closed();
-    await expect.poll(ownRoots).toEqual([]);
   });
 });
 

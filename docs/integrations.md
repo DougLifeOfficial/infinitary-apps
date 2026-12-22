@@ -798,7 +798,7 @@ On the captain’s explicit request, `integration-settings` accepts `changes.run
 ## How a crewmate reaches them
 
 A crewmate runs `infinitary-integrations-axi` on its task channel (`docs/axi-commands.md`, "The integrations command"): discover, then call.
-Each call carries a `CallerProof` on its `IntegrationCaller` (`{ kind: "task", taskId, proof }`, `IntegrationsService.forTask`): whether the program that called is that task's own, read from the process table (`docs/axi-commands.md`, "Who called a task's command").
+Each call carries a `CallerProof` on its `IntegrationCaller` (`{ kind: "task", taskId, proof }`, `IntegrationsService.forTask`): whether the program that called is that task's own, which no call is proven to be yet, so every call carries `unproven`, `unsupported` (`docs/axi-commands.md`, "Who called a task's command").
 No rule, yes or card reads it yet, so a call is answered as it was; a reader, a panel and the first mate carry none.
 An unsafe data reader has no shell, so it reaches them through its own two tools instead, typed or through its command tool ("A reader's integrations").
 Its instructions carry one line for it (`CREWMATE_INTEGRATIONS_LINE`, `src/core/integrations/commandWords.ts`).
@@ -848,7 +848,7 @@ An ask kept ahead carries its action's signature under `ahead` and none at the t
 A crewmate on a computer that runs work (`docs/helper.md`) runs the same command in its shell there, and reaches this Mac's integrations: the integrations and their sign-ins stay here, and nothing of a sign-in goes to that computer.
 That computer's task channel carries the command (`ComputerBrowsers`, `src/core/helper/browsers.ts`), and each list, show and call is asked of this Mac (`inf:work:integrations` for list and show, `inf:work:use-integration` for a call, `inf:work:ask-integrations-ahead` for an ask ahead, sent only to a home that lists `integrations-ask-ahead`; `integrationsAskedOfHome`, `src/core/helper/integrationsThere.ts`, which `SessionHost` gives each task).
 This Mac answers it through `IntegrationsService.forTask` under the same rules as for a task here, so each call follows this Mac's saved approval rule, and an action at Asks you is kept and presented here.
-The computer reads who called its own task channel and sends the proof with `inf:work:use-integration` to a home that lists `integration-caller-proof`; this Mac names the task from its own record of the placed conversation, takes the proof only when the computer read it for that same task, and reads a computer that sends none as unproven (`integrationsAskedOfHome`, `proofFromWire`).
+A computer that runs work sends the proof its channel gave the call with `inf:work:use-integration` to a home that lists `integration-caller-proof`; this Mac names the task from its own record of the placed conversation, takes the proof only when the computer gave it for that same task, and reads a computer that sends none as unproven (`integrationsAskedOfHome`, `proofFromWire`).
 A call is a change in the conversation's ledger (`docs/helper.md`, "Holding a conversation"): one asked again after a drop is answered from what this Mac kept, and one this Mac began without a kept answer is never run again.
 A command waiting on this Mac answers before its command process is stopped, and a call not yet sent when it stops is never sent later.
 
@@ -892,7 +892,7 @@ A panel's manifest naming the retired `net` or `secrets` is refused, saying to n
 
 ## Tests
 
-`src/core/axi/channel.callerProof.test.ts` runs the real launcher, shells, curl and the process table, the positive cases only where the system shows every program (elsewhere they skip, and a call reads unreadable): a task's own shell is proven, a program in another task's shell holding its key, one under no root and one a shell left behind and a program only a kept shell group names are not, a Claude subagent's command proves as its task, and the in-process command tool reads unsupported; `src/core/placed/callerProof.bounded.test.ts` checks the rule over every process tree up to depth three, `src/shared/callerProof.test.ts` and `src/core/helper/integrationsThere.proof.test.ts` the wire, `placedOutside.test.ts` a proven call from a computer that runs work reaching this Mac; native Mac and Windows proof is deferred and not exercised.
+`src/core/axi/channel.callerProof.test.ts` runs the real launcher and shell: a task's own shell and the in-process command tool carry `unproven`, `unsupported`, and a list carries none; `src/shared/callerProof.test.ts` and `src/core/helper/integrationsThere.proof.test.ts` check the wire, and `placedOutside.test.ts` that a call from a computer that runs work reaches this Mac with that proof.
 
 `src/core/integrations/service.test.ts` holds the view drawn from the github.com sign-in, settings that hold across a restart, a paused integration refusing, removal signing out, reserved names while signed out, automatic repairs and their explanations, custom names, case-insensitive conflicts and name-size boundaries, and a sign-in whose page never comes back ending at its limit with words saying it timed out.
 Its INF-950 cases exercise missing reasons, all three choices, grants across restart, existing-connection defaults, Off, account and tool changes, and honest unknown outcomes without a card.

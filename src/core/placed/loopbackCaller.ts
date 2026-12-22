@@ -1,13 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { hostPlatform } from "../platform";
-import {
-  procOpenFiles,
-  procOpenFilesChecked,
-  procPids,
-  procUniverseWhole,
-  readLsof,
-} from "./openFiles";
+import { procOpenFiles, procPids, readLsof } from "./openFiles";
 import { descendsFrom, type ProcessReading, readProcesses } from "./processResources";
 import type { ShellGroup } from "./shellGroups";
 import { readWindowsLoopbackOwners } from "./windowsProcesses";
@@ -93,11 +87,7 @@ function socketInodes(table: string, ends: LoopbackEnds): Set<string> {
   return inodes;
 }
 
-async function procPeers(
-  ends: LoopbackEnds,
-  whole: boolean,
-  signal?: AbortSignal,
-): Promise<number[] | null> {
+async function procPeers(ends: LoopbackEnds): Promise<number[] | null> {
   let inodes: Set<string>;
   try {
     inodes = socketInodes(await readFile("/proc/net/tcp", "utf8"), ends);
@@ -109,12 +99,8 @@ async function procPeers(
   const sockets = new Set([...inodes].map((inode) => `socket:[${inode}]`));
   const peers: number[] = [];
   // One program at a time, so a reading cannot use up the app's open files.
-  for (const pid of pids) {
-    if (signal?.aborted) return null;
-    const open = whole ? await procOpenFilesChecked(pid) : await procOpenFiles(pid);
-    if (open === null) return null;
-    if (open.some((target) => sockets.has(target))) peers.push(pid);
-  }
+  for (const pid of pids)
+    if ((await procOpenFiles(pid)).some((target) => sockets.has(target))) peers.push(pid);
   return peers;
 }
 
@@ -145,93 +131,6 @@ export function inCrewShell(
 }
 
 /**
- * The programs holding the client end of a loopback connection and the
- * process table they were read against, or why there is none. Shared with
- * the integrations' caller proof (`callerProof.ts`).
- */
-export async function loopbackPeers(
-  ends: LoopbackEnds,
-  /** Whether a reading cut short, unreadable or not of every program is no reading at all, as a proof needs (Linux only); the captain's door keeps what it could read. */
-  whole = false,
-  /** Ends this request's own walk of the descriptor tables; a shared table read is never cancelled. */
-  signal?: AbortSignal,
-  /** Whether this system shows every program (`procUniverseWhole`); a test that runs where it does not gives its own. */
-  universe: () => Promise<boolean> = procUniverseWhole,
-): Promise<
-  { status: "unsupported" | "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }
-> {
-  const platform = hostPlatform();
-  if (platform !== "darwin" && platform !== "linux" && platform !== "win32")
-    return { status: "unsupported" };
-  if (whole && platform !== "linux") return { status: "unsupported" };
-  if (!Number.isSafeInteger(ends.clientPort) || !Number.isSafeInteger(ends.serverPort))
-    return { status: "unreadable" };
-  if (whole) return wholePeers(ends, signal, universe);
-  const peers =
-    platform === "darwin"
-      ? await lsofPeers(ends)
-      : platform === "win32"
-        ? readWindowsLoopbackOwners(ends)
-        : await procPeers(ends, false);
-  if (!peers || peers.length === 0) return { status: "unreadable" };
-  const rows = await readProcesses();
-  if (!rows) return { status: "unreadable" };
-  return { peers, byPid: new Map(rows.map((row) => [row.pid, row])) };
-}
-
-/**
- * The proof's reading, on Linux: every program the system shows has its
- * descriptors read whole, twice, between three readings of the process table.
- * A holder counts only when its birth is the same in all three and its
- * ancestry the same in the last two, so the holders and the ownership chain
- * come of one generation; anything else is unreadable.
- */
-async function wholePeers(
-  ends: LoopbackEnds,
-  signal: AbortSignal | undefined,
-  universe: () => Promise<boolean>,
-): Promise<{ status: "unreadable" } | { peers: number[]; byPid: Map<number, ProcessReading> }> {
-  if (!(await universe())) return { status: "unreadable" };
-  const first = await readProcesses();
-  const peers = await procPeers(ends, true, signal);
-  const second = await readProcesses();
-  const again = await procPeers(ends, true, signal);
-  const third = await readProcesses();
-  if (!first || !second || !third || !peers || !again || peers.length === 0)
-    return { status: "unreadable" };
-  if ([...again].sort().join() !== [...peers].sort().join()) return { status: "unreadable" };
-  const byPid = sameGeneration(peers, first, second, third);
-  return byPid ? { peers, byPid } : { status: "unreadable" };
-}
-
-/**
- * The latest table when every holder has one birth in all three readings and
- * the same ancestry, with births, in the last two; otherwise none.
- */
-export function sameGeneration(
-  peers: readonly number[],
-  first: ProcessReading[],
-  second: ProcessReading[],
-  third: ProcessReading[],
-): Map<number, ProcessReading> | undefined {
-  const table = (rows: ProcessReading[]) => new Map(rows.map((row) => [row.pid, row]));
-  const [a, b, c] = [table(first), table(second), table(third)];
-  const chain = (rows: Map<number, ProcessReading>, pid: number) => {
-    const parts: string[] = [];
-    for (let at = rows.get(pid), steps = 0; at && steps < 64; at = rows.get(at.parent), steps++)
-      parts.push(`${at.pid}:${at.parent}:${at.started}`);
-    return parts.join(",");
-  };
-  for (const pid of peers) {
-    const born = a.get(pid)?.started;
-    if (born === undefined || b.get(pid)?.started !== born || c.get(pid)?.started !== born)
-      return undefined;
-    if (chain(b, pid) !== chain(c, pid)) return undefined;
-  }
-  return c;
-}
-
-/**
  * Who holds the client end of a loopback connection, and whether it is the
  * crew's: started by the app (`appPid`, this process unless named), or in a
  * crewmate shell's group while its task is open (`shells`). A program
@@ -242,9 +141,21 @@ export async function loopbackCaller(
   ends: LoopbackEnds,
   options: { appPid?: number; shells?: (group: number) => ShellGroup | undefined } = {},
 ): Promise<CallerReading> {
-  const read = await loopbackPeers(ends);
-  if ("status" in read) return read;
-  const { peers, byPid } = read;
+  const platform = hostPlatform();
+  if (platform !== "darwin" && platform !== "linux" && platform !== "win32")
+    return { status: "unsupported" };
+  if (!Number.isSafeInteger(ends.clientPort) || !Number.isSafeInteger(ends.serverPort))
+    return { status: "unreadable" };
+  const peers =
+    platform === "darwin"
+      ? await lsofPeers(ends)
+      : platform === "win32"
+        ? readWindowsLoopbackOwners(ends)
+        : await procPeers(ends);
+  if (!peers || peers.length === 0) return { status: "unreadable" };
+  const rows = await readProcesses();
+  if (!rows) return { status: "unreadable" };
+  const byPid = new Map(rows.map((row) => [row.pid, row]));
   const appPid = options.appPid ?? process.pid;
   const { shells } = options;
   const answers = peers.map((pid) => {
