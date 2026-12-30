@@ -355,7 +355,7 @@ export class TaskReachGate {
     if (!row) return { text: replacedWhy(was.name), refused: "refused" };
     const spec = row.connection.actions.find((action) => action.name === was.action);
     if (!spec || !signatureHolds(spec, was.signature)) return actionChanged(was.name, was.action);
-    if (row.settings.paused || row.settings.off?.includes(spec.name))
+    if (row.settings.paused || row.settings.off?.includes(spec.name) || spec.unavailable)
       return {
         // i18n-exempt: words served to the crew, which stay English
         text: `Not run: ${was.name} was paused or its action ${was.action} turned off while this waited. No card was raised.`,

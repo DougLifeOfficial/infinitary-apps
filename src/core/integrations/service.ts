@@ -491,10 +491,9 @@ export class IntegrationsService {
     );
     if ("refused" in covered)
       return audit({ text: MODE_WORDS.refused, refused: "refused" }, checked, "none", "refused");
-    // The reviewer takes seconds, in which the task's reach may have ended.
+    // The reviewer takes seconds: the task's reach may have ended, or another call listed the place's tools again.
     const lost = this.reach.stands(caller, rests);
     if (lost) return audit(lost, checked, "none", "refused");
-    // The reviewer takes seconds, in which another call may list the place's tools again.
     if (spec.effect !== "reads" && !sameAction(this.rows(), checked, parsed))
       return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
     const mode = modeKeepOf(covered);
@@ -518,6 +517,8 @@ export class IntegrationsService {
       replaces === undefined && "screen" in covered && covered.screen && caller.kind === "task"
         ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason, rests)
         : undefined;
+    const late = runs || placed ? this.reach.stands(caller, rests) : undefined;
+    if (late) return audit(late, checked, "none", "refused");
     if (!runs && !placed) {
       const early = this.reach.stands(caller, rests);
       if (early) return audit(early, checked, "none", "refused");
@@ -761,10 +762,10 @@ export class IntegrationsService {
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
         const named = await this.consent.scopeWords(caller, row, spec, parsed);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
-        const lost = this.reach.stands(caller, rests);
-        return lost
-          ? { refused: lost }
-          : { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
+        return {
+          call: this.asked(caller, row, view.name, spec, parsed, named.words),
+          still: () => this.reach.stands(caller, rests),
+        };
       },
     });
   }
@@ -868,7 +869,6 @@ export class IntegrationsService {
     if (ask.connection === undefined)
       return done({ kind: "refused", why: unreferencedWhy(ask.place) });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
-    // The keys took their time: read the row and the task's reach again before the place starts.
     const waited = this.reach.stands(caller, was);
     if (waited) return done({ kind: "refused", why: waited.text });
     try {

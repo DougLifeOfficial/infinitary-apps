@@ -149,6 +149,24 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.ran).toEqual([]);
   });
 
+  it("keeps no card for a read that became unavailable while the place was asked its scope, direct or asked ahead", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "reads");
+    w.during.scope = () => {
+      w.actions.read = { ...w.actions.read, unavailable: "Needs the notes add-on." };
+    };
+    const direct = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(direct.refused).toBe("refused");
+    const ahead = await w.service
+      .forTask("t-docs")
+      .ahead?.([
+        { name: "Work notes", action: "read_note", input: { title: "A" }, reason: "Sam asked" },
+      ]);
+    expect(JSON.stringify(ahead)).not.toContain('"state":"asked"');
+    expect(w.asks.asks.size).toBe(0);
+  });
+
   it("refuses a click kept under the mark once the mark was removed while the place started", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });
