@@ -7,3 +7,5 @@ A newer view with an older home gets no `tasksGiven`, so it offers no control an
 An older home never limits a connection to tasks given it: Use on still holds.
 The request `inf:integrations:reach` takes an optional fifth value, `captain`, which the task page sends when the captain removes a connection, so the timeline and the audit event name them.
 A row's `takesTasksGiven` says the home can keep the limit, so a view offers the control only then.
+A task's entries gain `grant`, and an integration ask and a task's allowance may carry the `grant` they began under; an older build ignores each.
+The request `inf:integrations:reach` honors `captain` only for taking a connection back; a give is always the first mate's.

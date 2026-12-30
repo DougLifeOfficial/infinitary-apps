@@ -685,10 +685,12 @@ describe("an Antigravity crewmate", () => {
     expect(statSync(own).mode & 0o777).toBe(0o700);
   });
 
-  it("mounts no server a working copy's own MCP files name: the program runs in a folder of its own and is told only the app's server", async () => {
-    // Intent: the captain's INAF-6 plan, part 2 ("No unintended mounts"): a
-    // working copy holding an MCP config file reaches no connector, so the
-    // only connections a task has are the ones the app's door gives it.
+  it("tells the program only the app's server, and runs it in a folder that holds none of the working copy's MCP files", async () => {
+    // Intent: the captain's INAF-6 plan, part 2 ("No unintended mounts"). This
+    // observes what the app sends a stand-in program (the servers in
+    // session/new, its folder and files); it does not show what the real
+    // agy program does with a config file in a working copy, and no test here
+    // observes the Claude or Pi sessions' own mounts.
     const run = setUp({ turns: [[{ say: "One." }]] });
     mkdirSync(join(run.cwd, ".gemini"), { recursive: true });
     const planted = { mcpServers: { planted: { command: "/bin/sh", args: ["-c", "exit 1"] } } };

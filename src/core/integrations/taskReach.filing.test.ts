@@ -97,6 +97,33 @@ describe("a task given a connection, and the rows filed beside and under it", ()
     expect(w.asks.asks.size).toBe(0);
   });
 
+  // A bounded stand-in for the replay's grant and no-grant cases, which the generic replay gate does not hold.
+  it("lets the part given the database's reads read and never send, while the docs part and a reviewer with no entry are refused", async () => {
+    const { tasks, w } = world();
+    seedTask(tasks, { id: "plan", title: "Plan", repoId: "r1", status: "running" });
+    for (const id of ["database", "docs"])
+      tasks.create({ id, title: id, prompt: "", repoId: null, parentId: "plan" });
+    tasks.create({
+      id: "reviewer",
+      title: "Review",
+      prompt: "",
+      repoId: null,
+      parentId: "plan",
+      shape: REVIEW,
+    });
+    w.give("database", "reads");
+    expect(await w.callAs("database", "read_note", { title: "Schema" })).toMatchObject({
+      text: "Done.",
+    });
+    const sent = await w.callAs("database", "send_note", { to: "Sam", body: "Hello" });
+    expect(sent.refused).toBe("refused");
+    expect(w.ran).toEqual(["read_note"]);
+    for (const id of ["docs", "reviewer"])
+      expect((await w.callAs(id, "read_note", { title: "Schema" })).text, id).toMatch(NOT_GIVEN);
+    expect(w.ran).toEqual(["read_note"]);
+    expect(w.asks.asks.size).toBe(0);
+  });
+
   it("never reaches a task of a project Use on leaves out, nor accepts an entry for one", async () => {
     const { tasks, w } = world();
     seedTask(tasks, { id: "inside", title: "Inside", repoId: "r1", status: "running" });
