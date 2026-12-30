@@ -241,6 +241,7 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
         const waiting = pending.get(wire(init.method ?? "GET", url, init.body));
         if (waiting?.length) {
           const at = waiting.findIndex((one) => one() === undefined);
+          // i18n-exempt: words served to the crew, which stay English
           if (at < 0) throw new DiscordNotSent("this task's reach ended before the request left");
           waiting.splice(at, 1);
         }
