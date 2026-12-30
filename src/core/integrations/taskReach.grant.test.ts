@@ -202,6 +202,39 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.ran).toEqual([]);
   });
 
+  it("keeps the unaffected action's taken click and allowance when another action is lost and comes back", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    w.during.prepare = () => {
+      w.give("t-docs", ["read_note"]);
+      w.give("t-docs", "all");
+    };
+    expect((await w.service.sendAsk("t-docs", kept as string, "task")).ok).toBe(true);
+    w.during.prepare = undefined;
+    w.give("t-docs", ["read_note"]);
+    w.give("t-docs", "all");
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual(["read_note"]);
+  });
+
+  it("refuses a carried allowance once the mark was removed", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    w.service.configure("mcp-work-notes", { tasksGiven: false });
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
   it("keeps a click for an action a narrowing left covered", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });

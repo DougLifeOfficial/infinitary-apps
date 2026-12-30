@@ -136,6 +136,11 @@ export type Standing = {
 };
 
 /** Whether an entry's actions cover this action as it is now. */
+/** The identity an action's call began under: the entry's, with the one the action came back under. */
+function heldGrant(entry: TaskReachEntry, action?: string): string {
+  return `${entry.grant}${action ? (entry.returned?.[action] ?? "") : ""}`;
+}
+
 function covers(entry: TaskReachEntry, spec: IntegrationActionSpec): boolean {
   switch (entry.actions.kind) {
     case "all":
@@ -299,7 +304,8 @@ export class TaskReachGate {
         text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
         refused: "refused",
       };
-    if (grant !== undefined && entry.grant !== grant) return changed();
+    const action = spec?.name ?? (typeof wanted === "string" ? wanted : undefined);
+    if (grant !== undefined && heldGrant(entry, action) !== grant) return changed();
     // An action the connection does not have is refused before the place starts.
     if (!spec && typeof wanted === "string" && entry.actions.kind === "reads")
       return {
@@ -328,8 +334,8 @@ export class TaskReachGate {
   }
 
   /** The grant this caller's task holds on the row now: null where nothing limits it, "" where it holds none. */
-  grantOf(caller: IntegrationCaller, row: Row): string | null {
-    return caller.kind === "task" ? this.bound(caller.taskId, row.ref) : null;
+  grantOf(caller: IntegrationCaller, row: Row, action?: string): string | null {
+    return caller.kind === "task" ? this.bound(caller.taskId, row.ref, action) : null;
   }
 
   /** What a call of this action rests on, to be read again after a wait. */
@@ -339,7 +345,7 @@ export class TaskReachGate {
       name: this.options.rowName(row),
       action: spec.name,
       signature: actionSignature(spec),
-      grant: this.grantOf(caller, row),
+      grant: this.grantOf(caller, row, spec.name),
     };
   }
 
@@ -365,10 +371,11 @@ export class TaskReachGate {
   }
 
   /** `grantOf` by reference: "" for a limited connection the task holds no entry of, which no grant equals. */
-  bound(taskId: string, ref: string): string | null {
+  bound(taskId: string, ref: string, action?: string): string | null {
     const row = this.options.rows().find((other) => other.ref === ref);
     if (!row || !integrationTakesUseOn(row.binding.kind) || this.marked(row) === false) return null;
-    return this.entryOf(taskId, row)?.grant ?? "";
+    const entry = this.entryOf(taskId, row);
+    return entry ? heldGrant(entry, action) : "";
   }
 
   /** Whether a list or show names this action to this caller. */
@@ -537,8 +544,13 @@ export class TaskReachGate {
     };
     const was = earlier ? coveredBy(earlier) : undefined;
     const now = coveredBy(entry);
-    // An action that comes back after being lost starts a new grant: a call taken before it was lost never runs under it.
-    if (was && [...now].some((name) => !was.has(name))) entry.grant = randomUUID();
+    // An action that comes back after being lost starts its own identity: a call taken before it was lost never runs under it, and every other action keeps its yeses.
+    if (was) {
+      const returned: Record<string, string> = {};
+      for (const name of now)
+        returned[name] = was.has(name) ? (earlier?.returned?.[name] ?? "") : randomUUID();
+      entry.returned = Object.fromEntries(Object.entries(returned).filter(([, id]) => id));
+    }
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
     // Narrowing is by what the entry covers now, not by how it is written: reads, or named reads, may cover alike.
     const narrower = was !== undefined && now.size < was.size && [...now].every((n) => was.has(n));

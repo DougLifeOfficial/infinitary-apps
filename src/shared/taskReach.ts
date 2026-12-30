@@ -40,6 +40,13 @@ export const taskReachEntrySchema = z.strictObject({
    * is never taken for the other.
    */
   grant: z.string().min(1).max(80),
+  /**
+   * Actions that came back into what the entry covers after it narrowed past
+   * them, each with the identity it came back under: what an action's call
+   * or yes began under is never taken for the one it was lost under, while
+   * every other action keeps its own.
+   */
+  returned: z.record(z.string().max(200), z.string().max(80)).optional(),
   by: z.enum(taskReachByValues),
   /** Why the task needs it, in the giver's words. */
   why: z.string().max(1000),

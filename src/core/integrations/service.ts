@@ -211,7 +211,7 @@ export class IntegrationsService {
       now: options.now ?? Date.now,
     });
     this.door = this.reach.behind(this.useOn);
-    this.yeses.limited = (taskId, ref) => this.reach.bound(taskId, ref);
+    this.yeses.limited = (taskId, ref, action) => this.reach.bound(taskId, ref, action);
     this.grants = new PanelGrants(options.store, {
       find: (name, rows, pinning) => this.find(name, rows, pinning),
       nameKey: (name) => this.names.nameKey(name),
@@ -665,7 +665,7 @@ export class IntegrationsService {
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
     const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
     if (outside) return outside;
-    const grant = this.reach.grantOf(caller, row);
+    const grant = this.reach.grantOf(caller, row, action);
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
@@ -1128,7 +1128,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     words?: string,
   ): Omit<AskedCall, "reason"> {
     const reader = this.consent.isReader(caller);
-    const grant = this.reach.grantOf(caller, row);
+    const grant = this.reach.grantOf(caller, row, spec.name);
     return {
       caller,
       integration: row.connection.id,

@@ -111,12 +111,13 @@ export class IntegrationYeses {
    * The grant of a connection limited to tasks given it that this task holds
    * now, or null where none limits it; set once the service has its gate.
    */
-  limited?: (taskId: string, ref: string) => string | null;
+  limited?: (taskId: string, ref: string, action: string) => string | null;
 
   /** An allowance chosen under any other grant of a limited connection, one a retry's lineage carries over included, never covers a call. */
   private grantHolds(taskId: string, ref: string, allowance: IntegrationAllowance): boolean {
-    const bound = this.limited?.(taskId, ref) ?? null;
-    return bound === null || allowance.grant === bound;
+    const bound = this.limited?.(taskId, ref, allowance.action) ?? null;
+    // One chosen under a limit never outlives the limit, and one chosen without it never joins one.
+    return (allowance.grant ?? null) === bound;
   }
 
   /** The action's rule mark now; empty until its rule or switch first changes. */
