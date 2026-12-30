@@ -48,12 +48,13 @@ Vision and interaction: `.claude/skills/infinitary-design/readme.md`.
 2. Put every user-facing word in the catalog in all languages, following the vocabulary (`docs/i18n.md`, "Translating"). Text served to a model stays English.
 3. Add a release note for visible work or a reasoned exclusion for internal work in `release-notes/changes/`; follow the docs-site coverage rules (`docs/release-notes.md`, "The ledger").
 4. Use the generator, never hand-edit generated files (`docs/testing.md`).
-5. Run `pnpm check:quick` before pushing; GitHub's branch check proves the push (`docs/testing.md`, "A push's proof").
-6. An edited test file needs three passing runs with no retries: unit files in the branch check (locally only those `pnpm test:repeats` names), journeys and phone parts as `docs/testing.md`, "What a task branch requests", says, once at the final version.
+5. Typecheck with `pnpm typecheck` (about 15 seconds); never run `tsc`.
+6. Run `pnpm check:quick` before pushing; GitHub's branch check proves the push (`docs/testing.md`, "A push's proof").
+7. An edited test file needs three passing runs with no retries: unit files in the branch check (locally only those `pnpm test:repeats` names), journeys and phone parts as `docs/testing.md`, "What a task branch requests", says, once at the final version.
    For conflict repairs, read `docs/testing.md`, "A conflict repair's gate", before running anything, and run only that gate.
-7. This project merges in batches: a change is a task's pushed branch with no pull request of its own (`docs/testing.md`, "The swept batch").
-8. Commit subjects are `type(scope): summary` (`CONTRIBUTING.md`). Final reports carry Intent, What changed, Verified, Risk, Not done (`docs/delivery-rigor.md`).
-9. Label each piece on plans, merge cards and reports: repo rule (our repositories only) or app change (all users).
+8. This project merges in batches: a change is a task's pushed branch with no pull request of its own (`docs/testing.md`, "The swept batch").
+9. Commit subjects are `type(scope): summary` (`CONTRIBUTING.md`). Final reports carry Intent, What changed, Verified, Risk, Not done (`docs/delivery-rigor.md`).
+10. Label each piece on plans, merge cards and reports: repo rule (our repositories only) or app change (all users).
    For outside issues or pull requests, lead those with the outside request; a fix's squash message carries `Outside-issue: #N` (`docs/outside-intake.md`, "The outside request first").
 
 ## Where the ground truth lives

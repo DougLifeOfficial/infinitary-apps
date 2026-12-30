@@ -634,6 +634,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/docs-site-publish-workflow.test.ts` | bash and real git, with a scratch bare repository as origin | 5 s default |
 | `tests/release-checkouts.test.ts` | bash and real git, with a scratch bare repository as origin | 5 s default |
 | `tests/typecheck.test.ts` | the pinned checker through its real command, a scratch copy of the settings words and incremental imports, missing/failed native executables | 5 s default; 250 s on the eleven-check incremental journey (Linux fastest 49.5 s), 20 s on the failed launch (3.9 s) and 30 s on the native failure (5.9 s) |
+| `tests/stock-tsc.test.ts` | TypeScript's installed `tsc` launcher through pnpm's shell shim and through Node, on a scratch project with a type error; the installed library, and `tsserver` answering one status request | 5 s default (Linux slowest case 0.39 s) |
 | `tests/install-clones.test.ts` | `cp -c`, tar, the installed ONNX runtime files, APFS's private size through koffi | 5 s default |
 | `src/core/claude/claudeLoginProbe.test.ts` | the installed Claude client | 5 s default |
 | `src/core/personal/panelInstructions.test.ts` | real git, at the run's own priority | 5 s default |

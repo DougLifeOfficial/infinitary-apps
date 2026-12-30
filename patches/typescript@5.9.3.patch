@@ -1,0 +1,21 @@
+diff --git a/bin/tsc b/bin/tsc
+index 19c62bf7a0004aab7bd188aae51ff2564fdfc18d..f49527ecaa752dfda0f0cdae6a5ff925571bb61b 100755
+--- a/bin/tsc
++++ b/bin/tsc
+@@ -1,2 +1,15 @@
+ #!/usr/bin/env node
+-require('../lib/tsc.js')
++// This project's typecheck is `pnpm typecheck`, tsrs in build mode. Stock tsc
++// runs out of memory on tsconfig.node.json and checks no files on the root
++// tsconfig.json, so the launcher refuses before it loads the compiler; the
++// library and tsserver stay as published for the tools and editors that load them.
++process.stderr.write(
++  [
++    "tsc is turned off in this repository.",
++    "Typecheck with `pnpm typecheck`, which checks the node, web and frame projects with tsrs in build mode in about 15 seconds.",
++    "Stock tsc runs out of memory on tsconfig.node.json, and on tsconfig.json it checks no files and exits 0.",
++    '(docs/testing.md, "The required typecheck")',
++    "",
++  ].join("\n"),
++);
++process.exitCode = 1;
