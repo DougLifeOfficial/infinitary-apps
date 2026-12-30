@@ -48,6 +48,10 @@ export function taskReachService(
       },
     ],
     prepare: async () => during.prepare?.(),
+    scopeWords: async () => {
+      during.scope?.();
+      return undefined;
+    },
     check: async () => {},
     remove: () => {},
     call: async (_id, action) => {
@@ -55,7 +59,7 @@ export function taskReachService(
       return { text: "Done." };
     },
   };
-  const during: { prepare?: () => void } = {};
+  const during: { prepare?: () => void; scope?: () => void } = {};
   const asks = memoryAsks();
   const held = memoryReach(asks.revoke);
   const service = new IntegrationsService({

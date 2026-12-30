@@ -613,7 +613,7 @@ export class IntegrationsService {
   }
 
   /** Use on, then the task's own reach for this action, read now. */
-  private freshReach(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec) {
+  private freshReach(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec | string) {
     return this.door.refused(caller, row) ?? this.reach.refused(caller, row, spec);
   }
 
@@ -747,6 +747,8 @@ export class IntegrationsService {
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
         const named = await this.consent.scopeWords(caller, row, spec, parsed);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
+        const lost = this.freshReach(caller, row, spec);
+        if (lost) return { refused: lost };
         return { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
       },
     });
@@ -848,6 +850,10 @@ export class IntegrationsService {
     const early = this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action);
     if (early) return done({ kind: "refused", why: early.text });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
+    // The keys took their time: read the row and the task's reach again before the place starts.
+    const current = this.rows().find((entry) => entry.connection.id === ask.integration);
+    const waited = current && this.freshReach(caller, current, ask.action);
+    if (waited) return done({ kind: "refused", why: waited.text });
     try {
       await row.binding.prepare?.(row.connection.id);
     } catch (error) {
@@ -940,6 +946,9 @@ export class IntegrationsService {
       callAudit(caller, { row, view, spec }, parsed.data, takenApproval(choice), outcome),
     );
     if (answer.confirm) {
+      // Work already sent finishes; a repeat question for a task that lost its reach keeps no new card.
+      const lost = this.freshReach(caller, row, spec);
+      if (lost) return done({ kind: "refused", why: lost.text });
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.
       const sent = done(

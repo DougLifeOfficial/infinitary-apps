@@ -117,6 +117,37 @@ describe("the captain taking a connection back", () => {
   });
 });
 
+describe("a grant taken back during a wait", () => {
+  it("keeps no ask-ahead row when the task loses its reach while the place names the scope", async () => {
+    const { service, give, asks, during } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    during.scope = () =>
+      service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    const answer = await service
+      .forTask("t-docs")
+      .ahead?.([
+        { name: "Work notes", action: "read_note", input: { title: "A" }, reason: "It reads." },
+      ]);
+    expect(answer?.text).not.toContain("asking");
+    expect([...asks.asks.keys()]).toEqual([]);
+  });
+
+  it("refuses by name before the connection starts when the task was not given that action", async () => {
+    const { service, give, callAs, ran, during } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", ["read_note"]);
+    let prepared = 0;
+    during.prepare = () => {
+      prepared += 1;
+    };
+    const answer = await callAs("t-docs", "send_note", { to: "dana@harbour.example", body: "Hi" });
+    expect(answer.refused).toBe("refused");
+    expect(prepared).toBe(0);
+    expect(ran).toEqual([]);
+  });
+});
+
 describe("what a grant may name", () => {
   it("takes nothing back without a reason for the timeline", () => {
     const { service, give, held } = taskReachService();
@@ -148,7 +179,7 @@ describe("a reader's discovery", () => {
   it("names a reader only the actions its task was given, in list, show and help", async () => {
     const { service, give } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
-    give("t-read", ["read_note"]);
+    give("t-read", "reads");
     const reach = service.forReader("t-read");
     const listed = (await reach.list()) as { actions: { name: string }[] }[];
     expect(listed[0]?.actions.map((action) => action.name)).toEqual(["read_note"]);

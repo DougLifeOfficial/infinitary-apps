@@ -211,6 +211,18 @@ export class TaskReachGate {
         text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
         refused: "refused",
       };
+    // An action not yet read from the connection can still be refused by name before it starts.
+    if (
+      !spec &&
+      typeof wanted === "string" &&
+      entry.actions.kind === "named" &&
+      !entry.actions.actions.some((action) => action.name === wanted)
+    )
+      return {
+        // i18n-exempt: words served to the crew, which stay English
+        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${wanted}. No card was raised. If this task's work needs it, say so in your report so the first mate can give it.`,
+        refused: "refused",
+      };
     if (spec && !covers(entry, spec))
       return {
         // i18n-exempt: words served to the crew, which stay English
