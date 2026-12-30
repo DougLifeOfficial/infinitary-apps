@@ -1248,6 +1248,8 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:integrations:configure", () =>
           invoke("inf:integrations:configure", id, patch),
         ),
+      reach: (taskId, connection, actions, why) =>
+        invoke("inf:integrations:reach", taskId, connection, actions, why),
       rule: (id, action, allowed, expected) =>
         expected === undefined
           ? invoke("inf:integrations:rule", id, action, allowed)

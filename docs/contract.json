@@ -72371,6 +72371,18 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -72720,6 +72732,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "tasksGiven": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -73281,6 +73296,18 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -73572,6 +73599,104 @@
           "integrations",
           "addable"
         ]
+      }
+    },
+    "inf:integrations:reach": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "reads",
+                  "none"
+                ]
+              },
+              {
+                "minItems": 1,
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                }
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "maxLength": 1000
+          }
+        ],
+        "items": false,
+        "minItems": 4,
+        "maxItems": 4
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "actions": {
+              "type": "string",
+              "enum": [
+                "all",
+                "reads",
+                "named"
+              ]
+            },
+            "named": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "by": {
+              "type": "string",
+              "enum": [
+                "firstmate",
+                "captain",
+                "plan",
+                "rule"
+              ]
+            },
+            "why": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "connection",
+            "name",
+            "actions",
+            "by",
+            "why",
+            "at"
+          ]
+        }
       }
     },
     "inf:integrations:rule": {
@@ -74131,6 +74256,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -74986,6 +75123,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -76229,6 +76378,18 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77067,6 +77228,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -77922,6 +78095,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -78808,6 +78993,18 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79676,6 +79873,18 @@
                     "useOnUnread": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
                     },
                     "several": {
                       "type": "boolean",
@@ -80593,6 +80802,18 @@
                     "useOnUnread": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
                     },
                     "several": {
                       "type": "boolean",
@@ -81515,6 +81736,18 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82359,6 +82592,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -83207,6 +83452,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -84107,6 +84364,18 @@
                     "useOnUnread": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
                     },
                     "several": {
                       "type": "boolean",
@@ -85012,6 +85281,18 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -85843,6 +86124,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",
@@ -116424,6 +116717,57 @@
               "floorPercent",
               "candidates"
             ]
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "actions": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "reads",
+                    "named"
+                  ]
+                },
+                "named": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "firstmate",
+                    "captain",
+                    "plan",
+                    "rule"
+                  ]
+                },
+                "why": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "connection",
+                "name",
+                "actions",
+                "by",
+                "why",
+                "at"
+              ]
+            }
           },
           "reasoning": {
             "type": "object",
@@ -204845,6 +205189,102 @@
                               },
                               "name": {
                                 "type": "string",
+                                "const": "integration.reach"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "maxLength": 128
+                              },
+                              "connection": {
+                                "type": "string",
+                                "maxLength": 256
+                              },
+                              "change": {
+                                "type": "string",
+                                "enum": [
+                                  "given",
+                                  "narrowed",
+                                  "withdrawn",
+                                  "ended"
+                                ]
+                              },
+                              "actions": {
+                                "type": "string",
+                                "maxLength": 1000
+                              },
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "firstmate",
+                                  "captain",
+                                  "plan",
+                                  "rule",
+                                  "host"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "task",
+                              "role",
+                              "name",
+                              "kind",
+                              "connection",
+                              "change",
+                              "actions",
+                              "by"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "at": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "task": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
+                                },
+                                "required": [
+                                  "id"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "firstmate",
+                                  "crewmate",
+                                  "other"
+                                ]
+                              },
+                              "harness": {
+                                "type": "string",
+                                "enum": [
+                                  "pi",
+                                  "claude",
+                                  "antigravity"
+                                ]
+                              },
+                              "name": {
+                                "type": "string",
                                 "const": "shell.command"
                               },
                               "callId": {
@@ -225412,6 +225852,18 @@
                 "useOnUnread": {
                   "type": "boolean",
                   "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
                 },
                 "several": {
                   "type": "boolean",

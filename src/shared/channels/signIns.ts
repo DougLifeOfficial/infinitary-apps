@@ -21,6 +21,7 @@ import {
   customNetworkModeSchema,
 } from "../customApi";
 import { customApiFileViewSchema } from "../customApiFile";
+import { TASK_REACH_MAX_NAMED, taskReachViewSchema } from "../taskReach";
 import {
   commitIdentitySchema,
   forgeBrowserSignInSchema,
@@ -516,6 +517,24 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([integrationIdSchema, integrationConfigureSchema]),
     response: integrationsViewSchema,
+  },
+  // Give a task a connection that serves only tasks given it, or take it back
+  // (docs/integrations.md, "Only tasks given it"): `actions` is all, reads,
+  // action names, or none to take it back. Answers the task's entries.
+  "inf:integrations:reach": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      z.string().min(1).max(128),
+      z.string().min(1).max(200),
+      z.union([
+        z.enum(["all", "reads", "none"]),
+        z.array(integrationActionNameSchema).min(1).max(TASK_REACH_MAX_NAMED),
+      ]),
+      z.string().max(1000),
+    ]),
+    response: z.array(taskReachViewSchema),
   },
   "inf:integrations:rule": {
     effect: "change",

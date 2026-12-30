@@ -2,6 +2,7 @@ import type { AccountView } from "./accounts";
 import type { AllowanceReaderCheck } from "./allowanceReader";
 import type { AccountBudget } from "./budget";
 import type { SetupClient } from "./clientSetup";
+import type { TaskReachView } from "./taskReach";
 import type {
   CustomApiAddress,
   CustomApiConnectInput,
@@ -271,6 +272,13 @@ export type SignInsApi = {
       allowed: boolean,
       expected?: string,
     ) => Promise<IntegrationsView>;
+    /** Give a task a connection limited to tasks given it, or take it back with `none`; answers the task's entries. */
+    reach: (
+      taskId: string,
+      connection: string,
+      actions: "all" | "reads" | "none" | string[],
+      why: string,
+    ) => Promise<TaskReachView[]>;
     /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
     places: () => Promise<IntegrationPlacesView>;
     /** The captain's Remove on one saved place; the next call there asks. */

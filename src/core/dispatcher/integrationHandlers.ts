@@ -54,6 +54,13 @@ export function integrationHandlers(
       "runs" in patch
         ? services.integrations.editRuns(id, patch.runs, patch.expected)
         : services.integrations.configure(id, patch),
+    // Only the first mate gives a task a connection, from its brief (docs/integrations.md, "Only tasks given it").
+    "inf:integrations:reach": (taskId, connection, actions, why) => {
+      if (actions === "none")
+        services.integrations.withdrawReach({ taskId, connection, by: "firstmate", why });
+      else services.integrations.giveReach({ taskId, connection, actions, by: "firstmate", why });
+      return services.integrations.reachOf(taskId);
+    },
     "inf:integrations:rule": (id, action, allowed, expected) =>
       services.integrations.setRule(id, action, allowed, expected),
     "inf:integrations:group-rule": (id, effect, allowed, expected) =>

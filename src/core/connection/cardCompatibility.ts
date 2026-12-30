@@ -132,6 +132,10 @@ export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
 export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
 /** A view that reads a row's Use on (`integration-use-on.md`), which an older view reads strictly. */
 export const INTEGRATION_USE_ON = contractChange("integration-use-on");
+/** A view that reads a row's `tasksGiven` (`task-reach.md`), which an older view reads strictly. */
+export const TASK_REACH = contractChange("task-reach");
+/** The integrations row field an older view without `task-reach` cannot read. */
+export const TASK_REACH_FIELDS = ["tasksGiven"] as const;
 /** The integrations row fields an older view without `integration-use-on` cannot read. */
 export const INTEGRATION_USE_ON_FIELDS = ["takesUseOn", "useOn", "useOnUnread", "several"] as const;
 /**
@@ -567,6 +571,7 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
         "runsAt",
         "outOfCredits",
         ...INTEGRATION_USE_ON_FIELDS,
+        ...TASK_REACH_FIELDS,
       ].filter((field) => unread.includes(field));
       const rows =
         rowFields.length > 0
@@ -709,6 +714,7 @@ function integrationRowsRead(channel: string, unread: readonly string[]): boolea
       unread.includes("runsAt") ||
       unread.includes("outOfCredits") ||
       INTEGRATION_USE_ON_FIELDS.some((field) => unread.includes(field)) ||
+      TASK_REACH_FIELDS.some((field) => unread.includes(field)) ||
       unread.includes("signInAttempt") ||
       unread.includes("signInTokenHost"))
   );

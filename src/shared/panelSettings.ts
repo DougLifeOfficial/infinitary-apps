@@ -127,6 +127,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "integration-settings": { unreadable: "names" },
   "integration-action-rule": { unreadable: "names" },
   "integration-group-rule": { unreadable: "names" },
+  "integration-give": { unreadable: "names" },
   hooks: { unreadable: "names" },
   "integration-key": { unreadable: "act" },
   "integration-check": { unreadable: "names" },
