@@ -29,6 +29,13 @@ import { IntegrationSettingsStore } from "./store";
  * connection, a second project the task's work sits in. Each case reaches the
  * connection by every door its caller has: call, show, the list, the kept
  * ask's click and, for a task, asking ahead.
+ *
+ * Two doors are not in the bound by construction. Inside-job screening
+ * (`insideJob`) is reached only through a forge change's scope (`scopes.ts`),
+ * and forge connections do not take Use on (`integrationTakesUseOn`), so a
+ * connection that takes the mark is never screened. A work computer's call
+ * reaches the home through the same `forTask` entry the matrix drives; its
+ * own end is held by src/core/connection/taskReachCompatibility.test.ts.
  */
 
 const READ: IntegrationActionSpec = {
@@ -199,6 +206,12 @@ async function run(
   // Every door.
   const ranBefore = ran.length;
   const preparedBefore = prepared;
+  // Whether the yes the case names is really in place, so a count of refusals behind a yes counts yeses held.
+  const yesHeld =
+    yes === "none" ||
+    yes === "always" ||
+    (yes === "task" && task !== undefined && (asks.store.allowances?.(task) ?? []).length > 0) ||
+    ((yes === "waiting" || yes === "ahead") && waiting !== undefined && asks.asks.has(waiting));
   const keptBefore = asks.asks.size;
   const answers: unknown[] = [await reach.call(input)];
   const shown = caller === "firstmate" ? undefined : await reach.show();
@@ -217,6 +230,7 @@ async function run(
   rmSync(root, { recursive: true, force: true });
   return {
     project,
+    held: yesHeld,
     prepared: prepared - preparedBefore,
     ran: ran.length - ranBefore,
     keptAsks,
@@ -243,7 +257,7 @@ describe("only tasks given it over every case up to its bound", () => {
             const result = await run(caller, marked, yes, spec);
             cases += 1;
             if (!reaches(caller, marked, spec)) {
-              if (yes !== "none") refusedWithYes += 1;
+              if (yes !== "none" && result.held) refusedWithYes += 1;
               // A refusal comes before the connection is prepared: nothing started.
               expect(marked, label).toBe(true);
               expect(result.prepared, label).toBe(0);
@@ -273,8 +287,9 @@ describe("only tasks given it over every case up to its bound", () => {
           }
     // 6 callers × 2 states × 5 yeses × 2 actions.
     expect(cases).toBe(120);
-    // The bound holds real yeses behind refusals, not only empty ones.
-    expect(refusedWithYes).toBeGreaterThan(10);
+    // Refused marked cases that hold the yes they name: the task given reads is refused the sending action
+    // (1 action × 4 yeses), the task given nothing both (2 × 4) and the reader both (2 × 4, only two of them held).
+    expect(refusedWithYes).toBe(16);
   }, 300_000);
 
   it("holds in a second project: a task's reach follows the task, not the project it works in", async () => {
