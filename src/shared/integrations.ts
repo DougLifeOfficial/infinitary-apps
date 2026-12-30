@@ -758,7 +758,7 @@ export const integrationSettingsPatchSchema = z
     useOn: useOnSchema.nullable().optional(),
     /**
      * Only tasks given it (docs/integrations.md): inside Use on, the
-     * connection serves only the tasks the first mate or the captain gave
+     * connection serves only the tasks the first mate gave
      * it. Saved with Use on, which a code host's connection never takes.
      */
     tasksGiven: z.boolean().optional(),
