@@ -514,7 +514,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} ist zurück: Der Computer führt diese Aufgabe nicht mehr aus, und die dort hinterlassene Arbeitskopie bleibt dort; was sie an nie Zusammengeführtem enthielt, ist {here} unter {ref} gespeichert",
   "recordNoteAwayCopyRemovedNothing": "Die Arbeitskopie, die diese Aufgabe auf {computer} hinterließ, ist dort entfernt; sie enthielt nichts, was nie zusammengeführt wurde",
   "recordNoteAwayCopyRemovedSaved": "Die Arbeitskopie, die diese Aufgabe auf {computer} hinterließ, ist dort entfernt; was sie an nie Zusammengeführtem enthielt, bleibt {here} unter {ref} gespeichert",
-  "recordNoteCarefulReviewNotStarted": "die App konnte das sorgfältige Review von Version {at} nicht starten: {reason}",
+  "recordNoteCarefulReviewNotStarted": "die App konnte das sorgfältige Review von Version {at} nicht starten; der Erste Offizier startet es",
   "recordNoteCarefulReviewWaiting": "Die App konnte die sorgfältige Prüfung der Version {at} nicht starten: Eine dauerhafte Vorgabe sagt, auf {model} zu warten, das jetzt nicht prüfen kann",
   "recordNoteCrewAnotherComputer": "einem anderen Computer",
   "recordNoteCrewAnsweredAskAgain": "{tool} für das Crewmitglied mit „erneut fragen“ beantwortet: seit {waited} ohne Antwort",

@@ -542,7 +542,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} снова на связи: он больше не выполняет эту задачу, а оставленная там рабочая копия остаётся там; то, что в ней так и не было слито, сохранено {here} в {ref}",
   "recordNoteAwayCopyRemovedNothing": "Рабочая копия, которую эта задача оставила на {computer}, там удалена; в ней не было ничего неслитого",
   "recordNoteAwayCopyRemovedSaved": "Рабочая копия, которую эта задача оставила на {computer}, там удалена; то, что в ней так и не было слито, остаётся сохранённым {here} в {ref}",
-  "recordNoteCarefulReviewNotStarted": "приложение не смогло запустить тщательное ревью версии {at}: {reason}",
+  "recordNoteCarefulReviewNotStarted": "приложение не смогло запустить тщательное ревью версии {at}; старший помощник запустит его",
   "recordNoteCarefulReviewWaiting": "приложение не смогло начать тщательную проверку версии {at}: постоянное указание велит дождаться {model}, который сейчас не может проверять",
   "recordNoteCrewAnotherComputer": "другой компьютер",
   "recordNoteCrewAnsweredAskAgain": "приложение ответило на вызов {tool} члена экипажа: «спросите ещё раз», потому что ответа не было {waited}",

@@ -500,7 +500,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} đã trở lại: máy không còn chạy tác vụ này, và bản sao làm việc để lại ở đó vẫn ở đó; phần chưa từng được gộp đã được lưu {here} tại {ref}",
   "recordNoteAwayCopyRemovedNothing": "Bản sao làm việc mà tác vụ này để lại trên {computer} đã bị xóa ở đó; nó không chứa gì chưa được gộp",
   "recordNoteAwayCopyRemovedSaved": "Bản sao làm việc mà tác vụ này để lại trên {computer} đã bị xóa ở đó; phần chưa từng được gộp vẫn được lưu {here} tại {ref}",
-  "recordNoteCarefulReviewNotStarted": "ứng dụng không thể bắt đầu lượt rà soát kỹ cho phiên bản {at}: {reason}",
+  "recordNoteCarefulReviewNotStarted": "ứng dụng không thể bắt đầu lượt rà soát kỹ cho phiên bản {at}; thuyền phó sẽ bắt đầu",
   "recordNoteCarefulReviewWaiting": "ứng dụng không thể bắt đầu bản đánh giá kỹ cho phiên bản {at}: một chỉ dẫn thường trực yêu cầu chờ {model}, hiện chưa thể đánh giá",
   "recordNoteCrewAnotherComputer": "một máy tính khác",
   "recordNoteCrewAnsweredAskAgain": "đã trả lời {tool} bằng “hỏi lại” thay cho thủy thủ: sau {waited} vẫn chưa có câu trả lời",

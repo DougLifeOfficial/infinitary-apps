@@ -171,6 +171,7 @@ export class ReportSorting {
     report: string,
     turn: TurnActs,
     declared: ReportDeclaration | undefined,
+    reportCall = this.core.options.tasks.turns.reportCallsMade(task.id),
   ): Promise<void> {
     const builder = this.core.options.tasks.get(task.id);
     // Keep ordinary reports synchronous: their sort must precede draining
@@ -210,7 +211,7 @@ export class ReportSorting {
         // The builder's computer went mid-read: the return waits for it and
         // goes again by itself, the whole report with it (INF-5142).
         const lost = this.core.reviews.waitForLostReturn(builder, caught, () =>
-          this.sortReport(task, report, turn, declared),
+          this.sortReport(task, report, turn, declared, reportCall),
         );
         if (lost?.kind === "waiting") return;
         const problem =
@@ -226,7 +227,7 @@ export class ReportSorting {
       }
     }
     this.core.options.tasks.readProjection(() =>
-      this.sortReportInProjection(task, report, turn, declared, returned),
+      this.sortReportInProjection(task, report, turn, declared, returned, reportCall),
     );
   }
 
@@ -536,13 +537,22 @@ export class ReportSorting {
     this.core.options.tasks.readProjection(() => {
       const parts = this.reportWake(task, report, turn, declared, true);
       const { stall, recoveryWays } = parts;
-      // The version this report names is read only at the turn's end, so the
-      // relay says nothing of the review owed: at the turn's end the app starts
-      // a plain version's, and a review it leaves to the first mate is handed
-      // over from the version read then (`handOffOwedReview`).
+      // The sort and the app's start wait for the turn's end, so the relay says
+      // nothing of the review owed or of proof or a refused child it would
+      // have the first mate start at once: the app starts a plain version's
+      // review then, and what it leaves to the first mate is handed over from
+      // the version read at the report's call (`handOffOwedReview`).
       const wake: TypedWake =
         parts.wake.facts.kind === "report"
-          ? { ...parts.wake, facts: { ...parts.wake.facts, carefulUnreviewed: undefined } }
+          ? {
+              ...parts.wake,
+              facts: {
+                ...parts.wake.facts,
+                carefulUnreviewed: undefined,
+                proofUnread: undefined,
+                unstartedReview: undefined,
+              },
+            }
           : parts.wake;
       if (this.core.bypassesSupervision(task.id)) {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
@@ -568,6 +578,7 @@ export class ReportSorting {
     turn: TurnActs,
     declared: ReportDeclaration | undefined,
     returned: ReviewReturn,
+    reportCall: number,
   ): void {
     const { filed, relayed } = turn;
     const needsFirstmate = declared?.needsFirstmate;
@@ -586,10 +597,11 @@ export class ReportSorting {
       !declared?.checkBack;
     const parts = this.reportWake(task, report, turn, declared, false, returned);
     const facts = this.sortFacts(task, turn, declared, parts, returned);
-    // The relay woke the first mate for its ask, but the report's version is
-    // read only now, so the review it owes starts here either way.
+    // The relay woke the first mate for its ask. The version was read at the
+    // report's counted call, but the sort waits for the turn's end, so the
+    // review it owes starts here either way.
     if (relayedAlready) {
-      this.dispatchCarefulReview(task.id, facts);
+      this.dispatchCarefulReview(task.id, facts, reportCall);
       this.handOffOwedReview(task, facts);
       return;
     }
@@ -610,7 +622,7 @@ export class ReportSorting {
       if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
     });
     if (reads) void this.core.crewPrograms.closeProgramPart(task.id);
-    this.dispatchCarefulReview(task.id, facts);
+    this.dispatchCarefulReview(task.id, facts, reportCall);
   }
 
   /**
@@ -622,7 +634,7 @@ export class ReportSorting {
    * starts it too; with work still running it is row 0d's, started by the
    * first mate.
    */
-  private dispatchCarefulReview(taskId: string, facts: ReportSortFacts): void {
+  private dispatchCarefulReview(taskId: string, facts: ReportSortFacts, call: number): void {
     const owed = facts.carefulUnreviewed;
     if (
       !owed ||
@@ -632,9 +644,10 @@ export class ReportSorting {
       workStillRuns(facts)
     )
       return;
-    // The offer is this report call: a later one, even at the same version, such
-    // as one naming a check-back, supersedes it.
-    const call = this.core.options.tasks.turns.reportCallsMade(taskId);
+    // The offer is the call this report was sorted for, counted when the sort
+    // began, so a retried older sort cannot start a review a newer call, even
+    // one at the same version naming a check-back, has superseded.
+    if (this.core.options.tasks.turns.reportCallsMade(taskId) !== call) return;
     void this.startCarefulReview(taskId, owed.head, call);
   }
 
@@ -645,15 +658,18 @@ export class ReportSorting {
    */
   private handOffOwedReview(task: TaskRuntime, facts: ReportSortFacts): void {
     const owed = facts.carefulUnreviewed;
-    if (!owed || workStillRuns(facts)) return;
-    if (owed.effects === undefined && facts.unstartedReview === undefined) return;
+    const proof = owed ? undefined : facts.proofUnread;
+    if (workStillRuns(facts)) return;
+    if (!owed && !proof) return;
+    if (owed && owed.effects === undefined && facts.unstartedReview === undefined) return;
     this.core.hooks().notifyOp(
       {
         facts: {
           kind: "careful-review-owed",
           task: { id: task.id, title: task.title },
           key: task.key || task.id,
-          owed,
+          ...(owed ? { owed } : {}),
+          ...(proof ? { proof } : {}),
           ...(facts.unstartedReview ? { unstarted: facts.unstartedReview } : {}),
         },
       },
@@ -710,12 +726,12 @@ export class ReportSorting {
       const reason = caught instanceof Error ? caught.message : String(caught);
       const record = this.core.options.tasks.get(taskId);
       if (!record) return;
-      // The recovery instructions ride the wake; the note says the cause in the person's language.
+      // The reason is an English message from whichever step refused; it rides the typed wake, and the note names none.
       this.core.options.tasks.note(
         record.id,
         caught instanceof ReviewWaitRefused
           ? said("recordNoteCarefulReviewWaiting", { at: head.slice(0, 7), model: caught.model })
-          : said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7), reason }),
+          : said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7) }),
         { news: true },
       );
       this.core.hooks().notifyOp(

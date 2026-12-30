@@ -32,6 +32,19 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
       words:
         '[fm-op] task INF-2604 "Restructure the wakes file": It is Careful work whose exact effect play-internal-020 waits at 9c2e4b1 for a review at that version to clear it, which a pass carried from another version never does, and no review of the task is open; the host starts none for an exact effect, so start its review with review_of at that version.',
     },
+    {
+      name: "unread proof with no review to read it, which the app starts none for",
+      wake: {
+        facts: {
+          kind: "careful-review-owed",
+          task: TASK,
+          key: "INF-2604",
+          proof: { run: 3, head: "9c2e4b1a7d3f5e6c8b0a1d2e3f4a5b6c7d8e9f01" },
+        },
+      },
+      words:
+        '[fm-op] task INF-2604 "Restructure the wakes file": Its live validation run 3 at 9c2e4b1 waits for an independent reader, and no review of the task is open to read it; a review started with review_of at that version reads it.',
+    },
   ],
   "careful-review-refused": [
     {

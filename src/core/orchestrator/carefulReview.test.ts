@@ -28,6 +28,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
+import type { TaskRuntime } from "./crewRuntime";
 import { IDLE_WAKE_MS } from "./idleLadder";
 import { ReviewAlreadyOpen, ReviewOfferSuperseded } from "./intakeReviews";
 import { carefulUnreviewedText } from "./reportWakes";
@@ -275,7 +276,7 @@ describe("Careful work committed with no review open", () => {
       await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
       await tick();
       // One ask, which says nothing of a review; one handoff, which does not echo the ask.
-      expect(asks(b, ops).filter((line) => !line.includes("Careful work"))).toHaveLength(1);
+      expect(asks(b, ops)).toHaveLength(1);
       expect(asks(b, ops)[0]).not.toContain("Careful work");
       const owed = handoffs(b, ops);
       expect(owed).toHaveLength(1);
@@ -310,6 +311,54 @@ describe("Careful work committed with no review open", () => {
       expect(owed).toHaveLength(1);
       expect(owed[0]).toContain(`start ${key} when it can rather than filing another review`);
       expect(reviewsOf(b)).toHaveLength(1);
+    });
+
+    it("hands a relayed ask's refused review over once while unread proof coexists, and the ask names neither", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      seedDelivery(b.h.tasks, b.taskId, {
+        validationHead: HEAD,
+        liveValidation: { ...noSurfaceProof(HEAD), reviews: [] },
+      });
+      const key = b.refusedReview();
+      vi.advanceTimersByTime(32 * HOUR);
+      const ops = b.h.ops.length;
+      await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
+      await tick();
+      expect(asks(b, ops)).toHaveLength(1);
+      expect(asks(b, ops)[0]).not.toContain("independent reader");
+      expect(asks(b, ops)[0]).not.toContain(key);
+      expect(handoffs(b, ops)).toHaveLength(1);
+      expect(handoffs(b, ops)[0]).toContain(
+        `start ${key} when it can rather than filing another review`,
+      );
+      expect(reviewsOf(b)).toHaveLength(1);
+    });
+
+    it("starts nothing when an older sort resumes after a newer report call counted", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const filing = vi
+        .spyOn(b.h.supervisor.intake, "commissionReview")
+        .mockRejectedValue(new ReviewOfferSuperseded("not under test"));
+      await b.report();
+      await tick();
+      filing.mockClear();
+      const sorting = b.h.supervisor["turns"]["sorting"];
+      const sortAs = (call: number) =>
+        sorting.sortReport(
+          { id: b.taskId, title: "Fix the meter test", crewmate: "crewmate 1" } as TaskRuntime,
+          REPORT,
+          { filed: [], withdrawn: [] },
+          undefined,
+          call,
+        );
+      const live = b.h.tasks.turns.reportCallsMade(b.taskId);
+      await sortAs(live - 1);
+      await tick();
+      expect(filing).not.toHaveBeenCalled();
+      await sortAs(live);
+      await vi.waitFor(() => expect(filing).toHaveBeenCalledTimes(1));
     });
 
     // A later report call counts before its report is recorded at its turn's end.

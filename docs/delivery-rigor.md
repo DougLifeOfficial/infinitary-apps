@@ -779,23 +779,23 @@ The host never infers a stop from a wait on the captain and keeps no round count
    It starts when that version owes its review with no exact effect, no refused review start waiting, no stop that sent the task to the backlog and no check-back or closing words while its work runs.
    It runs from the report's sort and from a report whose ask the relay already woke the first mate for.
    Unread proof on a report whose work still runs keeps row 0d: the first mate starts that reader, and the wake leaves the Careful sentence out.
-   The offer is the ready report itself, checked again after routing, before the review is filed,
+   The offer is the ready report itself, bound to the report call it was sorted for (counted when its sort began, kept through a retried sort) and checked again after routing, before the review is filed,
    so a stop,
-   a later report (even at the same version,
+   a later counted report call (even at the same version,
    such as a check-back),
-   a newer version or a review a first mate's ask filed first leaves it unfiled and silent (`ReviewOfferSuperseded`,
+   a newer recorded version or a review a first mate's ask filed first leaves it unfiled and silent (`ReviewOfferSuperseded`,
    `ReviewAlreadyOpen`);
    whichever ask comes second gets "already has a review open".
-   The checkout is read once, before the model choice and routing, and must be the reported version then; a commit after that read is a newer version a later report offers.
+   The report's version is read at its counted call; the sort, the start and any handoff wait for the turn's end.
+   The checkout is read once more by the commission, before the model choice and routing, and must be the reported version then; a commit made after that read and not yet reported is not detected until a later report offers it.
    A relayed ask's wake,
-   sent before the report's version is read,
-   says nothing of the review owed;
-   after the version is read,
-   an exact effect's review or a refused one to start is handed to the first mate once,
+   sent before the app's start,
+   says nothing of the review owed, the proof unread or a refused child;
+   at the turn's end an exact effect's review, unread proof or a refused one to start is handed to the first mate once (`careful-review-owed`),
    without the ask.
    A counted report call, a stop, a check-back or any open review of the builder ends the offer; a refusal of an offer that no longer stands is silent.
    A refusal the app cannot get past, such as a standing direction to wait for a model,
-   is one task note from the catalog (`recordNoteCarefulReviewNotStarted`) and a `careful-review-refused` wake handing the first mate the start.
+   is one task note from the catalog (`recordNoteCarefulReviewNotStarted`, which names no cause; the cause rides the wake) and a `careful-review-refused` wake handing the first mate the start.
 2. **A review is started** - by the first mate's `spawn_crewmate` with `review_of` naming the builder and the user's original words (no new tool,
    the count stays 24),
    or by the app itself,

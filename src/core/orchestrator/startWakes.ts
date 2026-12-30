@@ -10,6 +10,7 @@
 import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
 import type { DeviceChip, DeviceSystem } from "@shared/devices";
 import { softHoldWords } from "@shared/holds";
+import type { ProofAwaitingReader } from "@shared/liveValidation";
 import type { PlacementRequirements, WorkSystem } from "@shared/placement";
 import { appTool, inSeatCommands, seatTool } from "../axi/appToolWords";
 import { CAPTAIN_WAIT_WORDS } from "../prompts/captainWait";
@@ -23,22 +24,23 @@ import { RESULT_WORDS, resultText } from "../tasks/taskResult";
 import type { CarefulReviewOwed, UnstartedReview } from "./carefulReview";
 import { type LostQuestion, lostQuestionsText } from "./lostQuestions";
 import { type NamedModel, namedModelWords } from "./namedModel";
-import { carefulUnreviewedText } from "./reportWakes";
+import { carefulUnreviewedText, proofUnreadText } from "./reportWakes";
 import { rulePointerText, type WakeRule } from "./rulePointer";
 import type { KindWords, TypedWake, WakeFacts, WakeKeyedTask, WakeTask } from "./wakes";
 
 export type StartFacts =
   | {
       /**
-       * A relayed ask's wake could not name the review a Careful builder
-       * owes, since its version is read only at the turn's end: the review
-       * owed for an exact effect, or a refused one to start, is the first
+       * A relayed ask's wake names no review a Careful builder owes, since the
+       * app's start and the sort wait for the turn's end: the review owed for
+       * an exact effect, unread proof, or a refused one to start, is the first
        * mate's (`ReportSorting.handOffOwedReview`).
        */
       kind: "careful-review-owed";
       task: WakeTask;
       key: string;
-      owed: CarefulReviewOwed;
+      owed?: CarefulReviewOwed;
+      proof?: ProofAwaitingReader;
       unstarted?: UnstartedReview;
     }
   | {
@@ -547,7 +549,7 @@ const failedAgain = (facts: { again?: true }): string =>
 export const START_WORDS: KindWords<StartFacts> = {
   "careful-review-owed": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
-    `[fm-op] task ${facts.key} "${facts.task.title}":${carefulUnreviewedText(facts.owed, facts.unstarted)}`,
+    `[fm-op] task ${facts.key} "${facts.task.title}":${facts.owed ? carefulUnreviewedText(facts.owed, facts.unstarted) : facts.proof ? proofUnreadText(facts.proof, facts.unstarted) : ""}`,
   "careful-review-refused": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] the app could not start the Careful review of task ${facts.key} "${facts.task.title}" at ${facts.head.slice(0, 7)}: ${facts.reason.replace(/[.\s]+$/, "")}. The review is yours to start: spawn_crewmate with review_of naming that task and the user's words, once the reason no longer holds.`,

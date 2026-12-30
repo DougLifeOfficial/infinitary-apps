@@ -500,7 +500,7 @@
   "recordNoteAwayCopyBackSaved": "{computer}이(가) 돌아왔습니다: 이 작업 실행을 멈췄고, 그곳에 남긴 작업 사본은 그대로 남아 있습니다. 병합되지 않았던 내용은 {here} {ref}에 저장돼 있습니다",
   "recordNoteAwayCopyRemovedNothing": "이 작업이 {computer}에 남긴 작업 사본을 그곳에서 지웠습니다. 병합되지 않은 내용은 없었습니다",
   "recordNoteAwayCopyRemovedSaved": "이 작업이 {computer}에 남긴 작업 사본을 그곳에서 지웠습니다. 병합되지 않았던 내용은 {here} {ref}에 계속 저장돼 있습니다",
-  "recordNoteCarefulReviewNotStarted": "앱이 버전 {at}의 신중 검토를 시작하지 못했어요: {reason}",
+  "recordNoteCarefulReviewNotStarted": "앱이 버전 {at}의 신중 검토를 시작하지 못했어요. 일등 항해사가 시작해요",
   "recordNoteCarefulReviewWaiting": "앱이 버전 {at}의 신중한 검토를 시작하지 못했습니다. 상시 지침에 따라 {model}을(를) 기다려야 하지만 지금은 검토할 수 없습니다",
   "recordNoteCrewAnotherComputer": "다른 컴퓨터",
   "recordNoteCrewAnsweredAskAgain": "{waited} 동안 답이 없어 선원 대신 {tool}에 \"다시 요청\"으로 답했어요",
