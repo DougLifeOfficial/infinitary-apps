@@ -95,6 +95,7 @@ import {
   keepConfirm,
   offered,
   panelRead,
+  reported,
   unreferencedWhy,
   withRan,
 } from "./keptAsks";
@@ -550,9 +551,8 @@ export class IntegrationsService {
           why: spansLeftOut(answer.text),
         }),
       );
-    // What was already sent finishes; a reach that ended meanwhile keeps no new card.
     const gone = answer.confirm ? this.reach.stands(caller, rests) : undefined;
-    if (gone) return gone;
+    if (gone) return { ...gone, text: reported(gone.text, answer.confirm?.ran) };
     if (answer.confirm)
       return keepConfirm(
         {
@@ -959,7 +959,7 @@ export class IntegrationsService {
     if (answer.confirm) {
       // Work already sent finishes; a repeat question for a task that lost its reach keeps no new card.
       const lost = this.reach.stands(caller, was);
-      if (lost) return done({ kind: "refused", why: lost.text });
+      if (lost) return done({ kind: "refused", why: reported(lost.text, answer.confirm.ran) });
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.
       const sent = done(

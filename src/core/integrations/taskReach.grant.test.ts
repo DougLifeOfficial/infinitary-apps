@@ -95,6 +95,40 @@ describe("a place's repeat question after a click", () => {
   });
 });
 
+describe("a repeat question that finds the reach ended after work was sent", () => {
+  it("names the work the place reported, and keeps no card, for a click and for a direct call", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    const reply = {
+      text: "",
+      confirm: {
+        message: "Empty the trash too?",
+        options: [{ value: "yes", label: "Yes" }],
+        state: "s1",
+        ran: "Moved the note to the trash.",
+      },
+    };
+    w.service.setRule("mcp-work-notes", "read_note", true);
+    w.during.run = () => {
+      w.service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+      return reply;
+    };
+    const direct = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(direct.text).toContain("Moved the note to the trash.");
+    expect(w.asks.asks.size).toBe(0);
+
+    w.give("t-docs", "all");
+    w.service.setRule("mcp-work-notes", "read_note", false);
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    const clicked = await w.service.sendAsk("t-docs", kept as string, "once");
+    expect(clicked.outcome).toMatchObject({ kind: "refused" });
+    expect(JSON.stringify(clicked.outcome)).toContain("Moved the note to the trash.");
+    expect(w.asks.asks.size).toBe(0);
+  });
+});
+
 describe("a wait that crosses a change in the mark, in the connection or in what a grant covers", () => {
   const clickKept = async (w: ReturnType<typeof taskReachService>) => {
     const [kept] = [...w.asks.asks.keys()];

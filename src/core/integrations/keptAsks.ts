@@ -336,6 +336,11 @@ export function offered(
   };
 }
 
+/** A refusal's words with what the place reported it already did, which a refusal must not hide. */
+export function reported(text: string, ran?: string): string {
+  return [text, ran].filter(Boolean).join(" ");
+}
+
 /** Why an ask kept before connections had references is refused, before its place starts. */
 export function unreferencedWhy(place: string): string {
   // i18n-exempt: words served to the crew, which stay English
