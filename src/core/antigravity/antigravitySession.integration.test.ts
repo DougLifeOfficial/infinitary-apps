@@ -697,10 +697,11 @@ describe("an Antigravity crewmate", () => {
     const session = await run.start();
     await session.prompt("Begin.");
     const created = run.log().find((entry) => entry.method === "session/new");
-    const servers = (created?.params as { mcpServers: { name: string }[] }).mcpServers;
+    const servers =
+      (created?.params as { mcpServers: { name: string }[] } | undefined)?.mcpServers ?? [];
     expect(servers.map((server) => server.name)).toEqual(["infinitary"]);
     const started = run.log().filter((entry) => entry.started !== undefined);
-    const own = (started[0]?.started as { geminiDir: string }).geminiDir;
+    const own = (started[0]?.started as { geminiDir: string } | undefined)?.geminiDir ?? run.cwd;
     expect(own.startsWith(run.cwd)).toBe(false);
     expect(existsSync(join(own, ".mcp.json"))).toBe(false);
     expect(JSON.stringify(run.log())).not.toContain("planted");

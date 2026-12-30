@@ -1389,10 +1389,10 @@ export class TaskDeliveries {
       if (row.status !== "open" || ["confirmed", "checked", "cancelled"].includes(action.state)) {
         return refuse(
           action.state === "cancelled" || row.status === "dropped"
-            // i18n-exempt: x
-            ? "This required action was cancelled, so its words stay as they were."
-            // i18n-exempt: x
-            : "This required action is already completed, so its words stay as the captain confirmed them. Clarify the history in its card's thread instead.",
+            ? // i18n-exempt: x
+              "This required action was cancelled, so its words stay as they were."
+            : // i18n-exempt: x
+              "This required action is already completed, so its words stay as the captain confirmed them. Clarify the history in its card's thread instead.",
         );
       }
       if (input.expectedGeneration !== action.generation) {

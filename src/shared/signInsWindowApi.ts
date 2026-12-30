@@ -2,7 +2,6 @@ import type { AccountView } from "./accounts";
 import type { AllowanceReaderCheck } from "./allowanceReader";
 import type { AccountBudget } from "./budget";
 import type { SetupClient } from "./clientSetup";
-import type { TaskReachView } from "./taskReach";
 import type {
   CustomApiAddress,
   CustomApiConnectInput,
@@ -39,6 +38,7 @@ import type {
 } from "./integrations";
 import type { AuthNotice, AuthPromptView, ProviderView } from "./providers";
 import type { SavedResetResult, UseSavedResetOptions } from "./savedResets";
+import type { TaskReachView } from "./taskReach";
 
 /** Sign-ins on the window API: subscriptions and their accounts, where projects live, and integrations. */
 export type SignInsApi = {
