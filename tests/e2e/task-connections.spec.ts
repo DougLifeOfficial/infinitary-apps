@@ -1,0 +1,161 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { openDatabase } from "../../src/core/storage/db";
+import { seedTask } from "../../src/core/tasks/seedTask";
+import { TaskService } from "../../src/core/tasks/taskService";
+import * as m from "../../src/shared/i18n/messages.generated";
+import { SAMPLE_NOTES } from "../helpers/mcpStandIn";
+import { scratchDir } from "../helpers/scratchDirs";
+import { type LaunchedApp, launchApp } from "./launch";
+import { resizeWindow } from "./layout";
+import { regionShot } from "./pictures";
+import { expandDock, expectRecordBody, nowFrame, pressRow, recordCard, recordFrame } from "./rails";
+import { MCP_NOTES_NAME } from "./scenarios/mcpNotes";
+import { settingsSection } from "./settings";
+import { pressKey, runFromSearch } from "./windowKeys";
+
+/**
+ * A connection the captain limits to "Only tasks given it" reaches only the
+ * tasks the first mate gives it (INAF-6's approved plan, part 2;
+ * docs/integrations.md, "Only tasks given it").
+ *
+ * - Promised result: by keys alone the captain ticks "Only tasks given it" on
+ *   the Notes row's Use on and saves; the task the first mate gave Notes lists
+ *   it under Connections, its ungiven sibling lists none, and the captain
+ *   removes it from the given task by keys, which leaves keyboard focus on a
+ *   control that still exists and the task without it.
+ * - Data: two backlog tasks, one given the connection, and the Notes stand-in
+ *   server (`tests/helpers/mcpStandIn.ts`).
+ * - Completion signal: the task's detail, read back from the home.
+ * - Platform prerequisites: none.
+ * - Shared resources: none.
+ */
+
+const STAND_IN = join(process.cwd(), "tests", "helpers", "mcpStandIn.ts");
+
+let launched: LaunchedApp | undefined;
+
+test.afterEach(async () => {
+  await launched?.close();
+  launched = undefined;
+});
+
+test("a connection limited to given tasks lists on the task it was given to and goes by keys alone", async () => {
+  test.setTimeout(240_000);
+  const userDataDir = scratchDir("infinitary-task-connections-");
+  const db = openDatabase(userDataDir);
+  const tasks = new TaskService({ db, strict: true });
+  const given = seedTask(tasks, {
+    id: "tc-given",
+    title: "Summarize the notes",
+    status: "queued",
+    startPolicy: "on-request",
+    intent: { goal: "Summarize my notes.", userWords: "Summarize my notes." },
+  });
+  const sibling = seedTask(tasks, {
+    id: "tc-sibling",
+    title: "Tidy the chart",
+    status: "queued",
+    startPolicy: "on-request",
+    intent: { goal: "Tidy the harbour chart.", userWords: "Tidy the harbour chart." },
+  });
+  db.close();
+  const notes = join(scratchDir("infinitary-task-connections-notes-"), "notes.json");
+  writeFileSync(notes, JSON.stringify({ notes: SAMPLE_NOTES }));
+  const runs = `'${process.execPath}' '${STAND_IN}' stdio modern '${notes}'`;
+  launched = await launchApp({ userDataDir, withMockProvider: true });
+  const { app, page } = launched;
+  const evidenceDir = process.env.INFINITARY_TASK_EVIDENCE_DIR;
+  await resizeWindow(app, page, { width: 1280, height: 860 });
+  await page.evaluate(
+    async ({ name, runs }) => {
+      await window.infinitary.integrations.addMcp({ name, runs });
+    },
+    { name: MCP_NOTES_NAME, runs },
+  );
+
+  await test.step("the captain ticks Only tasks given it in Use on and saves, by keys", async () => {
+    await runFromSearch(app, page, "settings.integrations");
+    const tab = settingsSection(page, "integrations");
+    const row = tab.locator('[data-integration-row="mcp-notes"]');
+    await expect(row).toBeVisible();
+    const label = m.settingsIntegrationsActionsLabel({ name: MCP_NOTES_NAME });
+    await pressKey(row.getByRole("button", { name: label }), "Enter");
+    const item = page
+      .getByRole("menu", { name: label })
+      .getByRole("menuitem", { name: m.settingsSubscriptionsMenuUseOn() });
+    await pressKey(item, "Enter");
+    const picker = tab.locator(`[data-use-on="${MCP_NOTES_NAME}"]`);
+    const tick = picker.getByRole("checkbox", { name: m.settingsIntegrationsTasksGiven() });
+    await expect(tick).not.toBeChecked();
+    if (evidenceDir) await regionShot(picker, join(evidenceDir, "picker-tick-after.png"));
+    await pressKey(tick, "Space");
+    await expect(tick).toBeChecked();
+    await pressKey(
+      picker.getByRole("button", { name: m.projectsPickerSave(), exact: true }),
+      "Enter",
+    );
+    await expect(picker).toHaveCount(0);
+    expect(
+      (await page.evaluate(() => window.infinitary.integrations.list())).integrations.find(
+        (entry) => entry.name === MCP_NOTES_NAME,
+      )?.tasksGiven,
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+  });
+
+  const gaveBack = await page.evaluate(
+    async ({ task, name }) => {
+      const row = (await window.infinitary.integrations.list()).integrations.find(
+        (entry) => entry.name === name,
+      );
+      const gave = await window.infinitary.integrations.reach(
+        task,
+        row?.ref ?? name,
+        "reads",
+        "Its brief only reads the notes.",
+      );
+      return gave;
+    },
+    { task: given.id, name: MCP_NOTES_NAME },
+  );
+
+  expect(gaveBack).toHaveLength(1);
+  const connections = () =>
+    recordCard(page).locator('[data-record-cell="connections"] [data-record-connection]');
+  const detailEntries = (id: string) =>
+    page.evaluate(
+      async (wanted) => (await window.infinitary.tasks.detail(wanted))?.connections?.length ?? 0,
+      id,
+    );
+
+  await test.step("the given task lists Notes and its ungiven sibling lists none", async () => {
+    await expandDock(page, "now");
+    await nowFrame(page)
+      .locator('[data-now-group-header="backlog"]')
+      .evaluate((el) => (el as HTMLElement).click());
+    await pressRow(page, sibling.key);
+    await expect(recordCard(page)).toHaveAttribute("data-task-record", sibling.id);
+    await expectRecordBody(page);
+    await expect(connections()).toHaveCount(0);
+    await pressRow(page, given.key);
+    await expect(recordCard(page)).toHaveAttribute("data-task-record", given.id);
+    await expectRecordBody(page);
+    await expect(connections()).toHaveCount(1);
+    await expect(connections().first()).toContainText(MCP_NOTES_NAME);
+    if (evidenceDir)
+      await regionShot(recordCard(page), join(evidenceDir, "task-connections-after.png"));
+  });
+
+  await test.step("Remove by keys takes it back and leaves focus on a control that exists", async () => {
+    const remove = recordCard(page).getByRole("button", {
+      name: m.cardRecordConnectionRemove({ name: MCP_NOTES_NAME }),
+    });
+    await pressKey(remove, "Enter");
+    await expect(connections()).toHaveCount(0);
+    await expect.poll(() => detailEntries(given.id)).toBe(0);
+    // The last row's removal unmounts its list, so focus must have gone to the strip around it, never to the page body.
+    await expect(recordCard(page).locator("[data-record-strip]")).toBeFocused();
+  });
+});
