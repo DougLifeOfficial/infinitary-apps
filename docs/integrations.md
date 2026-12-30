@@ -113,15 +113,15 @@ Discord's setup and the Secrets handoff that adds a connection;
 a code host's or the inbox's sign-in,
 a known account's own sign-in and Not now take no part.
 A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
-so it is unchosen whatever `use-on.json` holds for it (no entry, an unread one or none at all),
+so it is unchosen when `use-on.json` holds no entry for it or an `unread` one, or cannot be read,
 through an interruption,
-a failed write and a restart.
-The door then marks each row that appeared while it ran, once each, with the `unchosen` entry, before the first view that shows the row is pushed, and drops the list once every such row has its entry.
+a failed write and a restart;
+a saved list for it is the captain's choice and wins.
+The door then marks each row that appeared while it ran, once each, with the `unchosen` entry, before the first view that shows the row is pushed, and drops the list once no row is owed an entry: a row that has its entry, has a saved choice or has gone needs none.
 A panel's offer is never marked.
 If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
 A row whose removal also fails stays saved and unchosen: the list is kept, and the refusal says so.
 Doors that overlap share the list, and a row still lacking its entry is one a door has not finished, whichever door added it.
-The provider saves a connection before its entry is written, so a short window exists in which an older build, which ignores the list, would read the row as All projects; this build does not.
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
 Selected projects writes its list, which is the entry.
@@ -144,6 +144,7 @@ not through the list,
 so a row saved by a provider before its entry is written stays open to that build until the entry is written;
 this build does not.
 A version with Use on but without this part reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`), so it serves nothing on that row, and ignores the list.
+The provider saves a connection before its entry is written, so until the entry is written, and for good if it never can be, that version reads the row as All projects; this build does not.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),

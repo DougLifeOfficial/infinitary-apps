@@ -4,8 +4,8 @@
 the ids of the connections there were when the first of any overlapping adds began,
 saved before it saves anything (`docs/integrations.md`,
 "Use on").
-A connection that takes Use on, is not a panel's offer and is not in the list came in under that add and is unchosen until the captain chooses, whatever `use-on.json` holds for it or fails to hold.
-When the add has finished and every such connection has its `unchosen` entry in `use-on.json`, the file is written as `{}`.
+A connection that takes Use on, is not a panel's offer and is not in the list came in under that add and is unchosen until the captain chooses, whether `use-on.json` holds no entry for it, an `unread` one or cannot be read; a saved list for it is the choice and wins.
+When the add has finished and no such connection is owed an entry in `use-on.json` (each has its `unchosen` entry, a saved choice, or is gone), the file is written as `{}`.
 The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot.
 The captain's All projects for such a connection saves its `unchosen` entry first where it holds anything else,
 adds it to the list,
@@ -17,6 +17,6 @@ is `{}` or cannot be read names none,
 and every connection keeps the choice its entry says;
 a damaged list therefore protects nothing for a connection whose entry was never written.
 A build with Use on reads `use-on.json` alone and ignores this file,
-so it reads a connection with no entry as All projects while an add is unrecorded;
+so it reads a connection with no entry as All projects until the entry is written, and for good if it never can be;
 the entry the add writes right after the connection is saved is the one it reads,
 and a build before Use on reads neither file.

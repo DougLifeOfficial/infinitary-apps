@@ -174,8 +174,8 @@ export class ConnectionUseOnGate {
   }
 
   /**
-   * Rows that came in under an add and have no entry in a readable record
-   * get the unchosen one, and the list of what was there before is dropped
+   * Rows that came in under an add and have no entry, or a recovered `unread`
+   * one, in a readable record get the unchosen one, and the list of what was there before is dropped
    * once nothing is owed. Where the record cannot take the entry the list
    * stays, and with it the row's refusal. `strict` throws on that, so a new
    * add does not start over a row still owed.
@@ -208,8 +208,8 @@ export class ConnectionUseOnGate {
    * A row that came in under an add and has no entry saved is taken back
    * out, and the add fails saying so. The missing entry marks any unfinished
    * row, whichever overlapping door added it. A row that cannot be taken
-   * out stays saved, refused as unchosen through a restart as well
-   * (`awaiting`), until the captain chooses.
+   * out stays saved, and stays refused as unchosen through a restart only
+   * while the saved list (`awaiting`) can still be read, until the captain chooses.
    */
   private async discardUnwritten(): Promise<void> {
     const all = this.options.store.readUseOn();
@@ -351,9 +351,10 @@ export class ConnectionUseOnGate {
 
   /**
    * A patch that carries only Use on saves it and nothing else, so no write of
-   * other settings sits beside the choice. A patch that carries more is checked
-   * here first, so a refused scope never leaves a pause or a rename applied;
-   * its scope is saved last (`save`), once the rest is written.
+   * other settings sits beside the choice. A patch that carries more has only
+   * its kind checked here, so a code host's or the inbox's refusal never leaves
+   * a pause or a rename applied; a later failure to write the scope still
+   * leaves those applied, since its scope is saved last (`save`).
    */
   saveAlone(
     row: Row,

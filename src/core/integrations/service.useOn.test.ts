@@ -517,7 +517,7 @@ describe("Use on for a connection", () => {
     const restored = restarted(root, notes.names);
     expect(unchosenIn(restored, "Fresh notes")).toBe(true);
     expect(() => restored.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
-    // The first mate's own write is refused through real dispatch's guard, and the file stays as it was.
+    // The guard the first mate's write goes through (called directly, not through dispatch) refuses, and the file stays as it was.
     expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))).toEqual({});
     // A file that cannot be read, saved by the captain on another row, writes this row unchosen, not unread.
     writeFileSync(join(root, "use-on.json"), "{ not json");
@@ -576,13 +576,11 @@ describe("Use on for a connection", () => {
     const id = fresh.view().integrations.find((entry) => entry.name === "Fresh notes")?.id ?? "";
     writeFileSync(join(root, "use-on.json"), JSON.stringify({ [id]: "unread" }));
     const real = IntegrationSettingsStore.prototype.writeUseOn;
-    let writes = 0;
     const write = vi
       .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
       .mockImplementation(function (this: IntegrationSettingsStore, value) {
-        writes += 1;
-        // The denial and the list are written; the write that drops the denial fails.
-        if (writes === 2) throw new Error("disk full");
+        // Only the write that drops the row's denial fails; the denial and the list before it are written.
+        if (value[id] === undefined) throw new Error("disk full");
         real.call(this, value);
       });
     try {
