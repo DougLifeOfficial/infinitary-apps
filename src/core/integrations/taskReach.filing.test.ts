@@ -48,7 +48,7 @@ function world() {
       audit: (_id, event) => audits.push(event),
     },
   });
-  tasks.onReachEnded((id, entries, reason) => w.service.reach.closed(id, entries, reason));
+  tasks.onReachEnded((id, entries) => w.service.reach.closed(id, entries));
   w.service.configure("mcp-work-notes", { tasksGiven: true });
   // An Always allow on the action: only the connection's reach, never a missing yes, may refuse a task.
   w.service.setRule("mcp-work-notes", "read_note", true);
@@ -153,7 +153,7 @@ describe("a task given a connection, and the rows filed beside and under it", ()
     expect(w.ran).toEqual([]);
     expect(audits.at(-1)).toMatchObject({ change: "ended", by: "host", connection: "Work notes" });
     expect(englishOf(lines.at(-1) as Said)).toBe(
-      "Work notes was taken back from this task: the task closed (cancelled).",
+      "Work notes was taken back from this task: the task closed.",
     );
     expect(tasks.timeline("parent").some((event) => event.text.includes("taken back"))).toBe(true);
   });

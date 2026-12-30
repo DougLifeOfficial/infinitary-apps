@@ -140,9 +140,9 @@ describe("a task closing with a connection given", () => {
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", "reads");
     const entries = held.entries.get("t-docs") ?? [];
-    service.reach.closed("t-docs", entries, "merged");
+    service.reach.closed("t-docs", entries);
     expect(held.notes.at(-1)).toBe(
-      "Work notes was taken back from this task: the task closed (merged).",
+      "Work notes was taken back from this task: the task closed.",
     );
     expect(held.audits.at(-1)).toMatchObject({
       change: "ended",

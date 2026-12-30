@@ -353,9 +353,7 @@ export function startHomeIntegrations(options: {
     connectionsChanged: () => connectionsChanged?.(),
   });
   integrationsChanged = () => integrations.changed();
-  tasks.onReachEnded?.((taskId, entries, reason) =>
-    integrations.reach.closed(taskId, entries, reason),
-  );
+  tasks.onReachEnded?.((taskId, entries, reason) => integrations.reach.closed(taskId, entries));
   githubGateway.handKeptWritesTo(
     keptWriteHand(integrations, (taskId) =>
       options

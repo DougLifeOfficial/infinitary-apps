@@ -38,7 +38,7 @@
   "timelineReachWhoPlan": "已核准的計畫",
   "timelineReachWhoRule": "規則",
   "timelineReachWhyAllChanged": "它列出的每個操作都已變更或關閉",
-  "timelineReachWhyClosed": "任務已關閉（{reason}）",
+  "timelineReachWhyClosed": "任務已關閉",
   "timelineReachWhyNotMarked": "其連線不再限定為已授予的任務",
   "timelineReachWhyProject": "其「使用範圍」不再包含此任務的專案",
   "timelineReachWhyRemoved": "其連線已被移除或取代",

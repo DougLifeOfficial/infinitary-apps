@@ -38,7 +38,7 @@
   "timelineReachWhoPlan": "خطة معتمدة",
   "timelineReachWhoRule": "القاعدة",
   "timelineReachWhyAllChanged": "تغيّر كل إجراء سمّاه أو أُوقف",
-  "timelineReachWhyClosed": "أُغلقت المهمة ({reason})",
+  "timelineReachWhyClosed": "أُغلقت المهمة",
   "timelineReachWhyNotMarked": "لم يعد اتصاله مقصورًا على المهام الممنوحة له",
   "timelineReachWhyProject": "لم يعد «الاستخدام على» يشمل مشروع هذه المهمة",
   "timelineReachWhyRemoved": "أُزيل اتصاله أو استُبدل",

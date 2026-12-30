@@ -38,7 +38,7 @@
   "timelineReachWhoPlan": "Un plan aprobado",
   "timelineReachWhoRule": "La regla",
   "timelineReachWhyAllChanged": "cada acción que nombró cambió o se desactivó",
-  "timelineReachWhyClosed": "la tarea se cerró ({reason})",
+  "timelineReachWhyClosed": "la tarea se cerró",
   "timelineReachWhyNotMarked": "su conexión ya no se limita a las tareas a las que se da",
   "timelineReachWhyProject": "su «Usar en» ya no incluye el proyecto de esta tarea",
   "timelineReachWhyRemoved": "su conexión se eliminó o se sustituyó",

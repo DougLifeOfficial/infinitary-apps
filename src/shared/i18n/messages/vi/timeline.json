@@ -38,7 +38,7 @@
   "timelineReachWhoPlan": "Một kế hoạch đã duyệt",
   "timelineReachWhoRule": "Quy tắc",
   "timelineReachWhyAllChanged": "mọi thao tác nó nêu đã đổi hoặc bị tắt",
-  "timelineReachWhyClosed": "tác vụ đã đóng ({reason})",
+  "timelineReachWhyClosed": "tác vụ đã đóng",
   "timelineReachWhyNotMarked": "kết nối của nó không còn giới hạn cho các tác vụ được cấp",
   "timelineReachWhyProject": "\"Dùng trên\" của nó không còn gồm dự án của tác vụ này",
   "timelineReachWhyRemoved": "kết nối của nó đã bị gỡ hoặc thay thế",

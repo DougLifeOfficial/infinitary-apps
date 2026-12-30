@@ -38,7 +38,7 @@
   "timelineReachWhoPlan": "An approved plan",
   "timelineReachWhoRule": "The rule",
   "timelineReachWhyAllChanged": "every action it named changed or was turned off",
-  "timelineReachWhyClosed": "the task closed ({reason})",
+  "timelineReachWhyClosed": "the task closed",
   "timelineReachWhyNotMarked": "its connection is no longer limited to tasks given it",
   "timelineReachWhyProject": "its Use on no longer includes this task's project",
   "timelineReachWhyRemoved": "its connection was removed or replaced",
