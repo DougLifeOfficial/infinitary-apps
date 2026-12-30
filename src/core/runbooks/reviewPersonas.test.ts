@@ -596,8 +596,16 @@ describe("review personas", () => {
     mkdirSync(lookalike);
     writeFileSync(
       join(lookalike, "runbook.json"),
-      JSON.stringify({ id: "review-personas-notes", name: "Notes", author: "Me", version: "1" }),
+      JSON.stringify({
+        id: "review-personas-notes",
+        name: "Notes",
+        description: "My own notes.",
+        author: "Me",
+        version: "1",
+        crew: [{ file: "notes.md" }],
+      }),
     );
+    writeFileSync(join(lookalike, "notes.md"), "Keep notes.");
     const listed = books.list();
     expect(listed.filter((book) => book.path?.startsWith(personal)).map((book) => book.id)).toEqual(
       [id],
