@@ -376,7 +376,7 @@ The runbook list keeps a project's persona runbook id for the writer's folder of
 a runbook anywhere else, installed or personal, that carries the id is then not admitted and shows as not available,
 and an add refuses the id once the folder exists, at staging and again at the click, which also checks that the staged manifest names the id its consent record keys.
 A runbook that only looks like a persona runbook, with no such folder, is an ordinary runbook, and the writer refuses a first save while another runbook holds the id.
-and a saved persona is the row and guidance the list and reviews read.
+A saved persona is the row and guidance the list and reviews read.
 The writer also asks the list (`Runbooks.holderOf`) before a save and refuses, touching nothing, if another runbook holds the id.
 A save refuses text naming a tool the app does not have.
 The last persona's delete leaves the manifest with no sections, which the runbook list hides unless the folder carries rules of its own, then removes the texts it named by name.
