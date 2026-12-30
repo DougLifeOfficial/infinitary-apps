@@ -991,4 +991,26 @@ describe("a task's call that waits on Secrets for the bot's token", () => {
     expect((await listServers(world)).refused).toBeUndefined();
     expect(world.reached()).toBe(before + 1);
   });
+
+  it("judges each of two identical concurrent requests by its own caller: the stopped task sends nothing, the first mate's goes", async () => {
+    const world = await discordWorld();
+    await world.binding.add({ token: world.discord.token });
+    const before = world.reached();
+    const input = DISCORD_ACTIONS[0]?.input.parse({});
+    const [task, mate] = await Promise.all([
+      world.binding
+        .call("discord", "list_servers", input, {
+          kind: "task",
+          taskId: "t-docs",
+          holds: () => "Not run: this task's reach changed.",
+        })
+        .catch((error: unknown) => error),
+      world.binding.call("discord", "list_servers", input, { kind: "firstmate" }),
+    ]);
+    expect(mate.refused).toBeUndefined();
+    expect(task instanceof Error ? task.message : (task as { text: string }).text).toContain(
+      "reach changed",
+    );
+    expect(world.reached()).toBe(before + 1);
+  });
 });

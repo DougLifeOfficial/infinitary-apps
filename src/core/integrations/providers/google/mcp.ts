@@ -8,6 +8,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { IntegrationOutcomeUnknown, PlaceError } from "../../binding";
+import { SameRequests } from "../../sameRequests";
 import type { GoogleKeptCalls, KeptCall } from "./keptCalls";
 
 /**
@@ -408,27 +409,18 @@ export function googleMcp(options: GoogleMcpOptions): {
   let connecting: Promise<Client> | undefined;
   let current: Client | undefined;
   let listed: Promise<ReadonlySet<string>> | undefined;
-  /** A task's tool calls on their way out, by tool and arguments, each with its last read of the task's reach. */
-  const leaving = new Map<string, Array<() => string | undefined>>();
+  const same = new SameRequests();
   const leavingKey = (tool: unknown, args: unknown) =>
-    `${String(tool)}\u0000${canonical(args ?? {})}`;
+    `${String(tool)}\u0000${canonical((args ?? {}) as Record<string, unknown>)}`;
 
-  /**
-   * The last read before a tool call leaves, after the access key was had or renewed: one waiting call
-   * of the same tool and arguments that still holds goes with it, and with none left nothing is sent.
-   */
+  /** Why the tool call now leaving must not be sent, read as the one running caller's own (`SameRequests`). */
   const mayLeave = (body: string | undefined): string | undefined => {
     const params = (
       body !== undefined
         ? (jsonOf(body) as { params?: { name?: unknown; arguments?: unknown } } | undefined)
         : undefined
     )?.params;
-    const waiting = leaving.get(leavingKey(params?.name, params?.arguments));
-    if (!waiting?.length) return undefined;
-    const at = waiting.findIndex((one) => one() === undefined);
-    if (at < 0) return waiting[0]?.();
-    waiting.splice(at, 1);
-    return undefined;
+    return same.leaving(leavingKey(params?.name, params?.arguments));
   };
 
   const send: typeof fetch = async (input, init) => {
@@ -466,6 +458,9 @@ export function googleMcp(options: GoogleMcpOptions): {
     let response = await attempt(token);
     if (response.status === 401) {
       const again = await before(() => options.renewed(token));
+      // The retry is a new request: read the reach again after the renewal waited.
+      const retry = again !== undefined && call ? mayLeave(body) : undefined;
+      if (retry) throw new GoogleStopped(retry, false);
       if (again !== undefined) response = await attempt(again);
       if (response.status === 401) {
         options.heard(options.service, { kind: "agent" });
@@ -642,38 +637,35 @@ export function googleMcp(options: GoogleMcpOptions): {
       if (stopped) throw new Error(stopped);
       if (answering) delete run.answer;
       let result: unknown;
-      const key = run.holds ? leavingKey(tool, args) : undefined;
-      const entry = () => run.holds?.();
-      if (key) leaving.set(key, [...(leaving.get(key) ?? []), entry]);
+      const key = leavingKey(tool, args);
       try {
-        result = await client.callTool(
-          {
-            name: tool,
-            arguments: args,
-            ...(answering
-              ? {
-                  inputResponses: {
-                    [answering.state.key]: {
-                      action: "accept",
-                      content: { [answering.state.property]: answering.answer.choice },
-                    },
-                  },
-                  ...(answering.state.requestState !== undefined
-                    ? { requestState: answering.state.requestState }
-                    : {}),
-                }
-              : {}),
-          } as never,
-          { allowInputRequired: true } as never,
+        result = await same.run(
+          key,
+          () => run.holds?.(),
+          () =>
+            client.callTool(
+              {
+                name: tool,
+                arguments: args,
+                ...(answering
+                  ? {
+                      inputResponses: {
+                        [answering.state.key]: {
+                          action: "accept",
+                          content: { [answering.state.property]: answering.answer.choice },
+                        },
+                      },
+                      ...(answering.state.requestState !== undefined
+                        ? { requestState: answering.state.requestState }
+                        : {}),
+                    }
+                  : {}),
+              } as never,
+              { allowInputRequired: true } as never,
+            ),
         );
       } catch (error) {
         return failed(error, change);
-      } finally {
-        if (key) {
-          const rest = (leaving.get(key) ?? []).filter((one) => one !== entry);
-          if (rest.length) leaving.set(key, rest);
-          else leaving.delete(key);
-        }
       }
       if (isInputRequiredResult(result))
         throw new GoogleAsksToConfirm(

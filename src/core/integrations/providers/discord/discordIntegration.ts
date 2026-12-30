@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { CustomNetworkMode } from "../../../pi/customApiPolicy";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
 import type { IntegrationBinding, IntegrationConnection, IntegrationKeyField } from "../../binding";
+import { SameRequests } from "../../sameRequests";
 import type { IntegrationKeys } from "../../secrets";
 import { heldApiFetch } from "../mcp/guardedFetch";
 import {
@@ -185,7 +186,7 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
 
   /** The request a use names, bound to the row's own token and Discord's address alone. */
   /** The task calls waiting on a request as it will leave, by what is sent (`wire`). */
-  const pending = new Map<string, Array<() => string | undefined>>();
+  const same = new SameRequests();
   const wire = (method: string, url: string, body: unknown) =>
     JSON.stringify([method, url, body ?? null]);
   const resolve = (input: unknown) => {
@@ -236,15 +237,10 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       signIn: true,
       resolve,
       send: async (url, init) => {
-        // The last read before the request leaves, after Secrets lent the token: one waiting entry for an
-        // identical request that still holds goes with it, and with none left nothing is sent.
-        const waiting = pending.get(wire(init.method ?? "GET", url, init.body));
-        if (waiting?.length) {
-          const at = waiting.findIndex((one) => one() === undefined);
-          // i18n-exempt: words served to the crew, which stay English
-          if (at < 0) throw new DiscordNotSent("this task's reach ended before the request left");
-          waiting.splice(at, 1);
-        }
+        // The last read before the request leaves, after Secrets lent the token: the one running caller's own.
+        const stopped = same.leaving(wire(init.method ?? "GET", url, init.body));
+        // i18n-exempt: words served to the crew, which stay English
+        if (stopped) throw new DiscordNotSent("this task's reach ended before the request left");
         return apiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
       },
     }),
@@ -264,24 +260,20 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       ...(call.body !== undefined ? { body: JSON.stringify(call.body) } : {}),
     };
     let ended: string | undefined;
-    const bound = stands ? resolve(input) : undefined;
+    const bound = resolve(input);
     const key = bound ? wire(bound.method, new URL(bound.url).href, bound.body) : undefined;
-    const entry = () => {
-      ended = stands?.();
-      return ended;
-    };
-    if (key) pending.set(key, [...(pending.get(key) ?? []), entry]);
-    const used = await options.keys
-      .use({
+    const use = () =>
+      options.keys.use({
         id: crypto.randomUUID(),
         reason: m.integrationsDiscordUseReason({ name: bot.bot.name }),
         broker: DISCORD_BROKER,
         input,
-      })
-      .finally(() => {
-        const left = (key ? pending.get(key) : undefined)?.filter((one) => one !== entry) ?? [];
-        if (key) left.length ? pending.set(key, left) : pending.delete(key);
       });
+    const last = () => {
+      ended = stands?.();
+      return ended;
+    };
+    const used = await (key ? same.run(key, last, use) : use());
     // The request did not leave: a refusal at the last read is no unknown outcome.
     if (ended) throw new DiscordNotSent(ended);
     const response = used.state === "completed" ? used.result : undefined;
