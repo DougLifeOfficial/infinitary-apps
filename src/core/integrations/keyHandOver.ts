@@ -92,8 +92,9 @@ export class KeyHandOver {
   /**
    * Start the program with the key, then save and swap it, or add the new
    * connection with it; throws with nothing changed when it cannot, except
-   * that a new connection whose first Use on could not be saved is taken back
-   * out, or kept refused as unchosen when it cannot be (`addingDoor`). The
+   * that a new connection is saved before its first Use on is: when that
+   * cannot be saved the connection is taken back out, or kept refused as
+   * unchosen when it cannot be (`addingDoor`). The
    * caller judges `stands` last, right before this.
    */
   async give(target: KeyTarget, key: IntegrationKeyGiven): Promise<void> {

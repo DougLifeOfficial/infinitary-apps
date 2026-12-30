@@ -580,16 +580,15 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
                 ? (without(listed, ["refreshPending"]) as object)
                 : listed),
               // A view that cannot show a row's empty first choice gets it as unreadable: limited, with no
-              // Use on control, since one would offer a preselected All projects the home refuses. Its row
-              // draws a scope only beside that control, so it also reads Paused, the one status such a row
-              // draws that says the connection serves nothing; Resume then changes nothing the home holds.
+              // Use on control, since one would offer a preselected All projects the home refuses. The
+              // older Integrations row draws a scope only beside that control, and no field it reads says "limited"
+              // without acting on a real setting (Paused's switch clears a real pause), so only Projects shows it.
               integrations: listed.integrations.map((row) =>
                 without(
                   unread.includes("useOnUnchosen") && "useOnUnchosen" in row
                     ? {
                         ...(without(row, ["takesUseOn"]) as object),
                         useOnUnread: true,
-                        paused: true,
                       }
                     : row,
                   rowFields,

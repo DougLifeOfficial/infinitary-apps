@@ -171,6 +171,8 @@ export class ConnectionUseOnGate {
       await this.options.discard(id).catch(() => undefined);
       if (this.options.rows().some((other) => other.connection.id === id)) {
         this.unwritten.add(id);
+        // Taking the row out forgot its note; it is still saved, so it is noted again.
+        if (this.options.store.readUseOn() === undefined) this.note(id);
         kept.push(name);
       } else removed.push(name);
     }
@@ -251,31 +253,39 @@ export class ConnectionUseOnGate {
 
   /**
    * A connection just added serves no project until the captain picks
-   * (`save`). Its entry replaces nothing: a new row has none. While the
-   * saved record cannot be read the row is noted in its own file
-   * (`readUseOnHeld`), so nothing is written over the record and the row stays
-   * the captain's to choose through recovery and restart; a write that fails
-   * leaves the row refused from memory until it is saved, and its door takes
-   * it back out.
+   * (`save`). Its entry replaces nothing: a new row has none. When the
+   * entry cannot be saved, because the saved record cannot be read or the
+   * write fails, no denial can be recorded where an older build reads it, so
+   * the row is refused from memory and its door takes it back out
+   * (`discardUnwritten`). While the record cannot be read a note of the row
+   * is also kept in its own file (`readUseOnHeld`), so a row that could not
+   * be taken out stays the captain's to choose through a restart.
    */
   markUnchosen(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind)) return;
+    const id = row.connection.id;
     const all = this.options.store.readUseOn();
     if (all === undefined) {
-      try {
-        this.options.store.writeUseOnHeld([...this.held(), row.connection.id]);
-      } catch {
-        this.unwritten.add(row.connection.id);
-      }
+      this.unwritten.add(id);
+      this.note(id);
       return;
     }
-    if (all[row.connection.id] !== undefined) return;
-    all[row.connection.id] = "unchosen";
+    if (all[id] !== undefined) return;
+    all[id] = "unchosen";
     try {
       this.options.store.writeUseOn(all);
     } catch {
       // A row the provider already saved must not be reachable: refuse it from memory.
-      this.unwritten.add(row.connection.id);
+      this.unwritten.add(id);
+    }
+  }
+
+  /** Notes a row in its own file, which only carries a refused row through a restart. */
+  private note(id: string): void {
+    try {
+      this.options.store.writeUseOnHeld([...new Set([...this.held(), id])]);
+    } catch {
+      // The row is already refused from memory.
     }
   }
 
@@ -308,19 +318,40 @@ export class ConnectionUseOnGate {
     const saved = savedUseOn(projects);
     if (saved) all[row.connection.id] = saved;
     else delete all[row.connection.id];
-    this.options.store.writeUseOn(all);
-    this.unwritten.delete(row.connection.id);
-    this.releaseHeld(held, (id) => id === row.connection.id || all[id] === "unchosen");
+    const id = row.connection.id;
+    if (saved || !held.has(id)) {
+      // A list in the record wins over a note that stays behind, so the note's removal decides nothing.
+      this.options.store.writeUseOn(all);
+      this.unwritten.delete(id);
+      this.releaseHeld(held, (other) => other === id || all[other] === "unchosen");
+      return;
+    }
+    // All projects is an absent entry, which a note would read as no choice: lift the note first, so an
+    // interruption or a failed write between the two leaves the row on the choice made or still refused.
+    const rest = [...held].filter((other) => other !== id);
+    this.options.store.writeUseOnHeld(rest);
+    try {
+      this.options.store.writeUseOn(all);
+    } catch (error) {
+      try {
+        this.options.store.writeUseOnHeld([...held]);
+      } catch {
+        // Both writes failed: the save throws, and the row is refused from memory until it is saved.
+        this.unwritten.add(id);
+      }
+      throw error;
+    }
+    this.unwritten.delete(id);
   }
 
-  /** Drops the held rows the saved record now answers for. */
+  /** Drops the held rows the saved record now answers for; a note that stays only holds a row the record already names. */
   private releaseHeld(held: Set<string>, answered: (id: string) => boolean): void {
     const rest = [...held].filter((id) => !answered(id));
     if (rest.length === held.size) return;
     try {
       this.options.store.writeUseOnHeld(rest);
     } catch {
-      // The held note stays; it only repeats what the saved record now says.
+      // Left as it was: a note beside a list or an unchosen entry changes nothing the record says.
     }
   }
 

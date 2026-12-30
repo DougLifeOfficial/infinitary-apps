@@ -108,17 +108,23 @@ A connection saved before keeps the Use on it has, and a sign-in again on an exi
 Each add door marks the rows that appeared while it ran, once each, before the first view that shows the row is pushed.
 The doors are the add form, a sign-in, Discord's setup and the Secrets handoff that adds a connection.
 A row cannot be told apart by which overlapping door brought it, so a later choice is never marked again, and a panel's offer is never marked.
-If a mark cannot be written, the rows that door brought are taken back out and the add is refused, saying they were taken back out, so no restart reads a missing entry as All projects;
+If a mark cannot be written, because the saved record cannot be read or the write fails, the rows that door brought are taken back out and the add is refused, saying they were taken back out,
+so no restart reads a missing entry as All projects;
 doors that overlap share that outcome.
-A row that cannot be taken out stays saved and refused as unchosen from memory, and the refusal says so and that a restart may forget it.
-A row added while the file cannot be read is noted in a file of its own (`use-on-held.json`).
-It stays unchosen through the file's recovery and a restart, and the first mate cannot make its first choice meanwhile.
-When the file is rebuilt by the next save, the noted rows are written as unchosen rather than unread.
+The provider saves a connection before its mark is tried, so a short window exists in which the row is saved and not yet marked or taken out.
+A row whose removal also fails stays saved and is refused as unchosen from memory, and the refusal says so and that a restart may forget it.
+While the record cannot be read, such a row is also noted in a file of its own (`use-on-held.json`),
+which holds it unchosen through a restart and through a restored record that does not name it,
+and keeps the first mate from making its first choice.
+When the record is rebuilt by the next save, the noted rows are written as unchosen rather than unread,
+and the captain's choice for a noted row lifts its note, All projects first, since a missing entry is All projects.
+Where the record can be read, a row that could not be taken out has no such note, so a restart forgets that it was unchosen.
 A version without this part reads every other connection's limit and serves nothing on that row, since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
-A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`) and Paused,
-so Projects shows it limited, its Integrations row says it serves nothing, and none can save it a preselected default.
+A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),
+so that window's Projects page shows it limited and none can save it a preselected default.
+That window's Integrations row has no field that shows a limit without acting on a real setting, so it shows the row as connected until the window updates.
 The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
 and one for a code host or the inbox is refused as taking none.
 The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
