@@ -452,6 +452,49 @@ describe("Use on for a connection", () => {
     expect(unchosenIn(restarted(root, notes.names), "Fresh notes")).toBe(true);
   });
 
+  it("takes back only the failing add's own row when adds overlap, and keeps the other add's unfinished row for it", async () => {
+    const { service, row, addNew } = setup();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
+      .mockImplementationOnce(() => {
+        throw new Error("disk full");
+      });
+    const slow = service.useOn.addingDoor(async () => {
+      const added = await service.add("mcp", { name: "Second notes" });
+      await gate;
+      return added;
+    });
+    const settled = expect(slow).rejects.toThrow("Second notes");
+    await vi.waitFor(() =>
+      expect(service.view().integrations.map((entry) => entry.name)).toContain("Second notes"),
+    );
+    expect(write).toHaveBeenCalledTimes(1);
+    write.mockRestore();
+    // The other door finishes while the first add's row has no entry: it is not that door's to take back.
+    await addNew("Fresh notes");
+    expect(row("Second notes").useOnUnchosen).toBe(true);
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    release();
+    await settled;
+    expect(service.view().integrations.map((entry) => entry.name)).toContain("Fresh notes");
+  });
+
+  it("keeps the denial of a row that survived its removal", async () => {
+    const { root, notes, service, row, addNew } = setup();
+    await addNew("Fresh notes");
+    const id = row("Fresh notes").id;
+    const removal = vi.spyOn(notes, "remove").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await service.remove(id);
+    removal.mockRestore();
+    expect(new IntegrationSettingsStore(root).readUseOn()?.[id]).toBe("unchosen");
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+  });
+
   it("does not start an add whose list of what was there cannot be saved, so nothing is added", async () => {
     const { notes, service } = setup();
     const write = vi

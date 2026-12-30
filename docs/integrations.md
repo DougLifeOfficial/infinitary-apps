@@ -127,7 +127,8 @@ has a saved choice or has gone needs none.
 A panel's offer is never marked.
 If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
 A row whose removal also fails stays saved and unchosen: the list is kept, and the refusal says so.
-Doors that overlap share the list, and a row still lacking its entry is one a door has not finished, whichever door added it.
+Doors that overlap share the list, and each door takes back only the rows it brought in, among them a row that reuses an id removed while it ran, so a door never removes another door's unfinished row.
+A row that survives its removal keeps its entry, and with it the denial.
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
 Selected projects writes its list, which is the entry.

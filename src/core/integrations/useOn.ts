@@ -114,8 +114,13 @@ export class ConnectionUseOnGate {
     },
   ) {}
 
-  /** Each running add door's connections from before it began: a row missing from one appeared under it. */
-  private readonly doors = new Set<ReadonlySet<string>>();
+  /**
+   * Each running add door: its connections from before it began, and the ids
+   * removed while it ran. A row is that door's when its id was missing at the
+   * start or was removed and came back, so a replacement that reuses an id is
+   * a new row and another door's row is never taken back by this one.
+   */
+  private readonly doors = new Set<{ before: ReadonlySet<string>; reused: Set<string> }>();
   /** Rows already marked, so a later look never marks one again after the captain chose. */
   private readonly marked = new Set<string>();
 
@@ -143,18 +148,19 @@ export class ConnectionUseOnGate {
    * finish settles it.
    */
   async addingDoor<R>(door: () => Promise<R>): Promise<R> {
-    const before: ReadonlySet<string> = new Set(
-      this.options.rows().map((row) => row.connection.id),
-    );
-    this.begin(before);
-    this.doors.add(before);
+    const own = {
+      before: new Set(this.options.rows().map((row) => row.connection.id)) as ReadonlySet<string>,
+      reused: new Set<string>(),
+    };
+    this.begin(own.before);
+    this.doors.add(own);
     try {
       const done = await door();
       this.markNew();
-      await this.discardUnwritten();
+      await this.discardUnwritten(own);
       return done;
     } finally {
-      this.doors.delete(before);
+      this.doors.delete(own);
       if (this.doors.size === 0) this.settle(false);
     }
   }
@@ -206,19 +212,23 @@ export class ConnectionUseOnGate {
 
   /**
    * A row that came in under an add and has no entry saved is taken back
-   * out, and the add fails saying so. The missing entry marks any unfinished
-   * row, whichever overlapping door added it. A row that cannot be taken
+   * out, and the add fails saying so. Only the door's own rows are taken back:
+   * an overlapping door's unfinished row is left to that door. A row that cannot be taken
    * out stays saved, and stays refused as unchosen through a restart only
    * while the saved list (`awaiting`) can still be read, until the captain chooses.
    */
-  private async discardUnwritten(): Promise<void> {
+  private async discardUnwritten(own: {
+    before: ReadonlySet<string>;
+    reused: ReadonlySet<string>;
+  }): Promise<void> {
     const all = this.options.store.readUseOn();
     const lost = this.options
       .rows()
       .filter(
         (row) =>
           integrationTakesUseOn(row.binding.kind) &&
-          this.awaiting(row.connection.id) &&
+          (!own.before.has(row.connection.id) || own.reused.has(row.connection.id)) &&
+          (this.awaiting(row.connection.id) || own.reused.has(row.connection.id)) &&
           all?.[row.connection.id] === undefined,
       );
     if (lost.length === 0) return;
@@ -256,7 +266,8 @@ export class ConnectionUseOnGate {
     for (const row of rows) {
       const id = row.connection.id;
       if (isPanelConnectionId(id)) continue;
-      if (this.marked.has(id) || ![...this.doors].some((before) => !before.has(id))) continue;
+      const owned = [...this.doors].some((d) => !d.before.has(id) || d.reused.has(id));
+      if (this.marked.has(id) || !owned) continue;
       this.marked.add(id);
       this.markUnchosen(row);
     }
@@ -420,6 +431,10 @@ export class ConnectionUseOnGate {
    * stays unchosen.
    */
   forget(id: string): void {
+    // A row that survived its removal keeps its entry, and the denial with it.
+    if (this.options.rows().some((row) => row.connection.id === id)) return;
+    this.marked.delete(id);
+    for (const door of this.doors) if (door.before.has(id)) door.reused.add(id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
     delete useOn[id];
