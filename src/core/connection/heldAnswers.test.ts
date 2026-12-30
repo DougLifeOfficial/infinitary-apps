@@ -77,9 +77,15 @@ function viewLink(grant: DeviceGrant, heldLimits?: { count: number; bytes: numbe
         bytes = 0;
       });
       const send = socket.send.bind(socket);
-      socket.send = ((data: string, ...rest: never[]) => {
-        sent.push(JSON.parse(String(data)));
-        return send(data, ...rest);
+      // A message past one part's bytes goes out as WebSocket fragments, joined here before it is read.
+      let fragments = "";
+      socket.send = ((data: string, options?: { fin?: boolean }, ...rest: never[]) => {
+        fragments += String(data);
+        if (options?.fin !== false) {
+          sent.push(JSON.parse(fragments));
+          fragments = "";
+        }
+        return send(data, options, ...rest);
       }) as typeof socket.send;
       return socket;
     },
