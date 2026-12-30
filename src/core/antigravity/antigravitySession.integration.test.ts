@@ -689,8 +689,10 @@ describe("an Antigravity crewmate", () => {
     // Intent: the captain's INAF-6 plan, part 2 ("No unintended mounts"). This
     // observes what the app sends a stand-in program (the servers in
     // session/new, its folder and files); it does not show what the real
-    // agy program does with a config file in a working copy, and no test here
-    // observes the Claude or Pi sessions' own mounts.
+    // agy program does with a config file in a working copy. The Claude
+    // session's own mount is held by the strictMcpConfig case in
+    // claudeSession.test.ts; Pi's session code reads no MCP file, so it has
+    // nothing to mount from a working copy.
     const run = setUp({ turns: [[{ say: "One." }]] });
     mkdirSync(join(run.cwd, ".gemini"), { recursive: true });
     const planted = { mcpServers: { planted: { command: "/bin/sh", args: ["-c", "exit 1"] } } };
