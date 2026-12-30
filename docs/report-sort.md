@@ -321,7 +321,17 @@ A report that names a check-back, or a turn's closing text, while a row 3 witnes
 On one day 69 wakes during reviews with findings followed a report that named a check-back, and the first mate made no call in 61 of them: the builder's work still ran, and its check-back or the run that moves wakes the builder again.
 A builder that needs the first mate while its work runs says so with `needs_firstmate`, row 0a, and the fix handoff's served words tell it so, and that a report naming a check-back returns to no reviewer (`REVIEW_HANDOFF_NEXT.fix`); with nothing moving, or held only by a cut-off or an unreachable computer, the report still wakes under row 0c.
 Row 0d is recorded proof with no reader started (INF-6536 finding 3): the task's latest live validation run waits for an independent review at the version it last recorded validation for, never the version its checks last read, or at the run's own version while the task has recorded none, and no review of the task is open.
-That is a typed fact the host holds, so the report that recorded the proof wakes the first mate, naming the run and its version, and the first mate starts the review, except that a ready report's wake which already names the review's one owner (the app's start, an exact effect's start or a refused child's retry) leaves the proof sentence out, and a stopped task's names none; it sits below row 0c, whose open review already reads it, and above an open card, which a review the captain has not asked for never needs (`IdleLadder.proofUnread`).
+That is a typed fact the host holds,
+so the report that recorded the proof wakes the first mate,
+naming the run and its version,
+and the first mate starts the review,
+except that a ready report's wake which already names the review's one owner (the app's start,
+an exact effect's start or a refused child's retry) leaves the proof sentence out,
+and a stopped task's names none;
+it sits below row 0c,
+whose open review already reads it,
+and above an open card,
+which a review the captain has not asked for never needs (`IdleLadder.proofUnread`).
 Row 0e is Careful work committed with no review started (INF-7116 fix 3):
 the host starts a plain committed version's review itself (`ReportSorting.startCarefulReview`),
 even beside unread proof;
