@@ -11,9 +11,10 @@ import { calledTool, sinceLastUser } from "../providerRequest";
 /**
  * A Careful builder that reports one ready version while the first mate is
  * asked for the review of the same work, so the app's start and the first
- * mate's `review_of` ask meet. The first mate's stand-in files the ask the
- * moment the captain's words name the builder (`ASK_NOW`), or holds the
- * filing until the journey releases it (`ASK_HELD`).
+ * mate's `review_of` ask meet. The first mate's stand-in sends the ask at
+ * once when the captain's words name the builder (`ASK_NOW`); the journey
+ * holds and releases the two decision-model responses inside review intake
+ * to choose which request files first.
  */
 
 export const OVERLAP_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with overlapping review asks`;
