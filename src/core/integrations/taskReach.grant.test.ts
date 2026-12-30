@@ -329,9 +329,13 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     await w.callAs("t-docs", "read_note", { title: "A" });
     const [kept] = [...w.asks.asks.keys()];
     await w.service.sendAsk("t-docs", kept as string, "task");
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    expect(carried).toHaveLength(1);
     w.service.configure("mcp-work-notes", { tasksGiven: true });
     w.service.configure("mcp-work-notes", { tasksGiven: false });
     w.restart();
+    // The same allowance comes back, as a closed same-work ancestor's record carries it.
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
     w.ran.length = 0;
     await w.callAs("t-docs", "read_note", { title: "A" });
     expect(w.ran).toEqual([]);
