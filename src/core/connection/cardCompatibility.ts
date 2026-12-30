@@ -586,7 +586,11 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
               integrations: listed.integrations.map((row) =>
                 without(
                   unread.includes("useOnUnchosen") && "useOnUnchosen" in row
-                    ? { ...(without(row, ["takesUseOn"]) as object), useOnUnread: true, paused: true }
+                    ? {
+                        ...(without(row, ["takesUseOn"]) as object),
+                        useOnUnread: true,
+                        paused: true,
+                      }
                     : row,
                   rowFields,
                 ),
