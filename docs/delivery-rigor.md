@@ -779,7 +779,10 @@ The host never infers a stop from a wait on the captain and keeps no round count
    It starts when that version owes its review with no exact effect, no refused review start waiting, no stop that sent the task to the backlog and no check-back or closing words while its work runs.
    It runs from the report's sort and from a report whose ask the relay already woke the first mate for.
    Unread proof on a report whose work still runs keeps row 0d: the first mate starts that reader, and the wake leaves the Careful sentence out.
-   The offer is the ready report itself, bound to the report call it was sorted for (counted when its sort began, kept through a retried sort) and checked again after routing, before the review is filed,
+   The offer is the ready report itself,
+   bound to the report call it was sorted for (counted when its sort began,
+   kept through a retried sort) and checked again after routing,
+   before the review is filed,
    so a stop,
    a later counted report call (even at the same version,
    such as a check-back),
@@ -787,7 +790,10 @@ The host never infers a stop from a wait on the captain and keeps no round count
    `ReviewAlreadyOpen`);
    whichever ask comes second gets "already has a review open".
    The report's version is read at its counted call; the sort, the start and any handoff wait for the turn's end.
-   The checkout is read once more by the commission, before the model choice and routing, and must be the reported version then; a commit made after that read and not yet reported is not detected until a later report offers it.
+   The checkout is read once more by the commission,
+   before the model choice and routing,
+   and must be the reported version then;
+   a commit made after that read and not yet reported is not detected until a later report offers it.
    A relayed ask's wake,
    sent before the app's start,
    says nothing of the review owed, the proof unread or a refused child;
