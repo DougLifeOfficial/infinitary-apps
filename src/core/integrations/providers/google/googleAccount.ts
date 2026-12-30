@@ -41,6 +41,7 @@ import {
 import type { GoogleIntegrationOptions } from "./googleIntegration";
 import { GoogleKeptCalls } from "./keptCalls";
 import {
+  GOOGLE_LABELS,
   GoogleAsksToConfirm,
   type GoogleHeard,
   type GoogleRun,
@@ -458,16 +459,11 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
         heard,
       }),
     );
-  // i18n-exempt: a product name
-  const gmail = mcpOf("gmail", options.endpoints.gmailMcp, "Gmail");
-  // i18n-exempt: a product name
-  const calendar = mcpOf("calendar", options.endpoints.calendarMcp, "Google Calendar");
-  // i18n-exempt: a product name
-  const drive = mcpOf("drive", options.endpoints.driveMcp, "Google Drive");
-  // i18n-exempt: a product name
-  const docs = mcpOf("docs", options.endpoints.docsMcp, "Google Docs");
-  // i18n-exempt: a product name
-  const sheets = mcpOf("sheets", options.endpoints.sheetsMcp, "Google Sheets");
+  const gmail = mcpOf("gmail", options.endpoints.gmailMcp, GOOGLE_LABELS.gmail);
+  const calendar = mcpOf("calendar", options.endpoints.calendarMcp, GOOGLE_LABELS.calendar);
+  const drive = mcpOf("drive", options.endpoints.driveMcp, GOOGLE_LABELS.drive);
+  const docs = mcpOf("docs", options.endpoints.docsMcp, GOOGLE_LABELS.docs);
+  const sheets = mcpOf("sheets", options.endpoints.sheetsMcp, GOOGLE_LABELS.sheets);
   /** Whether the sign-in granted Drive's permission (the captain's answer 2a on INF-6447). */
   const hasDrive = (record: { scopes: readonly string[] } | undefined) =>
     record?.scopes.includes(DRIVE_SCOPE) === true;

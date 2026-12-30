@@ -28,6 +28,16 @@ import type { GoogleKeptCalls, KeptCall } from "./keptCalls";
 
 export type GoogleService = "gmail" | "calendar" | "drive" | "docs" | "sheets";
 
+/** The name each service goes by in its calls' words, their receipts included (`ranWords`). */
+// i18n-exempt: product names
+export const GOOGLE_LABELS: Record<GoogleService, string> = {
+  gmail: "Gmail",
+  calendar: "Google Calendar",
+  drive: "Google Drive",
+  docs: "Google Docs",
+  sheets: "Google Sheets",
+};
+
 /**
  * A response cache that keeps nothing. Once the SDK's client holds a tool
  * list it checks each answer against the tool's output schema, and every
@@ -306,15 +316,21 @@ function literally(words: string): string {
 const LEAD = literally(RAN_LEAD);
 const END = literally(RAN_END);
 
-/** How the first change a receipt names starts (`ranWords`): its service and tool, then its id or the next words. */
-const FIRST_CHANGE = String.raw`[A-Z][\w ]*(?= \(id |, )`;
+/** How a change a receipt names starts (`ranWords`): its service's name, then its tool's. */
+const CHANGE = `(?:${Object.values(GOOGLE_LABELS).map(literally).join("|")}) [a-z][a-z0-9_]*`;
+
+/** How the first change a receipt names starts: then its id or the next change. */
+const FIRST_CHANGE = String.raw`${CHANGE}(?= \(id |, )`;
 
 /**
- * A receipt (`ranWords`): its lead and the start of its first change, then
- * anything up to the first closing words, with no other lead between. The
- * id Google gave a made file can hold any characters, the next change's
- * words included, so the changes are not read one by one: only an id
- * holding the receipt's own lead or closing words can hide what follows it.
+ * A receipt (`ranWords`) in a quote: its lead and the start of its first
+ * change, then anything up to the first closing words, with no other lead
+ * between. The id Google gave a made file can hold any characters, the next
+ * change's words included, so the changes are not read one by one. An id
+ * holding the receipt's own closing words ends it there in a quote, and one
+ * holding its lead leaves it unfound, so a key after those closing words, or
+ * anywhere in that receipt, stays as it is; a receipt's own field is
+ * redacted whole (`redactKept`).
  */
 const RECEIPT = new RegExp(
   String.raw`${LEAD}${FIRST_CHANGE}(?:(?!${LEAD}|${END})[\s\S])*${END}`,
@@ -322,19 +338,17 @@ const RECEIPT = new RegExp(
 );
 
 /**
- * What a receipt cut short holds after its lead: the start of its first
- * change, then its id or the next change, cut anywhere short of the closing
- * words, or the start of those words.
+ * What a receipt cut short holds after its lead, where a key can be in it:
+ * its first change, then its id or the next change, cut anywhere short of
+ * the closing words. One cut sooner holds no id, so no key.
  */
-const RECEIPT_CUT = new RegExp(
-  String.raw`^(?:[A-Z][\w ]*(?:(?: \(id |, [A-Z])(?:(?!${END})[\s\S])*|,[\w ]*)?)?$`,
-);
+const RECEIPT_CUT = new RegExp(String.raw`^${CHANGE}(?: \(id |, ${CHANGE})(?:(?!${END})[\s\S])*$`);
 
 /**
  * `text` with each receipt in it (`ranWords`) passed through `edit`, and the
- * words around them as they were. A receipt is known by its lead, how its
- * first change starts and its closing words, so words that only quote its
- * lead are not one, and words after its closing words are never part of it.
+ * words around them as they were. A receipt is known by its lead, its first
+ * change's service and tool and its closing words, so words that only quote
+ * its lead are not one, and words after its closing words are never part of it.
  * One cut short counts only where the text was cut, right after it with no
  * closing words between: at the `…` ending a clipped quote, or at the line
  * `capWithOverflow` puts under the start it keeps. A saved receipt keeps the

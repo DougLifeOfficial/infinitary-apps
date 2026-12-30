@@ -1087,6 +1087,11 @@ export type CrewSupervisorOptions = {
      * replaced (`IntegrationsService.redactKept`).
      */
     redactKept?: (text: string) => string;
+    /**
+     * A quote an earlier run kept, beside anyone's words, with the keys in
+     * its receipts replaced (`IntegrationsService.redactQuote`).
+     */
+    redactQuote?: (text: string) => string;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

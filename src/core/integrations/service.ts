@@ -61,6 +61,7 @@ import {
   keptRedacted,
   type PanelCaller,
   PlaceError,
+  quoteRedacted,
   requiredInputs,
 } from "./binding";
 import { BrowserSignInWait } from "./browserSignInWait";
@@ -963,6 +964,10 @@ export class IntegrationsService {
   /** `redact` for words an earlier run kept, such as a receipt told again (`keptRedacted`). */
   readonly redactKept = (text: string): string =>
     this.options.bindings.reduce((out, binding) => keptRedacted(binding, out), text);
+
+  /** `redact` for a quote an earlier run kept, beside anyone's words (`quoteRedacted`). */
+  readonly redactQuote = (text: string): string =>
+    this.options.bindings.reduce((out, binding) => quoteRedacted(binding, out), text);
 
   private redacted(answer: IntegrationAnswer): IntegrationAnswer {
     return { ...answer, text: this.redact(answer.text) };

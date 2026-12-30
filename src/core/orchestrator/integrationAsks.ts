@@ -405,6 +405,10 @@ export class IntegrationAsks {
   readonly redactKept = (text: string): string =>
     this.options.integrations?.redactKept?.(text) ?? text;
 
+  /** A quote of anyone's words an earlier version kept, the keys in its receipts replaced. */
+  private readonly redactQuote = (text: string): string =>
+    this.options.integrations?.redactQuote?.(text) ?? text;
+
   /**
    * `facts` with a receipt an earlier version recorded as the place wrote it
    * passed through `redactKept`, so it keeps no key; the same object when
@@ -413,16 +417,17 @@ export class IntegrationAsks {
    * unknown outcome's why, in its first row or in `also`; the ask is known
    * by its id (`isIntegrationAskId`), as the task's list may have let it go.
    * The first mate's own wakes about waiting messages hold an earlier
-   * version's quote of such a wake, as it was served then.
+   * version's quote of such a wake, as it was served then, beside the
+   * captain's words, so they pass through `redactQuote` instead.
    */
   private redactedFacts(facts: WakeFacts): WakeFacts {
     if (facts.kind === "guidance-set-aside") {
-      const excerpt = this.redactKept(facts.excerpt);
+      const excerpt = this.redactQuote(facts.excerpt);
       return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
     }
     if (facts.kind === "finished-open") {
       const waiting = facts.waiting.map((message) => {
-        const excerpt = this.redactKept(message.excerpt);
+        const excerpt = this.redactQuote(message.excerpt);
         return excerpt === message.excerpt ? message : { ...message, excerpt };
       });
       return waiting.some((message, at) => message !== facts.waiting[at])
@@ -446,7 +451,7 @@ export class IntegrationAsks {
 
   /**
    * `facts` with a set-aside notice whose quote passed its length cut again
-   * from a copy of its whole quote passed through `redactKept` (`recut`), as
+   * from a copy of its whole quote passed through `redactQuote` (`recut`), as
    * that quote can hold a receipt past the cut; the same object otherwise.
    * Its quote is cut again before anything edits it, as `recut` matches the
    * cut against the whole quote, at `capWithOverflow`'s own limit, which the
@@ -454,7 +459,7 @@ export class IntegrationAsks {
    */
   private recutFacts(facts: WakeFacts): WakeFacts {
     if (facts.kind !== "guidance-set-aside") return facts;
-    const excerpt = recut(facts.excerpt, SET_ASIDE_TAG, this.redactKept);
+    const excerpt = recut(facts.excerpt, SET_ASIDE_TAG, this.redactQuote);
     return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
   }
 

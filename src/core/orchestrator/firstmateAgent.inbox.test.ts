@@ -15,7 +15,12 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { sourceInstall } from "../../../tests/helpers/sourceInstall";
-import { capWithOverflow, initOverflowDir, SET_ASIDE_TAG } from "../overflow";
+import {
+  capWithOverflow,
+  initOverflowDir,
+  MESSAGE_EXCERPT_LIMIT,
+  SET_ASIDE_TAG,
+} from "../overflow";
 import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, INBOX_GRACE_MS, InboxStore } from "../storage/inboxStore";
@@ -415,9 +420,10 @@ it("INF-2373: a delayed captain request uses the replacement after a pending mod
 /**
  * An earlier build quoted a task's waiting write answer in the first mate's
  * own wakes as it served it, a place's receipt and the key in it included,
- * and the app stopped before the first mate's lane served them. The receipt
- * is synthetic; the redactor stand-in replaces its one kept key, as the
- * integrations' does.
+ * beside the captain's words naming a key-shaped sample, and the app stopped
+ * before the first mate's lane served them. The receipt is synthetic; the
+ * redactor stand-ins replace, as the integrations' do, the key's shape
+ * anywhere in kept words, and a quote's one receipt key alone.
  */
 describe("an earlier build's quote of a saved receipt on the first mate's lane", () => {
   it("serves the finished task's reminder and the set-aside notices with the receipt's key replaced and the rest as queued", async () => {
@@ -434,11 +440,17 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
         why: `The captain chose Not now. Nothing ran. Before Google asked, this action already ran ${made(key)}, which no answer undoes.`,
       },
     });
-    const guidance = "Name the sheet Lens rentals 2027.";
+    const guidance =
+      "Name the sheet Lens rentals 2027. The setup guide's sample key ya29.example is fine to show.";
     // Lanes set aside whose quote passed its length: the receipt is only in the file each names.
     const rows = (words: string) =>
       `${Array.from({ length: 400 }, (_, n) => `${words} ${n + 1}.`).join(" ")} ${answer}`;
-    const long = rows("Add to Lens rentals 2027 the row");
+    // One cut where its words gave way to a pasted table's padding keeps fewer than its limit.
+    const table = Array.from(
+      { length: 220 },
+      (_, n) => `Add to Lens rentals 2027 the row ${n + 1}.`,
+    );
+    const long = `${table.join(" ")}${" ".repeat(2_000)}${answer}`;
     const cut = capWithOverflow(long, SET_ASIDE_TAG);
     const unread = capWithOverflow(rows("Add to Lens repairs the row"), SET_ASIDE_TAG);
     const fileOf = (excerpt: string) => /full text: (.+)\]$/.exec(excerpt)?.[1] ?? "";
@@ -453,7 +465,8 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
         forTask: () => {
           throw new Error("no crewmate calls an integration here");
         },
-        redactKept: (text) => text.split(key).join("[stand-in key]"),
+        redactKept: (text) => text.replace(/ya29\.[\w-]+/g, "[stand-in key]"),
+        redactQuote: (text) => text.split(key).join("[stand-in key]"),
       },
       beforeBoot: ({ db, tasks }) => {
         // Handed to the first mate's turn a grace before the stop: that turn was served its line.
@@ -519,6 +532,7 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
     await drained(f.session, 1);
 
     const served = f.session.prompts[0] ?? "";
+    expect(cut.length).toBeLessThan(MESSAGE_EXCERPT_LIMIT);
     expect(served.split(made("[stand-in key]"))).toHaveLength(3);
     expect(served).not.toContain(key);
     expect(served).toContain(

@@ -642,11 +642,11 @@ describe("Google's questions inside a Docs or Sheets action", () => {
   // An earlier version's reminder of a task's waiting messages, or its
   // notice of messages set aside, quotes the captain's words beside a write
   // answer's receipt, which a quote's length can cut short. The captain's
-  // words here quote the receipt's lead and name a key-shaped sample. The
-  // keys are synthetic.
+  // words here quote the receipt's lead, once going on with their own words,
+  // and name a key-shaped sample. The keys are synthetic.
   it("replaces an earlier run's access key only inside the receipts a kept quote holds", async () => {
     const world = await signedIn();
-    const { redactKept } = world.integrations;
+    const { redactQuote } = world.integrations;
     const key = "ya29.a0-earlier-run";
     const lead = "Before Google asked, this action already ran";
     const asked = `What does "${lead}" mean? The setup guide's sample key ya29.example is fine to show.`;
@@ -654,11 +654,11 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     const told = (kept: string) =>
       `The captain chose Not now. Nothing ran. ${ran(kept)}, which no answer undoes.`;
 
-    expect(redactKept(asked)).toBe(asked);
+    expect(redactQuote(asked)).toBe(asked);
     const clippedAsk = `${asked.slice(0, asked.indexOf(" is fine"))}…`;
-    expect(redactKept(clippedAsk)).toBe(clippedAsk);
-    expect(redactKept(`${asked} ${told(key)}`)).toBe(`${asked} ${told(REDACTED)}`);
-    expect(redactKept(`${asked} ${told(key).slice(0, -5)}…`)).toBe(
+    expect(redactQuote(clippedAsk)).toBe(clippedAsk);
+    expect(redactQuote(`${asked} ${told(key)}`)).toBe(`${asked} ${told(REDACTED)}`);
+    expect(redactQuote(`${asked} ${told(key).slice(0, -5)}…`)).toBe(
       `${asked} ${told(REDACTED).slice(0, -5)}…`,
     );
     const whole = `${asked} ${told(key)}`;
@@ -667,21 +667,32 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       measure: true,
     });
     expect(cut).toContain("\n[truncated ");
-    expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
+    expect(redactQuote(cut)).toBe(cut.replace(key, REDACTED));
     // The same line once the app could not keep the whole quote's file names none.
     const unkept = cut.replace(/; full text: [^\n]+\]$/, "]");
     expect(unkept).toMatch(/\n\[truncated \d+ more characters\]$/);
-    expect(redactKept(unkept)).toBe(unkept.replace(key, REDACTED));
+    expect(redactQuote(unkept)).toBe(unkept.replace(key, REDACTED));
     // The captain's words after a whole receipt, cut past its sample key.
     const after = `${told(key)} ${asked}`;
     const clippedAfter = `${after.slice(0, after.indexOf(" is fine"))}…`;
-    expect(redactKept(clippedAfter)).toBe(clippedAfter.replace(key, REDACTED));
+    expect(redactQuote(clippedAfter)).toBe(clippedAfter.replace(key, REDACTED));
     const cutAfter = capWithOverflow(after, SET_ASIDE_TAG, {
       limit: after.indexOf(" is fine"),
       measure: true,
     });
-    expect(redactKept(cutAfter)).toBe(cutAfter.replace(key, REDACTED));
-    expect(redactKept(cutAfter)).toContain("sample key ya29.example");
+    expect(redactQuote(cutAfter)).toBe(cutAfter.replace(key, REDACTED));
+    expect(redactQuote(cutAfter)).toContain("sample key ya29.example");
+    // The captain's words going on from the whole lead, cut past their sample key.
+    const own = `${told(key)} Why "${lead} Drive, Sheets" when I only pasted the sample key ya29.example?`;
+    const clippedOwn = `${own.slice(0, own.indexOf("?"))}…`;
+    expect(redactQuote(clippedOwn)).toBe(clippedOwn.replace(key, REDACTED));
+    expect(redactQuote(clippedOwn)).toContain("the sample key ya29.example…");
+    const cutOwn = capWithOverflow(own, SET_ASIDE_TAG, {
+      limit: own.indexOf("?"),
+      measure: true,
+    });
+    expect(redactQuote(cutOwn)).toBe(cutOwn.replace(key, REDACTED));
+    expect(redactQuote(cutOwn)).toContain("the sample key ya29.example\n");
   });
 
   // Google names a file it made by an id of its own choosing, which the
@@ -691,7 +702,7 @@ describe("Google's questions inside a Docs or Sheets action", () => {
   // of it. The key is synthetic.
   it("replaces an access key in a receipt the binding wrote around a made file's id holding the words between two changes", async () => {
     const world = await signedIn();
-    const { redactKept } = world.integrations;
+    const { redactKept, redactQuote } = world.integrations;
     const key = "ya29.a0-earlier-run";
     world.google.knobs.madeIds.push(`1nEw(a), B(${key})`);
     const { question } = await askedAfterTheFile(world);
@@ -710,8 +721,40 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       limit: quote.indexOf(key) + key.length,
       measure: true,
     });
-    expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
-    expect(redactKept(cut)).toContain(`Google Drive create_file (id 1nEw(a), B(${REDACTED}\n`);
+    expect(redactQuote(cut)).toBe(cut.replace(key, REDACTED));
+    expect(redactQuote(cut)).toContain(`Google Drive create_file (id 1nEw(a), B(${REDACTED}\n`);
+  });
+
+  // An id can hold a receipt's own closing words and its lead too, which no
+  // quote tells from one receipt's end and other words after it. Its own
+  // field, and an outcome kept from it, are redacted whole: as the binding
+  // wrote it, and as an earlier version kept it, whole or clipped. The key is
+  // synthetic.
+  it("replaces an access key anywhere in a receipt's own field, whatever its made file's id holds", async () => {
+    const world = await signedIn();
+    const { redactKept } = world.integrations;
+    const key = "ya29.a0-earlier-run";
+    const id = (kept: string) =>
+      `1nEw, which no answer undoes. Before Google asked, this action already ran B(${kept})`;
+    world.google.knobs.madeIds.push(id(key));
+    const { question, sent } = await askedAfterTheFile(world);
+    const ran = (kept: string) =>
+      `Before Google asked, this action already ran Google Drive create_file (id ${id(kept)}), which no answer undoes.`;
+    const kept = world.tasks.get("task-1")?.delivery?.writeAsks?.find((ask) => ask.id === question);
+    if (kept?.kind !== "integration" || !kept.confirm) throw new Error("Sheets' question is kept");
+
+    expect(kept.confirm.ran).toBe(ran(REDACTED));
+    expect(sent.outcome.kind === "refused" && sent.outcome.why).toContain(ran(REDACTED));
+    const older = { ...kept, id: "iaolderquest2", confirm: { ...kept.confirm, ran: ran(key) } };
+    world.tasks.delivery.keepWriteAsk("task-1", older);
+    await world.restart();
+    const declined = await world.integrations.sendAsk("task-1", older.id, "deny");
+    expect(declined.outcome.kind === "refused" && declined.outcome.why).toContain(ran(REDACTED));
+    expect(JSON.stringify(declined.outcome)).not.toContain(key);
+    const why = `The captain chose Not now. Nothing ran. ${ran(key)}`;
+    expect(redactKept(why)).toBe(`The captain chose Not now. Nothing ran. ${ran(REDACTED)}`);
+    const clipped = `${why.slice(0, why.indexOf(key) + key.length)}…`;
+    expect(redactKept(clipped)).toBe(clipped.replace(key, REDACTED));
   });
 
   // The app quits or the sign-in goes between Google's question and the click:

@@ -137,13 +137,13 @@ function plainText(file: string): string {
  *
  * Anyone's words can end in such a line, so the excerpt stays as it is when
  * the line names no file in this folder under `tag`. A file there is this
- * excerpt's own only when the excerpt is longer than `limit`, since
- * `capWithOverflow` returns a text no longer than that as it came, and the
- * file is a plain one whose start cut at `limit` is this excerpt's. A file
- * already gone, or an edit that changes nothing, leaves the excerpt as it
- * is. When the file is not shown to be this excerpt's own, cannot be read,
- * or its edited copy cannot be written, the line names no file, so nothing
- * points at a whole text left unedited.
+ * excerpt's own only when it is a plain one as long as `limit` and the count
+ * the line names, whose start cut at `limit` is this excerpt's. Words that
+ * quote a whole excerpt, line and all, read as that excerpt. A file already
+ * gone, or an edit that changes nothing, leaves the excerpt as it is. When
+ * the file is not shown to be this excerpt's own, cannot be read, or its
+ * edited copy cannot be written, the line names no file, so nothing points
+ * at a whole text left unedited.
  */
 export function recut(
   excerpt: string,
@@ -157,14 +157,14 @@ export function recut(
   if (!basename(file).startsWith(`${tag}-`) || extname(file) !== ".txt") return excerpt;
   const head = excerpt.slice(0, line.index);
   const unkept = `${head}\n[truncated ${line[1]} more characters]`;
-  if (excerpt.length <= limit) return unkept;
   let text: string;
   try {
     text = plainText(file);
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "ENOENT" ? excerpt : unkept;
   }
-  if (cutText(text, limit).trimEnd() !== head) return unkept;
+  if (text.length !== limit + Number(line[1]) || cutText(text, limit).trimEnd() !== head)
+    return unkept;
   const edited = edit(text);
   if (edited === text) return excerpt;
   try {

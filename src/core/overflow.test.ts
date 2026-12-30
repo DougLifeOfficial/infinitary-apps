@@ -134,7 +134,9 @@ describe("capWithOverflow", () => {
 
   // Anyone's words can end in a line like the one under a cut text. A file
   // outside this folder or of another kind is not a notice's; one of the
-  // kind is read only when it is a plain file whose text gives the cut.
+  // kind is read only when it is a plain file whose length and start give
+  // the cut: here one of the same start and another length, and a link to
+  // a file that would give it.
   it("leaves a line naming a file of no notice as it is, and names no file the cut cannot be shown to own", () => {
     const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
     const upper = (whole: string) => whole.toUpperCase();
@@ -142,8 +144,11 @@ describe("capWithOverflow", () => {
     writeFileSync(elsewhere, text);
     const report = capWithOverflow(text, "task-report", { limit: 40 });
     const other = capWithOverflow(`Track lens repairs. ${text}`, SET_ASIDE_TAG, { limit: 40 });
+    const longer = `${text}Add one for the lens after it.`;
+    const longerCut = capWithOverflow(longer, SET_ASIDE_TAG, { limit: 40 });
+    const same = capWithOverflow(text, SET_ASIDE_TAG, { limit: 40 });
     const link = join(dir, `${SET_ASIDE_TAG}-linked.txt`);
-    symlinkSync(fileOf(other), link);
+    symlinkSync(fileOf(same), link);
     const head = text.slice(0, 40).trimEnd();
     const omitted = text.length - 40;
     const named = (file: string) =>
@@ -154,33 +159,43 @@ describe("capWithOverflow", () => {
     expect(recut(named(elsewhere), SET_ASIDE_TAG, upper, 40)).toBe(named(elsewhere));
     expect(recut(report, SET_ASIDE_TAG, upper, 40)).toBe(report);
     expect(recut(named(fileOf(other)), SET_ASIDE_TAG, upper, 40)).toBe(unkept);
+    expect(recut(named(fileOf(longerCut)), SET_ASIDE_TAG, upper, 40)).toBe(unkept);
     expect(recut(named(link), SET_ASIDE_TAG, upper, 40)).toBe(unkept);
     expect(readdirSync(dir).sort()).toEqual(before);
     expect(readFileSync(elsewhere, "utf8")).toBe(text);
     expect(readFileSync(fileOf(other), "utf8")).toBe(`Track lens repairs. ${text}`);
+    expect(readFileSync(fileOf(longerCut), "utf8")).toBe(longer);
+    expect(readFileSync(fileOf(same), "utf8")).toBe(text);
   });
 
-  // Only a cut returns more than its limit, so a line under fewer words is a
-  // quote's, even one naming a file of the kind whose start those words
-  // repeat: here a notice cut where its words gave way to spaces, quoted whole
-  // in guidance set aside later. Two notices whose whole texts share their
-  // start and length each get their own.
-  it("never copies another notice's whole text for a quote of its line, and copies each cut's own", () => {
+  // A cut can keep far fewer words than its limit where they gave way to
+  // spaces, as a pasted table's padding does, and its words past the cut
+  // still get their copy. A line quoted under other words names no file,
+  // and two notices whose whole texts share their start and length each get
+  // their own.
+  it("copies each cut's own whole text, one cut short at spaces too, and never another's for a quote of its line", () => {
     const upper = (whole: string) => whole.toUpperCase();
     const rows = "Add to Lens rentals 2027 the next row. ".repeat(50);
-    const spaced = capWithOverflow(
-      `${rows}${" ".repeat(MESSAGE_EXCERPT_LIMIT)}Then track lens repairs.`,
+    const whole = `${rows}${" ".repeat(MESSAGE_EXCERPT_LIMIT)}Then track lens repairs.`;
+    const spaced = capWithOverflow(whole, SET_ASIDE_TAG);
+    const quoted = capWithOverflow(
+      `Read the rest of it:${spaced.slice(spaced.lastIndexOf("\n"))}`,
       SET_ASIDE_TAG,
     );
-    const quoted = capWithOverflow(spaced, SET_ASIDE_TAG);
     const start = "Add to Lens rentals 2027 the next row. ".repeat(300);
     const first = capWithOverflow(`${start}Then track lens repairs.`, SET_ASIDE_TAG);
     const second = capWithOverflow(`${start}Then track lens returns.`, SET_ASIDE_TAG);
     const before = readdirSync(dir).sort();
 
-    expect(quoted).toBe(spaced);
-    expect(recut(quoted, SET_ASIDE_TAG, upper)).toBe(spaced.replace(/; full text: [^\n]+\]$/, "]"));
+    expect(spaced.length).toBeLessThan(MESSAGE_EXCERPT_LIMIT);
+    expect(recut(quoted, SET_ASIDE_TAG, upper)).toBe(quoted.replace(/; full text: [^\n]+\]$/, "]"));
     expect(readdirSync(dir).sort()).toEqual(before);
+    const copied = recut(spaced, SET_ASIDE_TAG, upper);
+    expect(copied).toBe(
+      `${rows.toUpperCase().trimEnd()}\n[truncated ${whole.length - MESSAGE_EXCERPT_LIMIT} more characters; full text: ${fileOf(copied)}]`,
+    );
+    expect(readFileSync(fileOf(copied), "utf8")).toBe(whole.toUpperCase());
+    expect(readFileSync(fileOf(spaced), "utf8")).toBe(whole);
     const again = recut(second, SET_ASIDE_TAG, upper);
     expect(second.slice(0, second.lastIndexOf("\n"))).toBe(first.slice(0, first.lastIndexOf("\n")));
     expect(readFileSync(fileOf(again), "utf8")).toBe(

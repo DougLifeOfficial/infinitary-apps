@@ -133,6 +133,11 @@ export function keptRedacted(binding: IntegrationBinding, text: string): string 
   return binding.redactKept ? binding.redactKept(text) : (binding.redact?.(text) ?? text);
 }
 
+/** A quote an earlier run kept, through a kind's `redactQuote`, or its `redact` when it has none. */
+export function quoteRedacted(binding: IntegrationBinding, text: string): string {
+  return binding.redactQuote ? binding.redactQuote(text) : (binding.redact?.(text) ?? text);
+}
+
 /**
  * The input names an action's schema requires at its top level, for the
  * integrations list beside each action's rule: a caller that never opened
@@ -515,12 +520,17 @@ export type IntegrationBinding = {
   /**
    * `redact` for words an earlier run kept, such as a place's receipt or an
    * outcome told again: a key the kind no longer holds in memory, renewed
-   * since or from before a restart, is replaced too, known by its shape.
-   * Never used on an answer, where text of that shape may be anyone's words.
-   * A quote an earlier run kept can hold anyone's words beside a receipt,
-   * so the shape is matched only inside the kind's own receipts.
+   * since or from before a restart, is replaced too, known by its shape,
+   * anywhere in them. Never used on an answer, where text of that shape may
+   * be anyone's words.
    */
   redactKept?: (text: string) => string;
+  /**
+   * `redactKept` for a quote an earlier run kept, which can hold anyone's
+   * words beside a receipt: the shape is matched only inside the kind's own
+   * receipts, as far as the quote's words show where one starts and ends.
+   */
+  redactQuote?: (text: string) => string;
   /**
    * Its answers and event summaries carry words anyone can write, such as
    * a message or an invitation: the label they reach every agent under,
