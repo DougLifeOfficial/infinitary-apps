@@ -128,14 +128,13 @@ export type IntegrationActionSpec = {
   warns?: (input: unknown) => IntegrationAsk["warns"];
 };
 
-/** Words an earlier run kept, through a kind's `redactKept`, or its `redact` when it has none. */
-export function keptRedacted(binding: IntegrationBinding, text: string): string {
-  return binding.redactKept ? binding.redactKept(text) : (binding.redact?.(text) ?? text);
-}
-
-/** A quote an earlier run kept, through a kind's `redactQuote`, or its `redact` when it has none. */
-export function quoteRedacted(binding: IntegrationBinding, text: string): string {
-  return binding.redactQuote ? binding.redactQuote(text) : (binding.redact?.(text) ?? text);
+/** `text` through each kind's redactor `how`, or its `redact` when it has none. */
+export function redactedBy(
+  bindings: readonly IntegrationBinding[],
+  how: "redact" | "redactKept" | "redactQuote",
+  text: string,
+): string {
+  return bindings.reduce((out, one) => (one[how] ?? one.redact)?.(out) ?? out, text);
 }
 
 /**
@@ -526,9 +525,10 @@ export type IntegrationBinding = {
    */
   redactKept?: (text: string) => string;
   /**
-   * `redactKept` for a quote an earlier run kept, which can hold anyone's
-   * words beside a receipt: the shape is matched only inside the kind's own
-   * receipts, as far as the quote's words show where one starts and ends.
+   * `redact` for a quote an earlier run kept with no saved row to read it
+   * from again, which can hold anyone's words beside a receipt: the quote
+   * is cut where the first of the kind's own receipts that holds a key's
+   * shape starts, as no words show where a quoted receipt ends.
    */
   redactQuote?: (text: string) => string;
   /**

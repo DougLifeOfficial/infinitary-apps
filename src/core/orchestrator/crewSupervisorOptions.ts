@@ -1088,8 +1088,9 @@ export type CrewSupervisorOptions = {
      */
     redactKept?: (text: string) => string;
     /**
-     * A quote an earlier run kept, beside anyone's words, with the keys in
-     * its receipts replaced (`IntegrationsService.redactQuote`).
+     * A quote an earlier run kept beside anyone's words, with no saved row
+     * to read it from, cut before a receipt holding a key
+     * (`IntegrationsService.redactQuote`).
      */
     redactQuote?: (text: string) => string;
   };

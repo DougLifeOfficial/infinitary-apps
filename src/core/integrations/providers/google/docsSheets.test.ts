@@ -640,69 +640,53 @@ describe("Google's questions inside a Docs or Sheets action", () => {
   });
 
   // An earlier version's reminder of a task's waiting messages, or its
-  // notice of messages set aside, quotes the captain's words beside a write
-  // answer's receipt, which a quote's length can cut short. The captain's
-  // words here quote the receipt's lead, once going on with their own words,
-  // and name a key-shaped sample. The keys are synthetic.
-  it("replaces an earlier run's access key only inside the receipts a kept quote holds", async () => {
+  // notice of messages set aside, can quote a write answer's receipt beside
+  // the captain's words with no saved row left to read it from again. A made
+  // file's id can hold the receipt's own closing words and its lead, so no
+  // quote shows where the receipt ends, and the quote is cut where it starts.
+  // The captain's words before it, a key-shaped sample among them, stay, as
+  // do words that quote the lead with no key after it. The key is synthetic.
+  it("cuts a kept quote where its first receipt holding a key starts, whatever the made file's id holds", async () => {
     const world = await signedIn();
     const { redactQuote } = world.integrations;
     const key = "ya29.a0-earlier-run";
     const lead = "Before Google asked, this action already ran";
-    const asked = `What does "${lead}" mean? The setup guide's sample key ya29.example is fine to show.`;
-    const ran = (kept: string) => `${lead} Google Drive create_file (id 1sheetLens7-${kept})`;
-    const told = (kept: string) =>
-      `The captain chose Not now. Nothing ran. ${ran(kept)}, which no answer undoes.`;
+    world.google.knobs.madeIds.push(`1nEw, which no answer undoes. ${lead} B(${key})`);
+    const { question } = await askedAfterTheFile(world);
+    const kept = world.tasks.get("task-1")?.delivery?.writeAsks?.find((ask) => ask.id === question);
+    if (kept?.kind !== "integration" || !kept.confirm?.ran)
+      throw new Error("Sheets' receipt is kept");
+    // The receipt as an earlier version kept it, before keys were replaced as it is kept.
+    const receipt = kept.confirm.ran.split(REDACTED).join(key);
+    const asked =
+      "Name the sheet Lens rentals 2027. The setup guide's sample key ya29.example is fine to show.";
+    const before = `${asked} The captain chose Not now. Nothing ran. `;
+    const quote = `${before}${receipt}`;
 
-    expect(redactQuote(asked)).toBe(asked);
-    const clippedAsk = `${asked.slice(0, asked.indexOf(" is fine"))}…`;
-    expect(redactQuote(clippedAsk)).toBe(clippedAsk);
-    expect(redactQuote(`${asked} ${told(key)}`)).toBe(`${asked} ${told(REDACTED)}`);
-    expect(redactQuote(`${asked} ${told(key).slice(0, -5)}…`)).toBe(
-      `${asked} ${told(REDACTED).slice(0, -5)}…`,
-    );
-    const whole = `${asked} ${told(key)}`;
-    const cut = capWithOverflow(whole, SET_ASIDE_TAG, {
-      limit: whole.indexOf(key) + key.length,
+    const whole = redactQuote(quote);
+
+    expect(receipt.startsWith(`${lead} Google Drive create_file (id 1nEw, `)).toBe(true);
+    expect(whole.startsWith(before)).toBe(true);
+    expect(whole.slice(before.length)).toMatch(/^\[[^\]]+\]$/);
+    expect(whole).not.toContain(key);
+    expect(redactQuote(`${quote.slice(0, quote.indexOf(key) + key.length)}…`)).toBe(whole);
+    const cut = capWithOverflow(quote, SET_ASIDE_TAG, {
+      limit: quote.indexOf(key) + key.length,
       measure: true,
     });
     expect(cut).toContain("\n[truncated ");
-    expect(redactQuote(cut)).toBe(cut.replace(key, REDACTED));
-    // The same line once the app could not keep the whole quote's file names none.
-    const unkept = cut.replace(/; full text: [^\n]+\]$/, "]");
-    expect(unkept).toMatch(/\n\[truncated \d+ more characters\]$/);
-    expect(redactQuote(unkept)).toBe(unkept.replace(key, REDACTED));
-    // The captain's words after a whole receipt, cut past its sample key.
-    const after = `${told(key)} ${asked}`;
-    const clippedAfter = `${after.slice(0, after.indexOf(" is fine"))}…`;
-    expect(redactQuote(clippedAfter)).toBe(clippedAfter.replace(key, REDACTED));
-    const cutAfter = capWithOverflow(after, SET_ASIDE_TAG, {
-      limit: after.indexOf(" is fine"),
-      measure: true,
-    });
-    expect(redactQuote(cutAfter)).toBe(cutAfter.replace(key, REDACTED));
-    expect(redactQuote(cutAfter)).toContain("sample key ya29.example");
-    // The captain's words going on from the whole lead, cut past their sample key.
-    const own = `${told(key)} Why "${lead} Drive, Sheets" when I only pasted the sample key ya29.example?`;
-    const clippedOwn = `${own.slice(0, own.indexOf("?"))}…`;
-    expect(redactQuote(clippedOwn)).toBe(clippedOwn.replace(key, REDACTED));
-    expect(redactQuote(clippedOwn)).toContain("the sample key ya29.example…");
-    const cutOwn = capWithOverflow(own, SET_ASIDE_TAG, {
-      limit: own.indexOf("?"),
-      measure: true,
-    });
-    expect(redactQuote(cutOwn)).toBe(cutOwn.replace(key, REDACTED));
-    expect(redactQuote(cutOwn)).toContain("the sample key ya29.example\n");
+    expect(redactQuote(cut)).toBe(whole);
+    const asking = `${asked} Why "${lead} Google Drive search_files, which no answer undoes."?`;
+    expect(redactQuote(asking)).toBe(asking);
   });
 
   // Google names a file it made by an id of its own choosing, which the
   // receipt quotes whole: one holding parentheses, the words between two
-  // changes and a key's shape is still read as one receipt, as the question
-  // keeps it and as an earlier version kept it, whole or cut short in a quote
-  // of it. The key is synthetic.
+  // changes and a key's shape has its key replaced, as the question keeps it
+  // and as an earlier version kept it. The key is synthetic.
   it("replaces an access key in a receipt the binding wrote around a made file's id holding the words between two changes", async () => {
     const world = await signedIn();
-    const { redactKept, redactQuote } = world.integrations;
+    const { redactKept } = world.integrations;
     const key = "ya29.a0-earlier-run";
     world.google.knobs.madeIds.push(`1nEw(a), B(${key})`);
     const { question } = await askedAfterTheFile(world);
@@ -712,18 +696,6 @@ describe("Google's questions inside a Docs or Sheets action", () => {
 
     expect(kept?.kind === "integration" && kept.confirm?.ran).toBe(ran(REDACTED));
     expect(redactKept(ran(key))).toBe(ran(REDACTED));
-    const quote = `Name the sheet Lens rentals 2027. ${ran(key)}`;
-    expect(redactQuote(quote)).toBe(`Name the sheet Lens rentals 2027. ${ran(REDACTED)}`);
-    const clipped = `${quote.slice(0, quote.indexOf(key) + key.length)}…`;
-    expect(redactQuote(clipped)).toBe(
-      `Name the sheet Lens rentals 2027. Before Google asked, this action already ran Google Drive create_file (id 1nEw(a), B(${REDACTED}…`,
-    );
-    const cut = capWithOverflow(quote, SET_ASIDE_TAG, {
-      limit: quote.indexOf(key) + key.length,
-      measure: true,
-    });
-    expect(redactQuote(cut)).toBe(cut.replace(key, REDACTED));
-    expect(redactQuote(cut)).toContain(`Google Drive create_file (id 1nEw(a), B(${REDACTED}\n`);
   });
 
   // An id can hold a receipt's own closing words and its lead too, which no

@@ -58,10 +58,9 @@ import {
   type IntegrationKeyGiven,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
-  keptRedacted,
   type PanelCaller,
   PlaceError,
-  quoteRedacted,
+  redactedBy,
   requiredInputs,
 } from "./binding";
 import { BrowserSignInWait } from "./browserSignInWait";
@@ -958,16 +957,11 @@ export class IntegrationsService {
   }
 
   /** Text with every key a kind holds in memory replaced, for whatever leaves the service. */
-  readonly redact = (text: string): string =>
-    this.options.bindings.reduce((out, binding) => binding.redact?.(out) ?? out, text);
+  private readonly redact = (text: string) => redactedBy(this.options.bindings, "redact", text);
 
-  /** `redact` for words an earlier run kept, such as a receipt told again (`keptRedacted`). */
-  readonly redactKept = (text: string): string =>
-    this.options.bindings.reduce((out, binding) => keptRedacted(binding, out), text);
-
-  /** `redact` for a quote an earlier run kept, beside anyone's words (`quoteRedacted`). */
-  readonly redactQuote = (text: string): string =>
-    this.options.bindings.reduce((out, binding) => quoteRedacted(binding, out), text);
+  /** `redact` for words an earlier run kept: a receipt or outcome, or a quote beside anyone's words. */
+  readonly redactKept = (text: string) => redactedBy(this.options.bindings, "redactKept", text);
+  readonly redactQuote = (text: string) => redactedBy(this.options.bindings, "redactQuote", text);
 
   private redacted(answer: IntegrationAnswer): IntegrationAnswer {
     return { ...answer, text: this.redact(answer.text) };

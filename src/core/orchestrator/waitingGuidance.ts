@@ -21,7 +21,7 @@ import { renderWake, replyWordsSpan, type WakeBody } from "./wakes";
  * the inbox tells them outside their delivery (`InboxStore.tellFactsAs`),
  * before anything is cut.
  */
-function excerptOf(inbox: InboxStore, row: InboxRow): string {
+export function waitingExcerpt(inbox: InboxStore, row: InboxRow): string {
   let wake: WakeBody = row.facts
     ? { facts: row.facts, ...(row.ways ? { ways: row.ways } : {}) }
     : (row.text ?? "");
@@ -47,7 +47,7 @@ export function waitingGuidance(inbox: InboxStore, taskId: string, now: number):
     ageMs: Math.max(0, now - row.createdAt),
     state: row.deliveredAt !== null ? "handed" : row.attempts > 0 ? "tried" : "queued",
     attempts: row.attempts,
-    excerpt: excerptOf(inbox, row),
+    excerpt: waitingExcerpt(inbox, row),
   }));
 }
 

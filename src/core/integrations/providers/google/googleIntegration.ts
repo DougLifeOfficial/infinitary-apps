@@ -31,7 +31,7 @@ import {
   type RenewingClient,
   SECRETS_LOCKED,
 } from "./googleAccount";
-import { editReceipts } from "./mcp";
+import { beforeReceipt } from "./mcp";
 import {
   GOOGLE_REQUEST_TIMEOUT_MS,
   type GoogleTokenExchange,
@@ -101,9 +101,9 @@ export const GOOGLE_OTHER_ACCOUNT_WAIT_MS = 10 * 60_000;
 
 /**
  * Google's access keys, which begin `ya29.`, as `redactKept` knows them in
- * a receipt or an outcome an earlier run kept, and `redactQuote` inside the
- * receipts a quote holds (`editReceipts`): the words a quote holds beside
- * one, such as the captain's in a reminder of waiting messages, are
+ * a receipt or an outcome an earlier run kept, and `redactQuote` after a
+ * receipt's start in a quote (`beforeReceipt`): the words a quote holds
+ * before it, such as the captain's in a reminder of waiting messages, are
  * anyone's. A period after the key is left: it ends the sentence.
  */
 const ACCESS_KEY = /ya29\.[\w-]+(?:\.[\w-]+)*/g;
@@ -565,8 +565,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     },
     redact,
     redactKept: (text) => redact(text).replace(ACCESS_KEY, REDACTED),
-    redactQuote: (text) =>
-      editReceipts(redact(text), (receipt) => receipt.replace(ACCESS_KEY, REDACTED)),
+    redactQuote: (text) => beforeReceipt(redact(text), ACCESS_KEY),
     call: (id, action, input, caller, confirmed) => byId(id).call(action, input, caller, confirmed),
     look: (id, event, cursor, filter) => byId(id).look(event, cursor, filter),
     close: async () => {

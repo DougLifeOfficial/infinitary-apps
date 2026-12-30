@@ -1,15 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import {
-  appendFileSync,
-  closeSync,
-  constants,
-  fstatSync,
-  lstatSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join } from "node:path";
@@ -98,80 +88,24 @@ export function capWithOverflow(
 
 /**
  * The line `capWithOverflow` puts under the start of a text it keeps: how
- * much it cut, then the file with the whole text, which `recut` leaves out
- * when it could not keep one.
+ * much it cut, then the file with the whole text.
  */
-const CUT_LINE = /\n\[truncated (\d+) more characters(?:; full text: ([^\n]+))?\]$/;
-
-/** Where `capWithOverflow` cut `text`, keeping its start: the index of the line it put under it. */
-export function cutLineAt(text: string): number | undefined {
-  return CUT_LINE.exec(text)?.index;
-}
-
-/** How a whole text is opened to be read again: never through a link, and never waiting on a pipe. */
-const OPEN_PLAIN = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+const CUT_LINE = /\n\[truncated (\d+) more characters; full text: ([^\n]+)\]$/;
 
 /**
- * The text of `file`, refused when it is not a plain file. Windows has no
- * O_NOFOLLOW, so the opened file's identity is checked against the one at
- * its name.
+ * `excerpt` with the line `capWithOverflow` put under the start it kept
+ * naming no file, when that file is one it wrote in this folder under
+ * `tag`; as it is otherwise. The file is neither read nor changed: a turn
+ * may have been handed that line already, and nothing in the excerpt shows
+ * the file is its own, as anyone's words can end in such a line.
  */
-function plainText(file: string): string {
-  const fd = openSync(file, OPEN_PLAIN);
-  try {
-    const held = fstatSync(fd);
-    const named = lstatSync(file);
-    if (!held.isFile() || !named.isFile() || held.ino !== named.ino || held.dev !== named.dev)
-      throw new Error(`${file} is not a plain file`);
-    return readFileSync(fd, "utf8");
-  } finally {
-    closeSync(fd);
-  }
-}
-
-/**
- * `excerpt`, which `capWithOverflow` cut under `tag` at `limit` keeping its
- * start, cut again from its whole text as `edit` reads it, so its line names
- * a new file. The file it named stays as it was, since a turn may have been
- * handed that line already.
- *
- * Anyone's words can end in such a line, so the excerpt stays as it is when
- * the line names no file in this folder under `tag`. A file there is this
- * excerpt's own only when it is a plain one as long as `limit` and the count
- * the line names, whose start cut at `limit` is this excerpt's. Words that
- * quote a whole excerpt, line and all, read as that excerpt. A file already
- * gone, or an edit that changes nothing, leaves the excerpt as it is. When
- * the file is not shown to be this excerpt's own, cannot be read, or its
- * edited copy cannot be written, the line names no file, so nothing points
- * at a whole text left unedited.
- */
-export function recut(
-  excerpt: string,
-  tag: string,
-  edit: (text: string) => string,
-  limit = MESSAGE_EXCERPT_LIMIT,
-): string {
+export function withoutCutFile(excerpt: string, tag: string): string {
   const line = CUT_LINE.exec(excerpt);
   const file = line?.[2];
   if (!line || file === undefined || dirname(file) !== dirFor()) return excerpt;
   if (!basename(file).startsWith(`${tag}-`) || extname(file) !== ".txt") return excerpt;
-  const head = excerpt.slice(0, line.index);
-  const unkept = `${head}\n[truncated ${line[1]} more characters]`;
-  let text: string;
-  try {
-    text = plainText(file);
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOENT" ? excerpt : unkept;
-  }
-  if (text.length !== limit + Number(line[1]) || cutText(text, limit).trimEnd() !== head)
-    return unkept;
-  const edited = edit(text);
-  if (edited === text) return excerpt;
-  try {
-    return capWithOverflow(edited, tag, { limit });
-  } catch {
-    return unkept;
-  }
+  // i18n-exempt: served to a model, never shown to a person
+  return `${excerpt.slice(0, line.index)}\n[truncated ${line[1]} more characters]`;
 }
 
 /**

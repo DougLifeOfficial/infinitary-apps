@@ -1,6 +1,6 @@
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
@@ -421,42 +421,39 @@ it("INF-2373: a delayed captain request uses the replacement after a pending mod
  * An earlier build quoted a task's waiting write answer in the first mate's
  * own wakes as it served it, a place's receipt and the key in it included,
  * beside the captain's words naming a key-shaped sample, and the app stopped
- * before the first mate's lane served them. The receipt is synthetic; the
- * redactor stand-ins replace, as the integrations' do, the key's shape
- * anywhere in kept words, and a quote's one receipt key alone.
+ * before the first mate's lane served them. A reminder's quote of a message
+ * its task's lane still keeps is read from that message again; any other
+ * quote has no saved row to read, and a set-aside notice's line names no
+ * file. The receipt is synthetic; the redactor stand-ins replace, as the
+ * integrations' do, the key's shape anywhere in kept words, and cut a quote
+ * where a receipt holding the key starts.
  */
 describe("an earlier build's quote of a saved receipt on the first mate's lane", () => {
-  it("serves the finished task's reminder and the set-aside notices with the receipt's key replaced and the rest as queued", async () => {
+  it("serves the finished task's reminder from its kept messages and the set-aside notices cut before the receipt", async () => {
     initOverflowDir(scratchDir("set-aside-overflow-"));
     const key = "ya29.synthetic-kept-key";
+    const lead = "Before Google asked, this action already ran ";
     const made = (id: string) => `Google Drive create_file (id 1sheetLens7-${id})`;
-    const answer = renderWake({
-      facts: {
+    const facts = (id: string) =>
+      ({
         kind: "write-answered",
         ask: "ia-tabs",
         call: "create_spreadsheet",
         place: "Google",
         outcome: "refused",
-        why: `The captain chose Not now. Nothing ran. Before Google asked, this action already ran ${made(key)}, which no answer undoes.`,
-      },
-    });
+        why: `The captain chose Not now. Nothing ran. ${lead}${made(id)}, which no answer undoes.`,
+      }) as const;
+    const answer = renderWake({ facts: facts(key) });
+    const quoted = excerptOf(answer);
     const guidance =
       "Name the sheet Lens rentals 2027. The setup guide's sample key ya29.example is fine to show.";
-    // Lanes set aside whose quote passed its length: the receipt is only in the file each names.
-    const rows = (words: string) =>
-      `${Array.from({ length: 400 }, (_, n) => `${words} ${n + 1}.`).join(" ")} ${answer}`;
-    // One cut where its words gave way to a pasted table's padding keeps fewer than its limit.
-    const table = Array.from(
-      { length: 220 },
-      (_, n) => `Add to Lens rentals 2027 the row ${n + 1}.`,
-    );
-    const long = `${table.join(" ")}${" ".repeat(2_000)}${answer}`;
+    // A lane set aside whose quote passed its length: the receipt is only in the file it names.
+    const long = `${Array.from({ length: 400 }, (_, n) => `Add to Lens repairs the row ${n + 1}.`).join(" ")} ${answer}`;
     const cut = capWithOverflow(long, SET_ASIDE_TAG);
-    const unread = capWithOverflow(rows("Add to Lens repairs the row"), SET_ASIDE_TAG);
     const fileOf = (excerpt: string) => /full text: (.+)\]$/.exec(excerpt)?.[1] ?? "";
-    chmodSync(fileOf(unread), 0o000);
-    onTestFinished(() => chmodSync(fileOf(unread), 0o600));
     let handed = -1;
+    let answered = -1;
+    let asked = -1;
     const task = { id: "lens", title: "Track lens rentals" };
     const finishedAt = Date.now() - 2 * 3_600_000;
     const f = setup({
@@ -466,7 +463,12 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
           throw new Error("no crewmate calls an integration here");
         },
         redactKept: (text) => text.replace(/ya29\.[\w-]+/g, "[stand-in key]"),
-        redactQuote: (text) => text.split(key).join("[stand-in key]"),
+        redactQuote: (text) => {
+          const at = text.indexOf(lead);
+          return at >= 0 && /ya29\./.test(text.slice(at))
+            ? `${text.slice(0, at)}[stand-in cut]`
+            : text;
+        },
       },
       beforeBoot: ({ db, tasks }) => {
         // Handed to the first mate's turn a grace before the stop: that turn was served its line.
@@ -480,6 +482,11 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
           ) ?? -1;
         inbox.markDelivered([handed]);
         recoverHomeInbox(inbox, tasks, { endedUnexpectedly: false });
+        // The task's own messages, handed to the crewmate's turn that never finished with them.
+        answered = inbox.enqueue(task.id, { facts: facts(key) });
+        asked = inbox.enqueue(task.id, guidance);
+        inbox.markDelivered([answered, asked]);
+        const handedTo = { ageMs: 3_600_000, state: "handed", attempts: 1 } as const;
         inbox.enqueueWake(
           FIRSTMATE_RECIPIENT,
           {
@@ -489,14 +496,9 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
               key: "LENS-4",
               finishedMs: Date.now() - finishedAt,
               waiting: [
-                {
-                  id: 41,
-                  ageMs: 3_600_000,
-                  state: "handed",
-                  attempts: 1,
-                  excerpt: excerptOf(answer),
-                },
-                { id: 42, ageMs: 600_000, state: "queued", attempts: 0, excerpt: guidance },
+                { id: answered, ...handedTo, excerpt: quoted },
+                { id: asked, ...handedTo, excerpt: guidance },
+                { id: asked + 1_000, ...handedTo, excerpt: quoted },
               ],
             },
             once: finishedOpenOnce(finishedAt),
@@ -517,35 +519,38 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
           "agent",
           task.id,
         );
-        inbox.enqueueWake(
-          FIRSTMATE_RECIPIENT,
-          { facts: { kind: "guidance-set-aside", task, attempts: 5, excerpt: unread } },
-          "agent",
-          task.id,
-        );
       },
     });
-    const returned = new InboxStore(f.db).get(handed)?.facts;
-    const again = returned?.kind === "guidance-set-aside" ? fileOf(returned.excerpt) : "";
 
     f.agent.pokeInbox();
     await drained(f.session, 1);
 
     const served = f.session.prompts[0] ?? "";
-    expect(cut.length).toBeLessThan(MESSAGE_EXCERPT_LIMIT);
-    expect(served.split(made("[stand-in key]"))).toHaveLength(3);
+    const reread = excerptOf(renderWake({ facts: facts("[stand-in key]") }));
     expect(served).not.toContain(key);
+    expect(served.split(made("[stand-in key]"))).toHaveLength(2);
     expect(served).toContain(
-      `message 41, queued 1h ago and handed to a turn that never finished with it: "[fm-op] the captain's click on ask ia-tabs (create_spreadsheet) sent nothing: The captain chose Not now. Nothing ran.`,
+      `message ${answered}, queued 1h ago and handed to a turn that never finished with it: "${reread}"`,
     );
-    expect(served).toContain(`message 42, queued 10m ago and not delivered yet: "${guidance}"`);
-    expect(served).toContain(`${guidance} [fm-op] the captain's click on ask ia-tabs`);
-    expect(served.split("full text: ")).toHaveLength(2);
-    expect(served).toContain(`full text: ${again}]`);
-    expect(served).not.toContain(fileOf(cut));
-    expect(readFileSync(again, "utf8")).toBe(long.split(key).join("[stand-in key]"));
+    expect(served).toContain(
+      `message ${asked}, queued 1h ago and handed to a turn that never finished with it: "${guidance}"`,
+    );
+    expect(served).toContain(
+      `message ${asked + 1_000}, queued 1h ago and handed to a turn that never finished with it: "${quoted.slice(0, quoted.indexOf(lead))}[stand-in cut]"`,
+    );
+    expect(served).toContain(`${guidance} ${answer.slice(0, answer.indexOf(lead))}[stand-in cut]`);
+    const head = cut.slice(0, cut.lastIndexOf("\n"));
+    expect(served).toContain(
+      `${head}\n[truncated ${long.length - MESSAGE_EXCERPT_LIMIT} more characters]`,
+    );
+    expect(served).not.toContain("full text: ");
     expect(readFileSync(fileOf(cut), "utf8")).toBe(long);
-    expect(served).toContain(`${unread.slice(0, unread.lastIndexOf("; full text: "))}].`);
+    expect(new InboxStore(f.db).get(handed)?.facts).toEqual({
+      kind: "guidance-set-aside",
+      task,
+      attempts: 5,
+      excerpt: `${head}\n[truncated ${long.length - MESSAGE_EXCERPT_LIMIT} more characters]`,
+    });
     f.session.emitTurnEnd("Asked the crewmate about the lens sheet.");
     f.session.resolveNextPrompt();
     await tick();

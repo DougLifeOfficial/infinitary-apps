@@ -21,7 +21,7 @@ import {
   replacedWhy,
   withRan,
 } from "../integrations";
-import { recut, SET_ASIDE_TAG } from "../overflow";
+import { SET_ASIDE_TAG, withoutCutFile } from "../overflow";
 import type { InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGates } from "../tasks/taskHolds";
@@ -35,6 +35,7 @@ import type { WriteAskSent } from "./githubGateway";
 import { integrationAheadCard } from "./integrationAheadCard";
 import { askKey, integrationApprovalCard } from "./integrationApprovalCard";
 import { type AnswerAsker, askerOf, sharedAnswers } from "./sharedAnswers";
+import { waitingExcerpt } from "./waitingGuidance";
 import { innerFactsOf, mapGuidance, type TypedWake, type WakeFacts } from "./wakes";
 
 /** What the integration asks reach of the supervisor beyond its options. */
@@ -65,6 +66,10 @@ export class IntegrationAsks {
     private readonly host: IntegrationAsksHost,
   ) {
     const { inbox } = options;
+    // A row a turn still holds is never rewritten: the first mate's excerpt
+    // of it reads it redacted (`waitingGuidance`), as does a reminder's quote
+    // of it read again below.
+    inbox.tellFactsAs((facts) => this.redactedFacts(facts));
     // The supervisor makes this once at start, before either lane serves a
     // row. Every waiting row is read, since no one kind names where an
     // earlier version put a receipt (`redactedFacts`).
@@ -72,9 +77,6 @@ export class IntegrationAsks {
     // Kept for the store's life: rows the quit's cut turns put back are
     // redacted too, before the next start reads them.
     inbox.onReturned((ids) => this.redactQueued(ids.flatMap((id) => inbox.get(id) ?? [])));
-    // A row a turn still holds is never rewritten: the first mate's excerpt
-    // of it reads it redacted (`waitingGuidance`).
-    inbox.tellFactsAs((facts) => this.redactedFacts(facts));
   }
 
   /**
@@ -405,7 +407,7 @@ export class IntegrationAsks {
   readonly redactKept = (text: string): string =>
     this.options.integrations?.redactKept?.(text) ?? text;
 
-  /** A quote of anyone's words an earlier version kept, the keys in its receipts replaced. */
+  /** A quote of anyone's words an earlier version kept, with no saved row to read it from. */
   private readonly redactQuote = (text: string): string =>
     this.options.integrations?.redactQuote?.(text) ?? text;
 
@@ -418,16 +420,25 @@ export class IntegrationAsks {
    * by its id (`isIntegrationAskId`), as the task's list may have let it go.
    * The first mate's own wakes about waiting messages hold an earlier
    * version's quote of such a wake, as it was served then, beside the
-   * captain's words, so they pass through `redactQuote` instead.
+   * captain's words. A reminder's quote of a message its task's lane still
+   * keeps is read from that message again (`waitingExcerpt`). Any other
+   * quote has no saved row to read, so it passes through `redactQuote`, and
+   * a set-aside notice's line names no file (`withoutCutFile`), as nothing
+   * shows the file it names is the notice's own.
    */
   private redactedFacts(facts: WakeFacts): WakeFacts {
     if (facts.kind === "guidance-set-aside") {
-      const excerpt = this.redactQuote(facts.excerpt);
+      const excerpt = this.redactQuote(withoutCutFile(facts.excerpt, SET_ASIDE_TAG));
       return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
     }
     if (facts.kind === "finished-open") {
+      const { inbox } = this.options;
       const waiting = facts.waiting.map((message) => {
-        const excerpt = this.redactQuote(message.excerpt);
+        const row = inbox.get(message.id);
+        const excerpt =
+          row?.recipient === facts.task.id
+            ? waitingExcerpt(inbox, row)
+            : this.redactQuote(message.excerpt);
         return excerpt === message.excerpt ? message : { ...message, excerpt };
       });
       return waiting.some((message, at) => message !== facts.waiting[at])
@@ -450,22 +461,8 @@ export class IntegrationAsks {
   }
 
   /**
-   * `facts` with a set-aside notice whose quote passed its length cut again
-   * from a copy of its whole quote passed through `redactQuote` (`recut`), as
-   * that quote can hold a receipt past the cut; the same object otherwise.
-   * Its quote is cut again before anything edits it, as `recut` matches the
-   * cut against the whole quote, at `capWithOverflow`'s own limit, which the
-   * notice's quote is cut at (`CrewWatch.escalateTaskGuidance`).
-   */
-  private recutFacts(facts: WakeFacts): WakeFacts {
-    if (facts.kind !== "guidance-set-aside") return facts;
-    const excerpt = recut(facts.excerpt, SET_ASIDE_TAG, this.redactQuote);
-    return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
-  }
-
-  /**
    * Waiting rows an earlier version queued are written again as
-   * `recutFacts` and `redactedFacts` read them, in place (`InboxStore.revise`): each keeps
+   * `redactedFacts` reads them, in place (`InboxStore.revise`): each keeps
    * its id, its place in the lane and its once-name, and nothing is sent or
    * told again. Rows in flight are left as they are, as their turn was
    * handed them: each is passed here again as it comes back to its lane
@@ -475,7 +472,7 @@ export class IntegrationAsks {
   private redactQueued(rows: readonly InboxRow[]): void {
     const { inbox } = this.options;
     for (const row of rows) {
-      const facts = row.facts && this.redactedFacts(this.recutFacts(row.facts));
+      const facts = row.facts && this.redactedFacts(row.facts);
       if (facts && facts !== row.facts)
         inbox.revise(row.id, { facts, ...(row.ways ? { ways: row.ways } : {}) });
     }
