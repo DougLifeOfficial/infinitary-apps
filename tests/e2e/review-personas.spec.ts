@@ -86,18 +86,22 @@ test("a project's review personas are created, edited and deleted by keys alone"
       },
     ]);
 
-    // The keys alone: from Create, real Tab presses reach the saved instructions, Edit and Delete in turn.
+    // The keys alone: Create follows the rows, so real Shift+Tab presses from it reach Delete, Edit and the saved instructions, and Tab walks back to Create.
     await focusOn(create);
-    await page.keyboard.press("Tab");
-    await expect(instructions.locator("summary")).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(
-      row.getByRole("button", { name: m.settingsProjectsPersonasEditNamed({ name: NAME }) }),
-    ).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(
-      row.getByRole("button", { name: m.settingsProjectsPersonasDeleteNamed({ name: NAME }) }),
-    ).toBeFocused();
+    const rowDelete = row.getByRole("button", {
+      name: m.settingsProjectsPersonasDeleteNamed({ name: NAME }),
+    });
+    const rowEdit = row.getByRole("button", {
+      name: m.settingsProjectsPersonasEditNamed({ name: NAME }),
+    });
+    for (const stop of [rowDelete, rowEdit, instructions.locator("summary")]) {
+      await page.keyboard.press("Shift+Tab");
+      await expect(stop).toBeFocused();
+    }
+    for (const stop of [rowEdit, rowDelete, create]) {
+      await page.keyboard.press("Tab");
+      await expect(stop).toBeFocused();
+    }
 
     await heroShot(app, page, { region: personas, name: "review-personas" });
 
