@@ -494,6 +494,12 @@ describe("review personas", () => {
       join(broken, "runbook.json"),
       `{"id": "${ReviewPersonas.runbookId("shop-repo")}"`,
     );
+    const unnamed = join(personal, "b-unnamed");
+    mkdirSync(unnamed);
+    writeFileSync(
+      join(unnamed, "runbook.json"),
+      JSON.stringify({ id: ReviewPersonas.runbookId("shop-repo") }),
+    );
     expect((await personas.save("shop-repo", payments)).personas).toHaveLength(1);
     expect((await personas.list("site-repo")).length).toBe(0);
   });
