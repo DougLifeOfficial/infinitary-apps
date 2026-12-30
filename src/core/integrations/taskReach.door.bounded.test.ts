@@ -85,6 +85,7 @@ const panel = {
 async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationActionSpec) {
   const root = scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
+  let prepared = 0;
   const binding: IntegrationBinding = {
     kind: "mcp",
     connections: () => [
@@ -98,6 +99,9 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
         actions: [READ, SEND],
       },
     ],
+    prepare: async () => {
+      prepared += 1;
+    },
     check: async () => {},
     remove: () => {},
     call: async (_id, action) => {
@@ -187,6 +191,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
 
   // Every door.
   const ranBefore = ran.length;
+  const preparedBefore = prepared;
   const keptBefore = asks.asks.size;
   const answers: unknown[] = [await reach.call(input)];
   const shown = caller === "firstmate" ? undefined : await reach.show();
@@ -203,7 +208,15 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
       ? await click(waiting, yes === "task" || yes === "ahead" ? "task" : "once")
       : undefined;
   rmSync(root, { recursive: true, force: true });
-  return { ran: ran.length - ranBefore, keptAsks, answers, listing, shown, clicked };
+  return {
+    prepared: prepared - preparedBefore,
+    ran: ran.length - ranBefore,
+    keptAsks,
+    answers,
+    listing,
+    shown,
+    clicked,
+  };
 }
 
 /** The refusal's words (`TaskReachGate.refused`), wherever an answer carries them, an ask-ahead row's included. */
@@ -223,6 +236,9 @@ describe("only tasks given it over every case up to its bound", () => {
             cases += 1;
             if (!reaches(caller, marked, spec)) {
               if (yes !== "none") refusedWithYes += 1;
+              // A refusal comes before the connection is prepared: nothing started.
+              expect(marked, label).toBe(true);
+              expect(result.prepared, label).toBe(0);
               expect(result.ran, label).toBe(0);
               expect(result.keptAsks, label).toBe(0);
               for (const answer of result.answers) expect(refusedByReach(answer), label).toBe(true);
