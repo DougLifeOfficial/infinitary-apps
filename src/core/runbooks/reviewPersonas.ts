@@ -13,7 +13,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { PolicyLocked } from "@shared/managedPolicy";
 import {
@@ -145,7 +145,6 @@ export class ReviewPersonas {
         throw new Error(m.settingsProjectsPersonasTextRefused({ tool: unknown[0] ?? "" }));
       const dir = this.dir(repoId);
       const owned = await this.owned(dir, repoId);
-      if (owned) await this.sweep(dir, owned);
       const manifest = owned ?? this.fresh(repoId, project);
       const sections = [...crewSectionsOf(manifest)];
       const named = (name: string) => name.trim().toLowerCase();
@@ -175,7 +174,15 @@ export class ReviewPersonas {
       if (earlierFile) texts.delete(earlierFile);
       texts.set(section.file, `${parsed.text}\n`);
       await this.check(next, texts);
-      await this.publish(dir, next, section.file, texts.get(section.file) as string);
+      await this.publish(
+        dir,
+        owned ? next : undefined,
+        next,
+        section.file,
+        texts.get(section.file) as string,
+      );
+      // Published: a text the manifest before this one named is this writer's to retire, and a failure to is not the save's.
+      if (owned && earlierFile) await this.retire(dir, [earlierFile]);
       this.heard();
       return {
         repoId,
@@ -197,14 +204,14 @@ export class ReviewPersonas {
       const kept = sections.filter((s) => s.file !== removed.file);
       const next = { ...manifest, crew: kept };
       const texts = await this.texts(dir, kept);
-      if (kept.length > 0) await this.writeManifest(dir, next);
-      else await unlink(join(dir, "runbook.json"));
-      // Published: what follows only tidies, and a failure of it never turns the change into a refusal.
-      // A removed text stays until the next write, so a reader of the manifest before this one finds it.
-      if (kept.length === 0) {
-        await this.sweep(dir, next);
-        await rmdir(dir).catch(() => {});
-      }
+      if (kept.length > 0) {
+        await this.writeManifest(dir, next);
+        await this.retire(dir, [removed.file]);
+      } else
+        await this.remove(
+          dir,
+          sections.map((section) => section.file),
+        );
       this.heard();
       return {
         repoId,
@@ -269,12 +276,15 @@ export class ReviewPersonas {
         throw refuse();
       },
     );
-    if (!found) return undefined;
+    if (!found) {
+      await this.unclaimed(dir, repoId);
+      return undefined;
+    }
     if (!found.isDirectory()) throw refuse();
-    const entries = await readdir(dir);
-    // A last delete that removed the manifest but not a text file leaves only
-    // plain files this writer names: nothing to serve and nothing foreign, so the place stays usable.
-    if (await this.leftovers(dir, entries)) return undefined;
+    if ((await readdir(dir)).length === 0) {
+      await this.unclaimed(dir, repoId);
+      return undefined;
+    }
     let manifest: RunbookManifest;
     try {
       manifest = checkRunbookFiles(dir);
@@ -282,19 +292,50 @@ export class ReviewPersonas {
       throw refuse();
     }
     if (manifest.projects?.[0] !== repoId || !ReviewPersonas.owns(manifest)) throw refuse();
+    await this.unclaimed(dir, repoId);
     return manifest;
   }
-  private async leftovers(dir: string, entries: string[]): Promise<boolean> {
-    if (!entries.every((entry) => PERSONA_FILE.test(entry))) return false;
-    for (const entry of entries) if (!(await lstat(join(dir, entry))).isFile()) return false;
-    return true;
+  /**
+   * Refuses while another personal runbook folder names this id: the runbook
+   * list keeps the first it admits, so a save here would report success for
+   * guidance no review reads. Neither folder is touched.
+   */
+  private async unclaimed(dir: string, repoId: string): Promise<void> {
+    const id = ReviewPersonas.runbookId(repoId);
+    for (const entry of await readdir(this.root).catch(() => [] as string[])) {
+      const other = join(this.root, entry);
+      if (other === dir) continue;
+      const claimed = await readFile(join(other, "runbook.json"), "utf8").then(
+        (text) => (JSON.parse(text) as { id?: unknown }).id === id,
+        () => false,
+      );
+      if (claimed) throw new Error(m.settingsProjectsPersonasFolderTaken());
+    }
   }
-  /** Removes the revisions the manifest no longer names, which the write before kept for readers still on the earlier manifest. */
-  private async sweep(dir: string, manifest: RunbookManifest): Promise<void> {
-    const named = new Set(crewSectionsOf(manifest).map((section) => section.file));
-    for (const entry of await readdir(dir).catch(() => [] as string[]))
-      if (PERSONA_FILE.test(entry) && !named.has(entry))
-        await rm(join(dir, entry), { force: true }).catch(() => {});
+  /**
+   * Removes text files the superseded manifest named: only what this writer
+   * published is retired, never a file found at the place by its name. The
+   * folder's other files are left as they are.
+   */
+  private async retire(dir: string, files: string[]): Promise<void> {
+    for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
+  }
+  /** Removes the folder of a last persona: whole when it holds only the manifest and the texts it names, else only those, so a file that is not this writer's stays. */
+  private async remove(dir: string, files: string[]): Promise<void> {
+    const entries = await readdir(dir);
+    if (entries.every((entry) => entry === "runbook.json" || files.includes(entry))) {
+      const gone = this.sibling("retired");
+      await rename(dir, gone);
+      await rm(gone, { recursive: true, force: true }).catch(() => {});
+      return;
+    }
+    await unlink(join(dir, "runbook.json"));
+    await this.retire(dir, files);
+    await rmdir(dir).catch(() => {});
+  }
+  /** A name beside the runbooks folder, which the runbook list never reads, for what is staged or retired whole. */
+  private sibling(kind: string): string {
+    return join(dirname(this.root), `.review-personas-${kind}-${randomBytes(6).toString("hex")}`);
   }
   private async texts(
     dir: string,
@@ -338,19 +379,35 @@ export class ReviewPersonas {
     }
   }
   /**
-   * Puts a staged change in place: the new text under a name no manifest
-   * names yet, then the manifest by one rename, which is what a review sees.
-   * A file a review may be reading is never rewritten, and a failure before
-   * that rename removes only what this call made and leaves the earlier
-   * manifest serving.
+   * Puts a checked change in place. A first persona is built whole in a folder
+   * beside the runbooks and moved in by one rename, so an interrupted write
+   * leaves nothing at the place. A later one puts the new text under a name no
+   * manifest names yet, then the manifest by one rename, which is what a review
+   * sees: a file a review may be reading is never rewritten, and a failure
+   * before that rename removes only what this call made.
    */
   private async publish(
     dir: string,
+    earlier: RunbookManifest | undefined,
     manifest: RunbookManifest,
     file: string,
     text: string,
   ): Promise<void> {
-    const made = await mkdir(dir, { recursive: true });
+    if (!earlier) {
+      const stage = this.sibling("staging");
+      try {
+        await mkdir(this.root, { recursive: true });
+        await mkdir(stage);
+        await writeFile(join(stage, file), text);
+        await writeFile(join(stage, "runbook.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+        await rmdir(dir).catch(() => {});
+        await rename(stage, dir);
+      } catch (error) {
+        await rm(stage, { recursive: true, force: true }).catch(() => {});
+        throw error;
+      }
+      return;
+    }
     let wrote = false;
     try {
       await this.place(dir, join(dir, file), text, false);
@@ -358,7 +415,6 @@ export class ReviewPersonas {
       await this.writeManifest(dir, manifest);
     } catch (error) {
       if (wrote) await rm(join(dir, file), { force: true }).catch(() => {});
-      if (made !== undefined) await rmdir(dir).catch(() => {});
       throw error;
     }
   }

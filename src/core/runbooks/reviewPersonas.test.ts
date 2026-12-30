@@ -1,12 +1,4 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { runbookViewSchema } from "@shared/runbooks";
@@ -141,11 +133,9 @@ describe("review personas", () => {
     });
     const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
     const secrets = readdirSync(folder).filter((f) => f.startsWith(`${id}.`));
-    // The reader of the manifest before this delete may still be on the text, so it stays until the next write sweeps it.
-    expect(secrets).toHaveLength(1);
+    expect(secrets).toEqual([]);
     expect(books.reviewSections(review("shop-repo", ["a.sql"])).join()).not.toContain("No keys.");
     await personas.save("shop-repo", { name: "Links", when: [], text: "One." });
-    expect(readdirSync(folder).filter((f) => f.startsWith(`${id}.`))).toEqual([]);
     await personas.delete(
       "shop-repo",
       (await personas.list("shop-repo")).find((p) => p.name === "Links")?.id as string,
@@ -441,13 +431,46 @@ describe("review personas", () => {
       ),
     ).toEqual(before);
     expect((await personas.list("shop-repo"))[0]?.text).toBe(payments.text);
-    // A last delete that lost its text file's removal leaves only that file: the place is not foreign.
-    const text = readdirSync(folder).find((f) => f.endsWith(".md")) as string;
-    rmSync(join(folder, "runbook.json"));
-    expect(await personas.list("shop-repo")).toEqual([]);
-    const again = await personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." });
-    expect(again.personas.map((p) => p.name)).toEqual(["Secrets"]);
-    expect(readdirSync(folder)).toContain(text);
+    // A file at the place that no manifest names is not this writer's: reads and saves go on around it and never remove it, and a last delete leaves the folder with it.
+    writeFileSync(join(folder, "notes.abcdef.md"), "Someone's own notes.");
+    expect((await personas.list("shop-repo"))[0]?.text).toBe(payments.text);
+    const saved = await personas.save("shop-repo", { ...payments, id, text: "Replaced." });
+    expect(readFileSync(join(folder, "notes.abcdef.md"), "utf8")).toBe("Someone's own notes.");
+    await personas.delete("shop-repo", saved.personas[0]?.id as string);
+    expect(readdirSync(folder)).toEqual(["notes.abcdef.md"]);
+  });
+
+  it("builds a first persona beside the runbooks, so an interrupted write leaves nothing at its place", async () => {
+    const { personal, personas } = setup();
+    const staging = join(personal, "..");
+    const staged = () => readdirSync(staging).filter((f) => f.startsWith(".review-personas-"));
+    await personas.save("shop-repo", payments);
+    expect(staged()).toEqual([]);
+    // A staging folder an earlier crash left beside the runbooks is not a runbook and blocks nothing.
+    mkdirSync(join(staging, ".review-personas-staging-aaaaaaaaaaaa"));
+    expect((await personas.save("site-repo", payments)).personas).toHaveLength(1);
+    rmSync(join(staging, ".review-personas-staging-aaaaaaaaaaaa"), { recursive: true });
+  });
+
+  it("refuses a save while another personal folder names the project's runbook id, and touches neither", async () => {
+    const { personal, personas } = setup();
+    const other = join(personal, "a-earlier-folder");
+    mkdirSync(other);
+    writeFileSync(
+      join(other, "runbook.json"),
+      JSON.stringify({
+        id: ReviewPersonas.runbookId("shop-repo"),
+        name: "Mine",
+        description: "Authored",
+        author: "Me",
+        version: "1.0.0",
+      }),
+    );
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(readdirSync(other)).toEqual(["runbook.json"]);
+    expect(existsSync(join(personal, ReviewPersonas.runbookId("shop-repo")))).toBe(false);
   });
 
   it("holds back the persona runbook that came after a review conversation opened, and keeps the ones it opened with", async () => {

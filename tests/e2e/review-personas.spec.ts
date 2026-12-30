@@ -150,6 +150,12 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(editor).toHaveCount(0);
     await expect(row).toHaveCount(0);
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
+    // The row that held focus is gone: focus is on Create, and the next real key reaches it.
+    await expect(create).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(editor).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
 
     // A folder at a project's place that the writer did not make is refused and kept: the page says it could not read, offers no Create, and recovers once the folder is gone.
     const { repo: other } = await page.evaluate(() =>

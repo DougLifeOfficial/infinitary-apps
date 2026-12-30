@@ -347,25 +347,32 @@ limited to that repository by its `projects` list: a `runbook.json` with one cre
 A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
 so a file a review may be reading is never rewritten.
 The runbook's name is the repository's name and its description is empty;
-the Runbooks lists on the desktop and the phone word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
+the Runbooks lists on the desktop, and the phone's layout of them on the desktop, word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
 and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
+The native iPhone, iPad and Android readers pass the shared page only that reply, so their row keeps the repository's name and an empty description; no phone editor exists.
 It is on from its first persona, since an absent switch reads as on.
 Writes to one repository run one at a time, and a name is unique within a repository, case aside.
-A save stages the whole runbook in a scratch folder and admits it there first, then puts the new text where no file is yet (a name already taken is a refusal, never a replacement),
-then publishes the manifest by one rename: a refused or failed save removes only what it wrote and leaves the earlier personas serving.
+A save stages the whole runbook in a scratch folder and admits it there first.
+A first persona is built whole in a folder beside the runbooks and moved in by one rename, so an interrupted write leaves nothing at the place.
+A later save puts the new text where no file is yet (a name already taken is a refusal, never a replacement), then publishes the manifest by one rename:
+a refused or failed save removes only what it wrote and leaves the earlier personas serving.
 Once the manifest is renamed the save has happened; telling `Runbooks` to read the folder again is tidying that never turns it into a refusal.
-A text the manifest no longer names stays until the next write to the repository sweeps it, so a reader holding the earlier manifest still finds its text; a last delete removes them all.
-Reading a repository's personas waits behind its writes.
+After the rename the save retires the one text file the earlier manifest named for that persona, and a delete retires the removed persona's;
+a file the writer finds at the place by its name alone is never its own, so it is neither read, removed nor swept.
+Reading a repository's personas waits behind this app's writes, so a read here never meets a retired text.
 An edit serves from the next review: a reused review's later round carries it,
 except that a persona runbook which first appeared after that review conversation opened waits for the next review conversation,
 since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
-The place is the writer's only when nothing is there, or the folder is empty or holds only plain files the writer names (what an interrupted last delete leaves),
+That wait is held until the receiving session's policy check can cover each round's own guidance, which belongs to the per-persona sessions of the review plan.
+The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
 this repository's id as the only project, no description, the writer's author and version, a crew list with one section per distinct text file,
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
+Files in a proven folder that its manifest does not name stay as they are.
+A save is refused, touching nothing, while another personal runbook folder carries this project's persona runbook id, since the runbook list keeps the first it admits and the save would report guidance no review reads.
 A save refuses text naming a tool the app does not have.
-The last persona's delete removes the manifest, then the writer's text files, then the folder when it is empty.
+The last persona's delete moves the folder aside whole when it holds only the manifest and the texts it names, else removes just those and leaves the rest.
 
 ## Built-ins
 
