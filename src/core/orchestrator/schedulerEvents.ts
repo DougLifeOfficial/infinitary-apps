@@ -43,6 +43,8 @@ export type ListenedEvent = {
    * answers neither.
    */
   pinnedTo?: string;
+  /** A fresh pin check for the connection, which reads no connection list; a source with no pin leaves it out. */
+  pinnedNow?: () => boolean;
   /** The event watches a read's answer: the sign-in it reads through and the read's rule (`watchRules.ts`). */
   watch?: ListenedWatch;
 };
@@ -67,8 +69,6 @@ export type EventReading = Pick<SchedulerEvents, "find" | "look">;
  */
 export type SchedulerEvents = {
   find(integration: string, event: string): ListenedEvent | undefined;
-  /** Whether the connection id is pinned to a computer now, read without reading what is connected. */
-  pinned?(integration: string): boolean;
   /**
    * Why a name reaches no connection, when that is why `find` found
    * nothing: the integrations' own refusal, which lists what passes, such

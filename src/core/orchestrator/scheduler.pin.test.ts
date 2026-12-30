@@ -20,7 +20,7 @@ const ARRIVED: EventLook = {
   items: [{ id: "n-2", summary: "Release checklist: three items left." }],
 };
 
-function setup(cheap = false) {
+function setup() {
   const db = openInMemoryDatabase();
   const inbox = new InboxStore(db);
   let pinnedTo: string | undefined;
@@ -34,8 +34,8 @@ function setup(cheap = false) {
     label: "A note was added",
     every: 1,
     ...(pinnedTo ? { pinnedTo } : {}),
+    pinnedNow: () => pinnedTo !== undefined,
   });
-  let finds = 0;
   const screened: string[] = [];
   const screening = deferred<void>();
   const store = new ScheduleStore(db);
@@ -46,11 +46,7 @@ function setup(cheap = false) {
     broadcastEvent: () => {},
     now: () => now,
     events: {
-      find: () => {
-        finds++;
-        return cheap ? { ...listened(), pinnedTo: undefined } : listened();
-      },
-      ...(cheap ? { pinned: () => pinnedTo !== undefined } : {}),
+      find: () => listened(),
       look: (_integration, _event, cursor) => {
         if (cursor === null) return Promise.resolve({ cursor: "c1", items: [] });
         const next = deferred<EventLook>();
@@ -73,7 +69,6 @@ function setup(cheap = false) {
     store,
     inbox,
     looks,
-    finds: () => finds,
     screened,
     screening,
     tick,
@@ -120,24 +115,6 @@ describe("a look already under way when a pin is saved", () => {
     await scheduler.settled();
     expect(inbox.allFor(FIRSTMATE_RECIPIENT)).toEqual([]);
     expect(store.get(rule.id)?.cursor).toBe("c1");
-  });
-});
-
-describe("a look under way when a pin is saved, read through the cheap pin check", () => {
-  it("drops its answer without reading what is connected again", async () => {
-    const { scheduler, store, inbox, looks, finds, tick, pin } = setup(true);
-    const rule = scheduler.create(SPEC, "Triage: {{events}}", true, "Triage notes");
-    tick();
-    await scheduler.settled();
-    tick();
-    await expect.poll(() => looks.length).toBe(1);
-    const before = finds();
-    pin();
-    looks[0]?.resolve(ARRIVED);
-    await scheduler.settled();
-    expect(inbox.allFor(FIRSTMATE_RECIPIENT)).toEqual([]);
-    expect(store.get(rule.id)?.cursor).toBe("c1");
-    expect(finds()).toBe(before);
   });
 });
 

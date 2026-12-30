@@ -278,12 +278,15 @@ export class ConnectionUseOnGate {
   }
 
   /** A connection's Use on as a rule's save and look read it; nothing while every project may use it. */
-  listen(row: Row): Pick<IntegrationListen, "useOn" | "pinnedTo"> {
+  listen(row: Row): Pick<IntegrationListen, "useOn" | "pinnedTo" | "pinnedNow"> {
     const useOn = this.of(row);
     const pin = this.pinOf(row);
     return {
       ...(useOn === undefined || !integrationTakesUseOn(row.binding.kind) ? {} : { useOn }),
       ...(pin ? { pinnedTo: this.pinName(pin) } : {}),
+      ...(integrationTakesUseOn(row.binding.kind)
+        ? { pinnedNow: () => this.pinOfId(row.connection.id) !== undefined }
+        : {}),
     };
   }
 

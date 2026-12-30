@@ -1,6 +1,7 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { formOf, saveOf } from "../../renderer/src/settings/automationWords";
 import { automationRuleOf } from "../automationViews";
@@ -183,5 +184,71 @@ describe("an Automation rule on a connection pinned to one computer", () => {
     arrive("a-1", "A new item");
     await tick();
     expect(delivered()).toBe(0);
+  });
+});
+
+// INAF-6's approved plan, part 5, and its review: a pin saved while a poll is
+// pending must stop what the poll brings, through the real connection owner,
+// without the tick reading the connection list again.
+describe("a poll already under way on a connection pinned meanwhile", () => {
+  it("delivers nothing, keeps its cursor and reads no connection list again", async () => {
+    const root = scratchDir("fm-automation-pin-poll-");
+    const standIn = standInIntegration({ dir: root });
+    const answers: Array<ReturnType<typeof deferred<Awaited<ReturnType<NonNullable<typeof standIn.look>>>>>> = [];
+    let reads = 0;
+    const integrations = new IntegrationsService({
+      bindings: [
+        {
+          ...standIn,
+          connections: () => {
+            reads++;
+            return standIn.connections();
+          },
+          look: (...args) => {
+            if (args[2] === null) return standIn.look?.(...args) as never;
+            const next = deferred<Awaited<ReturnType<NonNullable<typeof standIn.look>>>>();
+            answers.push(next);
+            return next.promise;
+          },
+        },
+      ],
+      store: new IntegrationSettingsStore(join(root, "integrations")),
+      placement: { of: () => null, name: () => "D_Laptop" },
+    });
+    const db = openInMemoryDatabase();
+    const inbox = new InboxStore(db);
+    const store = new ScheduleStore(db);
+    let now = Date.UTC(2026, 11, 29, 17, 0);
+    const scheduler = new Scheduler({
+      store,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      inbox,
+      broadcastEvent: () => {},
+      now: () => now,
+      events: withTaskEvents({ resolve: () => undefined }, integrationEvents(integrations)),
+    });
+    const rule = scheduler.create(
+      { kind: "event", integration: "Stand-in", event: "item_arrived" },
+      "Triage these: {{events}}",
+      true,
+      "Triage new items",
+    );
+    const tick = () => {
+      now += 60_000;
+      scheduler.tick(now);
+    };
+    tick();
+    await scheduler.settled();
+    const cursor = store.get(rule.id)?.cursor;
+    tick();
+    await expect.poll(() => answers.length).toBe(1);
+    const id = integrations.view().integrations[0]?.id as string;
+    integrations.configure(id, { onlyOn: "dev-laptop" });
+    reads = 0;
+    answers[0]?.resolve({ cursor: "c-late", items: [{ id: "n-1", summary: "A new item" }] });
+    await scheduler.settled();
+    expect(inbox.allFor(FIRSTMATE_RECIPIENT)).toEqual([]);
+    expect(store.get(rule.id)?.cursor).toBe(cursor);
+    expect(reads).toBe(0);
   });
 });

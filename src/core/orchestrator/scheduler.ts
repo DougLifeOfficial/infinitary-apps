@@ -724,14 +724,12 @@ export class Scheduler {
     const unchanged = () => {
       if (signal.aborted) return;
       const current = this.options.store.get(record.id);
-      // A pin saved while the look or the screen ran drops its answer too: the live source is read again.
+      // A pin saved while the look or the screen ran drops its answer too, by a fresh pin check that reads no connection list.
       return current &&
         current.state === "enabled" &&
         current.revision === record.revision &&
         current.cursor === record.cursor &&
-        !(events.pinned
-          ? events.pinned(found.integration)
-          : events.find(integration, event)?.pinnedTo)
+        !found.pinnedNow?.()
         ? current
         : undefined;
     };
