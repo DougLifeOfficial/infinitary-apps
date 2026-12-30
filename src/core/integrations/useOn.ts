@@ -1,8 +1,10 @@
 import { savedUseOn, usedOn } from "@shared/accountUseOn";
+import { unchosenSettingsWords } from "@shared/integrationActions";
 import type { IntegrationKind, IntegrationView } from "@shared/integrations";
 import { integrationTakesUseOn } from "@shared/integrations";
 import type { IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow as Row } from "./connectionNames";
+import { isPanelConnectionId } from "./providers/panelOffers";
 import { type IntegrationListen, IntegrationRefusal } from "./serviceTypes";
 import type { IntegrationSettingsStore, SavedUseOn } from "./store";
 
@@ -124,7 +126,11 @@ export class ConnectionUseOnGate {
    * window never sees the new row unmarked. A sign-in again on a row that was
    * there keeps the limit it has. Doors may overlap; each keeps its own start.
    */
-  async addingDoor<R>(door: () => Promise<R>): Promise<R> {
+  async addingDoor<R>(
+    door: () => Promise<R>,
+    /** Takes a connection back out when its first Use on could not be saved. */
+    discard: (id: string) => Promise<unknown>,
+  ): Promise<R> {
     const before: ReadonlySet<string> = new Set(
       this.options.rows().map((row) => row.connection.id),
     );
@@ -132,10 +138,41 @@ export class ConnectionUseOnGate {
     try {
       const done = await door();
       this.markNew();
+      await this.discardUnwritten(before, discard);
       return done;
     } finally {
       this.doors.delete(before);
     }
+  }
+
+  /**
+   * A row this door added whose first Use on could not be saved is taken
+   * back out, so no restart reads its missing entry as All projects; the add
+   * fails with words saying so. Rows from before the door stay as they were.
+   */
+  private async discardUnwritten(
+    before: ReadonlySet<string>,
+    discard: (id: string) => Promise<unknown>,
+  ): Promise<void> {
+    const lost = this.options.rows().filter((row) => {
+      const id = row.connection.id;
+      return !before.has(id) && this.unwritten.has(id);
+    });
+    for (const row of lost) {
+      const name = this.options.rowName(row);
+      await discard(row.connection.id);
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        `${name} was not added: the app could not save where it may be used, and it would otherwise serve every project.`,
+      );
+    }
+  }
+
+  /** Refuses the first mate's Use on for a connection whose first choice is still the captain's. */
+  refuseUnchosen(id: string): void {
+    const row = this.options.rows().find((entry) => entry.connection.id === id);
+    if (row && this.of(row) === "unchosen")
+      throw new IntegrationRefusal(unchosenSettingsWords(this.options.rowName(row)));
   }
 
   /** Marks, once, each row that appeared since a running add door began. */
@@ -146,6 +183,7 @@ export class ConnectionUseOnGate {
     if (this.doors.size === 0) return;
     for (const row of rows) {
       const id = row.connection.id;
+      if (isPanelConnectionId(id)) continue;
       if (this.marked.has(id) || ![...this.doors].some((before) => !before.has(id))) continue;
       this.marked.add(id);
       this.markUnchosen(row);
@@ -243,7 +281,7 @@ export class ConnectionUseOnGate {
     this.unwritten.delete(row.connection.id);
   }
 
-  /** A removed connection's Use on goes with it; one added later is on All projects until set. */
+  /** A removed connection's Use on goes with it; a connection added later under its id is a new one, unchosen when an add door brings it. */
   forget(id: string): void {
     this.unwritten.delete(id);
     const useOn = this.options.store.readUseOn();

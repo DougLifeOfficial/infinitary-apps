@@ -95,7 +95,7 @@ A panel keeps its own Allow ("How a panel reaches them") and is never refused by
 
 Settings offers Use on in each connection row's menu, after Paused, with the projects picker AI accounts use, and the row's line shows how many projects it serves while it is limited.
 A connection of a kind that takes Use on, added from Settings, by the first mate's `integration-add-mcp` or from a new sign-in,
-starts `unchosen` (a value of its entry in `use-on.json` beside a list and `unread`; `useOnUnchosen` on its view row): it serves no task, whoever the caller,
+starts `unchosen` (`useOnUnchosen` on its view row; `use-on.json` keeps it as a list of one id no project has, which the store reads back as `unchosen`): it serves no task, whoever the caller,
 until the captain picks All projects or some projects, a panel's own Allow aside.
 Its refusal names the connection, says it was just added and serves no project until the captain chooses its Use on, and the row's menu says it is not chosen yet;
 a rule listening to it stops with words saying to choose its Use on first, and each project's page counts it among the limited ones, serving none.
@@ -106,14 +106,18 @@ the first mate's `integration-settings` `useOn` is refused for an unchosen row, 
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
 Each add door marks only the rows that appeared under it, once, before the first view that shows the row is pushed,
 so overlapping adds each mark their own row and a later choice is never marked again;
-if the mark cannot be written the row stays refused from memory.
-`use-on.json` saves `unchosen` as a list of one project id no project has (`UNCHOSEN_PROJECT`), so a version without this part reads every other connection's limit and serves nothing on that row.
-A tab that sees a row appear unchosen from any door (Discord's setup, an added Google account, the first mate's MCP add) opens its picker once, after any form closes.
+a panel's offer is never marked, and if the mark cannot be written the add is taken back out and refused,
+so no restart reads a missing entry as All projects.
+A version without this part reads every other connection's limit and serves nothing on that row, since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
+A tab offers each unchosen row's picker once, one at a time, never over a form or an open picker,
+whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
+A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets no Use on control for that row, so none can save it a preselected default.
 The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
 and one for a code host or the inbox is refused as taking none.
 The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
-The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
+The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects, on a connection whose Use on the captain has chosen:
+for an unchosen one the change is refused where it is written, whatever the request read when it was made.
 
 ## What an integration can tell
 

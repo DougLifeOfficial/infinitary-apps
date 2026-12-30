@@ -13,6 +13,6 @@ Marked list from `node scripts/served-sentences.ts --base 6deafc8ac4`: the scrip
 
 - `integration-add` line, "A kind that takes Use on, every one but the code hosts and the inbox, also names useOn…": added; no earlier sentence dropped.
 - `integration-add-mcp` line, "…and answers the row, which serves no project until the captain chooses its Use on in Settings → Integrations": altered; the earlier meaning is kept and the clause is added.
-- `integration-settings` refusal for an unchosen row: new, served as a refusal's words only.
+- `integration-settings` line, "…null is All projects, the default)": altered to say the default holds once the captain has chosen, and that a connection just added is refused until they do; its refusal for an unchosen row is new, served as a refusal's words only.
 
 The fixed context grows by about 150 tokens.

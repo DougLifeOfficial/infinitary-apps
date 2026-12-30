@@ -163,7 +163,7 @@ export class IntegrationsService {
   private readonly yeses: IntegrationYeses;
   private readonly names: IntegrationConnectionNames;
   /** Use on (docs/integrations.md, "Use on"), read before any rule or yes. */
-  private readonly useOn: ConnectionUseOnGate;
+  readonly useOn: ConnectionUseOnGate;
   private readonly keeps: IntegrationPlaceKeeps;
   private readonly grants: PanelGrants;
   private readonly consent: CallConsent;
@@ -1242,7 +1242,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     });
   }
 
-  addingDoor = <R>(door: () => Promise<R>) => this.useOn.addingDoor(door);
+  addingDoor = <R>(door: () => Promise<R>) => this.useOn.addingDoor(door, (id) => this.remove(id));
   /**
    * Add a connection of a kind the person adds from their own words (an
    * MCP server): the binding connects, and the new row shows what it found.

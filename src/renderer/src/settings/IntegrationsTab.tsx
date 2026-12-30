@@ -130,9 +130,9 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
-  // The connections this window has seen, so one that appears later, from any
-  // door, is the one whose Use on opens once; null until the first list.
-  const seen = useRef<Set<string> | null>(null);
+  // The unchosen connections whose Use on this window has already offered, so
+  // each is asked once however it arrived and a closed picker stays closed.
+  const offered = useRef<Set<string>>(new Set());
   const useOnProjects = useUseOnProjects();
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -223,7 +223,6 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     void Promise.all([window.infinitary.integrations.list(), window.infinitary.forges.list()]).then(
       ([next, nextForges]) => {
         if (!live) return;
-        seen.current ??= new Set(next.integrations.map((row) => row.id));
         setView(next);
         setForges(nextForges);
         setLoaded(true);
@@ -483,20 +482,27 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     if (!added) return;
     setAskUseOn(null);
     // Any new connection that takes Use on asks: it serves no project until the person chooses.
-    if (added.takesUseOn && (added.several || added.useOnUnchosen)) setUseOnOpen(added.id);
+    if (added.takesUseOn && (added.several || added.useOnUnchosen)) {
+      offered.current.add(added.id);
+      setUseOnOpen(added.id);
+    }
   }, [askUseOn, view.integrations]);
-  // A connection that appears unchosen through any door (Discord's setup, an
-  // added Google account, the first mate's MCP add) opens its own picker once
-  // no form is open, never again for one this window has seen.
+  // A connection that is unchosen, however it arrived (Discord's setup, an added
+  // Google account, the first mate's MCP add, one made while Settings was
+  // closed), asks once, one picker at a time, and never while a form or another
+  // picker is in use.
   useEffect(() => {
-    const known = seen.current;
-    if (!known) return;
-    const fresh = view.integrations.find((row) => !known.has(row.id));
-    for (const row of view.integrations) if (!row.useOnUnchosen || !adding) known.add(row.id);
-    if (!fresh?.takesUseOn || !fresh.useOnUnchosen || adding) return;
-    setOpen(fresh.id);
-    setUseOnOpen(fresh.id);
-  }, [view.integrations, adding]);
+    const standing = new Set(view.integrations.map((row) => row.id));
+    for (const id of offered.current) if (!standing.has(id)) offered.current.delete(id);
+    if (adding || editing || useOnOpen !== null || askUseOn !== null) return;
+    const next = view.integrations.find(
+      (row) => row.takesUseOn && row.useOnUnchosen && !offered.current.has(row.id),
+    );
+    if (!next) return;
+    offered.current.add(next.id);
+    setOpen(next.id);
+    setUseOnOpen(next.id);
+  }, [view.integrations, adding, editing, useOnOpen, askUseOn]);
   const formCancel = () => {
     setAdding(false);
     (slackSetup

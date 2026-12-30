@@ -381,28 +381,39 @@ describe("Use on for a connection", () => {
     expect(row("Fresh notes").useOn).toBeUndefined();
   });
 
-  it("keeps a connection refused when its mark cannot be written", async () => {
-    const { service, row } = setup();
+  it("takes a connection back out when its first Use on cannot be saved, so no restart reads it as All projects", async () => {
+    const { root, notes, service, row, addNew } = setup();
+    service.configure(row("Work notes").id, { useOn: ["acme-api"] });
     const write = vi
       .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
       .mockImplementationOnce(() => {
         throw new Error("disk full");
       });
-    const added = await service.addingDoor(() => service.add("mcp", { name: "Fresh notes" }));
+    await expect(addNew("Fresh notes")).rejects.toThrow("Fresh notes was not added");
     write.mockRestore();
-    expect(row("Fresh notes").useOnUnchosen).toBe(true);
-    service.setRule(added.id, "read_note", true);
-    const refused = await service
-      .forTask("t-home")
-      .call("Fresh notes", "read_note", { title: "Release checklist" });
-    expect(refused).toMatchObject({ refused: "refused" });
+    expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Fresh notes");
+    // A fresh service over the same folder and place finds no such connection, and the old limit kept.
+    const again = new IntegrationsService({
+      bindings: [notesBinding(notes.names)],
+      store: new IntegrationSettingsStore(root),
+      projectOf: () => "acme-api",
+    });
+    const names = again.view().integrations.map((entry) => entry.name);
+    expect(names).not.toContain("Fresh notes");
+    expect(again.view().integrations.find((entry) => entry.name === "Work notes")).toMatchObject({
+      useOn: ["acme-api"],
+    });
   });
 
   it("saves a connection just added as a list a version without unchosen still reads", async () => {
-    const { root, row, addNew } = setup();
+    const { root, service, row, addNew } = setup();
+    service.configure(row("Work notes").id, { useOn: ["acme-api"] });
     await addNew("Fresh notes");
     const saved = JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"));
-    expect(saved).toEqual({ [row("Fresh notes").id]: [UNCHOSEN_PROJECT] });
+    expect(saved).toEqual({
+      [row("Work notes").id]: ["acme-api"],
+      [row("Fresh notes").id]: [UNCHOSEN_PROJECT],
+    });
     // The prior reader's own shape: every value a non-empty list of project ids or "unread".
     const prior = z.record(
       z.string().min(1).max(64),
@@ -411,18 +422,18 @@ describe("Use on for a connection", () => {
     expect(prior.safeParse(saved).success).toBe(true);
   });
 
-  it("serves a panel on its own Allow while the connection is unchosen", async () => {
+  it("serves a panel only on its own Allow while the connection is unchosen", async () => {
     const { service, addNew } = setup();
     const added = await addNew("Fresh notes");
-    service.setRule(added.id, "read_note", true);
     const panel = {
       key: "workspace:notes",
       title: "Notes board",
       uses: [{ integration: "Fresh notes", actions: ["read_note"], why: "Shows notes." }],
     };
-    const answer = await service
-      .forPanel(panel)
-      .call("Fresh notes", "read_note", { title: "Release checklist" });
-    expect(answer.text).toBe("Release checklist: three items left.");
+    const call = () =>
+      service.forPanel(panel).call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(await call()).toMatchObject({ refused: "refused" });
+    service.setRule(added.id, "read_note", true);
+    expect((await call()).text).toBe("Release checklist: three items left.");
   });
 });

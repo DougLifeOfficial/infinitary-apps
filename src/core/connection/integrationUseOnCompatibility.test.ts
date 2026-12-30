@@ -87,3 +87,69 @@ it("leaves a row's Use on out for a view without the change", async () => {
   await older.close();
   await current.close();
 });
+
+// `integration-use-on-unchosen` (a just-added row whose Use on is not chosen): a view that reads
+// Use on but not the empty choice would read the row as All projects and offer it preselected,
+// so it is given no Use on control for that row, and the rest of its rows as before.
+it("gives a view that cannot show an unchosen Use on no control for that row", async () => {
+  const listed: IntegrationsView = {
+    integrations: [
+      {
+        id: "mcp-notes",
+        kind: "mcp",
+        name: "Notes",
+        account: null,
+        health: "ok",
+        paused: false,
+        takesUseOn: true,
+        useOn: ["acme-api"],
+        actions: [],
+      },
+      {
+        id: "mcp-fresh",
+        kind: "mcp",
+        name: "Fresh notes",
+        account: null,
+        health: "ok",
+        paused: false,
+        takesUseOn: true,
+        useOnUnchosen: true,
+        actions: [],
+      },
+    ],
+    addable: [],
+  };
+  const at = await home({
+    dispatch: (async (channel) => {
+      if (channel === "inf:integrations:list") return listed;
+      throw new Error("Unexpected request");
+    }) as CoreDispatch,
+  });
+  const grant = await at.join();
+  const changes = [
+    "mcp-command-edit",
+    "integration-sign-in-attempts",
+    "integration-runs-at",
+    "integration-use-on",
+  ];
+  const knowsUseOn = await connectClient(grant, { changes });
+  const knowsUnchosen = await connectClient(grant, {
+    changes: [...changes, "integration-use-on-unchosen"],
+  });
+  const [notes] = listed.integrations;
+  expect((await knowsUseOn.invoke("inf:integrations:list", [])).integrations).toEqual([
+    notes,
+    {
+      id: "mcp-fresh",
+      kind: "mcp",
+      name: "Fresh notes",
+      account: null,
+      health: "ok",
+      paused: false,
+      actions: [],
+    },
+  ]);
+  expect(await knowsUnchosen.invoke("inf:integrations:list", [])).toEqual(listed);
+  await knowsUseOn.close();
+  await knowsUnchosen.close();
+});
