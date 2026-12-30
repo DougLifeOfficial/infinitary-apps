@@ -321,6 +321,25 @@ Each session writes them in a staging folder of its own beside its record, so no
 HTML parts stay beside their skill and can be read through the same file access.
 Only the folders a manifest lists in `panels` show as panels; panel source or parts anywhere else in a runbook show nothing.
 
+### Review personas
+
+A review persona is a crew section that names a `persona` (`runbookSectionSchema`, `src/shared/runbooks.ts`) and whose `when` selects kind `review`: the person's own words for what a review of one project also checks.
+A section without `persona` serves as it always did; one with it is served the same way, headed `Review persona: <name>` in the text the reviewer is given, so the reviewer and its findings can say which persona spoke.
+Its `when.changes` patterns are the files that bring it into a review ("Reach by file names"); with none, it joins every review of its repository.
+
+Settings → Projects shows each repository's personas on its page, under Review personas: each one's name, when it applies and its text, with Create, Edit and Delete (Delete asks once, with Cancel focused).
+Every control is a native button or field, Escape leaves an open editor and focus returns to the control that opened it.
+The first mate does the same on the captain's words through the asked catalog actions `review-persona` (create without an id, edit with one) and `review-persona-delete`, which carry the same channels (`inf:settings:review-personas:get`, `save`, `delete`).
+
+`ReviewPersonas` (`src/core/runbooks/reviewPersonas.ts`) is the only writer.
+A repository's personas are one personal runbook, `review-personas-<repository id>-<hash>`, in the personal workspace's `runbooks/` folder, limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per persona, named by the persona's id, which stays when it is renamed.
+It is on from its first persona, since an absent switch reads as on, and the folder goes with the last persona.
+Each save writes the text before the manifest, the manifest by rename, and tells `Runbooks` to read the folder again, so an edit serves from the next review.
+A name is unique within a repository, case aside.
+An unreadable manifest is never overwritten.
+A policy that sets `disablePersonalResources` refuses every write, as it serves no personal runbook.
+The personas show in Settings → Runbooks under Yours like any personal runbook, where a switch turns them all off for the repository.
+
 ## Built-ins
 
 Common workflows is the single switch for planning, features, bugfixes, refactors and explanations.

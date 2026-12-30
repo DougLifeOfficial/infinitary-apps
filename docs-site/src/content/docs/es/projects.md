@@ -310,6 +310,22 @@ En cuanto una cuenta se limita con **Usar en**, la página de un proyecto en **C
 Para cambiarlo, abre el menú de la cuenta en **Configuración → Inteligencia** y elige **Usar en**; consulta [Elegir qué hace cada cuenta](/es/subscriptions-and-quota/#choose-which-account-does-what).
 Si ninguna cuenta puede ejecutar el proyecto, su trabajo espera hasta que alguna pueda.
 
+## Personas de revisión {#review-personas}
+
+Una persona de revisión es una instrucción permanente para quien revisa, por ejemplo cómo debe comportarse cada cobro o qué debe dejar intacto un cambio en la base de datos.
+Cada repositorio guarda las suyas en su página de **Configuración → Proyectos**, en **Personas de revisión**.
+
+1. Presiona **Crear persona**.
+2. Escribe un **Nombre**.
+3. En **Cuándo se aplica**, enumera nombres de archivo, uno por línea, como `src/payments/**` o `*.sql`. Déjalo vacío para que la persona se lea en cada revisión.
+4. Escribe qué comprueba quien revisa y presiona **Guardar**.
+
+Una revisión lee una persona cuando el cambio que revisa toca un archivo que la persona nombra, a partir de la siguiente revisión tras guardar.
+Presiona **Editar** para cambiar una persona o **Eliminar** para quitarla; Eliminar pregunta una vez, y el foco queda en Cancelar, así que Intro nunca elimina.
+Todo funciona con el teclado: Tab se mueve entre los controles, Intro presiona un botón y Escape sale del editor sin guardar.
+También puedes pedirle a tu primer oficial que cree, cambie o elimine una persona.
+Las personas se guardan en tu espacio de trabajo personal, así que también aparecen en **Configuración → Manuales**, donde su interruptor las desactiva.
+
 ## Quitar un proyecto {#remove-a-project}
 
 1. Abre el proyecto en **Configuración → Proyectos**.

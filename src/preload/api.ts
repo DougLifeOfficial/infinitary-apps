@@ -720,6 +720,18 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:settings:runbooks:remove", () =>
           invoke("inf:settings:runbooks:remove", id),
         ),
+      reviewPersonas: () =>
+        readableRequest("inf:settings:review-personas:get", () =>
+          invoke("inf:settings:review-personas:get"),
+        ),
+      saveReviewPersona: (repoId, draft) =>
+        readableRequest("inf:settings:review-personas:save", () =>
+          invoke("inf:settings:review-personas:save", repoId, draft),
+        ),
+      deleteReviewPersona: (repoId, id) =>
+        readableRequest("inf:settings:review-personas:delete", () =>
+          invoke("inf:settings:review-personas:delete", repoId, id),
+        ),
       share: (item) =>
         readableRequest("inf:settings:share", () => invoke("inf:settings:share", item)),
       onAddedChange: (listener) => subscribe("inf:settings:added:changed", listener),

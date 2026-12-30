@@ -378,6 +378,11 @@ export class Runbooks {
   reread(): void {
     this.scanned = undefined;
   }
+  /** A runbook's files in the personal folder were written by the app itself (`ReviewPersonas`): read them again and tell the listeners. */
+  personalWritten(): void {
+    this.personalMade();
+    this.changed();
+  }
   private scan(kept = false): Scan {
     const installed = this.installed();
     const key = installed.join("\0");
@@ -920,7 +925,12 @@ export class Runbooks {
   }
   private sectionTexts(chosen: ReturnType<Runbooks["crewEntries"]>): string[] {
     return chosen.flatMap(({ entry, sections }) =>
-      sections.map((section) => renderAppToolMentions(this.read(entry, section.file))),
+      sections.map((section) => {
+        const text = renderAppToolMentions(this.read(entry, section.file));
+        // The persona's name heads its text, so a reviewer and its finding can name which one spoke.
+        // i18n-exempt: served to a reviewing model, never shown
+        return section.persona ? `Review persona: ${section.persona}\n\n${text}` : text;
+      }),
     );
   }
   /**

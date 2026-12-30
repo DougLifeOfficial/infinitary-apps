@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { fileNamePatternSchema } from "./fileNamePatterns";
+
+/**
+ * One review persona as Settings -> Projects and the first mate's `review-persona`
+ * action carry it: a crew section of the project's personal runbook that a
+ * review reads when its change touches a file `when` names, or every review
+ * when `when` is empty. `id` names its file and stays when it is renamed.
+ */
+export const reviewPersonaSchema = z.strictObject({
+  id: z.string(),
+  name: z.string().trim().min(1).max(80),
+  when: z.array(fileNamePatternSchema).max(100),
+  text: z.string().trim().min(1),
+});
+export type ReviewPersona = z.infer<typeof reviewPersonaSchema>;
+
+/** What a save carries: a persona without an id is created. */
+export const reviewPersonaDraftSchema = reviewPersonaSchema.extend({ id: z.string().optional() });
+export type ReviewPersonaDraft = z.infer<typeof reviewPersonaDraftSchema>;
+
+/** A project's personas, as Settings reads them. */
+export const projectReviewPersonasSchema = z.strictObject({
+  repoId: z.string(),
+  personas: z.array(reviewPersonaSchema),
+});
+export type ProjectReviewPersonas = z.infer<typeof projectReviewPersonasSchema>;
+
+/** What a save or a delete answers: the project's personas now, and which one changed. */
+export const reviewPersonaChangeSchema = z.strictObject({
+  repoId: z.string(),
+  name: z.string(),
+  change: z.enum(["saved", "deleted"]),
+  personas: z.array(reviewPersonaSchema),
+});
+export type ReviewPersonaChange = z.infer<typeof reviewPersonaChangeSchema>;

@@ -76,6 +76,12 @@ export const runbookSectionSchema = z.strictObject({
   file: z.string(),
   when: runbookMatchSchema.optional(),
   /**
+   * A review section that names one is a review persona (docs/runbooks.md,
+   * "Review personas"): the reviewer's brief heads its text with the name.
+   * Settings -> Projects writes and lists only sections that have it.
+   */
+  persona: z.string().trim().min(1).max(80).optional(),
+  /**
    * The card sections every story of a crewmate served this section gives
    * (docs/runbooks.md, "Card sections"): once a conversation was served it,
    * the host refuses a story without one, so the ask is kept as a fact and

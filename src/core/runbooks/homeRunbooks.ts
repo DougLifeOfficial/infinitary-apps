@@ -13,6 +13,7 @@ import type { AppDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { readProjectSshHosts, readSshHostNames } from "../workspace/sshHostName";
+import { ReviewPersonas } from "./reviewPersonas";
 import { Runbooks } from "./runbooks";
 
 /**
@@ -42,6 +43,7 @@ export async function startHomeRunbooks({
 }) {
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db, Date.now, () => policy.current());
+  const personalAllowed = () => !policy.current().effective.disablePersonalResources;
   const runbooks = new Runbooks(
     join(runbookSource, "resources/runbooks"),
     settings,
@@ -55,7 +57,7 @@ export async function startHomeRunbooks({
             .filter((repo) => repo.kind !== "personal" && repo.delivery === "queue-pr")
             .map((repo) => repo.name)
         : [],
-    () => !policy.current().effective.disablePersonalResources,
+    personalAllowed,
     () => policy.current().effective.runbooks,
     (computer) => pluginRecords.blocked(computer),
     { stopped: () => pluginRecords.stopped(), view: (id) => pluginRecords.view(id) },
@@ -119,7 +121,21 @@ export async function startHomeRunbooks({
   // Someone already batching keeps the runbook on after the update that started it off.
   runbooks.keepOffersInUse();
   startTimings.mark("projects");
+  // A project's review personas: one personal runbook each, written only here (docs/runbooks.md, "Review personas").
+  const reviewPersonas = new ReviewPersonas(
+    join(paths.personalWorkspaceDir, "runbooks"),
+    {
+      allowed: personalAllowed,
+      changed: () => runbooks.personalWritten(),
+    },
+    () =>
+      repos
+        .list()
+        .filter((repo) => repo.kind !== "personal")
+        .map(({ id, name }) => ({ id, name })),
+  );
   return {
+    reviewPersonas,
     settingsAndRunbooks: {
       settings,
       dictation: await settings.openDictation(paths.userData),

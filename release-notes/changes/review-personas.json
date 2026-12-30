@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "review-personas",
+      "kind": "feature",
+      "title": "Write your own review personas for a project",
+      "body": "A project's page in Settings now has Review personas. Create a persona with a name, the files that bring it into a review and what the reviewer should check, then edit or delete it the same way, by keyboard or pointer. A review reads each persona whose files its change touches, or every persona with no files, starting with the next review. Ask the first mate and it does the same.",
+      "area": "projects",
+      "docsSite": [
+        "projects"
+      ],
+      "provenance": {
+        "origin": "change"
+      },
+      "picture": {
+        "dark": "review-personas-dark.webp",
+        "light": "review-personas-light.webp",
+        "alt": "A project's Review personas on its Settings page: a Payments persona that applies when a change touches src/payments or SQL files, with Edit and Delete beside it and Create persona below"
+      }
+    }
+  ],
+  "exclusions": []
+}

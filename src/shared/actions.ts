@@ -1480,6 +1480,38 @@ const actionLines = {
     done: (v) =>
       `copied ${v.source} as ${v.name} in your personal workspace; off until you turn it on`,
   },
+  "review-persona": {
+    area: "projects",
+    tier: "asked",
+    change: "inf:settings:review-personas:save",
+    current: "inf:settings:review-personas:get",
+    value: z.strictObject({
+      repoId: z.string().min(1),
+      id: z.string().optional(),
+      name: z.string().trim().min(1).max(80),
+      when: z.array(z.string()).max(100),
+      text: z.string().trim().min(1),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Create or edit a project's review persona when asked: a section a review of that project's changes also reads. Give repoId from the projects; omit id to create, or give a persona's id from the current list to edit it. when lists file-name patterns (such as src/payments/** or *.sql); empty means every review. It serves from the next review.",
+    toRequest: (v) => [v.repoId, { id: v.id, name: v.name, when: v.when, text: v.text }],
+    readValue: (current) => ({ projects: current }),
+    done: (v) =>
+      `${v.change === "deleted" ? "deleted" : "saved"} review persona ${v.name as string}`,
+  },
+  "review-persona-delete": {
+    area: "projects",
+    tier: "asked",
+    change: "inf:settings:review-personas:delete",
+    current: "inf:settings:review-personas:get",
+    value: z.strictObject({ repoId: z.string().min(1), id: z.string().min(1) }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Delete a project's review persona when asked, by the id in the current list. Reviews after it no longer read it.",
+    toRequest: (v) => [v.repoId, v.id],
+    readValue: (current) => ({ projects: current }),
+    done: (v) =>
+      `${v.change === "deleted" ? "deleted" : "saved"} review persona ${v.name as string}`,
+  },
   "personal-resources": {
     area: "intelligence",
     tier: "asked",

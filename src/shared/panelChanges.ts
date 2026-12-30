@@ -156,6 +156,8 @@ export const PANEL_CHANGES = {
   notifications: true,
   runbook: true,
   "runbook-copy": true,
+  "review-persona": true,
+  "review-persona-delete": true,
   "personal-resources": true,
   "window-wash": true,
   "window-size": true,

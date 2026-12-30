@@ -310,6 +310,22 @@ Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Aj
 Para mudar, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
 Se nenhuma conta puder rodar o projeto, o trabalho dele espera até que alguma possa.
 
+## Personas de revisão {#review-personas}
+
+Uma persona de revisão é uma instrução permanente para o revisor, como o que cada cobrança deve fazer ou o que uma mudança no banco de dados deve deixar intacto.
+Cada repositório guarda as suas na própria página em **Ajustes → Projetos**, em **Personas de revisão**.
+
+1. Pressione **Criar persona**.
+2. Digite um **Nome**.
+3. Em **Quando se aplica**, liste nomes de arquivo, um por linha, como `src/payments/**` ou `*.sql`. Deixe vazio para a persona ser lida em toda revisão.
+4. Escreva o que o revisor verifica e pressione **Salvar**.
+
+Uma revisão lê uma persona quando a mudança que ela revisa toca um arquivo que a persona nomeia, a partir da próxima revisão depois de salvar.
+Pressione **Editar** para mudar uma persona ou **Excluir** para removê-la; Excluir pergunta uma vez, e o foco fica em Cancelar, então Enter nunca exclui.
+Tudo funciona pelo teclado: Tab move entre os controles, Enter pressiona um botão e Esc sai do editor sem salvar.
+Você também pode pedir ao seu imediato para criar, mudar ou excluir uma persona.
+As personas ficam no seu espaço de trabalho pessoal, então também aparecem em **Ajustes → Manuais**, onde o interruptor delas as desliga.
+
 ## Remover um projeto {#remove-a-project}
 
 1. Abra o projeto em **Ajustes → Projetos**.

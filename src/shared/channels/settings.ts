@@ -25,6 +25,11 @@ import {
 } from "../outputReport";
 import { workedOwnThemeSchema } from "../ownColorThemes";
 import {
+  projectReviewPersonasSchema,
+  reviewPersonaChangeSchema,
+  reviewPersonaDraftSchema,
+} from "../reviewPersonas";
+import {
   ownListChangeSchema,
   ownListJoinedSchema,
   ownListRemovalSchema,
@@ -446,6 +451,30 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([z.string()]),
     response: z.array(runbookViewSchema),
+  },
+  /** Each project repository's review personas (docs/runbooks.md, "Review personas"). */
+  "inf:settings:review-personas:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(projectReviewPersonasSchema),
+  },
+  /** Creates a review persona (no id) or edits one, as the first mate's review-persona does. */
+  "inf:settings:review-personas:save": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), reviewPersonaDraftSchema]),
+    response: reviewPersonaChangeSchema,
+  },
+  /** Deletes a review persona by its id. */
+  "inf:settings:review-personas:delete": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.string()]),
+    response: reviewPersonaChangeSchema,
   },
   /** The panels added from elsewhere, with what the public list last said of each (docs/personal-panels.md, "Updates and withdrawals"). */
   "inf:settings:added-panels:get": {

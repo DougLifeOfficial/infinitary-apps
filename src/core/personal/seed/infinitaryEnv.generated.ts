@@ -1701,6 +1701,8 @@ declare module "@infinitary/contracts" {
     | "release-page"
     | "runbook"
     | "runbook-copy"
+    | "review-persona"
+    | "review-persona-delete"
     | "show-in-dock"
     | "show-whats-new"
     | "side-by-side-views"

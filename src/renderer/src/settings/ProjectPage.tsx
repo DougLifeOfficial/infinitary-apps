@@ -54,6 +54,7 @@ import {
   fromFile,
 } from "./ProjectFileSettings";
 import { ProjectIntegrations } from "./ProjectIntegrations";
+import { ProjectReviewPersonas } from "./ProjectReviewPersonas";
 import { ProjectTags } from "./ProjectTags";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import type { GroupProject, ProjectEntry } from "./projectGroups";
@@ -923,6 +924,8 @@ function RepositorySettings({
           {tasks}
         </>
       )}
+      <GroupLabel>{m.settingsProjectsPersonasTitle()}</GroupLabel>
+      <ProjectReviewPersonas repoId={repo.id} />
       <GroupLabel>{m.settingsProjectsDetailsLabel()}</GroupLabel>
       <ProjectDetails repo={repo} withName={withName} />
       {move && (

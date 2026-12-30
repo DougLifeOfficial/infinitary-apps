@@ -279,6 +279,8 @@ export type CoreServices = {
   removePanel: (id: string, confirmed?: OffPanel) => Promise<PanelRemoveAnswer>;
   /** Removes an added runbook through the installer's queue, as the first mate's remove does (`inf:settings:runbooks:remove`). */
   removeRunbook: (id: string) => Promise<string>;
+  /** Each project repository's review personas, written by the one writer (`inf:settings:review-personas:save`). */
+  reviewPersonas: import("./runbooks/reviewPersonas").ReviewPersonas;
   /** The rows of what was added from elsewhere (docs/personal-panels.md, "Updates and withdrawals"). */
   added: {
     panels: () => Promise<AddedPanelView[]>;

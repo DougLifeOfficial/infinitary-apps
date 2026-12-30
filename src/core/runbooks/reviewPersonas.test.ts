@@ -1,0 +1,142 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as m from "@shared/i18n/messages.generated";
+import { describe, expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { ReviewPersona } from "../../shared/reviewPersonas";
+import type { RunbookFacts } from "../../shared/runbooks";
+import { ReviewPersonas } from "./reviewPersonas";
+import { Runbooks } from "./runbooks";
+
+// Intent: INAF-7's approved plan, part "persona-editor" - the captain asked to
+// create, edit and delete review personas in the app, kept as one personal
+// runbook per project that an edit serves from the next review.
+const bundle = join(__dirname, "../../../resources/runbooks");
+
+function setup(allowed = () => true) {
+  const personal = scratchDir("personas-");
+  let states: Record<string, boolean> = {};
+  const settings = {
+    getRunbookStates: () => states,
+    setRunbookStates: (next: Record<string, boolean>) => {
+      states = next;
+    },
+  };
+  const books = new Runbooks(bundle, settings, () => [], personal, undefined, allowed);
+  let heard = 0;
+  const personas = new ReviewPersonas(
+    personal,
+    {
+      allowed,
+      changed: () => {
+        books.personalWritten();
+        heard++;
+      },
+    },
+    () => [
+      { id: "shop-repo", name: "Shop" },
+      { id: "site-repo", name: "Site" },
+    ],
+  );
+  const review = (project: string, changes: string[]): RunbookFacts & { changes: string[] } => ({
+    kind: "review",
+    place: "project",
+    delivery: "direct-pr",
+    care: "reviewed",
+    backend: "pi",
+    project,
+    changes,
+  });
+  return { personal, books, personas, review, heard: () => heard };
+}
+
+const payments = {
+  name: "Payments",
+  when: ["src/payments/**", "*.sql"],
+  text: "Check that every charge is idempotent.",
+};
+
+describe("review personas", () => {
+  it("serves a created persona to a review whose change touches its files, headed by its name, and to no other", () => {
+    const { books, personas, review } = setup();
+    personas.save("shop-repo", payments);
+    expect(books.reviewSections(review("shop-repo", ["src/payments/charge.ts"]))).toEqual([
+      "Review persona: Payments\n\nCheck that every charge is idempotent.",
+    ]);
+    expect(books.reviewSections(review("shop-repo", ["src/ui/button.tsx"]))).toEqual([]);
+    expect(books.reviewSections(review("site-repo", ["src/payments/charge.ts"]))).toEqual([]);
+  });
+
+  it("serves a persona with no files to every review of its project", () => {
+    const { books, personas, review } = setup();
+    personas.save("shop-repo", { name: "Always", when: [], text: "Read the whole change." });
+    const facts = review("shop-repo", ["README.md"]);
+    const served = "Review persona: Always\n\nRead the whole change.";
+    expect(books.crewSections(facts)).toContain(served);
+    expect(books.crewSections(review("site-repo", ["README.md"]))).not.toContain(served);
+  });
+
+  it("serves an edit from the next read, keeping the persona's id through a rename", () => {
+    const { books, personas, review } = setup();
+    const first = personas.save("shop-repo", payments).personas[0] as ReviewPersona;
+    expect(
+      personas.save("shop-repo", { ...first, name: "Billing", text: "Check refunds too." })
+        .personas,
+    ).toEqual([{ ...first, name: "Billing", text: "Check refunds too." }]);
+    expect(books.reviewSections(review("shop-repo", ["a.sql"]))).toEqual([
+      "Review persona: Billing\n\nCheck refunds too.",
+    ]);
+  });
+
+  it("deletes a persona, and the project's folder with its last one", () => {
+    const { personal, books, personas, review } = setup();
+    personas.save("shop-repo", payments);
+    const second = personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." });
+    const id = second.personas.find((p) => p.name === "Secrets")?.id as string;
+    expect(personas.delete("shop-repo", id)).toMatchObject({ change: "deleted", name: "Secrets" });
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    expect(existsSync(join(folder, `${id}.md`))).toBe(false);
+    const left = personas.list("shop-repo")[0] as ReviewPersona;
+    personas.delete("shop-repo", left.id);
+    expect(existsSync(folder)).toBe(false);
+    expect(books.reviewSections(review("shop-repo", ["a.sql"]))).toEqual([]);
+  });
+
+  it("writes a manifest limited to its repository and refuses a name used twice or an unknown repository", () => {
+    const { personal, personas } = setup();
+    personas.save("shop-repo", payments);
+    const manifest = JSON.parse(
+      readFileSync(join(personal, ReviewPersonas.runbookId("shop-repo"), "runbook.json"), "utf8"),
+    );
+    expect(manifest.projects).toEqual(["shop-repo"]);
+    expect(manifest.crew).toEqual([
+      {
+        file: "payments.md",
+        persona: "Payments",
+        when: { kind: ["review"], changes: payments.when },
+      },
+    ]);
+    expect(() => personas.save("shop-repo", { ...payments, text: "x" })).toThrow(
+      /same name|that name/,
+    );
+    expect(() => personas.save("nowhere", payments)).toThrow(m.settingsProjectsPersonasNoProject());
+  });
+
+  it("refuses to write while a policy turns the person's runbooks off", () => {
+    const { personas } = setup(() => false);
+    expect(() => personas.save("shop-repo", payments)).toThrow(m.settingsRunbooksPersonalPolicy());
+  });
+
+  it("lists each project's personas and tells the runbook list on every change", () => {
+    const { personas, heard } = setup();
+    personas.save("shop-repo", payments);
+    personas.save("site-repo", { name: "Links", when: ["*.md"], text: "Check links." });
+    expect(
+      personas.all().map((entry) => [entry.repoId, entry.personas.map((p) => p.name)]),
+    ).toEqual([
+      ["shop-repo", ["Payments"]],
+      ["site-repo", ["Links"]],
+    ]);
+    expect(heard()).toBe(2);
+  });
+});
