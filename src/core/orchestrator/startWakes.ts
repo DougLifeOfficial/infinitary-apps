@@ -28,6 +28,18 @@ import type { KindWords, TypedWake, WakeFacts, WakeKeyedTask, WakeTask } from ".
 export type StartFacts =
   | {
       /**
+       * The app's own start of a Careful builder's review was refused after
+       * the report's wake told the first mate it would start (`ReportSorting`'s
+       * `startCarefulReview`): the review is the first mate's to start.
+       */
+      kind: "careful-review-refused";
+      task: WakeTask;
+      key: string;
+      head: string;
+      reason: string;
+    }
+  | {
+      /**
        * A program's next task() call reached the bound the first mate
        * proposed and is held, nothing filed (INF-799 piece 2; the
        * `program-bound` hold): the captain's word raises it.
@@ -518,6 +530,9 @@ const failedAgain = (facts: { again?: true }): string =>
   facts.again ? " again, for the same reason as its last failed start" : "";
 
 export const START_WORDS: KindWords<StartFacts> = {
+  "careful-review-refused": (facts) =>
+    // i18n-exempt: a wake served to the first mate's model
+    `[fm-op] the app could not start the Careful review of task ${facts.key} "${facts.task.title}" at ${facts.head.slice(0, 7)}, which its report wake said it would: ${facts.reason.replace(/[.\s]+$/, "")}. The review is yours to start: spawn_crewmate with review_of naming that task and the user's words, once the reason no longer holds.`,
   "program-bound": (facts) =>
     facts.to === "crewmate"
       ? `Your program ${facts.key} "${facts.task.title}" filed ${facts.calls} parts and reached its bound of ${facts.bound} task() calls: its next call is held and nothing more is filed. Ask the captain on a card whether it may go on, saying what has run and the new bound you propose; on their words raise it with ${appTool("start_program")} program and bound, or stop it with ${appTool("start_program")} program and stop.`

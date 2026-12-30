@@ -122,7 +122,9 @@ The brief's `tests-required` constraint asks for tests of the task's stated inte
 
 The middle care is **Default** (stored `standard`), not "checked" (captain's call): it is what a careful engineer does by default, not an extra step layered on.
 The host knows the three names as a typed fact on the record: it selects guidance by them (`Runbooks.crewSections`), shows them on the fact strip, in `crew_status` and in the brief's one care line (`renderRigorSection`), and holds nothing by them - no review hold, no live-proof hold, no refusal of an early card (INF-1876).
-Three host rules still read the name as a fact: a Quick task is exempt from the merge card's picture check, the delivery judgment is served only to pull request delivery (direct-pr or queue-pr), and a Careful builder's report wakes the first mate while its committed work has no review open and no pass covering it (`docs/report-sort.md`, row 0e).
+Three host rules still read the name as a fact: a Quick task is exempt from the merge card's picture check,
+the delivery judgment is served only to pull request delivery (direct-pr or queue-pr), and a Careful builder's report starts its review in the app, and wakes the first mate,
+while its committed work has no review open and no pass covering it (`docs/report-sort.md`, row 0e).
 The review and live proof Careful's guidance orders are recorded when they happen, and the host reads those records only to attest a pull request (`docs/forge.md`, "No-mistakes' attestation") and to show them beside the checks.
 
 ### What Default asks
@@ -773,15 +775,15 @@ The host never infers a stop from a wait on the captain and keeps no round count
    unless the report names a check-back or is a turn's closing words while its work still moves:
    the builder's next report without one starts it instead (`docs/report-sort.md`,
    row 0e).
-   The start is `ReportSorting.startCarefulReview`:
-   the same commission as the Review carefully press,
-   with the builder's original words,
-   at the committed version,
-   for a version owed with no exact effect and no refused review start waiting.
-   The first mate's wake says so and still reaches it;
-   its own `spawn_crewmate` with `review_of` at any care stays,
-   and whichever ask comes second gets "already has a review open" (`IntakeReviews.commissionReview`'s race guard).
-   A start the app cannot make is a note on the task and a feed line, and the first mate starts the review as before.
+   The start is `ReportSorting.startCarefulReview`: the same commission as the Review carefully press, with the builder's original words, for the version the report named (`HostReviewOffer`).
+   It starts when that version owes its review with no exact effect, no refused review start waiting, no stop that sent the task to the backlog and no check-back or closing words while its work runs.
+   It runs from the report's sort and from a report whose ask the relay already woke the first mate for.
+   Unread proof on a report whose work still runs keeps row 0d: the first mate starts that reader, and the wake leaves the Careful sentence out.
+   The offer is checked again after routing, before the review is filed, so a stop,
+   a newer version or a review a first mate's ask filed first leaves it unfiled and silent (`ReviewOfferSuperseded`, `ReviewAlreadyOpen`);
+   whichever ask comes second gets "already has a review open".
+   A refusal the app cannot get past, such as a standing direction to wait for a model,
+   is one task note from the catalog (`recordNoteCarefulReviewNotStarted`) and a `careful-review-refused` wake handing the first mate the start.
 2. **A review is started** - by the first mate's `spawn_crewmate` with `review_of` naming the builder and the user's original words (no new tool,
    the count stays 24),
    or by the app itself,
@@ -1719,7 +1721,10 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `spawn_crewmate review_of` (tool count stays 24) commissions the reviewer: host-briefed (`renderReviewBrief`, read-only by instruction), shape `kind: review` / `kind_source: host:review` (never classifiable, routed like research), titled `Review: <builder>`, its PARENT the builder itself - the one stored review-to-builder join since the `review_of` shape-field fold (captain-approved 2026-09-19; `review_of` survives only as the spawn ask) - and a `blocks` edge reviewer -> builder holds the builder's close while the review is live - refused as text on a branch with no commits, closed or non-crewmate work, or a review already open; since INF-1875 a review is an operation on a change at a version, at any care and reported or not, and Review carefully on a merge card has the app start one itself.
   A `host:*` kind_source makes the row DELIVERY MACHINERY (`TaskService.isDeliveryChild`): it never counts in the children-open close gate (so `proceed_with_open` never speaks for it and an open review refuses no settle), its parent is fixed (`setParent` refuses), and EVERY builder close - discard, drop, supersede, merge, failed turn - retires its live review with it (`TaskClosing.retireDeliveryChildren`: closed dropped/superseded, silent, runtime aborted, worktree gone), so a reviewer never outlives its builder.
   Careful's guidance orders the review BEFORE the pull request (the no-mistakes ordering, captain-approved 2026-09-19): the reviewer reads the commit the builder's working copy has checked out (worktrees share refs; `checkedOutHead`), fix rounds land as local commits, and the push, PR and CI come after the pass on the first mate's word - a builder with a pull request already on record is still reviewed at that commit, not that pull request's recorded head.
-  A review task's events bypass the whose-turn sort and go straight to the first mate; a Careful builder's go through the same sort, with three typed witnesses for its review (`docs/report-sort.md`): its findings or blocked verdict wakes the first mate above a card on the captain's screen (row 0c), committed work with no review open and no pass covering it wakes the first mate to start one (row 0e), and the open review keeps the idle ladder from nudging the builder while the reviewer reads.
+  A review task's events bypass the whose-turn sort and go straight to the first mate; a Careful builder's go through the same sort,
+  with three typed witnesses for its review (`docs/report-sort.md`): its findings or blocked verdict wakes the first mate above a card on the captain's screen (row 0c),
+  committed work with no review open and no pass covering it starts one in the app and wakes the first mate with the outcome,
+  or to start it when the app could not or an exact effect waits (row 0e), and the open review keeps the idle ladder from nudging the builder while the reviewer reads.
   The verdict is the typed review record on the reviewer's `report.validation` (INF-1875; `validationReviewSchema`: `code` clear/findings/blocked, typed `findings` with severity and action, `risk` with its why), mapped by `REVIEW_VERDICT_OF_CODE`; nothing is parsed off the report's words.
   A report with no typed record records nothing - a reviewer's acknowledgment is not a verdict (the phantom rounds of 2026-09-19), and no pass is recorded regardless; the record refuses a review that contradicts its findings, so info findings ride a clear review and never block (the no-mistakes rule; blocking = error/warning severity or an ask-user action, `findingsBlock`).
   Findings/blocked leave the reviewer idle and steerable, a pass records verdict, head and risk on the BUILDER's delivery facts as a feed-worthy `review` event, closes the review task silently (done/finished) and wakes the first mate with the builder as ref.

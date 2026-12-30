@@ -29,7 +29,9 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { IDLE_WAKE_MS } from "./idleLadder";
+import { ReviewAlreadyOpen, ReviewOfferSuperseded } from "./intakeReviews";
 import { carefulUnreviewedText } from "./reportWakes";
+import { TaskPlacement } from "./taskPlacement";
 
 fakeCrewTimersEachTest();
 
@@ -49,13 +51,13 @@ const START_NOW = "the host is starting its review at that version now";
 // The same wake for an exact effect, which the app starts no review for.
 const START_NOW_EFFECT = "start its review with review_of at that version";
 const HELD =
-  "Start no review now: the builder's next report without a check-back wakes you to start it.";
+  "The app starts no review now: the builder's next report without a check-back starts it.";
 // The builder's crew status line while its Careful review is owed at `head`.
 const waitingStatus = (head: string) =>
   `waiting for its Careful review: committed at ${head.slice(0, 7)}, no review open and no pass covering it`;
 // The same line while its newest report says its work still runs (INF-11989).
 const heldStatus = (head: string) =>
-  `not ready for its Careful review yet: committed at ${head.slice(0, 7)}, no review open and no pass covering it, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it`;
+  `not ready for its Careful review yet: committed at ${head.slice(0, 7)}, no review open and no pass covering it, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; the app starts no review now: its next report without a check-back starts it`;
 
 /** A plain report call, one naming a check-back (with needs_firstmate), or a turn's closing words. */
 type Report = "call" | "checkBack" | "checkBackAsk" | "closing";
@@ -87,7 +89,7 @@ describe("Careful work committed with no review open", () => {
     await tick();
     if (!hostStarts)
       vi.spyOn(h.supervisor.intake, "commissionReview").mockRejectedValue(
-        new Error("the app's start is refused for this case"),
+        new ReviewOfferSuperseded("the app's start is not under test in this case"),
       );
     // What git answers of the task's branch: commits of its own at `head`.
     const commit = (head = HEAD) => {
@@ -109,7 +111,11 @@ describe("Careful work committed with no review open", () => {
      * returns the crew status read after its report call counted, before
      * its turn ended.
      */
-    const reports = async (kind: Report, text: string) => {
+    const reports = async (
+      kind: Report,
+      text: string,
+      declared: { needsFirstmate?: string } = {},
+    ) => {
       if (!inTurn) {
         const turns = crewmate.promptCalls.length;
         await h.supervisor.steer.steerCrewmate(taskId, "Say where the fix stands.");
@@ -118,7 +124,7 @@ describe("Careful work committed with no review open", () => {
       inTurn = false;
       const onReport = h.specs.at(-1)?.onReport;
       if (!onReport) throw new Error("Missing production report callback");
-      if (kind === "call") await onReport(text, undefined, {});
+      if (kind === "call") await onReport(text, undefined, declared);
       if (kind === "checkBack" || kind === "checkBackAsk")
         await onReport(text, undefined, {
           checkBack: { minutes: 20, waitingFor: "the meter suite" },
@@ -196,20 +202,110 @@ describe("Careful work committed with no review open", () => {
       await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
     });
 
-    it("notes on the task what stopped a start it could not make", async () => {
+    // Review finding failed-review-start-is-not-handed-off: one note, and the first mate handed the start.
+    it("notes a refused start once and hands the first mate the review", async () => {
       const b = await builder();
+      vi.spyOn(b.h.supervisor.intake, "commissionReview").mockRejectedValue(
+        new Error("A standing direction calls for GPT-6.2 Sol to review and says to wait for it."),
+      );
       b.commit();
+      const ops = b.h.ops.length;
       await b.report();
       await vi.waitFor(() =>
         expect(
-          b.h.tasks
-            .timeline(b.taskId)
-            .some((event) => event.text.includes("could not start the Careful review")),
+          b.h.ops.slice(ops).some((line) => line.includes("could not start the Careful review")),
         ).toBe(true),
       );
-      expect(b.h.events).toContainEqual(
-        expect.objectContaining({ type: "firstmate_note", taskId: b.taskId }),
-      );
+      const noted = b.h.tasks
+        .timeline(b.taskId)
+        .filter((event) => event.text.includes("could not start the Careful review"));
+      expect(noted).toHaveLength(1);
+      expect(noted[0]?.text).toContain(`version ${HEAD.slice(0, 7)}`);
+      expect(
+        b.h.ops.filter((line) => line.includes("could not start the Careful review of task")),
+      ).toHaveLength(1);
+      expect(b.h.events.filter((event) => event.type === "firstmate_note")).toEqual([]);
+    });
+
+    it("starts no review for a task a stop sent back to the backlog", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      b.h.tasks.starts.setQueued(b.taskId, "unqueue-task", { actor: "captain" });
+      const stopped = vi.spyOn(b.h.supervisor.intake, "commissionReview");
+      await b.report();
+      await tick();
+      expect(stopped).not.toHaveBeenCalled();
+      expect(reviewsOf(b)).toHaveLength(0);
+    });
+
+    it("starts the review for a ready report that is relayed for a separate ask", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      await b.reports("call", "The meter fix is committed. Please steer the flush owner.", {
+        needsFirstmate: "Steer the flush owner.",
+      });
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+    });
+
+    it("reviews only the version its report named, never a commit made after it", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const intake = b.h.supervisor.intake;
+      const original = intake.commissionReview.bind(intake);
+      // A newer commit lands between the report and the review's own read of the checkout.
+      vi.spyOn(intake, "commissionReview").mockImplementation(async (input, ref) => {
+        b.commit(NEWER);
+        return original(input, ref);
+      });
+      const ops = b.h.ops.length;
+      await b.report();
+      await tick();
+      expect(reviewsOf(b)).toHaveLength(0);
+      expect(
+        b.h.ops.slice(ops).some((line) => line.includes("could not start the Careful review")),
+      ).toBe(false);
+      // The next report names the newer version, and that one is reviewed.
+      await b.reports("call", REPORT);
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+    });
+
+    // Review finding parallel-review-test-is-serial: both asks pass the open check, then meet at
+    // the routing boundary, where only the guard after routing keeps the second out.
+    it("files one review when the app's start and the first mate's ask overlap at routing", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const original = TaskPlacement.prototype.routeTask;
+      let atBoundary = 0;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(TaskPlacement.prototype, "routeTask").mockImplementation(async function (
+        this: TaskPlacement,
+        ...args: Parameters<TaskPlacement["routeTask"]>
+      ) {
+        atBoundary++;
+        await gate;
+        return original.apply(this, args);
+      });
+      await b.report();
+      await vi.waitFor(() => expect(atBoundary).toBe(1));
+      const ask = b.h.supervisor.intake
+        .commissionReview(
+          { title: "Review: Fix the meter test", intent: intentOf("review it"), behind: true },
+          b.taskId,
+        )
+        .then(
+          () => undefined,
+          (caught: unknown) => caught,
+        );
+      await vi.waitFor(() => expect(atBoundary).toBe(2));
+      release();
+      const refused = await ask;
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+      expect(refused).toBeInstanceOf(ReviewAlreadyOpen);
+      expect(String((refused as Error).message)).toMatch(/already has a review open/);
+      expect(reviewsOf(b)).toHaveLength(1);
     });
   });
 
@@ -530,7 +626,7 @@ describe("Careful work committed with no review open", () => {
   // review that reads unread proof, so the same wake must not also say to
   // start no review.
   it("keeps asking for the review that reads unread proof on a check-back report", async () => {
-    const b = await builder();
+    const b = await builder({ hostStarts: true });
     b.commit();
     seedDelivery(b.h.tasks, b.taskId, {
       validationHead: HEAD,
@@ -540,9 +636,13 @@ describe("Careful work committed with no review open", () => {
     await b.reports("checkBack", text);
     expect(b.lastSort()).toMatchObject({ rule: "proof-unread", verdict: "captain" });
     expect(b.wake()).toContain("waits for an independent reader");
-    expect(b.wake()).toContain(START_NOW);
+    // The app starts no code review for work that still runs; row 0d's reader is the first mate's.
+    expect(b.wake()).not.toContain(START_NOW);
     expect(b.wake()).not.toContain(HELD);
-    expect(b.review()).toBe(waitingStatus(HEAD));
+    await tick();
+    expect(b.h.tasks.graph.children(b.taskId).filter((c) => c.shape?.kind === "review")).toEqual(
+      [],
+    );
   });
 
   // INF-11989: the refused review is named on the held line too, to start
@@ -554,7 +654,7 @@ describe("Careful work committed with no review open", () => {
     await b.reports("checkBack", "The meter suite still runs; I look again in 20 minutes.");
     expect(b.lastSort()?.rule).not.toBe("careful-unreviewed");
     expect(b.review()).toBe(
-      `not ready for its Careful review yet: committed at ${HEAD.slice(0, 7)}, no pass covering it, and its review ${key} could not start (${SPENT}), but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it, and then start ${key}, whose start was refused, rather than filing another review`,
+      `not ready for its Careful review yet: committed at ${HEAD.slice(0, 7)}, no pass covering it, and its review ${key} could not start (${SPENT}), but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; the app starts no review now: its next report without a check-back starts it, and you start ${key}, whose start was refused, rather than filing another review`,
     );
   });
 });

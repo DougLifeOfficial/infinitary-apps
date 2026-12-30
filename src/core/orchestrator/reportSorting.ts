@@ -1,4 +1,5 @@
 import { isRepairAssessment } from "@shared/checkRepair";
+import { said } from "@shared/i18n/said";
 import { isPlanCritique } from "@shared/planCritique";
 import { recoveryWay, waitStall } from "@shared/recovery";
 import { capWithOverflow } from "../overflow";
@@ -12,6 +13,7 @@ import { ciFactOf } from "./ciFact";
 import type { CrewCore } from "./crewCore";
 import { leavesTaskAsItWas } from "./crewFacts";
 import type { RelayWoken, TaskRuntime } from "./crewRuntime";
+import { ReviewAlreadyOpen, ReviewOfferSuperseded } from "./intakeReviews";
 import {
   type IdleRule,
   type ReportSortFacts,
@@ -375,18 +377,20 @@ export class ReportSorting {
     );
     // A report whose work still runs starts no review (row 0e), and when
     // another row wakes on it, its words say so rather than "start its review".
-    // Unread proof keeps the plain words: row 0d wakes on such a report too
-    // and asks for the review that reads the proof, so holding here would
-    // give the first mate both orders in one wake.
+    // Unread proof on such a report leaves the Careful sentence out: row 0d's
+    // own words ask for the review that reads the proof, and the app starts
+    // none for work that still runs.
+    const stillRuns = workStillRuns({
+      ...witnesses,
+      checkBack: declared?.checkBack !== undefined,
+      closingText: closingText === true,
+    });
     const carefulUnreviewed =
       witnesses.carefulUnreviewed &&
-      (!witnesses.proofUnread &&
-      workStillRuns({
-        ...witnesses,
-        checkBack: declared?.checkBack !== undefined,
-        closingText: closingText === true,
-      })
-        ? { ...witnesses.carefulUnreviewed, held: true as const }
+      (stillRuns
+        ? witnesses.proofUnread
+          ? undefined
+          : { ...witnesses.carefulUnreviewed, held: true as const }
         : witnesses.carefulUnreviewed);
     const rule = this.core.ruleNotes()?.pointer(task.id);
     // A wait it declared with nothing on the captain's screen to answer is
@@ -562,7 +566,7 @@ export class ReportSorting {
     // finding 2): the same report with nothing new since sends no second
     // wake. Its wait and recovery facts rode that wake (INF-4497's finding
     // 5), so only facts the relay did not carry wake again.
-    if (
+    const relayedAlready =
       relayed &&
       needsFirstmate === relayed.request &&
       report === relayed.report &&
@@ -570,11 +574,15 @@ export class ReportSorting {
       turn.withdrawn.length === relayed.withdrawn &&
       relayed.recovery !== undefined &&
       relayRecovery(declared) === relayed.recovery &&
-      !declared?.checkBack
-    )
-      return;
+      !declared?.checkBack;
     const parts = this.reportWake(task, report, turn, declared, false, returned);
     const facts = this.sortFacts(task, turn, declared, parts, returned);
+    // The relay woke the first mate for its ask, but the report's version is
+    // read only now, so the review it owes starts here either way.
+    if (relayedAlready) {
+      this.dispatchCarefulReview(task.id, facts);
+      return;
+    }
     const { programPart } = facts;
     if (this.core.bypassesSupervision(task.id) && !programPart) {
       this.core.hooks().notifyOp(parts.wake, "crewmate-report", task.id);
@@ -592,30 +600,50 @@ export class ReportSorting {
       if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
     });
     if (reads) void this.core.crewPrograms.closeProgramPart(task.id);
-    // The wake's own typed fact starts the review, whichever row sorted the
-    // report, since the wake tells the first mate the app does: a committed
-    // version no pass covers, with no review open, no refused start and no
-    // check-back or closing words while the work still runs.
+    this.dispatchCarefulReview(task.id, facts);
+  }
+
+  /**
+   * The wake's own typed fact starts the review, whichever row sorted the
+   * report, since the wake tells the first mate the app does: a committed
+   * version no pass covers, with no review open, no refused start, no stop
+   * that sent the task back to the backlog and no check-back or closing
+   * words while the work still runs. Unread proof on a plainly ready report
+   * starts it too; with work still running it is row 0d's, started by the
+   * first mate.
+   */
+  private dispatchCarefulReview(taskId: string, facts: ReportSortFacts): void {
+    const owed = facts.carefulUnreviewed;
     if (
-      facts.carefulUnreviewed &&
-      facts.carefulUnreviewed.effects === undefined &&
-      facts.unstartedReview === undefined &&
-      // Unread proof keeps the wake's plain words, so it starts here too.
-      (!workStillRuns(facts) || facts.proofUnread)
+      !owed ||
+      owed.effects !== undefined ||
+      facts.unstartedReview !== undefined ||
+      facts.inBacklog ||
+      workStillRuns(facts)
     )
-      void this.startCarefulReview(task.id);
+      return;
+    void this.startCarefulReview(taskId, owed.head);
+  }
+
+  /** Whether the ready report's version still owes its review to a task that is open and not stopped. */
+  private offerStands(taskId: string, head: string): boolean {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record || TaskService.isClosed(record) || record.backlogSince != null) return false;
+    const owed = this.core.ladder.carefulUnreviewed(record);
+    return owed?.head === head && owed.effects === undefined;
   }
 
   /**
    * The app's own start of a Careful builder's review (row 0e): the same
-   * commission the Review carefully press makes, on the committed version
-   * the builder's working copy holds, briefed with the builder's original
-   * words. A review already open, the first mate's parallel ask having won
-   * the race (`already has a review open`), is the outcome wanted, so it says
-   * nothing. Any other refusal is noted on the task and in the feed, and the
-   * first mate's wake has already told it to start the review itself then.
+   * commission the Review carefully press makes, on the version the ready
+   * report named, briefed with the builder's original words. A review
+   * already open, the first mate's parallel ask having won the race, and an
+   * offer a stop or a newer version replaced are the outcomes wanted, so
+   * they say nothing. Any other refusal is one note on the task and a wake
+   * handing the first mate the start, which the report's wake said the app
+   * would make.
    */
-  private async startCarefulReview(taskId: string): Promise<void> {
+  private async startCarefulReview(taskId: string, head: string): Promise<void> {
     const builder = this.core.options.tasks.get(taskId);
     if (!builder || TaskService.isClosed(builder)) return;
     try {
@@ -625,19 +653,33 @@ export class ReportSorting {
           title: `Review: ${builder.title}`,
           intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
           ...(builder.repoId ? { repoId: builder.repoId } : {}),
-          host: true,
+          host: { head, stands: () => this.offerStands(taskId, head) },
         },
         builder.id,
       );
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : String(caught);
-      // i18n-exempt: the race guard's own refusal, matched as the first mate's ask meets it
-      if (message.includes("already has a review open")) return;
-      // i18n-exempt: the record's note and the first mate's feed line, stay English
-      const text = `the app could not start the Careful review of ${builder.key || builder.id}: ${message}`;
-      if (this.core.options.tasks.get(taskId))
-        this.core.options.tasks.note(taskId, text, { news: true });
-      this.core.options.broadcastEvent({ type: "firstmate_note", text, taskId });
+      if (caught instanceof ReviewAlreadyOpen || caught instanceof ReviewOfferSuperseded) return;
+      const reason = caught instanceof Error ? caught.message : String(caught);
+      const record = this.core.options.tasks.get(taskId);
+      if (!record) return;
+      this.core.options.tasks.note(
+        record.id,
+        said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7), reason }),
+        { news: true },
+      );
+      this.core.hooks().notifyOp(
+        {
+          facts: {
+            kind: "careful-review-refused",
+            task: { id: record.id, title: record.title },
+            key: record.key || record.id,
+            head,
+            reason,
+          },
+        },
+        "crewmate-report",
+        record.id,
+      );
     }
   }
 

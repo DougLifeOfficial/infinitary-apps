@@ -76,6 +76,7 @@ export type FirstmateWakeKind =
   | "commit-failed"
   | "program-bound"
   | "program-ended"
+  | "careful-review-refused"
   | "build-row-filed"
   | "report"
   | "review-orphan"

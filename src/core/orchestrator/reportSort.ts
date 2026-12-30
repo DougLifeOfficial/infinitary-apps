@@ -350,7 +350,8 @@ export type Witnesses = {
    * passed review covers it and no review of the task is open (INF-7116
    * fix 3; `IdleLadder.carefulUnreviewed`), or an exact effect asked at its
    * version waits for a review there to clear it, which a carried pass
-   * never does (INF-15068). Only the Firstmate starts the review; the
+   * never does (INF-15068). The app starts the review for a committed
+   * version, and the Firstmate for an exact effect or a refused start; the
    * report's sort reads it.
    */
   carefulUnreviewed?: CarefulReviewOwed;
@@ -552,7 +553,7 @@ function sortRows(facts: ReportSortFacts): ReportSortResult {
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason: facts.carefulUnreviewed.effects?.length
         ? "its Careful work asks an exact effect no review at its version cleared, and no review of it is open; the first mate starts its review."
-        : "its Careful work is committed with no review open and no pass covering it; the first mate starts its review.",
+        : "its Careful work is committed with no review open and no pass covering it; the app starts its review and wakes the first mate with the outcome.",
     };
   }
   // A finished answer still waits on the captain, but its first mate reads

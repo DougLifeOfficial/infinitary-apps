@@ -500,6 +500,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} 已恢复：它已停止运行这个任务，留在那里的工作副本仍保留在那里；其中从未合并的内容已{here}保存到 {ref}",
   "recordNoteAwayCopyRemovedNothing": "这个任务留在 {computer} 上的工作副本已在那里删除；其中没有从未合并的内容",
   "recordNoteAwayCopyRemovedSaved": "这个任务留在 {computer} 上的工作副本已在那里删除；其中从未合并的内容仍{here}保存在 {ref}",
+  "recordNoteCarefulReviewNotStarted": "应用无法开始对版本 {at} 的谨慎审查：{reason}",
   "recordNoteCrewAnotherComputer": "另一台电脑",
   "recordNoteCrewAnsweredAskAgain": "已代船员以“再问一次”答复 {tool}：它在 {waited} 内都没有答案",
   "recordNoteCrewAnsweringAgain": {

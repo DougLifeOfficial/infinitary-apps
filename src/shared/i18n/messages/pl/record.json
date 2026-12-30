@@ -542,6 +542,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} wrócił: nie wykonuje już tego zadania, a pozostawiona tam kopia robocza zostaje na miejscu; to, czego w niej nigdy nie scalono, zapisano {here} w {ref}",
   "recordNoteAwayCopyRemovedNothing": "Kopia robocza, którą to zadanie zostawiło na {computer}, została tam usunięta; nie było w niej nic niescalonego",
   "recordNoteAwayCopyRemovedSaved": "Kopia robocza, którą to zadanie zostawiło na {computer}, została tam usunięta; to, czego w niej nigdy nie scalono, pozostaje zapisane {here} w {ref}",
+  "recordNoteCarefulReviewNotStarted": "aplikacja nie mogła rozpocząć starannej recenzji wersji {at}: {reason}",
   "recordNoteCrewAnotherComputer": "inny komputer",
   "recordNoteCrewAnsweredAskAgain": "na wywołanie {tool} odpowiedziano członkowi załogi „zapytaj ponownie”: przez {waited} nie było odpowiedzi",
   "recordNoteCrewAnsweringAgain": {

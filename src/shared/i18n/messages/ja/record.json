@@ -500,6 +500,7 @@
   "recordNoteAwayCopyBackSaved": "{computer} が戻りました：このタスクの実行は止まり、そこに残した作業コピーはそのまま残ります。まだマージされていなかった内容は{here} {ref} に保存されています",
   "recordNoteAwayCopyRemovedNothing": "このタスクが {computer} に残した作業コピーはそこで削除されました。まだマージされていない内容はありませんでした",
   "recordNoteAwayCopyRemovedSaved": "このタスクが {computer} に残した作業コピーはそこで削除されました。まだマージされていなかった内容は{here} {ref} に保存されたままです",
+  "recordNoteCarefulReviewNotStarted": "アプリはバージョン {at} の慎重なレビューを開始できませんでした：{reason}",
   "recordNoteCrewAnotherComputer": "別のコンピューター",
   "recordNoteCrewAnsweredAskAgain": "乗組員に代わって {tool} に「もう一度尋ねてください」と応答しました：{waited} の間、応答がありませんでした",
   "recordNoteCrewAnsweringAgain": {

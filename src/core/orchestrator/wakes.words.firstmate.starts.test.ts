@@ -14,6 +14,23 @@ import {
 } from "../../../tests/helpers/wakeWords";
 
 const CASES: WordsCases<FirstmateStartWakeKind> = {
+  // INF-7's approved auto-start: the refusal hands the review back to the first mate.
+  "careful-review-refused": [
+    {
+      name: "its one wording",
+      wake: {
+        facts: {
+          kind: "careful-review-refused",
+          task: TASK,
+          key: "INF-2604",
+          head: "9c2e4b1a7d3f5e6c8b0a1d2e3f4a5b6c7d8e9f01",
+          reason: "A standing direction calls for GPT-6.2 Sol to review and says to wait for it.",
+        },
+      },
+      words:
+        '[fm-op] the app could not start the Careful review of task INF-2604 "Restructure the wakes file" at 9c2e4b1, which its report wake said it would: A standing direction calls for GPT-6.2 Sol to review and says to wait for it. The review is yours to start: spawn_crewmate with review_of naming that task and the user\'s words, once the reason no longer holds.',
+    },
+  ],
   "program-bound": [
     {
       name: "its one wording",
