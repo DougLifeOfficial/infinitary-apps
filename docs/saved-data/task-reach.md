@@ -6,7 +6,7 @@ It is written in the same write, and is the identity of the connection's unmarke
 A task's delivery record holds `taskReach`, the entries giving it a marked connection (reference, actions, who gave it, why and when).
 An older build ignores the reserved key and the field, so it never limits a connection to given tasks: Use on still holds, and a task keeps reaching what it did before.
 A build that reads a file with a mark reads every other key as before; a record with `taskReach` keeps it in its evidence, so a save by an older build keeps it too.
-Each entry also keeps its `grant`, an id that stays while the entry only changes and is new once it ended,
+Each entry also keeps its `grant`, which begins with the `^<connection id>` id the file held when it was given and then a random id, so it stops holding the moment the file is saved with a new `^` id, and stays while the entry only changes and is new once it ended,
 and `returned`, the identity of each action that came back into what the entry covers after it narrowed past it, so an action's yeses are judged by the entry's `grant` and its own `returned` id.
 An action of an all or reads entry that is turned Off or unavailable takes an id beginning `lost:` while it is out of reach, so a click taken before it left never runs after it returns.
 Every covered action is tracked in `returned` from the first reading, with an empty id that changes no held grant, so one that leaves the connection's catalog takes a `lost:` id too.
