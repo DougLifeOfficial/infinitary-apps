@@ -82,6 +82,7 @@ export function RecordConnections({
       if (around) {
         around.tabIndex = -1;
         around.focus({ preventScroll: true });
+        handedTo.current = around;
       }
     } else {
       // Disabling the pressed button drops focus to the window's own landing (the message box) before the row goes, so a pressed button that holds focus hands it on now.

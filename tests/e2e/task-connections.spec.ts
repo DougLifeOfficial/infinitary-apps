@@ -176,10 +176,11 @@ test("a connection limited to given tasks lists on the task it was given to and 
       const real = handlers.get("inf:integrations:reach");
       if (!real) throw new Error("no reach handler");
       ipcMain.removeHandler("inf:integrations:reach");
-      let refused = false;
+      let calls = 0;
+      // The first press and the last row's first press are refused; each retry goes through.
       ipcMain.handle("inf:integrations:reach", (event, ...args) => {
-        if (!refused) {
-          refused = true;
+        calls += 1;
+        if (calls === 1 || calls === 3) {
           throw new Error("the task's computer could not be reached");
         }
         return real(event, ...args);
@@ -193,6 +194,11 @@ test("a connection limited to given tasks lists on the task it was given to and 
     await pressKey(removeOf(MCP_NOTES_NAME), "Enter");
     await expect(connections()).toHaveCount(1);
     await expect.poll(() => detailEntries(given.id)).toBe(1);
+    await expect(removeOf(SECOND_NAME)).toBeFocused();
+    await pressKey(removeOf(SECOND_NAME), "Enter");
+    // The last row's press parks focus on the strip; a refusal must bring it back to Remove, not leave it on a container.
+    await expect(recordCard(page).getByRole("alert")).toBeVisible();
+    await expect(connections()).toHaveCount(1);
     await expect(removeOf(SECOND_NAME)).toBeFocused();
     await pressKey(removeOf(SECOND_NAME), "Enter");
     await expect(connections()).toHaveCount(0);
