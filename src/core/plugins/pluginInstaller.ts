@@ -183,9 +183,6 @@ const UNNAMED_AUTHOR = "its author";
 /** An install `commit` moved aside while its update goes in: `.old-<id>-<uuid>`. */
 const OLD_INSTALL = /^\.old-(.+)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** Why an add of an id another runbook or the persona store holds is refused. */
-const NAME_TAKEN = "that name is already taken.";
-
 export class PluginInstaller {
   private readonly fetch: PluginFetcher;
   private readonly gitAddress: (address: string, cwd: string) => Promise<string>;
@@ -762,7 +759,7 @@ export class PluginInstaller {
           this.options.runbooks?.list().some((b) => b.id === stagedId && b.source === "personal") ||
           this.options.runbooks?.personaStoreIds().includes(stagedId)
         )
-          throw new Error(NAME_TAKEN);
+          throw new Error("that name is already taken.");
       } catch (error) {
         await this.couldNotAdd(id, error);
         return;
@@ -807,7 +804,7 @@ export class PluginInstaller {
       this.options.runbooks?.personaStoreIds().includes(id)
     ) {
       await rm(target, { recursive: true, force: true });
-      await this.couldNotAdd(id, new Error(NAME_TAKEN));
+      await this.couldNotAdd(id, new Error("that name is already taken."));
       return false;
     }
     this.options.records.commit(id, staged);
