@@ -501,6 +501,34 @@ describe("Use on for a connection", () => {
     expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Failed notes");
   });
 
+  it("keeps a first choice the captain saved while its add is still running, and a late removal of an old row never erases a replacement's denial", async () => {
+    const { root, notes, service, row } = setup();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const door = service.useOn.addingDoor(async () => {
+      const added = await service.add("mcp", { name: "Fresh notes" });
+      await gate;
+      return added;
+    });
+    await vi.waitFor(() =>
+      expect(service.view().integrations.map((entry) => entry.name)).toContain("Fresh notes"),
+    );
+    const id = row("Fresh notes").id;
+    // A removal of an earlier row with this id finishes late, while the replacement's row is not visible.
+    notes.names.pop();
+    service.useOn.forget(id);
+    expect(new IntegrationSettingsStore(root).readUseOn()?.[id]).toBe("unchosen");
+    notes.names.push("Fresh notes");
+    service.configure(id, { useOn: null });
+    release();
+    await door;
+    expect(service.view().integrations.map((entry) => entry.name)).toContain("Fresh notes");
+    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
+    expect(unchosenIn(restarted(root, notes.names), "Fresh notes")).toBeUndefined();
+  });
+
   it("keeps the denial of a row that survived its removal", async () => {
     const { root, notes, service, row, addNew } = setup();
     await addNew("Fresh notes");
@@ -527,7 +555,7 @@ describe("Use on for a connection", () => {
     expect(notes.names).toEqual(["Notes", "Work notes"]);
   });
 
-  it("takes a connection back out when the scope file cannot be read, since no denial can be recorded for it", async () => {
+  it("starts no add while the scope file cannot be read, since no denial can be recorded before the provider saves", async () => {
     const { root, service, row, addNew } = setup();
     writeFileSync(join(root, "use-on.json"), "{ not json");
     await expect(addNew("Fresh notes")).rejects.toThrow("Nothing was added");

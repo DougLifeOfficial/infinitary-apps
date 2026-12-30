@@ -131,7 +131,8 @@ If the entry cannot be written, because the saved record cannot be read or the w
 Each door owns the ids it reserved, so overlapping doors share only the list:
 a door never takes back, marks or settles another door's row, and a replacement that reuses an id gets its own entry.
 An id reserved for an add that then failed leaves no entry behind.
-A row that survives its removal keeps its entry, and with it the denial.
+A row that survives its removal keeps its entry, and so does an id a running add has reserved for its replacement, whichever removal finishes late.
+An add takes back only a row of its own that still has no entry and is still owed one: a first choice the captain saved while it ran stands.
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
 Selected projects writes its list, which is the entry.

@@ -257,6 +257,7 @@ export class ConnectionUseOnGate {
         (row) =>
           integrationTakesUseOn(row.binding.kind) &&
           own.ids.has(row.connection.id) &&
+          this.awaiting(row.connection.id) &&
           all?.[row.connection.id] === undefined,
       );
     if (lost.length === 0) return;
@@ -459,8 +460,10 @@ export class ConnectionUseOnGate {
    * stays unchosen.
    */
   forget(id: string): void {
-    // A row that survived its removal keeps its entry, and the denial with it.
+    // A row that survived its removal keeps its entry, and the denial with it;
+    // so does an id a running add has reserved for its replacement, which a late removal of the old row must not erase.
     if (this.options.rows().some((row) => row.connection.id === id)) return;
+    if ([...this.doors].some((door) => door.ids.has(id))) return;
     this.marked.delete(id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
