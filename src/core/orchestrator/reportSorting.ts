@@ -230,22 +230,27 @@ export class ReportSorting {
         )
           return;
       } catch (caught) {
-        // The builder's computer went mid-read: the return waits for it and
-        // goes again by itself, the whole report with it (INF-5142).
-        const lost = this.core.reviews.waitForLostReturn(builder, caught, () =>
-          this.sortReport(task, report, turn, declared, reportCall),
-        );
-        if (lost?.kind === "waiting") return;
-        const problem =
-          lost?.kind === "twice"
-            ? lost.words
-            : caught instanceof Error
-              ? caught.message
-              : String(caught);
-        declared = {
-          ...declared,
-          needsFirstmate: `The host could not return the fix to its reviewer: ${problem}`,
-        };
+        // A newer report call owns the return: a failed old read neither waits
+        // for the computer nor asks the first mate to recover it, and the
+        // sort goes on with the report's genuine ask and filings.
+        if (current()) {
+          // The builder's computer went mid-read: the return waits for it and
+          // goes again by itself, the whole report with it (INF-5142).
+          const lost = this.core.reviews.waitForLostReturn(builder, caught, () =>
+            this.sortReport(task, report, turn, declared, reportCall),
+          );
+          if (lost?.kind === "waiting") return;
+          const problem =
+            lost?.kind === "twice"
+              ? lost.words
+              : caught instanceof Error
+                ? caught.message
+                : String(caught);
+          declared = {
+            ...declared,
+            needsFirstmate: `The host could not return the fix to its reviewer: ${problem}`,
+          };
+        }
       }
     }
     this.core.options.tasks.readProjection(() =>

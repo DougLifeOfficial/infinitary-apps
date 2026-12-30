@@ -409,6 +409,16 @@ describe("Careful work committed with no review open", () => {
       expect(handoffs(b, ops)).toEqual([]);
       expect(b.h.ops.slice(ops).join("\n")).not.toContain("Careful work");
       expect(reviewsOf(b)).toHaveLength(0);
+      // A recorded Start lifts the stop: the next ready report hands the effect's review over once.
+      b.h.tasks.starts.leaveBacklog(b.taskId, { actor: "captain" });
+      const restarted = b.h.ops.length;
+      await b.reports("call", "The upload is asked again. Please steer the flush owner.", {
+        needsFirstmate: "Steer the flush owner.",
+      });
+      await tick();
+      expect(handoffs(b, restarted)).toHaveLength(1);
+      expect(handoffs(b, restarted)[0]).toContain(`waits at ${HEAD.slice(0, 7)}`);
+      expect(reviewsOf(b)).toHaveLength(0);
     });
 
     // A later report call counts before its report is recorded at its turn's end.
