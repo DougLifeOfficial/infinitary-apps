@@ -764,11 +764,7 @@ export class PluginInstaller {
         )
           throw new Error(NAME_TAKEN);
       } catch (error) {
-        await this.runDecline(id);
-        this.options.broadcast({
-          type: "firstmate_note",
-          text: `Could not add the runbook: ${errorText(error)}`,
-        });
+        await this.couldNotAdd(id, error);
         return;
       }
     }
@@ -811,11 +807,7 @@ export class PluginInstaller {
       this.options.runbooks?.personaStoreIds().includes(id)
     ) {
       await rm(target, { recursive: true, force: true });
-      await this.runDecline(id);
-      this.options.broadcast({
-        type: "firstmate_note",
-        text: `Could not add the runbook: ${errorText(new Error(NAME_TAKEN))}`,
-      });
+      await this.couldNotAdd(id, new Error(NAME_TAKEN));
       return false;
     }
     this.options.records.commit(id, staged);
@@ -858,6 +850,15 @@ export class PluginInstaller {
     });
     await this.options.refresh();
     return true;
+  }
+
+  /** Declines the pending add and says why it could not be made. */
+  private async couldNotAdd(id: string, error: unknown): Promise<void> {
+    await this.runDecline(id);
+    this.options.broadcast({
+      type: "firstmate_note",
+      text: `Could not add the runbook: ${errorText(error)}`,
+    });
   }
 
   private async runDecline(id: string): Promise<void> {
