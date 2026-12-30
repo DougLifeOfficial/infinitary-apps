@@ -475,11 +475,12 @@ export class IntegrationSettingsStore {
   }
 
   /**
-   * The connections there were when the oldest running add began, written
-   * before it saves anything: a connection that takes Use on and is neither
-   * named here nor in `use-on.json` came in under that add and is unchosen,
-   * whatever the saved record says or fails to say. Undefined when no add is
-   * running, or when the file cannot be read.
+   * The connections there were when the first of any overlapping adds began,
+   * written before it saves anything: a connection that takes Use on and is
+   * not named here came in under an add, and is unchosen unless a saved list
+   * says otherwise, whether the record has no entry for it, an `unread` one or
+   * cannot be read. Undefined when no add is running, or when the file cannot
+   * be read, which protects no connection.
    */
   readUseOnPending(): ReadonlySet<string> | undefined {
     try {

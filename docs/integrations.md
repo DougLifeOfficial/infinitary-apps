@@ -106,7 +106,7 @@ Only the captain's saved picker replaces `unchosen` with a list or All projects:
 the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
 The first of any overlapping add doors saves the connections there are before it begins, in `use-on-pending.json`, and an add that cannot save them never starts.
-The doors are the add form, a sign-in of a kind that takes Use on, Discord's setup and the Secrets handoff that adds a connection; a code host's or the inbox's sign-in takes no part.
+The doors are the add form, a sign-in that can add a connection of a kind that takes Use on, and Add on the alternate-account offer, Discord's setup and the Secrets handoff that adds a connection; a code host's or the inbox's sign-in, a known account's own sign-in and Not now take no part.
 A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
 so it is unchosen whatever `use-on.json` holds for it (no entry, an unread one or none at all),
 through an interruption,
@@ -120,10 +120,12 @@ The provider saves a connection before its entry is written, so a short window e
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
 Selected projects writes its list, which is the entry.
-All projects adds the row to the list while its entry still refuses it, then drops the entry; the row stays unchosen, on both readers, until that second write, and the save reports a failure of either.
+All projects first makes sure the row's `unchosen` entry is saved (a rebuilt record may hold `unread` or nothing there) and adds the row to the list, then drops the entry; the row stays unchosen, on both readers, until that last write, and the save reports a failure of any.
+A picker that sends only Use on writes nothing else, and a patch that sends more saves its scope last, after a code host's or the inbox's refusal has been checked first.
 A choice that saved is never reported failed because another setting sent with it could not be saved.
 While `use-on.json` cannot be read, such a row is unchosen and the first mate cannot choose for it; the next save of another row writes it unchosen, not unread.
 A list that cannot be read is treated as no list, so a connection saved before an add keeps the choice it had, and a row added while it is unreadable keeps only the `unchosen` entry.
+If that entry could not be written and the row could not be taken back out, nothing but the list says the row is new, and an unreadable list then leaves it as any saved connection: this is the one case where a new row can read as All projects on this build.
 The prior Use on build refuses a row only through that entry, not through the list, so a row saved by a provider before its entry is written stays open to that build until the entry is written; this build does not.
 A version with Use on but without this part reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`), so it serves nothing on that row, and ignores the list.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,

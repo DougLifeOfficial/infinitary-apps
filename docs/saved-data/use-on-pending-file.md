@@ -7,9 +7,9 @@ saved before it saves anything (`docs/integrations.md`,
 A connection that takes Use on, is not a panel's offer and is not in the list came in under that add and is unchosen until the captain chooses, whatever `use-on.json` holds for it or fails to hold.
 When the add has finished and every such connection has its `unchosen` entry in `use-on.json`, the file is written as `{}`.
 The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot.
-The captain's All projects for such a connection adds it to the list while its entry still refuses it, then drops the entry; the connection stays unchosen until the entry is gone.
+The captain's All projects for such a connection saves its `unchosen` entry first where it holds anything else, adds it to the list, then drops the entry; the connection stays unchosen until the entry is gone.
 An entry that reads `unread` after a rebuild of `use-on.json` is written `unchosen` for such a connection when the add settles.
-A list that is missing, is `{}` or cannot be read names none, and every connection keeps the choice its entry says.
+A list that is missing, is `{}` or cannot be read names none, and every connection keeps the choice its entry says; a damaged list therefore protects nothing for a connection whose entry was never written.
 A build with Use on reads `use-on.json` alone and ignores this file,
 so it reads a connection with no entry as All projects while an add is unrecorded;
 the entry the add writes right after the connection is saved is the one it reads,

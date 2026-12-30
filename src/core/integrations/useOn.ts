@@ -121,7 +121,7 @@ export class ConnectionUseOnGate {
 
   /**
    * Whether the connection came in under an add that has not finished
-   * recording its first choice: it is not among the connections written to
+   * recording its first choice (a saved list still wins over this): it is not among the connections written to
    * `use-on-pending.json` before that add saved anything. The provider saves
    * its row before the entry below can be written, so this list, which was
    * saved first, is what keeps the row unchosen through an interrupted add, a
@@ -206,8 +206,8 @@ export class ConnectionUseOnGate {
 
   /**
    * A row that came in under an add and has no entry saved is taken back
-   * out, and the add fails saying so. It is told from another add's row by
-   * lacking that entry, not by when it appeared. A row that cannot be taken
+   * out, and the add fails saying so. The missing entry marks any unfinished
+   * row, whichever overlapping door added it. A row that cannot be taken
    * out stays saved, refused as unchosen through a restart as well
    * (`awaiting`), until the captain chooses.
    */
