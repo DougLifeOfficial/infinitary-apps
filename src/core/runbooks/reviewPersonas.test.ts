@@ -4,7 +4,13 @@ import * as m from "@shared/i18n/messages.generated";
 import { runbookViewSchema } from "@shared/runbooks";
 import { describe, expect, it, vi } from "vitest";
 
-const injected = vi.hoisted(() => ({ manifest: false, tail: false, stage: false, fixed: false }));
+const injected = vi.hoisted(() => ({
+  manifest: false,
+  tail: false,
+  stage: false,
+  fixed: false,
+  retire: false,
+}));
 vi.mock("node:crypto", async (original) => {
   const real = await original<typeof import("node:crypto")>();
   return {
@@ -23,6 +29,8 @@ vi.mock("node:fs/promises", async (original) => {
     ...real,
     rename: async (from: string, to: string) => {
       if (injected.manifest && String(to).endsWith("runbook.json")) throw new Error("injected");
+      if (injected.retire && String(to).includes("review-personas-retired"))
+        throw new Error("injected");
       if (injected.stage && String(from).includes("review-personas-staging"))
         throw new Error("injected");
       return real.rename(from, to);
@@ -489,7 +497,7 @@ describe("review personas", () => {
     }
   });
 
-  it("refuses a save while an installed runbook holds the id, since that one wins the runbook list", async () => {
+  it("keeps a project's persona id for its own folder: an installed runbook named like it is not admitted, before or after a save", async () => {
     const personal = join(scratchDir("personas-"), "runbooks");
     mkdirSync(personal);
     const installed = scratchDir("installed-");
@@ -517,10 +525,9 @@ describe("review personas", () => {
       },
       () => [{ id: "shop-repo", name: "Shop" }],
     );
-    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
-      m.settingsProjectsPersonasFolderTaken(),
-    );
-    expect(existsSync(join(personal, id))).toBe(false);
+    expect(books.holderOf(id)).toBeUndefined();
+    await personas.save("shop-repo", payments);
+    expect(books.holderOf(id)).toBe(join(personal, id));
     expect(readdirSync(held)).toEqual(["runbook.json"]);
   });
 
@@ -534,6 +541,24 @@ describe("review personas", () => {
     expect(readdirSync(join(personal, id)).sort()).toEqual(["notes.md", "runbook.json"]);
     expect(books.list().some((book) => book.id === id)).toBe(false);
     expect(await personas.all()).toEqual([]);
+  });
+
+  it("reports a last delete as made when only its tidying fails, and leaves a place that reads as empty and takes a new persona", async () => {
+    const { personal, books, personas } = setup();
+    const only = (await personas.save("shop-repo", payments)).personas[0] as ReviewPersona;
+    const id = ReviewPersonas.runbookId("shop-repo");
+    injected.retire = true;
+    try {
+      await expect(personas.delete("shop-repo", only.id)).resolves.toMatchObject({
+        change: "deleted",
+      });
+    } finally {
+      injected.retire = false;
+    }
+    expect(books.list().filter((book) => book.id === id || book.path?.endsWith(id))).toEqual([]);
+    expect(await personas.list("shop-repo")).toEqual([]);
+    expect((await personas.save("shop-repo", payments)).personas).toHaveLength(1);
+    expect(existsSync(join(personal, id))).toBe(true);
   });
 
   it("is not stopped by an unrelated malformed runbook, and a folder the list would not admit holds no identity", async () => {
@@ -554,8 +579,8 @@ describe("review personas", () => {
     expect((await personas.list("site-repo")).length).toBe(0);
   });
 
-  it("refuses a save while another personal folder names the project's runbook id, and touches neither", async () => {
-    const { personal, personas } = setup();
+  it("is the one reviews read after a save even when another personal folder carries the id", async () => {
+    const { personal, books, personas, review } = setup();
     const other = join(personal, "a-earlier-folder");
     mkdirSync(other);
     writeFileSync(
@@ -568,11 +593,39 @@ describe("review personas", () => {
         version: "1.0.0",
       }),
     );
-    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
-      m.settingsProjectsPersonasFolderTaken(),
+    await personas.save("shop-repo", payments);
+    expect(books.holderOf(ReviewPersonas.runbookId("shop-repo"))).toBe(
+      join(personal, ReviewPersonas.runbookId("shop-repo")),
+    );
+    expect(books.reviewSections(review("shop-repo", ["src/payments/a.ts"])).join()).toContain(
+      payments.text,
     );
     expect(readdirSync(other)).toEqual(["runbook.json"]);
-    expect(existsSync(join(personal, ReviewPersonas.runbookId("shop-repo")))).toBe(false);
+  });
+
+  it("admits a folder that has the empty persona manifest and rules of its own, and serves the rule", () => {
+    const { personal, books } = setup();
+    const id = ReviewPersonas.runbookId("shop-repo");
+    mkdirSync(join(personal, id, "rules"), { recursive: true });
+    writeFileSync(
+      join(personal, id, "runbook.json"),
+      JSON.stringify({
+        id,
+        name: "Shop",
+        description: "",
+        author: "You",
+        version: "1.0.0",
+        projects: ["shop-repo"],
+        crew: [],
+      }),
+    );
+    writeFileSync(
+      join(personal, id, "rules", "plan.json"),
+      JSON.stringify({ name: "Plan", when: { kind: "once" } }),
+    );
+    writeFileSync(join(personal, id, "rules", "plan.md"), "Ask what to plan.");
+    expect(books.list().some((book) => book.id === id)).toBe(true);
+    expect(books.rules().rules.filter((r) => r.runbook === id)).toHaveLength(1);
   });
 
   it("holds back the persona runbook that came after a review conversation opened, and keeps the ones it opened with", async () => {

@@ -372,13 +372,16 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-A save is refused, touching nothing, while the runbook list admits another runbook under this project's persona runbook id,
-an installed one or a personal one with rules included, since the list keeps the first it admits and the save would report guidance no review reads.
-The writer asks the list itself (`Runbooks.holderOf`) rather than judging a folder on its own, and a folder the list does not admit holds no identity.
+The runbook list keeps a project's persona runbook id for that folder alone:
+a runbook anywhere else, installed or personal, whose id starts with `review-personas-` is not admitted and shows as not available,
+so no later add or folder can win the id before or after a save, and a saved persona is the row and guidance the list and reviews read.
+The writer also asks the list (`Runbooks.holderOf`) before a save and refuses, touching nothing, if another runbook holds the id.
 A save refuses text naming a tool the app does not have.
-The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.
-When nothing else is in the folder the manifest and the folder go too;
-when another file is, that file stays where it is and the empty manifest stays, so the place reads as empty and a persona can be created again.
+The last persona's delete leaves the manifest with no sections, which the runbook list hides unless the folder carries rules of its own, then removes the texts it named by name.
+When nothing else is in the folder it is moved aside whole by one rename and removed there, so no reader meets a folder without its manifest;
+a file that arrived meanwhile puts the folder back.
+Any other file stays where it is beside the empty manifest, so the place reads as empty and a persona can be created again.
+Tidying after the manifest is published never fails the delete.
 A staging folder is made exclusively, and a failed write removes only the files it put there.
 
 ## Built-ins

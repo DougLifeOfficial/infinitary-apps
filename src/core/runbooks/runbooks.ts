@@ -23,6 +23,7 @@ import {
   PolicyLocked,
   type PolicyLocks,
 } from "@shared/managedPolicy";
+import { REVIEW_PERSONA_RUNBOOK_PREFIX } from "@shared/reviewPersonas";
 import { type RunbookRule, runbookRuleId } from "@shared/runbookRules";
 import { runbookName } from "@shared/runbookWords";
 import {
@@ -462,8 +463,17 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        // A project's persona runbook with no persona left is the writer's empty state, not a runbook.
-        if (source === "personal" && ReviewPersonas.isEmpty(manifest)) continue;
+        // The ids of a project's review personas belong to their writer's folder, so no other runbook can win one before or after a save.
+        if (
+          manifest.id.startsWith(REVIEW_PERSONA_RUNBOOK_PREFIX) &&
+          !(source === "personal" && manifest.id === basename(dir))
+        )
+          throw new Error(
+            "This runbook's id is kept for a project's review personas. Choose another.",
+          );
+        // A persona runbook with no persona left, and no rules of its own, is the writer's empty state, not a runbook.
+        if (source === "personal" && (rules?.length ?? 0) === 0 && ReviewPersonas.isEmpty(manifest))
+          continue;
         if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
         entries.push({
           manifest,

@@ -321,20 +321,31 @@ export class ReviewPersonas {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
   }
   /**
-   * Removes a last persona in place, never moving a file it did not write: the
-   * manifest is left with no sections first, which the runbook list hides, then
-   * the texts it named go by name. When nothing else is in the folder the manifest
-   * and folder go too; when anything is, that stays where it is and the empty
-   * manifest keeps the place this writer's, so a persona can be created again.
+   * Removes a last persona without moving a file it did not write. The manifest
+   * is left with no sections first, which the runbook list hides, then the texts
+   * it named go by name. When nothing else is in the folder, the folder is
+   * moved aside whole by one rename, so no reader meets a folder without its
+   * manifest, and removed there; a file that arrived meanwhile puts the folder
+   * back as it was. Any other file stays where it is beside the empty manifest,
+   * which keeps the place this writer's so a persona can be created again.
    */
   private async remove(dir: string, manifest: RunbookManifest, files: string[]): Promise<void> {
     await this.writeManifest(dir, manifest);
     await this.retire(dir, files);
     const entries = await readdir(dir).catch(() => [] as string[]);
     if (entries.length !== 1 || entries[0] !== "runbook.json") return;
-    await rm(join(dir, "runbook.json"), { force: true });
-    // A file that arrived since the listing stays, and the empty manifest goes back so the place is not left foreign.
-    await rmdir(dir).catch(() => this.writeManifest(dir, manifest).catch(() => {}));
+    // Tidying only: the persona is already gone, so a failure here leaves the empty manifest and never fails the delete.
+    const aside = this.sibling("retired");
+    try {
+      await rename(dir, aside);
+    } catch {
+      return;
+    }
+    await rm(join(aside, "runbook.json"), { force: true }).catch(() => {});
+    await rmdir(aside).catch(async () => {
+      await this.writeManifest(aside, manifest).catch(() => {});
+      await rename(aside, dir).catch(() => {});
+    });
   }
   /** A name beside the runbooks folder, which the runbook list never reads, for what is staged or retired whole. */
   private sibling(kind: string): string {
