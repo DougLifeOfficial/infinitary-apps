@@ -109,7 +109,7 @@ import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
 import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
-import { listedAction, yesRow } from "./serviceRows";
+import { listedAction, namingRan, yesRow } from "./serviceRows";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -1008,11 +1008,11 @@ export class IntegrationsService {
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
-      // The place's question: nothing ran, and its words go to the captain
-      // alone, kept in the ask until an answer read now would go.
-      // A pin saved while the call ran refuses the question before any card can carry it.
+      // A pin saved while the call ran refuses the question before any card can
+      // carry it; what the call completed before asking is still named.
       const late = called.confirm && this.useOn.refused(caller, row);
-      if (late) return { answer: late };
+      if (late) return { answer: namingRan(late, called.confirm?.ran, name) };
+      // The place's question goes to the captain alone, kept in the ask until an answer read now would go.
       if (called.confirm) {
         const { message, question } = called.confirm;
         const kept = (words: string) =>

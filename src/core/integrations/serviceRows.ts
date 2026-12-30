@@ -11,3 +11,18 @@ export function listedAction(spec: IntegrationActionSpec, rule: string): Record<
   const required = requiredInputs(spec);
   return { name: spec.name, rule, ...(required.length > 0 ? { required } : {}) };
 }
+
+/** A refusal that lands after the place already completed part of an action still says so, so the caller never repeats it. */
+export function namingRan<T extends { text: string }>(
+  refusal: T,
+  ran: string | undefined,
+  name: string,
+): T {
+  // i18n-exempt: words served to the crew, which stay English
+  return ran
+    ? {
+        ...refusal,
+        text: `${refusal.text} ${ran} Do not repeat that part; read ${name} to check what happened first.`,
+      }
+    : refusal;
+}

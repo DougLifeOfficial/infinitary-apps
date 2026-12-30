@@ -138,6 +138,7 @@ describe("a connection pinned to the computer that runs a task", () => {
     // Pinned and still asking, the home's own channel keeps no ask, allowance or card and reaches no provider.
     const record = () => ({
       asks: home.tasks.get("t-asked")?.delivery?.writeAsks ?? [],
+      allowances: home.tasks.get("t-asked")?.delivery?.integrationAllowances ?? [],
       cards: home.supervisor.cards.snapshot().filter((card) => card.taskId === "t-asked"),
       provider: google.calls().length,
     });

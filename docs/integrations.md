@@ -1611,9 +1611,10 @@ and shows the captain's click on two kept asks running the one that came through
 `src/core/integrations/service.pin.test.ts` owns which callers,
 doors and words a pin refuses and how it is kept,
 including one write for a combined save, a lift after the computer stopped running work, removal,
-and no ask or card kept when a pin lands while its wording is read or while the place's question is raised;
+and no ask or card kept when a pin lands while its wording is read or while the place's question is raised, and the refusal still naming what the place completed before it asked;
 `src/core/orchestrator/scheduler.pin.test.ts` holds a pinned rule's event undelivered when the pin lands during a pending poll or screen, and Turn on and Resume refused under a pin;
 `src/renderer/src/settings/integrationPin.test.ts` holds a view that lists no `canPin` getting no field and a save of Use on alone;
+`tests/browser/integration-pin-older-home.test.tsx` draws Settings against a home that lists no `canPin` and refuses `onlyOn`, and sees no computer field and a Save that sends the chosen projects alone;
 `src/core/orchestrator/schedulerUseOn.test.ts` holds a pinned connection refused when a rule is saved or repointed and an ordinary Settings save of a stopped rule still landing;
 `src/core/connection/integrationOnlyOnCompatibility.test.ts` holds both wire directions;
 `tests/e2e/integration-only-on.spec.ts` sees the computer field before Save and Cancel,

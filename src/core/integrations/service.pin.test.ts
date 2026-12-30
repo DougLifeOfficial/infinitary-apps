@@ -71,6 +71,9 @@ function memoryAsks(): IntegrationAskStore & { kept: Map<string, IntegrationAsk>
   };
 }
 
+// What the place completed before it asked, as Google's partial changes are.
+const COMPLETED = "The draft was already created.";
+
 function setup(whileNaming?: () => void, askingBack?: () => void) {
   const calls: string[] = [];
   const offline = new Set<string>([OFFLINE_PHONE]);
@@ -110,6 +113,7 @@ function setup(whileNaming?: () => void, askingBack?: () => void) {
             message: "Send this to the whole team?",
             options: [{ value: "yes", label: "Yes" }],
             state: "q-1",
+            ran: COMPLETED,
           },
         };
       }
@@ -362,6 +366,8 @@ describe("a pin saved while the place is answering", () => {
     expect(calls).toHaveLength(1);
     expect(answer.refused).toBe("refused");
     expect(answer.text).toContain("pinned to tasks running on Dinkcrew");
+    expect(answer.text).toContain(COMPLETED);
+    expect(answer.confirm).toBeUndefined();
     expect(asks.kept.size).toBe(0);
   });
 
@@ -378,6 +384,7 @@ describe("a pin saved while the place is answering", () => {
     const sent = await service.sendAsk("t-laptop", first.asking as string, "once");
     expect(calls).toHaveLength(1);
     expect(JSON.stringify(sent.outcome)).toContain("pinned to tasks running on Dinkcrew");
+    expect(JSON.stringify(sent.outcome)).toContain(COMPLETED);
     expect(asks.kept.size).toBe(0);
   });
 
