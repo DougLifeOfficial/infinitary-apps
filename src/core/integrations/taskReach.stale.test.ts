@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { taskReachService } from "../../../tests/helpers/taskReachService";
 
 /**
- * Reach read fresh at every step (INAF-20 findings `reach-before-preparation-and-asks`,
- * `revoked-asks-stay-ended`, `reader-action-discovery`): a yes or a card
- * kept under a grant never outlives it, even when the grant comes back.
+ * A task's reach is read fresh at every step, and a yes or a card kept under
+ * a grant never outlives it, even when the grant comes back (docs/integrations.md,
+ * "Only tasks given it").
  */
 describe("a grant that ended and came back", () => {
   it("does not revive an ask kept before it ended, even in the same clock tick", async () => {
@@ -219,7 +219,7 @@ describe("the first mate's roster line", () => {
   });
 });
 
-/** INAF-20 finding `picker-writes-outside-save-and-on-old-home`: the picker's one Save carries both choices and recovers an unread limit. */
+/** The picker's one Save carries both choices and recovers an unread limit without widening it. */
 describe("the picker's one save", () => {
   const row = (service: ReturnType<typeof taskReachService>["service"]) =>
     service.view().integrations.find((entry) => entry.id === "mcp-work-notes");

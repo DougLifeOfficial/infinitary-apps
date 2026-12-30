@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RecordConnections } from "./RecordConnections";
 
-/** INAF-20 finding `captain-remove-is-missing`: the captain takes a connection back from the task's page, by keyboard too. */
+/** The captain takes a connection back from the task's page, by keyboard too. */
 describe("the task page's connections", () => {
   it("gives each connection its own real, named Remove button the keyboard reaches", () => {
     const html = renderToStaticMarkup(

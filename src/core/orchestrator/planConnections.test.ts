@@ -4,7 +4,7 @@ import { giveDeclared, type PlanStartHost } from "./planStarts";
 
 /**
  * INAF-6 plan part 2: "a plan part may declare entries approved with the
- * plan"; INAF-20 finding `approved-plan-declaration-missing`: only the named
+ * plan": only the named
  * part's task is given them, before it starts, and its siblings start empty.
  */
 function hostOf(

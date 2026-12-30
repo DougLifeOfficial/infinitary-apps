@@ -94,7 +94,7 @@ describe("the connections given to a task on its record", () => {
     expect(tasks.get("parent")?.delivery?.taskReach).toBeUndefined();
   });
 
-  // INAF-20 finding `revoked-asks-stay-ended`: what ended with the reach ends with it on the record.
+  // What ended with the reach ends with it on the record.
   it("ends a waiting ask and a kept yes for an action no longer covered, and keeps the covered ones", () => {
     const { tasks } = setup();
     seedTask(tasks, { id: "parent", title: "Schema work", repoId: "r1", status: "running" });

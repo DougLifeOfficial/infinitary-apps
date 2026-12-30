@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { limitPatch, limitStartsOn } from "./taskLimitDraft";
 
-/** INAF-20's unread-recovery finding: an ordinary Save never opens a closed connection to every task. */
+/** An ordinary Save never opens a closed connection to every task. */
 describe("the picker's task limit", () => {
   it("opens ticked for an unread limit, so an untouched Save keeps the connection closed", () => {
     const row = { takesTasksGiven: true as const, tasksGiven: "unread" as const };

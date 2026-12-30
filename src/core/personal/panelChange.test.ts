@@ -83,7 +83,7 @@ it("lets a panel pause a local integration but not replace its command", async (
 
 // INAF-6 part 2: a panel that was granted integration settings before the task limit existed
 // keeps its old fields and never gains the captain's control over which tasks reach a connection.
-it("lets a panel pause a connection but not change which tasks reach it", async () => {
+it("refuses a panel's change of which tasks reach a connection, even beside a pause it could make alone", async () => {
   const { dispatch, writes } = core();
   const grant = () => "Studio notes";
   const refused = {
