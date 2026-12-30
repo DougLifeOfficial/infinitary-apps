@@ -81,6 +81,7 @@ export const DESKTOP_SUITES = [
   "careful-check-back.spec.ts",
   "careful-review-overlap.spec.ts",
   "careful-review-refusal.spec.ts",
+  "careful-review-retry.spec.ts",
   "carried-write.spec.ts",
   "character-cinch.spec.ts",
   "check-list-card.spec.ts",
