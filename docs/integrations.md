@@ -166,11 +166,14 @@ An action turned Off or unavailable under an all or reads entry leaves it the sa
 Marking a connection ends every task's waiting asks and allowances for it.
 Marking or unmarking it gives its unmarked time a new identity, kept in `use-on.json`, so a restart keeps it.
 A click taken before a round trip of the mark never runs after it.
-An entry's grant begins with the identity the file held when it was given, so saving a recovered mark or a crossing in the same write of the file ends every entry given before it, even if the cleanup of the task records never ran.
+An entry's grant begins with the identity the file held when it was given.
+Saving a recovered mark or a crossing is one write of the file, and it ends every entry given before it even if the cleanup of the task records never ran.
 An action that leaves the connection's catalog under an all or reads entry returns under a new identity as well.
 A call is judged on the action's input as it stands after each wait.
 A binding that waits for a link, a key from Secrets, a renewal or an address lookup reads the task's reach once more as the request leaves.
-The call carries its own caller to that read (`src/core/integrations/sendingContext.ts`): a request is read as the call that started it, never as another call that sent the same bytes, and a request that leaves with no caller is not sent.
+The call carries its own caller to that read (`src/core/integrations/sendingContext.ts`).
+A request is read as the call that started it, never as another call that sent the same bytes.
+A request that leaves with no caller is not sent.
 Discord, Google's tool calls and a remote MCP server's tool calls and resource reads do so at the last step before the transport sends.
 A local MCP server's tool calls and resource reads read the task's reach after the link and the tool check, with no wait before the request is written to the server.
 Gmail's attachment requests and Discord's attachment downloads do not carry the task's read to their last step.
