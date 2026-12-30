@@ -10,7 +10,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { type LaunchedApp, launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import { regionShot } from "./pictures";
-import { expandDock, expectRecordBody, nowFrame, pressRow, recordCard, recordFrame } from "./rails";
+import { expandDock, expectRecordBody, nowFrame, pressRow, recordCard } from "./rails";
 import { MCP_NOTES_NAME } from "./scenarios/mcpNotes";
 import { settingsSection } from "./settings";
 import { pressKey, runFromSearch } from "./windowKeys";
