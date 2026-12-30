@@ -12,6 +12,7 @@ import {
   allowIntegrationReads,
   askChanges,
 } from "../../../../../tests/helpers/integrationApprovals";
+import { capWithOverflow } from "../../../overflow";
 import { REDACTED } from "../../secrets";
 import { GOOGLE_SCOPES } from "./client";
 
@@ -607,7 +608,7 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       id: "iaolderquest1",
       confirm: {
         ...kept.confirm,
-        ran: `Before Google asked, this action already ran Google Drive create_file (id ${file}) under ${access}, which no answer undoes.`,
+        ran: `Before Google asked, this action already ran Google Drive create_file (id ${file}-${access}), which no answer undoes.`,
       },
     };
     world.tasks.delivery.keepWriteAsk("task-1", older);
@@ -615,7 +616,7 @@ describe("Google's questions inside a Docs or Sheets action", () => {
 
     const declined = await world.integrations.sendAsk("task-1", older.id, "deny");
 
-    const said = `Google Drive create_file (id ${file}) under ${REDACTED}, which no answer undoes.`;
+    const said = `Google Drive create_file (id ${file}-${REDACTED}), which no answer undoes.`;
     expect(declined.outcome.kind === "refused" && declined.outcome.why).toContain(said);
     const recorded = world.tasks
       .get("task-1")
@@ -638,19 +639,35 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     expect(parsed(read.text).values).toEqual([["Sample key in the setup guide", "ya29.example"]]);
   });
 
-  // An earlier version's reminder of a task's waiting messages quotes the
-  // captain's words beside a write answer's receipt, the last one clipped
-  // where the quote's length ran out. The keys are synthetic.
+  // An earlier version's reminder of a task's waiting messages, or its
+  // notice of messages set aside, quotes the captain's words beside a write
+  // answer's receipt, which a quote's length can cut short. The captain's
+  // words here quote the receipt's lead and name a key-shaped sample. The
+  // keys are synthetic.
   it("replaces an earlier run's access key only inside the receipts a kept quote holds", async () => {
     const world = await signedIn();
-    const words = "Use the sample key ya29.example from the setup guide.";
-    const ran = (key: string) =>
-      `Before Google asked, this action already ran Google Drive create_file (id 1sheetLens7) under ${key}`;
-    const quote = `${words} Nothing ran. ${ran("ya29.a0-earlier-run")}, which no answer undoes. ${words} Nothing ran. ${ran("ya29.a0-earlier-run")}, which no answer un…`;
+    const { redactKept } = world.integrations;
+    const key = "ya29.a0-earlier-run";
+    const lead = "Before Google asked, this action already ran";
+    const asked = `What does "${lead}" mean? The setup guide's sample key ya29.example is fine to show.`;
+    const ran = (kept: string) => `${lead} Google Drive create_file (id 1sheetLens7-${kept})`;
+    const told = (kept: string) =>
+      `The captain chose Not now. Nothing ran. ${ran(kept)}, which no answer undoes.`;
 
-    expect(world.integrations.redactKept(quote)).toBe(
-      `${words} Nothing ran. ${ran(REDACTED)}, which no answer undoes. ${words} Nothing ran. ${ran(REDACTED)}, which no answer un…`,
+    expect(redactKept(asked)).toBe(asked);
+    const clippedAsk = `${asked.slice(0, asked.indexOf(" is fine"))}…`;
+    expect(redactKept(clippedAsk)).toBe(clippedAsk);
+    expect(redactKept(`${asked} ${told(key)}`)).toBe(`${asked} ${told(REDACTED)}`);
+    expect(redactKept(`${asked} ${told(key).slice(0, -5)}…`)).toBe(
+      `${asked} ${told(REDACTED).slice(0, -5)}…`,
     );
+    const whole = `${asked} ${told(key)}`;
+    const cut = capWithOverflow(whole, "escalate-guidance", {
+      limit: whole.indexOf(key) + key.length,
+      measure: true,
+    });
+    expect(cut).toContain("\n[truncated ");
+    expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
   });
 
   // The app quits or the sign-in goes between Google's question and the click:

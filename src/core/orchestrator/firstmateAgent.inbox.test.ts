@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
@@ -15,6 +15,7 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { sourceInstall } from "../../../tests/helpers/sourceInstall";
+import { capWithOverflow, initOverflowDir } from "../overflow";
 import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
@@ -418,7 +419,8 @@ it("INF-2373: a delayed captain request uses the replacement after a pending mod
  * integrations' does.
  */
 describe("an earlier build's quote of a saved receipt on the first mate's lane", () => {
-  it("serves the finished task's reminder and the set-aside notice with the receipt's key replaced and the rest as queued", async () => {
+  it("serves the finished task's reminder and the set-aside notices with the receipt's key replaced and the rest as queued", async () => {
+    initOverflowDir(scratchDir("set-aside-overflow-"));
     const key = "ya29.synthetic-kept-key";
     const made = (id: string) => `Google Drive create_file (id 1sheetLens7-${id})`;
     const answer = renderWake({
@@ -432,6 +434,14 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
       },
     });
     const guidance = "Name the sheet Lens rentals 2027.";
+    // A lane set aside whose quote passed its length: the receipt is only in the file it names.
+    const long = `${Array.from({ length: 400 }, (_, n) => `Add row ${n + 1} to Lens rentals 2027.`).join(" ")} ${answer}`;
+    let file = "";
+    const cut = capWithOverflow(long, "escalate-guidance", {
+      onFile: (path) => {
+        file = path;
+      },
+    });
     const task = { id: "lens", title: "Track lens rentals" };
     const finishedAt = Date.now() - 2 * 3_600_000;
     const f = setup({
@@ -481,6 +491,12 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
           "agent",
           task.id,
         );
+        inbox.enqueueWake(
+          FIRSTMATE_RECIPIENT,
+          { facts: { kind: "guidance-set-aside", task, attempts: 5, excerpt: cut } },
+          "agent",
+          task.id,
+        );
       },
     });
 
@@ -495,6 +511,8 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
     );
     expect(served).toContain(`message 42, queued 10m ago and not delivered yet: "${guidance}"`);
     expect(served).toContain(`${guidance} [fm-op] the captain's click on ask ia-tabs`);
+    expect(served).toContain(`full text: ${file}]`);
+    expect(readFileSync(file, "utf8")).toBe(long.split(key).join("[stand-in key]"));
     f.session.emitTurnEnd("Asked the crewmate about the lens sheet.");
     f.session.resolveNextPrompt();
     await tick();

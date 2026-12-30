@@ -531,6 +531,7 @@ except words from outside kept only for some days and answers for an unsafe data
 which could not open the file.
 A saved conversation can name such a file at any age, so nothing but the crew status report pass above removes one outside a purge.
 Words from outside in one are replaced in place once due ("Words from outside" below).
+An earlier version's receipt in the whole quote of a set-aside notice still waiting has its keys replaced in place ([Integrations](integrations.md#keys)).
 
 The Settings purge removes every file there (`removeOverflowFiles`), whatever wrote it, since it removes every task, message and conversation that names one.
 It lists them right after the first mate's reset, which drops every message sent until then, so a message sent later keeps its pasted text.

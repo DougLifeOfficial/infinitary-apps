@@ -7,6 +7,7 @@ import {
   SdkHttpError,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
+import { cutLineAt } from "../../../overflow";
 import { IntegrationOutcomeUnknown, PlaceError } from "../../binding";
 import type { GoogleKeptCalls, KeptCall } from "./keptCalls";
 
@@ -297,23 +298,41 @@ function ranWords(changes: readonly KeptCall[]): string {
   return `${RAN_LEAD}${named.join(", ")}${RAN_END}`;
 }
 
+/** One change a receipt names (`ranWords`): its service and tool, then the id of what it made when Google gave one. */
+const RAN_ITEM = String.raw`[A-Z][\w ]*(?: \(id [^()]*\))?`;
+
+/** `words` as a pattern that matches them alone. */
+function literally(words: string): string {
+  return words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const RECEIPT = new RegExp(
+  `${literally(RAN_LEAD)}${RAN_ITEM}(?:, ${RAN_ITEM})*${literally(RAN_END)}`,
+  "g",
+);
+
+/** What a receipt cut short holds after its lead: whole changes, then the start of one or of the words that end it. */
+const RECEIPT_CUT = new RegExp(
+  String.raw`^(?:${RAN_ITEM}, )*(?:[A-Z][\w ]*(?: \(id [^()]*\)?)?(?:,[\w ]*)?)?$`,
+);
+
 /**
  * `text` with each receipt in it (`ranWords`) passed through `edit`, and the
- * words around them as they were. A receipt cut short, as a clipped quote
- * holds one, runs to the end of the text. A saved receipt keeps the words
- * of the version that wrote it: a change to `RAN_LEAD` or `RAN_END` leaves
- * the receipts saved before it unfound.
+ * words around them as they were. A receipt is known by its words and the
+ * shape of each change it names, so words that only quote its lead are not
+ * one. One cut short counts only where the text was cut, right after it: at
+ * the `…` ending a clipped quote, or at the line `capWithOverflow` puts under
+ * the start it keeps. A saved receipt keeps the words of the version that
+ * wrote it: a change to `RAN_LEAD`, `RAN_END` or what `ranWords` names
+ * leaves the receipts saved before it unfound.
  */
 export function editReceipts(text: string, edit: (receipt: string) => string): string {
-  let out = "";
-  let from = 0;
-  for (let at = text.indexOf(RAN_LEAD); at >= 0; at = text.indexOf(RAN_LEAD, from)) {
-    const close = text.indexOf(RAN_END, at);
-    const end = close < 0 ? text.length : close + RAN_END.length;
-    out += text.slice(from, at) + edit(text.slice(at, end));
-    from = end;
-  }
-  return out + text.slice(from);
+  const whole = (part: string) => part.replace(RECEIPT, (receipt) => edit(receipt));
+  const cut = cutLineAt(text) ?? (text.endsWith("…") ? text.length - 1 : undefined);
+  if (cut === undefined) return whole(text);
+  const at = text.lastIndexOf(RAN_LEAD, cut - RAN_LEAD.length);
+  if (at < 0 || !RECEIPT_CUT.test(text.slice(at + RAN_LEAD.length, cut))) return whole(text);
+  return whole(text.slice(0, at)) + edit(text.slice(at, cut)) + text.slice(cut);
 }
 
 /**

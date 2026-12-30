@@ -21,6 +21,7 @@ import {
   replacedWhy,
   withRan,
 } from "../integrations";
+import { reviseCutFile } from "../overflow";
 import type { InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGates } from "../tasks/taskHolds";
@@ -450,11 +451,15 @@ export class IntegrationAsks {
    * told again. Rows in flight are left as they are, as their turn was
    * handed them: each is passed here again as it comes back to its lane
    * (`InboxStore.onReturned`), whether its computer caught up or its turn
-   * ended without it, before the lane can serve it again.
+   * ended without it, before the lane can serve it again. A set-aside
+   * notice's quote cut at its length names the file with the whole quote,
+   * which only that notice names, so that file is written again too.
    */
   private redactQueued(rows: readonly InboxRow[]): void {
     const { inbox } = this.options;
     for (const row of rows) {
+      if (row.facts?.kind === "guidance-set-aside")
+        reviseCutFile(row.facts.excerpt, this.redactKept);
       const facts = row.facts && this.redactedFacts(row.facts);
       if (facts && facts !== row.facts)
         inbox.revise(row.id, { facts, ...(row.ways ? { ways: row.ways } : {}) });

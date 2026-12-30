@@ -11,6 +11,7 @@ import {
   type MessageFile,
   overflowFilePath,
   removeOverflowFiles,
+  reviseCutFile,
   withPastedFiles,
 } from "./overflow";
 
@@ -98,6 +99,24 @@ describe("capWithOverflow", () => {
     expect(readFileSync(kept[0]?.path ?? "").equals(Buffer.from(text))).toBe(true);
     expect(readFileSync(kept[1]?.path ?? "").length).toBe(0);
     expect(kept[0]?.bytes).toBe(Buffer.byteLength(text));
+  });
+
+  // The whole text a cut names is app-owned. Anyone's words can end in a
+  // line like the one under a cut text, naming any file.
+  it("writes again the whole text of a cut it made, never a file words merely name", () => {
+    const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
+    const cut = capWithOverflow(text, "escalate-guidance", { limit: 40 });
+    const elsewhere = join(scratchDir("fm-overflow-elsewhere-"), "notes.txt");
+    writeFileSync(elsewhere, text);
+    const named = `${text}\n[truncated 3 more characters; full text: ${elsewhere}]`;
+    const upper = (whole: string) => whole.toUpperCase();
+
+    reviseCutFile(cut, upper);
+    reviseCutFile(named, upper);
+
+    const file = /full text: (.+)\]$/.exec(cut)?.[1] ?? "";
+    expect(readFileSync(file, "utf8")).toBe(text.toUpperCase());
+    expect(readFileSync(elsewhere, "utf8")).toBe(text);
   });
 
   it("keeps the tail instead of the head when asked, still pointing at the full text", () => {

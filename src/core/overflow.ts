@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -80,9 +80,38 @@ export function capWithOverflow(
     opts.onFile?.(file);
   }
   const omitted = Math.max(0, text.length - limit);
+  // `CUT_LINE` reads the line under the start kept, so the two change together.
   return keep === "tail"
     ? `[truncated ${omitted} earlier characters; full text: ${file}]\n${cutTextEnd(text, limit).trimStart()}`
     : `${cutText(text, limit).trimEnd()}\n[truncated ${omitted} more characters; full text: ${file}]`;
+}
+
+/** The line `capWithOverflow` puts under the start of a text it keeps, with the file it names. */
+const CUT_LINE = /\n\[truncated \d+ more characters; full text: ([^\n]+)\]$/;
+
+/** Where `capWithOverflow` cut `text`, keeping its start: the index of the line it put under it. */
+export function cutLineAt(text: string): number | undefined {
+  return CUT_LINE.exec(text)?.index;
+}
+
+/**
+ * The whole text `capWithOverflow` kept for `excerpt`, cut keeping its start,
+ * written again as `edit` reads it; nothing when the excerpt was not cut so
+ * or its file is gone. Anyone's words can end in a line like the one it puts
+ * under the start, so only a file in the overflow folder is read.
+ */
+export function reviseCutFile(excerpt: string, edit: (text: string) => string): void {
+  const file = CUT_LINE.exec(excerpt)?.[1];
+  if (file === undefined || dirname(file) !== dirFor()) return;
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  const next = edit(text);
+  if (next !== text) writeFileSync(file, next, { encoding: "utf8", mode: 0o600 });
 }
 
 /**
