@@ -568,6 +568,55 @@ describe("Use on for a connection", () => {
     expect(unchosenIn(fresh, "Fresh notes")).toBe(true);
   });
 
+  it("keeps a recovered unread row refused when its first All projects save fails at the last write", () => {
+    const { root, notes } = setup();
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    const names = [...notes.names, "Fresh notes"];
+    const fresh = restarted(root, names);
+    const id = fresh.view().integrations.find((entry) => entry.name === "Fresh notes")?.id ?? "";
+    writeFileSync(join(root, "use-on.json"), JSON.stringify({ [id]: "unread" }));
+    const real = IntegrationSettingsStore.prototype.writeUseOn;
+    let writes = 0;
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
+      .mockImplementation(function (this: IntegrationSettingsStore, value) {
+        writes += 1;
+        // The denial and the list are written; the write that drops the denial fails.
+        if (writes === 2) throw new Error("disk full");
+        real.call(this, value);
+      });
+    try {
+      expect(() => fresh.configure(id, { useOn: null })).toThrow("disk full");
+    } finally {
+      write.mockRestore();
+    }
+    const again = restarted(root, names);
+    expect(unchosenIn(again, "Fresh notes")).toBe(true);
+    expect(() => again.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
+  });
+
+  it("saves a picker-only choice without writing the other settings, and refuses a scope on a code host before any other setting", () => {
+    const { root, notes } = setup();
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    const names = [...notes.names, "Fresh notes"];
+    const fresh = restarted(root, names);
+    const id = fresh.view().integrations.find((entry) => entry.name === "Fresh notes")?.id ?? "";
+    const write = vi.spyOn(IntegrationSettingsStore.prototype, "write").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    try {
+      fresh.configure(id, { useOn: ["acme-api"] });
+    } finally {
+      write.mockRestore();
+    }
+    expect(fresh.view().integrations.find((entry) => entry.id === id)?.useOn).toEqual(["acme-api"]);
+    const github = fresh.view().integrations.find((entry) => entry.name === "GitHub")?.id ?? "";
+    expect(() => fresh.configure(github, { paused: true, useOn: ["acme-api"] })).toThrow(
+      "takes no Use on",
+    );
+    expect(fresh.view().integrations.find((entry) => entry.id === github)?.paused).toBeUndefined();
+  });
+
   it("makes the first All projects one outcome: a failed save leaves the row unchosen, and a saved one holds after a restart", async () => {
     const { root, notes, service, row } = setup();
     // The record cannot be read, so only the list saved before the add keeps the surviving row unchosen.

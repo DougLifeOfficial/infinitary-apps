@@ -1543,6 +1543,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   configure(id: string, patch: IntegrationSettingsPatch): IntegrationsView {
     const row = this.byId(id);
+    if (this.useOn.saveAlone(row, patch)) return this.changed();
     const all = this.options.store.read();
     const next: IntegrationSettings = { ...(all[id] ?? {}) };
     if (patch.name !== undefined) {
@@ -1579,8 +1580,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     this.options.store.write(all);
     if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
     const view = this.changed();
-    // Only once the switch is saved, since a redrawn question reads it (`actionRule`).
-    if (patch.actions) this.options.ruleChanged?.();
+    if (patch.actions) this.options.ruleChanged?.(); // once the switch is saved: a redrawn question reads it
     return view;
   }
 

@@ -35,11 +35,13 @@ export function integrationHandlers(
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
     "inf:integrations:sign-in": async (kind, consent, target) => {
-      // A code host and the inbox take no Use on, so their sign-in never waits on its first choice.
+      // Only a sign-in that can add a connection taking Use on waits on its first choice: a code host, the
+      // inbox and a known account's own sign-in add no such row.
       const signIn = () => services.integrations.signIn(kind, consent, target);
-      const signedIn = integrationTakesUseOn(kind)
-        ? await services.integrations.useOn.addingDoor(signIn)
-        : await signIn();
+      const signedIn =
+        integrationTakesUseOn(kind) && !(target && "connection" in target)
+          ? await services.integrations.useOn.addingDoor(signIn)
+          : await signIn();
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
       if (kind === "inbox") services.integrationInbox.added(say);
       return signedIn;
@@ -76,9 +78,10 @@ export function integrationHandlers(
       services.integrations.setSecret(id, slot, value),
     "inf:integrations:client": (kind, file, target) =>
       services.integrations.keepClient(kind, file, target),
-    "inf:integrations:other-account": (kind, { add }) =>
-      services.integrations.useOn.addingDoor(() =>
-        services.integrations.answerOtherAccount(kind, add),
-      ),
+    // Only Add takes the held account in; Not now lets it go and adds nothing.
+    "inf:integrations:other-account": (kind, { add }) => {
+      const answer = () => services.integrations.answerOtherAccount(kind, add);
+      return add ? services.integrations.useOn.addingDoor(answer) : answer();
+    },
   };
 }

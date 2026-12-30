@@ -345,6 +345,29 @@ export class ConnectionUseOnGate {
    * failed save of a choice that took.
    */
   save(row: Row, projects: readonly string[] | null): void {
+    this.assertTakes(row);
+    this.saveEntry(row, projects);
+  }
+
+  /**
+   * A patch that carries only Use on saves it and nothing else, so no write of
+   * other settings sits beside the choice. A patch that carries more is checked
+   * here first, so a refused scope never leaves a pause or a rename applied;
+   * its scope is saved last (`save`), once the rest is written.
+   */
+  saveAlone(
+    row: Row,
+    patch: { useOn?: readonly string[] | null } & Record<string, unknown>,
+  ): boolean {
+    if (patch.useOn === undefined) return false;
+    this.assertTakes(row);
+    if (!Object.entries(patch).every(([key, value]) => key === "useOn" || value === undefined))
+      return false;
+    this.saveEntry(row, patch.useOn);
+    return true;
+  }
+
+  private assertTakes(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind))
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
@@ -352,6 +375,9 @@ export class ConnectionUseOnGate {
           ? `${this.options.rowName(row)} takes no Use on: its rule belongs to no project, so a limit would stop it.`
           : `${this.options.rowName(row)} is where projects live, so every project on it keeps reaching it; it takes no Use on.`,
       );
+  }
+
+  private saveEntry(row: Row, projects: readonly string[] | null): void {
     const id = row.connection.id;
     const all: Record<string, SavedUseOn> =
       this.options.store.readUseOn() ??
@@ -370,17 +396,18 @@ export class ConnectionUseOnGate {
       this.options.store.writeUseOn(all);
       return;
     }
-    // The row joins the saved list first, while its entry still refuses it on both readers, so the choice
-    // commits at one write: the entry's removal. A failure before it changes nothing, and one after it leaves
-    // the row refused as unchosen with the save failed.
+    // A row that came in under an add keeps the denial its readers honor until the one write that drops it:
+    // it is made `unchosen` (a rebuilt record may hold `unread`, or nothing) and joins the saved list first.
+    // A failure before that write changes nothing the captain's choice depends on, and one after it
+    // leaves the row refused as unchosen with the save failed.
     const before = this.options.store.readUseOnPending();
-    const entry = all[id];
     if (before && !before.has(id)) {
-      // An unreadable record is started again first, so the entry the row keeps is the denial.
-      if (!this.options.store.readUseOn()) this.options.store.writeUseOn(all);
+      if (all[id] !== "unchosen" || !this.options.store.readUseOn()) {
+        all[id] = "unchosen";
+        this.options.store.writeUseOn(all);
+      }
       this.options.store.writeUseOnPending([...before, id]);
-    }
-    if (entry === undefined) return;
+    } else if (all[id] === undefined) return;
     delete all[id];
     this.options.store.writeUseOn(all);
   }
