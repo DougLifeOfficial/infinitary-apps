@@ -339,7 +339,9 @@ TypeScript remains a runtime library for panel compilation, generated types and 
 The three configurations keep their source lists and checking options; aliases use explicit relative targets without `baseUrl`.
 The compiler owns its incremental `.tsbuildinfo` results and invalidates results from the previous compiler version on the first run; subsequent checks reuse the new results.
 For an explicit fresh check, run `pnpm typecheck --force`; to remove saved results, run `node scripts/typecheck.ts --clean`.
-A rollback restores the old command and removes the three root `tsconfig.*.tsbuildinfo` files before checking; it changes no app data or panel output.
+A rollback restores the old command,
+takes the TypeScript patch out of `pnpm-workspace.yaml`'s `patchedDependencies` and reinstalls so stock `tsc` runs again (`docs/testing/stock-tsc.md`),
+and removes the three root `tsconfig.*.tsbuildinfo` files before checking; it changes no app data or panel output.
 This command is a batch check, not an editor, language-server or watch-mode migration.
 
 ## The statement check
