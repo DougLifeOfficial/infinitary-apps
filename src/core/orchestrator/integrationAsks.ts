@@ -15,7 +15,12 @@ import {
   type WriteAsk,
   withWriteAsk,
 } from "@shared/writeAsk";
-import { type IntegrationAskTaken, replacedWhy, withRan } from "../integrations";
+import {
+  type IntegrationAskTaken,
+  isIntegrationAskId,
+  replacedWhy,
+  withRan,
+} from "../integrations";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGates } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
@@ -395,18 +400,19 @@ export class IntegrationAsks {
    * recorded, which can hold a receipt as the place wrote it. Each such
    * outcome's why, in the wake's first row or in `also`, is replaced again
    * in place (`InboxStore.revise`): the row keeps its id, its place in the
-   * lane and its once-name, and nothing is sent or told again.
+   * lane and its once-name, and nothing is sent or told again. The ask is
+   * known by its id (`isIntegrationAskId`), as the task's list may have let
+   * it go. Rows in flight are left as they are: at start, those of tasks on
+   * a computer that runs work, which come back when it catches up, and this
+   * runs again then (`CrewSessionPlacement.placedCaughtUp`).
    */
-  private redactQueued(): void {
-    const { inbox, tasks } = this.options;
+  redactQueued(): void {
+    const { inbox } = this.options;
     for (const row of inbox.allOfKind("write-answered")) {
       const { also, ...first } = row.facts;
-      const owner = first.to === "firstmate" ? row.ref : row.recipient;
-      const asks = (owner && tasks.get(owner)?.delivery?.writeAsks) || [];
       let changed = false;
       const redacted = <T extends Omit<WriteAnswered, "kind" | "to" | "also">>(one: T): T => {
-        const integration = asks.find((ask) => ask.id === one.ask)?.kind === "integration";
-        if (!integration || one.why === undefined) return one;
+        if (!isIntegrationAskId(one.ask) || one.why === undefined) return one;
         if (one.outcome !== "refused" && one.outcome !== "unknown") return one;
         const why = this.redactKept(one.why);
         changed ||= why !== one.why;

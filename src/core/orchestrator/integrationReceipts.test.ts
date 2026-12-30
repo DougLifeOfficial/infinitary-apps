@@ -1,4 +1,5 @@
-import type { IntegrationAsk } from "@shared/writeAsk";
+import { placedTaskFolders } from "@shared/work";
+import { type IntegrationAsk, WRITE_ASK_CAP } from "@shared/writeAsk";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -8,7 +9,11 @@ import {
   reboot,
   setup,
   tick,
+  workComputer,
 } from "../../../tests/helpers/crewHarness";
+import { nextLaunch } from "../../../tests/helpers/crewRestart";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import type { WriteAnswered } from "./deliveryWakes";
 import { writeAnsweredOnce } from "./integrationAsks";
@@ -22,13 +27,14 @@ fakeCrewTimersEachTest();
  * connection holds can be among them. These cases hold the host's own joins
  * of a saved receipt to the integrations' redactor - a card's Not now, a
  * send that throws after the click, a connection replaced while the
- * question waited, a click a stop left untold and a wake an earlier build
- * queued - in the recorded outcome and the wake. The receipts are
- * synthetic; the redactor stand-in replaces their one kept key, as the
- * service's does.
+ * question waited, a click a stop left untold, and a wake an earlier build
+ * queued or handed to another computer - in the recorded outcome and the
+ * wake. The receipts are synthetic; the redactor stand-in replaces their
+ * one kept key, as the service's does.
  */
 
 const KEY = "ya29.synthetic-kept-key";
+const MINI = "mini-device";
 const MARK = "[stand-in key]";
 const RAN = `Before Google asked, this action already ran Google Drive create_file (id 1sheetLens7-${KEY}), which no answer undoes.`;
 const RAN_REDACTED =
@@ -255,7 +261,7 @@ describe("a saved receipt the host tells again keeps no key", () => {
     await restarted.disposeAll();
   });
 
-  it("names what ran, redacted, in write-answered wakes an earlier build queued that no lane served", async () => {
+  it("names what ran, redacted, in write-answered wakes an earlier build queued that no lane served, once newer asks pushed theirs off the task's list", async () => {
     const { h, taskId, ask } = await waitingTask();
     const earlier: IntegrationAsk = { ...tabs("ia-earlier"), at: 3 };
     h.tasks.delivery.keepWriteAsk(taskId, earlier);
@@ -274,6 +280,21 @@ describe("a saved receipt the host tells again keeps no key", () => {
     h.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, { kind: "refused", why: notNow });
     h.tasks.delivery.recordWriteAskOutcome(taskId, earlier.id, { kind: "unknown", why: cut });
     h.tasks.delivery.pressTold(taskId, ask.id);
+    // The crewmate asked to open more pages since: the list keeps its newest
+    // asks, so the two answered and told ones leave it while their wake waits.
+    for (let n = 0; n < WRITE_ASK_CAP; n++) {
+      const url = `https://lens-rentals.example/page-${n}`;
+      h.tasks.delivery.keepWriteAsk(taskId, {
+        id: `wa-page-${n}`,
+        kind: "web",
+        url,
+        place: "lens-rentals.example",
+        at: 10 + n,
+      });
+    }
+    const kept = h.tasks.get(taskId)?.delivery?.writeAsks?.map((one) => one.id);
+    expect(kept).not.toContain(ask.id);
+    expect(kept).not.toContain(earlier.id);
     const said = { call: "create_spreadsheet", place: "Google" };
     const queued: WriteAnswered = {
       kind: "write-answered",
@@ -301,15 +322,17 @@ describe("a saved receipt the host tells again keeps no key", () => {
     );
 
     const crewmate = fakeCrewmate();
+    const send = vi.fn();
     const restarted = reboot(
       { paths: h.paths, db: h.db, workspace: h.workspace },
       async () => crewmate,
-      { sendTakenIntegrationAsk: vi.fn(), integrations: integrations() },
+      { sendTakenIntegrationAsk: send, integrations: integrations() },
     );
     restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
     await restarted.watch.sweepInbox(Date.now());
     await tick();
 
+    expect(send).not.toHaveBeenCalled();
     const told = [
       ...crewmate.promptCalls,
       ...crewmate.steer.mock.calls.map(([text]) => String(text)),
@@ -323,5 +346,67 @@ describe("a saved receipt the host tells again keeps no key", () => {
     expect(firstmate.filter((text) => text.includes(RAN_REDACTED))).toHaveLength(1);
     expect(firstmate.join("\n")).not.toContain(KEY);
     await restarted.disposeAll();
+  });
+
+  it("names what ran, redacted, in a write-answered wake an earlier build left in flight to another computer, once that computer catches up", async () => {
+    const { h, taskId, ask } = await waitingTask();
+    h.tasks.placement.setDevice(taskId, MINI);
+    await h.supervisor.disposeAll();
+    // An earlier build's click on a task that runs on the Mac mini: its
+    // outcome recorded, the press told and its wake handed to that computer,
+    // which never took it into a turn before the app stopped.
+    const notNow = `The captain chose Not now. Nothing ran. ${RAN}`;
+    h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
+    h.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, { kind: "refused", why: notNow });
+    h.tasks.delivery.pressTold(taskId, ask.id);
+    const earlierInbox = new InboxStore(h.db);
+    const queued: WriteAnswered = {
+      kind: "write-answered",
+      ask: ask.id,
+      call: "create_spreadsheet",
+      place: "Google",
+      outcome: "refused",
+      why: notNow,
+    };
+    const row = earlierInbox.enqueueSteerOnce(taskId, {
+      facts: queued,
+      once: writeAnsweredOnce(ask.id),
+    });
+    earlierInbox.markDelivered([row]);
+
+    const crewmate = fakeCrewmate();
+    const there = scratchDir("infinitary-mini-");
+    const factory = {
+      backend: "claude" as const,
+      controlProfile: CLAUDE_CONTROL_PROFILE,
+      open: async () => crewmate,
+    };
+    const send = vi.fn();
+    const { fresh, boot } = nextLaunch(h, crewmate, {
+      machines: workComputer(MINI, "Studio Mac mini", {
+        factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
+        folders: (_machine: string, task: string) => placedTaskFolders(there, task),
+      }),
+      sendTakenIntegrationAsk: send,
+      integrations: integrations(),
+    });
+    fresh.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    void boot();
+    await tick();
+    const told = () =>
+      [...crewmate.promptCalls, ...crewmate.steer.mock.calls.map(([text]) => String(text))].join(
+        "\n",
+      );
+    expect(told()).toBe("");
+
+    fresh.placedCaughtUp([taskId]);
+    await vi.waitFor(() => expect(told()).toContain(ask.id));
+    await tick();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(told()).toContain(`Nothing ran. ${RAN_REDACTED}`);
+    expect(told().split(`ask ${ask.id} (create_spreadsheet)`)).toHaveLength(2);
+    expect(told()).not.toContain(KEY);
+    await fresh.disposeAll();
   });
 });

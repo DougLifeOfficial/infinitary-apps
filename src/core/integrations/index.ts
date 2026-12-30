@@ -30,7 +30,7 @@ export {
   INTEGRATIONS_COMMAND,
 } from "./commandWords";
 export { replacedWhy } from "./connectionRows";
-export { keptWithRan, withRan } from "./keptAsks";
+export { isIntegrationAskId, keptWithRan, withRan } from "./keptAsks";
 export {
   ClaudeFiles,
   ClearedFiles,

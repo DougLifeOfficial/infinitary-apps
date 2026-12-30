@@ -63,9 +63,18 @@ export type AskedCall = {
   now: () => number;
 };
 
-/** A kept ask's id, as the crewmate and its card name it. */
+/**
+ * A kept ask's id, as the crewmate and its card name it. Its `ia` start
+ * is what marks an integration's ask after the task's list let it go
+ * (`isIntegrationAskId`); every other ask's id starts `wa`.
+ */
 export function newAskId(): string {
   return `ia${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+}
+
+/** Whether a kept ask's id is an integration's (`newAskId`), with or without its ask still kept. */
+export function isIntegrationAskId(id: string): boolean {
+  return id.startsWith("ia");
 }
 
 /** What a panel's Always allow would let run later, as its card offers it (`IntegrationAsk.always`). */
