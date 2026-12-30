@@ -278,6 +278,11 @@ function textOf(result: CallToolResult): string {
   return text || (result.structuredContent ? JSON.stringify(result.structuredContent) : "");
 }
 
+// i18n-exempt: words served to the crew, which stay English
+const RAN_LEAD = "Before Google asked, this action already ran ";
+// i18n-exempt: words served to the crew, which stay English
+const RAN_END = ", which no answer undoes.";
+
 /**
  * What already happened before Google asked, for the crew: each change by
  * its service and tool, with the id Google gave what it made, so the crew
@@ -289,8 +294,26 @@ function ranWords(changes: readonly KeptCall[]): string {
       ? `${call.label} ${call.tool} (id ${call.result.id})`
       : `${call.label} ${call.tool}`,
   );
-  // i18n-exempt: words served to the crew, which stay English
-  return `Before Google asked, this action already ran ${named.join(", ")}, which no answer undoes.`;
+  return `${RAN_LEAD}${named.join(", ")}${RAN_END}`;
+}
+
+/**
+ * `text` with each receipt in it (`ranWords`) passed through `edit`, and the
+ * words around them as they were. A receipt cut short, as a clipped quote
+ * holds one, runs to the end of the text. A saved receipt keeps the words
+ * of the version that wrote it: a change to `RAN_LEAD` or `RAN_END` leaves
+ * the receipts saved before it unfound.
+ */
+export function editReceipts(text: string, edit: (receipt: string) => string): string {
+  let out = "";
+  let from = 0;
+  for (let at = text.indexOf(RAN_LEAD); at >= 0; at = text.indexOf(RAN_LEAD, from)) {
+    const close = text.indexOf(RAN_END, at);
+    const end = close < 0 ? text.length : close + RAN_END.length;
+    out += text.slice(from, at) + edit(text.slice(at, end));
+    from = end;
+  }
+  return out + text.slice(from);
 }
 
 /**

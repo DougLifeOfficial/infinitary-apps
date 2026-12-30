@@ -498,11 +498,14 @@ A run without Secrets, such as a computer with no system secret store, keeps no 
 A key the binding holds in memory, such as an access key, is replaced by "[a kept key]" in every answer and refusal that leaves the service (`IntegrationBinding.redact`), so a place that echoes it back cannot pass it to a caller.
 A place's words on what already ran before it asked (`IntegrationConfirm.ran`) are told again with only their keys replaced, so what ran stays named.
 That covers the place's next question on the same call, a refused or unknown outcome's why and the wake that carries it (`confirmAgain`, `withRan`).
-These words, and outcomes an earlier version kept, pass `IntegrationBinding.redactKept`: the keys in memory, and for Google any key shaped like its access keys.
+These words, and outcomes an earlier version kept, pass `IntegrationBinding.redactKept`: the keys in memory, and for Google any key shaped like its access keys inside a receipt.
 A key renewed since or kept before a restart is no longer in memory, so only its shape finds it; an answer never passes `redactKept`, so its words keep that shape.
+Google finds a receipt by the words that open and close it (`editReceipts`), so the words a quote holds beside one keep that shape too.
 At start, an integration's refused or unknown outcome told again (`keptWithRan`) is replaced again, whatever its ask holds.
 So is the why in a `write-answered` wake an earlier version queued and no lane served yet, in place: the wake keeps its place, its once-name and what ran.
+That covers one under a guidance mark or another carrier, which keeps its mark.
 Its outcome is known as an integration's by its ask's id (`isIntegrationAskId`), since the task's list may have let that ask go.
+So are the first mate's own wakes about waiting messages that an earlier version queued: their quote of such a wake in a `finished-open` reminder or a `guidance-set-aside` notice.
 One an earlier version left in flight is left as its turn was handed it.
 It is redacted as it comes back to its lane, before the lane can serve it again: its computer caught up, or its turn ended without it, a failed one included (`InboxStore.onReturned`).
 Until then, the first mate's excerpt of it, in a wake, a close's refusal or the note of its drop, reads it redacted (`InboxStore.tellFactsAs`).

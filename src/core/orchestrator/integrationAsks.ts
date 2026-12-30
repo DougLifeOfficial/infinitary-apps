@@ -34,7 +34,7 @@ import type { WriteAskSent } from "./githubGateway";
 import { integrationAheadCard } from "./integrationAheadCard";
 import { askKey, integrationApprovalCard } from "./integrationApprovalCard";
 import { type AnswerAsker, askerOf, sharedAnswers } from "./sharedAnswers";
-import type { TypedWake, WakeFacts } from "./wakes";
+import { innerFactsOf, mapGuidance, type TypedWake, type WakeFacts } from "./wakes";
 
 /** What the integration asks reach of the supervisor beyond its options. */
 export type IntegrationAsksHost = {
@@ -64,14 +64,16 @@ export class IntegrationAsks {
     private readonly host: IntegrationAsksHost,
   ) {
     const { inbox } = options;
-    // The supervisor makes this once at start, before either lane serves a row.
-    this.redactQueued(inbox.allOfKind("write-answered"));
+    // The supervisor makes this once at start, before either lane serves a
+    // row. Every waiting row is read, since no one kind names where an
+    // earlier version put a receipt (`redactedFacts`).
+    this.redactQueued(inbox.recipientsWithRows().flatMap((lane) => inbox.allFor(lane)));
     // Kept for the store's life: rows the quit's cut turns put back are
     // redacted too, before the next start reads them.
     inbox.onReturned((ids) => this.redactQueued(ids.flatMap((id) => inbox.get(id) ?? [])));
     // A row a turn still holds is never rewritten: the first mate's excerpt
     // of it reads it redacted (`waitingGuidance`).
-    inbox.tellFactsAs((facts) => this.redactedAnswer(facts));
+    inbox.tellFactsAs((facts) => this.redactedFacts(facts));
   }
 
   /**
@@ -403,16 +405,32 @@ export class IntegrationAsks {
     this.options.integrations?.redactKept?.(text) ?? text;
 
   /**
-   * `facts` with each integration's refused or unknown outcome's why, in a
-   * `write-answered` wake's first row or in `also`, passed through
-   * `redactKept`, so a receipt an earlier version recorded as the place
-   * wrote it keeps no key; the same object when that changes nothing. The
-   * ask is known by its id (`isIntegrationAskId`), as the task's list may
-   * have let it go.
+   * `facts` with a receipt an earlier version recorded as the place wrote it
+   * passed through `redactKept`, so it keeps no key; the same object when
+   * that changes nothing. In a `write-answered` wake, beneath whatever
+   * carries it (`mapGuidance`), that is each integration's refused or
+   * unknown outcome's why, in its first row or in `also`; the ask is known
+   * by its id (`isIntegrationAskId`), as the task's list may have let it go.
+   * The first mate's own wakes about waiting messages hold an earlier
+   * version's quote of such a wake, as it was served then.
    */
-  private redactedAnswer(facts: WakeFacts): WakeFacts {
-    if (facts.kind !== "write-answered") return facts;
-    const { also, ...first } = facts;
+  private redactedFacts(facts: WakeFacts): WakeFacts {
+    if (facts.kind === "guidance-set-aside") {
+      const excerpt = this.redactKept(facts.excerpt);
+      return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
+    }
+    if (facts.kind === "finished-open") {
+      const waiting = facts.waiting.map((message) => {
+        const excerpt = this.redactKept(message.excerpt);
+        return excerpt === message.excerpt ? message : { ...message, excerpt };
+      });
+      return waiting.some((message, at) => message !== facts.waiting[at])
+        ? { ...facts, waiting }
+        : facts;
+    }
+    const answer = innerFactsOf(facts);
+    if (answer?.kind !== "write-answered") return facts;
+    const { also, ...first } = answer;
     let changed = false;
     const redacted = <T extends Omit<WriteAnswered, "kind" | "to" | "also">>(one: T): T => {
       if (!isIntegrationAskId(one.ask) || one.why === undefined) return one;
@@ -422,12 +440,12 @@ export class IntegrationAsks {
       return { ...one, why };
     };
     const next = { ...redacted(first), ...(also ? { also: also.map(redacted) } : {}) };
-    return changed ? next : facts;
+    return changed ? mapGuidance(facts, () => next) : facts;
   }
 
   /**
    * Waiting rows an earlier version queued are written again as
-   * `redactedAnswer` reads them, in place (`InboxStore.revise`): each keeps
+   * `redactedFacts` reads them, in place (`InboxStore.revise`): each keeps
    * its id, its place in the lane and its once-name, and nothing is sent or
    * told again. Rows in flight are left as they are, as their turn was
    * handed them: each is passed here again as it comes back to its lane
@@ -437,7 +455,7 @@ export class IntegrationAsks {
   private redactQueued(rows: readonly InboxRow[]): void {
     const { inbox } = this.options;
     for (const row of rows) {
-      const facts = row.facts && this.redactedAnswer(row.facts);
+      const facts = row.facts && this.redactedFacts(row.facts);
       if (facts && facts !== row.facts)
         inbox.revise(row.id, { facts, ...(row.ways ? { ways: row.ways } : {}) });
     }

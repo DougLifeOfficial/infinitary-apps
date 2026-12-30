@@ -5,6 +5,7 @@ import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
   admissionClock,
+  drained,
   fakeClockEachTest,
   fakeSession,
   notifyProse,
@@ -18,6 +19,9 @@ import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { seedTask } from "../tasks/seedTask";
+import { excerptOf } from "./answerDelivery";
+import { finishedOpenOnce } from "./idleWakes";
+import { renderWake } from "./wakes";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -404,4 +408,96 @@ it("INF-2373: a delayed captain request uses the replacement after a pending mod
     await catalogRefreshesSettled();
     await provider.close();
   }
+});
+
+/**
+ * An earlier build quoted a task's waiting write answer in the first mate's
+ * own wakes as it served it, a place's receipt and the key in it included,
+ * and the app stopped before the first mate's lane served them. The receipt
+ * is synthetic; the redactor stand-in replaces its one kept key, as the
+ * integrations' does.
+ */
+describe("an earlier build's quote of a saved receipt on the first mate's lane", () => {
+  it("serves the finished task's reminder and the set-aside notice with the receipt's key replaced and the rest as queued", async () => {
+    const key = "ya29.synthetic-kept-key";
+    const made = (id: string) => `Google Drive create_file (id 1sheetLens7-${id})`;
+    const answer = renderWake({
+      facts: {
+        kind: "write-answered",
+        ask: "ia-tabs",
+        call: "create_spreadsheet",
+        place: "Google",
+        outcome: "refused",
+        why: `The captain chose Not now. Nothing ran. Before Google asked, this action already ran ${made(key)}, which no answer undoes.`,
+      },
+    });
+    const guidance = "Name the sheet Lens rentals 2027.";
+    const task = { id: "lens", title: "Track lens rentals" };
+    const finishedAt = Date.now() - 2 * 3_600_000;
+    const f = setup({
+      seedTasks: [{ ...task, status: "idle", sessionFile: "/tmp/lens.jsonl" }],
+      crewIntegrations: {
+        forTask: () => {
+          throw new Error("no crewmate calls an integration here");
+        },
+        redactKept: (text) => text.split(key).join("[stand-in key]"),
+      },
+      beforeBoot: ({ db }) => {
+        const inbox = new InboxStore(db);
+        inbox.enqueueWake(
+          FIRSTMATE_RECIPIENT,
+          {
+            facts: {
+              kind: "finished-open",
+              task,
+              key: "LENS-4",
+              finishedMs: Date.now() - finishedAt,
+              waiting: [
+                {
+                  id: 41,
+                  ageMs: 3_600_000,
+                  state: "handed",
+                  attempts: 1,
+                  excerpt: excerptOf(answer),
+                },
+                { id: 42, ageMs: 600_000, state: "queued", attempts: 0, excerpt: guidance },
+              ],
+            },
+            once: finishedOpenOnce(finishedAt),
+          },
+          "agent",
+          task.id,
+        );
+        inbox.enqueueWake(
+          FIRSTMATE_RECIPIENT,
+          {
+            facts: {
+              kind: "guidance-set-aside",
+              task,
+              attempts: 5,
+              excerpt: `${guidance} ${answer}`,
+            },
+          },
+          "agent",
+          task.id,
+        );
+      },
+    });
+
+    f.agent.pokeInbox();
+    await drained(f.session, 1);
+
+    const served = f.session.prompts[0] ?? "";
+    expect(served.split(made("[stand-in key]"))).toHaveLength(3);
+    expect(served).not.toContain(key);
+    expect(served).toContain(
+      `message 41, queued 1h ago and handed to a turn that never finished with it: "[fm-op] the captain's click on ask ia-tabs (create_spreadsheet) sent nothing: The captain chose Not now. Nothing ran.`,
+    );
+    expect(served).toContain(`message 42, queued 10m ago and not delivered yet: "${guidance}"`);
+    expect(served).toContain(`${guidance} [fm-op] the captain's click on ask ia-tabs`);
+    f.session.emitTurnEnd("Asked the crewmate about the lens sheet.");
+    f.session.resolveNextPrompt();
+    await tick();
+    expect(new InboxStore(f.db).allFor(FIRSTMATE_RECIPIENT)).toEqual([]);
+  });
 });

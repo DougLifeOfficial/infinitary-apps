@@ -638,6 +638,21 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     expect(parsed(read.text).values).toEqual([["Sample key in the setup guide", "ya29.example"]]);
   });
 
+  // An earlier version's reminder of a task's waiting messages quotes the
+  // captain's words beside a write answer's receipt, the last one clipped
+  // where the quote's length ran out. The keys are synthetic.
+  it("replaces an earlier run's access key only inside the receipts a kept quote holds", async () => {
+    const world = await signedIn();
+    const words = "Use the sample key ya29.example from the setup guide.";
+    const ran = (key: string) =>
+      `Before Google asked, this action already ran Google Drive create_file (id 1sheetLens7) under ${key}`;
+    const quote = `${words} Nothing ran. ${ran("ya29.a0-earlier-run")}, which no answer undoes. ${words} Nothing ran. ${ran("ya29.a0-earlier-run")}, which no answer un…`;
+
+    expect(world.integrations.redactKept(quote)).toBe(
+      `${words} Nothing ran. ${ran(REDACTED)}, which no answer undoes. ${words} Nothing ran. ${ran(REDACTED)}, which no answer un…`,
+    );
+  });
+
   // The app quits or the sign-in goes between Google's question and the click:
   // the made file's answer is gone, so the retry makes no second sheet.
   it("makes no second spreadsheet when the app let go of the made one before the click", async () => {

@@ -517,6 +517,8 @@ export type IntegrationBinding = {
    * outcome told again: a key the kind no longer holds in memory, renewed
    * since or from before a restart, is replaced too, known by its shape.
    * Never used on an answer, where text of that shape may be anyone's words.
+   * A quote an earlier run kept can hold anyone's words beside a receipt,
+   * so the shape is matched only inside the kind's own receipts.
    */
   redactKept?: (text: string) => string;
   /**
