@@ -579,14 +579,14 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
               ...(unread.includes("runsRevision")
                 ? (without(listed, ["refreshPending"]) as object)
                 : listed),
-              // A view that cannot show a row's empty first choice gets no Use on control for it:
-              // read as All projects it would offer a preselected default the home refuses.
+              // A view that cannot show a row's empty first choice gets it as unreadable: limited, with no
+              // Use on control, since one would offer a preselected All projects the home refuses.
               integrations: listed.integrations.map((row) =>
                 without(
-                  row,
                   unread.includes("useOnUnchosen") && "useOnUnchosen" in row
-                    ? [...rowFields, "takesUseOn"]
-                    : rowFields,
+                    ? { ...(without(row, ["takesUseOn"]) as object), useOnUnread: true }
+                    : row,
+                  rowFields,
                 ),
               ),
             }

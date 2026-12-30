@@ -96,9 +96,10 @@ export class KeyHandOver {
    */
   async give(target: KeyTarget, key: IntegrationKeyGiven): Promise<void> {
     if ("runs" in target.at) {
+      const { runs } = target.at;
       const kind = this.programs()?.kind;
       if (!kind) throw new Error("No program connection can be added here.");
-      await this.host.add(kind, { name: target.name, runs: target.at.runs }, key);
+      await this.useOn.addingDoor(() => this.host.add(kind, { name: target.name, runs }, key));
     } else {
       const row = this.rowOf(target);
       if (!row?.binding.giveKey) throw new Error("The connection changed.");

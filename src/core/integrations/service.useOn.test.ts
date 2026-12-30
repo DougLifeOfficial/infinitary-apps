@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { usedOn } from "@shared/accountUseOn";
 import { integrationLines } from "@shared/integrationActions";
 import { SLACK_MCP_ADDRESS } from "@shared/slack";
 import type { IntegrationAsk } from "@shared/writeAsk";
@@ -88,7 +89,7 @@ function setup(
     projectOf: (taskId) => (taskId === "t-acme" ? "acme-api" : "home-site"),
   });
   /** A connection added through an add door, as the dispatcher marks it. */
-  const addNew = (name: string) => service.addingDoor(() => service.add("mcp", { name }));
+  const addNew = (name: string) => service.useOn.addingDoor(() => service.add("mcp", { name }));
   const row = (name: string) =>
     service.view().integrations.find((entry) => entry.name === name) as {
       id: string;
@@ -366,7 +367,7 @@ describe("Use on for a connection", () => {
   it("marks each row once when adds overlap, so a later All projects choice stands", async () => {
     const { service, row, addNew } = setup();
     let release = () => {};
-    const slow = service.addingDoor(
+    const slow = service.useOn.addingDoor(
       () =>
         new Promise<void>((resolve) => {
           release = resolve;
@@ -405,6 +406,40 @@ describe("Use on for a connection", () => {
     });
   });
 
+  it("keeps a connection refused as unchosen when neither its scope nor its removal can be saved", async () => {
+    const { notes, service, row } = setup();
+    const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
+      throw new Error("not removable");
+    });
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
+      .mockImplementationOnce(() => {
+        throw new Error("disk full");
+      });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(
+      service.useOn.addingDoor(() => service.add("mcp", { name: "Fresh notes" })),
+    ).rejects.toThrow("Fresh notes was not added");
+    write.mockRestore();
+    removal.mockRestore();
+    warn.mockRestore();
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    expect(() => service.useOn.refuseUnchosen(row("Fresh notes").id)).toThrow("no Use on chosen");
+  });
+
+  it("keeps a connection added while the scope file is unreadable unchosen, and the first choice the captain's", async () => {
+    const { root, service, row, addNew } = setup();
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    const added = await addNew("Fresh notes");
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    expect(row("Notes").useOnUnread).toBe(true);
+    expect(() => service.useOn.refuseUnchosen(added.id)).toThrow("no Use on chosen");
+    expect(readFileSync(join(root, "use-on.json"), "utf8")).toBe("{ not json");
+    service.configure(added.id, { useOn: ["acme-api"] });
+    expect(row("Fresh notes")).toMatchObject({ useOn: ["acme-api"] });
+    expect(row("Notes").useOnUnread).toBe(true);
+  });
+
   it("saves a connection just added as a list a version without unchosen still reads", async () => {
     const { root, service, row, addNew } = setup();
     service.configure(row("Work notes").id, { useOn: ["acme-api"] });
@@ -419,21 +454,31 @@ describe("Use on for a connection", () => {
       z.string().min(1).max(64),
       z.union([z.array(z.string().min(1).max(128)).min(1).max(200), z.literal("unread")]),
     );
-    expect(prior.safeParse(saved).success).toBe(true);
+    const read: Record<string, readonly string[] | "unread"> = prior.parse(saved);
+    const reach = (id: string, project: string) =>
+      usedOn(read[id] === "unread" ? undefined : read[id], project);
+    // What the prior reader does with each entry: the saved limit still limits, and the
+    // new row serves no project, since no project has the id it holds.
+    expect(reach(row("Work notes").id, "acme-api")).toBe(true);
+    expect(reach(row("Work notes").id, "home-site")).toBe(false);
+    for (const project of ["acme-api", "home-site"])
+      expect(reach(row("Fresh notes").id, project)).toBe(false);
   });
 
-  it("serves a panel only on its own Allow while the connection is unchosen", async () => {
+  it("serves a panel only where its own manifest declares the connection, while it is unchosen", async () => {
     const { service, addNew } = setup();
     const added = await addNew("Fresh notes");
+    service.setRule(added.id, "read_note", true);
     const panel = {
       key: "workspace:notes",
       title: "Notes board",
       uses: [{ integration: "Fresh notes", actions: ["read_note"], why: "Shows notes." }],
     };
-    const call = () =>
-      service.forPanel(panel).call("Fresh notes", "read_note", { title: "Release checklist" });
-    expect(await call()).toMatchObject({ refused: "refused" });
-    service.setRule(added.id, "read_note", true);
-    expect((await call()).text).toBe("Release checklist: three items left.");
+    const call = (uses: typeof panel.uses) =>
+      service
+        .forPanel({ ...panel, uses })
+        .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(await call([])).toMatchObject({ refused: "refused" });
+    expect((await call(panel.uses)).text).toBe("Release checklist: three items left.");
   });
 });

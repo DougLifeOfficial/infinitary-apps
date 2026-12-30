@@ -475,34 +475,36 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     setOpen(id);
     setAskUseOn(id);
   };
-  // A second account of a service asks once where to use it, as a new AI account does.
-  useEffect(() => {
-    if (askUseOn === null) return;
-    const added = view.integrations.find((integration) => integration.id === askUseOn);
-    if (!added) return;
-    setAskUseOn(null);
-    // Any new connection that takes Use on asks: it serves no project until the person chooses.
-    if (added.takesUseOn && (added.several || added.useOnUnchosen)) {
-      offered.current.add(added.id);
-      setUseOnOpen(added.id);
-    }
-  }, [askUseOn, view.integrations]);
-  // A connection that is unchosen, however it arrived (Discord's setup, an added
-  // Google account, the first mate's MCP add, one made while Settings was
-  // closed), asks once, one picker at a time, and never while a form or another
-  // picker is in use.
+  // One queue asks where to use each connection that needs it: the one a form or
+  // sign-in just finished (a second account of a service asks too, whatever an
+  // older home says of it), then any that is unchosen however it arrived (Discord's
+  // setup, an added Google account, the first mate's MCP add, one made while
+  // Settings was closed). One picker at a time, never over a form, an edit or a
+  // choice in progress; only a row this view draws is asked, and a picker whose
+  // row was removed elsewhere lets the queue go on.
   useEffect(() => {
     const standing = new Set(view.integrations.map((row) => row.id));
     for (const id of offered.current) if (!standing.has(id)) offered.current.delete(id);
-    if (adding || editing || useOnOpen !== null || askUseOn !== null) return;
-    const next = view.integrations.find(
-      (row) => row.takesUseOn && row.useOnUnchosen && !offered.current.has(row.id),
-    );
+    if (useOnOpen !== null && !standing.has(useOnOpen)) {
+      setUseOnOpen(null);
+      return;
+    }
+    if (adding || editing || useOnOpen !== null) return;
+    const asks = (row: IntegrationView) =>
+      row.takesUseOn === true && (!googleOnly || row.kind === "google");
+    const finished = view.integrations.find((row) => row.id === askUseOn);
+    const next =
+      finished && asks(finished) && (finished.several || finished.useOnUnchosen)
+        ? finished
+        : view.integrations.find(
+            (row) => asks(row) && row.useOnUnchosen && !offered.current.has(row.id),
+          );
+    if (finished) setAskUseOn(null);
     if (!next) return;
     offered.current.add(next.id);
     setOpen(next.id);
     setUseOnOpen(next.id);
-  }, [view.integrations, adding, editing, useOnOpen, askUseOn]);
+  }, [view.integrations, adding, editing, useOnOpen, askUseOn, googleOnly]);
   const formCancel = () => {
     setAdding(false);
     (slackSetup

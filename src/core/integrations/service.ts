@@ -184,6 +184,7 @@ export class IntegrationsService {
       ...(options.projectOf ? { projectOf: options.projectOf } : {}),
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
+      discard: (id) => this.remove(id),
     });
     this.grants = new PanelGrants(options.store, {
       find: (name, rows, pinning) => this.find(name, rows, pinning),
@@ -1242,7 +1243,6 @@ Do not repeat this call; read ${name} to check what happened first.`
     });
   }
 
-  addingDoor = <R>(door: () => Promise<R>) => this.useOn.addingDoor(door, (id) => this.remove(id));
   /**
    * Add a connection of a kind the person adds from their own words (an
    * MCP server): the binding connects, and the new row shows what it found.

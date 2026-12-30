@@ -137,7 +137,8 @@ it("gives a view that cannot show an unchosen Use on no control for that row", a
     changes: [...changes, "integration-use-on-unchosen"],
   });
   const [notes] = listed.integrations;
-  expect((await knowsUseOn.invoke("inf:integrations:list", [])).integrations).toEqual([
+  // Limited and unreadable in the older view's own fields, with no Use on control to save from.
+  const asKnowsUseOn = [
     notes,
     {
       id: "mcp-fresh",
@@ -146,9 +147,14 @@ it("gives a view that cannot show an unchosen Use on no control for that row", a
       account: null,
       health: "ok",
       paused: false,
+      useOnUnread: true,
       actions: [],
     },
-  ]);
+  ];
+  expect((await knowsUseOn.invoke("inf:integrations:list", [])).integrations).toEqual(asKnowsUseOn);
+  at.events.emit("inf:integrations", listed);
+  const pushed = await knowsUseOn.push((push) => push.channel === "inf:integrations");
+  expect((pushed.payload as IntegrationsView).integrations).toEqual(asKnowsUseOn);
   expect(await knowsUnchosen.invoke("inf:integrations:list", [])).toEqual(listed);
   await knowsUseOn.close();
   await knowsUnchosen.close();

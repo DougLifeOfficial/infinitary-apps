@@ -18,12 +18,12 @@ export function integrationHandlers(
     // Integrations (docs/integrations.md): Settings and app_change alike.
     "inf:integrations:list": () => services.integrations.view(),
     "inf:integrations:add": (server, how) =>
-      services.integrations.addingDoor(() =>
+      services.integrations.useOn.addingDoor(() =>
         services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
       ),
     "inf:integrations:discord": async (request) => {
       if (request.ask === "add")
-        return services.integrations.addingDoor(() =>
+        return services.integrations.useOn.addingDoor(() =>
           services.integrations.add("discord", { token: request.token }),
         );
       if (request.ask === "token")
@@ -34,7 +34,7 @@ export function integrationHandlers(
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
     "inf:integrations:sign-in": async (kind, consent, target) => {
-      const signedIn = await services.integrations.addingDoor(() =>
+      const signedIn = await services.integrations.useOn.addingDoor(() =>
         services.integrations.signIn(kind, consent, target),
       );
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
@@ -74,6 +74,6 @@ export function integrationHandlers(
     "inf:integrations:client": (kind, file, target) =>
       services.integrations.keepClient(kind, file, target),
     "inf:integrations:other-account": (kind, { add }) =>
-      services.integrations.addingDoor(() => services.integrations.answerOtherAccount(kind, add)),
+      services.integrations.useOn.addingDoor(() => services.integrations.answerOtherAccount(kind, add)),
   };
 }

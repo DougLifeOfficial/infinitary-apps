@@ -48,14 +48,22 @@ async function openIntegrations(list: IntegrationsView) {
   return bridge;
 }
 
-test("a connection added while Settings was closed asks at the first list, two more that appear together ask one after the other, and a closed picker stays closed", async () => {
+test("a connection added while Settings was closed asks at the first list, later arrivals wait for a choice in progress, and a closed picker stays closed", async () => {
   const bridge = await openIntegrations({ ...EMPTY, integrations: [ZETA] });
   await expect.element(legend("Zeta notes")).toBeVisible();
-  await userEvent.keyboard("{Escape}");
-  expect(legend("Zeta notes").elements()).toHaveLength(0);
-  const view: IntegrationsView = { ...EMPTY, integrations: [ZETA, ADDED, BETA] };
+  const selected = page.getByRole("radio", { name: m.projectsPickerSelected() });
+  await userEvent.click(selected);
+  await expect.element(selected).toBeChecked();
 
-  bridge.push("inf:integrations", view);
+  // Two more arrive while Zeta's choice is in progress: it stays as the person left it.
+  bridge.push("inf:integrations", { ...EMPTY, integrations: [ZETA, ADDED, BETA] });
+  await expect.element(page.getByText("Beta notes").first()).toBeVisible();
+  await expect.element(legend("Zeta notes")).toBeVisible();
+  await expect.element(selected).toBeChecked();
+  expect(legend("Acme notes").elements()).toHaveLength(0);
+
+  // Zeta is removed from elsewhere: the queue goes on with the next, one at a time.
+  bridge.push("inf:integrations", { ...EMPTY, integrations: [ADDED, BETA] });
   await expect.element(legend("Acme notes")).toBeVisible();
   expect(legend("Beta notes").elements()).toHaveLength(0);
   const all = page.getByRole("radio", { name: m.projectsPickerAll() });
@@ -64,13 +72,11 @@ test("a connection added while Settings was closed asks at the first list, two m
   await userEvent.keyboard("{Escape}");
   await expect.element(legend("Beta notes")).toBeVisible();
   expect(legend("Acme notes").elements()).toHaveLength(0);
-
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => all.elements().length).toBe(0);
 
   // A later push shows a new row, which proves the window took it, and asks nothing again.
-  bridge.push("inf:integrations", { ...view, integrations: [ZETA, ADDED, BETA, GAMMA] });
+  bridge.push("inf:integrations", { ...EMPTY, integrations: [ADDED, BETA, GAMMA] });
   await expect.element(page.getByText("Gamma notes").first()).toBeVisible();
   expect(all.elements()).toHaveLength(0);
-  expect(legend("Zeta notes").elements()).toHaveLength(0);
 });

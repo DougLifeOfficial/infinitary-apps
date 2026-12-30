@@ -109,6 +109,8 @@ export class ConnectionUseOnGate {
       projectOf?: (taskId: string) => string | null;
       rowName: (row: Row) => string;
       rows: () => Row[];
+      /** Takes a connection back out when its first Use on could not be saved. */
+      discard: (id: string) => Promise<unknown>;
     },
   ) {}
 
@@ -116,8 +118,10 @@ export class ConnectionUseOnGate {
   private readonly doors = new Set<ReadonlySet<string>>();
   /** Rows already marked, so a later look never marks one again after the captain chose. */
   private readonly marked = new Set<string>();
-  /** Rows whose mark could not be written: they stay refused here until saved. */
+  /** Rows whose first Use on could not be saved while the file was readable: the door that added them takes them back out. */
   private readonly unwritten = new Set<string>();
+  /** Rows added while the file could not be read: refused here as unchosen until the captain saves, never taken out. */
+  private readonly held = new Set<string>();
 
   /**
    * Runs one of the app's add doors (an add, a sign-in): a connection it adds
@@ -126,11 +130,7 @@ export class ConnectionUseOnGate {
    * window never sees the new row unmarked. A sign-in again on a row that was
    * there keeps the limit it has. Doors may overlap; each keeps its own start.
    */
-  async addingDoor<R>(
-    door: () => Promise<R>,
-    /** Takes a connection back out when its first Use on could not be saved. */
-    discard: (id: string) => Promise<unknown>,
-  ): Promise<R> {
+  async addingDoor<R>(door: () => Promise<R>): Promise<R> {
     const before: ReadonlySet<string> = new Set(
       this.options.rows().map((row) => row.connection.id),
     );
@@ -138,7 +138,7 @@ export class ConnectionUseOnGate {
     try {
       const done = await door();
       this.markNew();
-      await this.discardUnwritten(before, discard);
+      await this.discardUnwritten(before);
       return done;
     } finally {
       this.doors.delete(before);
@@ -146,26 +146,29 @@ export class ConnectionUseOnGate {
   }
 
   /**
-   * A row this door added whose first Use on could not be saved is taken
-   * back out, so no restart reads its missing entry as All projects; the add
-   * fails with words saying so. Rows from before the door stay as they were.
+   * Rows that appeared under this door and whose first Use on could not be
+   * saved are taken back out, so no restart reads a missing entry as All
+   * projects, and the add fails saying so. Doors that overlap share this
+   * fate, since a row cannot be told apart by which door brought it; rows
+   * from before the door stay as they were. A row that cannot be taken out
+   * stays refused here, as unchosen, until the captain chooses.
    */
-  private async discardUnwritten(
-    before: ReadonlySet<string>,
-    discard: (id: string) => Promise<unknown>,
-  ): Promise<void> {
+  private async discardUnwritten(before: ReadonlySet<string>): Promise<void> {
     const lost = this.options.rows().filter((row) => {
       const id = row.connection.id;
       return !before.has(id) && this.unwritten.has(id);
     });
+    if (lost.length === 0) return;
+    const names = lost.map((row) => this.options.rowName(row));
     for (const row of lost) {
-      const name = this.options.rowName(row);
-      await discard(row.connection.id);
-      throw new IntegrationRefusal(
-        // i18n-exempt: a refusal the first mate reads, which stays English
-        `${name} was not added: the app could not save where it may be used, and it would otherwise serve every project.`,
-      );
+      const id = row.connection.id;
+      await this.options.discard(id).catch(() => undefined);
+      if (this.options.rows().some((other) => other.connection.id === id)) this.unwritten.add(id);
     }
+    throw new IntegrationRefusal(
+      // i18n-exempt: a refusal the first mate reads, which stays English
+      `${names.join(", ")} was not added: the app could not save where it may be used, and it would otherwise serve every project.`,
+    );
   }
 
   /** Refuses the first mate's Use on for a connection whose first choice is still the captain's. */
@@ -192,11 +195,10 @@ export class ConnectionUseOnGate {
 
   /** The connection's Use on as saved now (`IntegrationSettingsStore.readUseOn`). */
   of(row: Row): ConnectionUseOn {
+    const id = row.connection.id;
     const all = this.options.store.readUseOn();
-    if (all === undefined) return "unread";
-    return (
-      all[row.connection.id] ?? (this.unwritten.has(row.connection.id) ? "unchosen" : undefined)
-    );
+    if (all === undefined) return this.held.has(id) ? "unchosen" : "unread";
+    return all[id] ?? (this.unwritten.has(id) ? "unchosen" : undefined);
   }
 
   /**
@@ -242,7 +244,11 @@ export class ConnectionUseOnGate {
   markUnchosen(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind)) return;
     const all = this.options.store.readUseOn();
-    if (all === undefined || all[row.connection.id] !== undefined) return;
+    if (all === undefined) {
+      this.held.add(row.connection.id);
+      return;
+    }
+    if (all[row.connection.id] !== undefined) return;
     all[row.connection.id] = "unchosen";
     try {
       this.options.store.writeUseOn(all);
@@ -279,11 +285,13 @@ export class ConnectionUseOnGate {
     else delete all[row.connection.id];
     this.options.store.writeUseOn(all);
     this.unwritten.delete(row.connection.id);
+    this.held.delete(row.connection.id);
   }
 
   /** A removed connection's Use on goes with it; a connection added later under its id is a new one, unchosen when an add door brings it. */
   forget(id: string): void {
     this.unwritten.delete(id);
+    this.held.delete(id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
     delete useOn[id];
