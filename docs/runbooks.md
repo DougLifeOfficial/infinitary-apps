@@ -374,8 +374,10 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-The runbook list reads the persona folders first (`Runbooks.personaStoreIds` names them), and a folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
-An added or personal runbook that carries one of those ids is not admitted and shows as not available, so the persona folder wins whichever of an add and a save lands first, and neither writer waits on the other.
+The runbook list reads the persona folders first (`Runbooks.personaStoreIds` names them).
+A folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
+An added or personal runbook that carries one of those ids is not admitted and shows as not available.
+So the persona folder wins whichever of an add and a save lands first, and neither writer waits on the other.
 An add also refuses the id at staging and at the click, which checks that the staged manifest names the id its consent record keys.
 The persona folders are outside the personal runbooks, so Share never offers them, and a runbook that only looks like a persona runbook is an ordinary one.
 A saved persona is the row and guidance the list and reviews read.

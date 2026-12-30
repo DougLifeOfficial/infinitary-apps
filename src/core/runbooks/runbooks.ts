@@ -395,8 +395,14 @@ export class Runbooks {
    */
   private personaFolders(): string[] {
     const root = this.personaRoot;
-    if (!root || !existsSync(root) || !lstatSync(root).isDirectory()) return [];
-    return readdirSync(root)
+    if (!root) return [];
+    let names: string[];
+    try {
+      names = readdirSync(root);
+    } catch {
+      return [];
+    }
+    return names
       .sort()
       .map((name) => join(root, name))
       .filter((dir) => {
