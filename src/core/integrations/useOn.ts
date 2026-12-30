@@ -218,6 +218,7 @@ export class ConnectionUseOnGate {
 
   /** The roster line's fact on a limited or pinned row. */
   fact(view: Pick<IntegrationView, "useOn" | "useOnUnread" | "onlyOn">): string | undefined {
+    // i18n-exempt: words served to the first mate, which stay English
     const limited = view.useOn || view.useOnUnread ? "limited by Use on" : undefined;
     // i18n-exempt: words served to the first mate, which stay English
     const pinned = view.onlyOn ? `pinned to ${this.pinName(view.onlyOn)}` : undefined;
