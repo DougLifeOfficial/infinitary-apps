@@ -263,7 +263,7 @@ export class CrewSessions {
         this.core.briefs.noteReviewOpened(
           task.id,
           servedRunbooks.map(({ id }) => id),
-          this.core.briefs.personaDigestOf(
+          this.core.briefs.personaSelectionOf(
             task.id,
             this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
           ),

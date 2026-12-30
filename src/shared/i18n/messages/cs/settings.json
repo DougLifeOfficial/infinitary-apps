@@ -2463,6 +2463,7 @@
   "settingsProjectsPersonasEvery": "Každé posouzení",
   "settingsProjectsPersonasFolderTaken": "Složka person tohoto projektu obsahuje něco, co persony nejsou, takže se nic nezměnilo.",
   "settingsProjectsPersonasGone": "Tato persona už neexistuje. Načtěte projekt znovu.",
+  "settingsProjectsPersonasIdTaken": "Jiný runbook už používá název, který persony tohoto projektu potřebují, takže se nic neuložilo. Nejdřív ten runbook přejmenujte nebo odstraňte.",
   "settingsProjectsPersonasLoadFailed": "Persony posouzení tohoto projektu se nepodařilo načíst.",
   "settingsProjectsPersonasName": "Název",
   "settingsProjectsPersonasNameTaken": "Jiná persona tohoto projektu má stejný název. Zvolte jiný.",

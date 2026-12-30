@@ -45,7 +45,7 @@ vi.mock("node:fs/promises", async (original) => {
 
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ReviewPersona } from "../../shared/reviewPersonas";
-import type { RunbookFacts } from "../../shared/runbooks";
+import type { RunbookFacts, ServedPersona } from "../../shared/runbooks";
 import { ReviewPersonas } from "./reviewPersonas";
 import { Runbooks } from "./runbooks";
 
@@ -85,6 +85,7 @@ function setup(allowed = () => true) {
     personal,
     {
       allowed,
+      holdsOrdinary: (id) => books.holdsOrdinary(id),
       changed: () => {
         books.personalWritten();
         heard++;
@@ -340,6 +341,7 @@ describe("review personas", () => {
       personal,
       {
         allowed: () => true,
+        holdsOrdinary: () => false,
         changed: () => {
           throw new Error("list unavailable");
         },
@@ -538,32 +540,31 @@ describe("review personas", () => {
     expect(readFileSync(join(personal, id, "late.md"), "utf8")).toBe("Arrived after the delete.");
   });
 
-  it("keeps a persona runbook's identity the app's own: an installed or personal runbook claiming it is never admitted, before or after a save", async () => {
+  it("keeps a runbook that already holds a persona runbook's id: its row, switch and guidance stay, the first save is refused, and a later persona folder is not served", async () => {
     const home = scratchDir("personas-");
     const store = join(home, "review-personas");
     const own = join(home, "runbooks");
-    const installedDir = join(home, "added", ReviewPersonas.runbookId("shop-repo"));
     mkdirSync(store);
     mkdirSync(own);
-    const claim = (dir: string) => {
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(
-        join(dir, "runbook.json"),
-        JSON.stringify({
-          id: ReviewPersonas.runbookId("shop-repo"),
-          name: "Imported",
-          description: "Not the personas",
-          author: "Else",
-          version: "1",
-        }),
-      );
-    };
-    claim(installedDir);
-    claim(join(own, "a-earlier-folder"));
+    const id = ReviewPersonas.runbookId("shop-repo");
+    const dir = join(own, "imported");
+    mkdirSync(dir);
+    writeFileSync(join(dir, "guide.md"), "Ordinary guidance.");
+    writeFileSync(
+      join(dir, "runbook.json"),
+      JSON.stringify({
+        id,
+        name: "Imported",
+        description: "Ordinary guidance.",
+        author: "Else",
+        version: "1",
+        crew: [{ file: "guide.md" }],
+      }),
+    );
     const books = new Runbooks(
       bundle,
       { getRunbookStates: () => ({}), setRunbookStates: () => {} },
-      () => [installedDir],
+      () => [],
       own,
       undefined,
       () => true,
@@ -574,17 +575,38 @@ describe("review personas", () => {
     );
     const personas = new ReviewPersonas(
       store,
-      { allowed: () => true, changed: () => books.personalWritten() },
+      {
+        allowed: () => true,
+        holdsOrdinary: (taken) => books.holdsOrdinary(taken),
+        changed: () => books.personalWritten(),
+      },
       () => [{ id: "shop-repo", name: "Shop" }],
     );
-    const id = ReviewPersonas.runbookId("shop-repo");
-    expect(books.list().filter((book) => book.id === id)).toHaveLength(0);
-    expect(books.list().filter((book) => book.error?.includes("review personas"))).toHaveLength(2);
-    await personas.save("shop-repo", payments);
-    const rows = books.list().filter((book) => book.id === id);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.path).toBe(join(store, id));
-    expect(books.list().filter((book) => book.error?.includes("review personas"))).toHaveLength(2);
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasIdTaken(),
+    );
+    expect(readdirSync(store)).toEqual([]);
+    const row = () => books.list().filter((book) => book.id === id);
+    expect(row().map((book) => [book.name, book.error])).toEqual([["Imported", undefined]]);
+    const facts: RunbookFacts = {
+      kind: "review",
+      place: "project",
+      delivery: "direct-pr",
+      care: "reviewed",
+      backend: "pi",
+      project: "shop-repo",
+    };
+    expect(books.crew(facts).text).toContain("Ordinary guidance.");
+    expect(books.crew(facts).served.map((entry) => entry.id)).toContain(id);
+    // A persona folder that arrives beside it, such as one carried in with a home record, is left unserved.
+    await new ReviewPersonas(
+      store,
+      { allowed: () => true, holdsOrdinary: () => false, changed: () => {} },
+      () => [{ id: "shop-repo", name: "Shop" }],
+    ).save("shop-repo", payments);
+    books.personalWritten();
+    expect(row().map((book) => book.name)).toEqual(["Imported"]);
+    expect(books.list().map((book) => book.id)).toContain(`unreadable:${join(store, id)}`);
   });
 
   it("reads a persona folder only under its own name, and leaves a runbook that only looks like one ordinary", async () => {
@@ -627,18 +649,19 @@ describe("review personas", () => {
     expect(books.reviewSections(facts)).toHaveLength(1);
   });
 
-  it("tells a review that its personas changed: a saved, edited or deleted persona changes the digest, other guidance does not", async () => {
+  it("selects the personas a review serves with a hash of what each says, and names the ones a change's files apply", async () => {
     const { books, personas, own, review } = setup();
-    const facts = review("shop-repo", ["README.md"]);
-    const digest = () => books.personaDigest(facts);
-    const none = digest();
-    const saved = await personas.save("shop-repo", {
-      name: "Later",
-      when: [],
-      text: "First text.",
-    });
-    const first = digest();
-    expect(first).not.toBe(none);
+    const facts = review("shop-repo", []);
+    expect(books.personaSelection(facts)).toEqual([]);
+    const saved = await personas.save("shop-repo", payments);
+    const [first] = books.personaSelection(facts);
+    const runbook = ReviewPersonas.runbookId("shop-repo");
+    expect(first?.id).toBe(`${runbook}/Payments`);
+    expect(first?.when.changes).toEqual(payments.when);
+    expect(
+      Runbooks.personasFor([first as ServedPersona], facts, ["src/payments/a.ts"]),
+    ).toHaveLength(1);
+    expect(Runbooks.personasFor([first as ServedPersona], facts, ["README.md"])).toEqual([]);
     mkdirSync(join(own, "plain"), { recursive: true });
     writeFileSync(join(own, "plain", "guide.md"), "Ordinary guidance.");
     writeFileSync(
@@ -653,13 +676,12 @@ describe("review personas", () => {
       }),
     );
     books.personalWritten();
-    expect(digest()).toBe(first);
-    const id = saved.personas.find((entry) => entry.name === "Later")?.id as string;
-    await personas.save("shop-repo", { id, name: "Later", when: [], text: "Edited text." });
-    const edited = digest();
-    expect(edited).not.toBe(first);
+    expect(books.personaSelection(facts)).toEqual([first]);
+    const id = saved.personas[0]?.id as string;
+    await personas.save("shop-repo", { ...payments, id, text: "Edited text." });
+    expect(books.personaSelection(facts)[0]?.hash).not.toBe(first?.hash);
     await personas.delete("shop-repo", id);
-    expect(digest()).toBe(none);
+    expect(books.personaSelection(facts)).toEqual([]);
   });
 
   it("never replaces a live revision whose name a new save draws again, and keeps it after the refusal", async () => {

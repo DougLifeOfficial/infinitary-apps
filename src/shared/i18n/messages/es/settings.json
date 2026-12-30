@@ -2412,6 +2412,7 @@
   "settingsProjectsPersonasEvery": "Cada revisión",
   "settingsProjectsPersonasFolderTaken": "La carpeta de personas de este proyecto contiene algo que no son sus personas, así que no se cambió nada.",
   "settingsProjectsPersonasGone": "Esa persona ya no existe. Vuelve a cargar el proyecto.",
+  "settingsProjectsPersonasIdTaken": "Otro manual ya usa el nombre que necesitan las personas de este proyecto, así que no se guardó nada. Cambia el nombre de ese manual o quítalo primero.",
   "settingsProjectsPersonasLoadFailed": "No se pudieron leer las personas de revisión de este proyecto.",
   "settingsProjectsPersonasName": "Nombre",
   "settingsProjectsPersonasNameTaken": "Otra persona de este proyecto tiene ese nombre. Elige otro.",

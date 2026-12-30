@@ -85,6 +85,7 @@ export async function harness(
     options.locks,
     (computer) => records.blocked(computer),
     { stopped: () => records.stopped(), view: (id) => records.view(id) },
+    join(root, "user-data", "review-personas"),
   );
   const tasks = new TaskService({ db, strict: true });
   const events: FmEvent[] = [];
@@ -149,6 +150,7 @@ export async function harness(
         .list()
         .filter((book) => book.path)
         .map((book) => book.id),
+      ...books.personaStoreIds(),
       ...readdirSync(paths.personalWorkspaceDir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name),

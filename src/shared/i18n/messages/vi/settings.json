@@ -2310,6 +2310,7 @@
   "settingsProjectsPersonasEvery": "Mọi lần rà soát",
   "settingsProjectsPersonasFolderTaken": "Thư mục persona của dự án này có thứ không phải persona của nó, nên chưa có gì thay đổi.",
   "settingsProjectsPersonasGone": "Persona này không còn nữa. Hãy tải lại dự án.",
+  "settingsProjectsPersonasIdTaken": "Một quy trình khác đã dùng tên mà persona của dự án này cần, nên chưa lưu gì. Hãy đổi tên hoặc gỡ quy trình đó trước.",
   "settingsProjectsPersonasLoadFailed": "Không đọc được persona đánh giá của dự án này.",
   "settingsProjectsPersonasName": "Tên",
   "settingsProjectsPersonasNameTaken": "Một persona khác của dự án này đã dùng tên đó. Hãy chọn tên khác.",

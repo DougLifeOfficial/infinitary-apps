@@ -2310,6 +2310,7 @@
   "settingsProjectsPersonasEvery": "すべてのレビュー",
   "settingsProjectsPersonasFolderTaken": "このプロジェクトのペルソナのフォルダにペルソナ以外のものがあるため、何も変更していません。",
   "settingsProjectsPersonasGone": "このペルソナはもうありません。プロジェクトを読み込み直してください。",
+  "settingsProjectsPersonasIdTaken": "このプロジェクトのペルソナに必要な名前を別のランブックがすでに使っているため、何も保存していません。先にそのランブックの名前を変えるか削除してください。",
   "settingsProjectsPersonasLoadFailed": "このプロジェクトのレビューのペルソナを読み込めませんでした。",
   "settingsProjectsPersonasName": "名前",
   "settingsProjectsPersonasNameTaken": "このプロジェクトの別のペルソナがその名前を使っています。別の名前にしてください。",

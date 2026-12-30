@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AddedItem } from "@shared/addedItems";
 import { projectHoldsFile } from "@shared/fileNamePatterns";
 import { HEARTBEAT_RULE_ID, HEARTBEAT_WAKE } from "@shared/heartbeat";
@@ -23,7 +23,6 @@ import {
   PolicyLocked,
   type PolicyLocks,
 } from "@shared/managedPolicy";
-import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { type RunbookRule, runbookRuleId } from "@shared/runbookRules";
 import { runbookName } from "@shared/runbookWords";
 import {
@@ -40,6 +39,7 @@ import {
   runbookMatches,
   runbookPanelId,
   runbookPanelSlice,
+  type ServedPersona,
   type ServedRunbook,
 } from "../../shared/runbooks";
 import { renderAppToolMentions } from "../axi/appToolWords";
@@ -193,9 +193,6 @@ export type RunbookCrewPart = {
 };
 
 /** Bundled, installed and personal folders supply procedure. SettingsStore alone owns their switches. */
-/** The persona digest of a review no persona serves. */
-export const NO_PERSONAS_DIGEST = createHash("sha256").update("[]").digest("hex");
-
 export class Runbooks {
   private readonly bundled: Entry[];
   /** Who hears that a switch, a copy or a turned-on built-in may have changed what is on. */
@@ -395,7 +392,7 @@ export class Runbooks {
   }
   /**
    * The persona folders: each one project's review personas, whose manifest is exactly the writer's own and whose folder is named for its id.
-   * Their ids are kept, so a runbook added or made by hand never takes one.
+   * A runbook admitted under the same id keeps it, and the persona folder is then shown as not available.
    */
   private personaFolders(): string[] {
     return this.foldersIn(this.personaRoot).filter((dir) => {
@@ -406,6 +403,23 @@ export class Runbooks {
         return false;
       }
     });
+  }
+  /** The ids the persona folders hold, empty state included. */
+  personaStoreIds(): string[] {
+    return this.personaFolders().map((dir) => basename(dir));
+  }
+  /** Whether a runbook's folder is one of the persona folders. */
+  isPersonaFolder(path: string | undefined): boolean {
+    const root = this.personaRoot;
+    if (!root || !path) return false;
+    const inside = relative(resolve(root), resolve(path));
+    return (
+      inside !== "" && !inside.startsWith(`..${sep}`) && inside !== ".." && !isAbsolute(inside)
+    );
+  }
+  /** Whether a runbook outside the persona folders is admitted under this id. */
+  holdsOrdinary(id: string): boolean {
+    return this.list().some((book) => book.id === id && !this.isPersonaFolder(book.path));
   }
   private scan(kept = false): Scan {
     const installed = this.installed();
@@ -468,13 +482,14 @@ export class Runbooks {
     const unreadable: RunbookView[] = [];
     const personas = this.personaFolders();
     const folders = [
-      ...personas.map((dir) => ({ dir, source: "personal" as const, persona: true })),
       ...installed.map((dir) => ({ dir, source: "installed" as const, persona: false })),
       ...this.personalFolders().map((dir) => ({
         dir,
         source: "personal" as const,
         persona: false,
       })),
+      // Last, so a runbook already admitted under a persona runbook's id keeps its row, switch and guidance.
+      ...personas.map((dir) => ({ dir, source: "personal" as const, persona: true })),
     ];
     for (const { dir, source, persona } of folders) {
       try {
@@ -487,14 +502,15 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        // A persona runbook's identity is the app's own, so no other runbook claims it before or after a save.
-        if (!persona && isReviewPersonaRunbookId(manifest.id))
-          throw new Error(
-            "This runbook's id is kept for a project's review personas. Choose another.",
-          );
         // A project with no persona left has the writer's empty state, which is not a runbook.
         if (persona && ReviewPersonas.isEmpty(manifest)) continue;
-        if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
+        if (entries.some((entry) => entry.manifest.id === manifest.id)) {
+          if (persona)
+            throw new Error(
+              "Another runbook already uses this name, so these review personas are not served.",
+            );
+          continue;
+        }
         entries.push({
           manifest,
           dir,
@@ -998,19 +1014,19 @@ export class Runbooks {
     );
   }
   /**
-   * What the review personas serve a review of these facts, as one digest: the persona names and
-   * texts of every runbook that reaches it, whichever files the change touches, so a review can tell
-   * that its conversation holds none of a persona that came on or changed after it opened.
+   * The review personas that reach a review of these facts, each with the selector that applies
+   * it and a hash of what it says, whichever files the change touches. A conversation keeps what it
+   * was served; `personasFor` names the ones a change's files apply.
    */
-  personaDigest(
+  personaSelection(
     facts: RunbookFacts,
     serving: CrewServing = {},
     allowed: (runbooks: { id: string; source: string }[]) => ReadonlySet<string> = (all) =>
       new Set(all.map(({ id }) => id)),
-  ): string {
+  ): ServedPersona[] {
     const reached = this.crewEntries(facts, serving, true).map(({ entry }) => entry);
     const ids = allowed(reached.map(({ manifest, source }) => ({ id: manifest.id, source })));
-    const parts = reached
+    return reached
       .filter(({ manifest }) => ids.has(manifest.id))
       .flatMap((entry) =>
         crewSectionsOf(entry.manifest)
@@ -1019,14 +1035,36 @@ export class Runbooks {
             const { changes: _changes, ...rest } = section.when ?? {};
             return runbookMatches(rest, facts);
           })
-          .map((section) => [
-            entry.manifest.id,
-            section.persona,
-            section.when ?? {},
-            this.read(entry, section.file),
-          ]),
+          .map((section) => {
+            const when = section.when ?? {};
+            const text = this.read(entry, section.file);
+            return {
+              id: `${entry.manifest.id}/${section.persona}`,
+              when,
+              hash: createHash("sha256")
+                .update(JSON.stringify([section.persona, when, text]))
+                .digest("hex"),
+            };
+          }),
       );
-    return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+  }
+  /** The personas of a selection that a change touching `changes` applies, in the selection's order. */
+  static personasFor(
+    selection: readonly ServedPersona[],
+    facts: RunbookFacts,
+    changes: readonly string[],
+  ): ServedPersona[] {
+    return selection.filter(({ when }) => runbookMatches(when, { ...facts, changes }));
+  }
+  /** Whether any runbook on for these facts can serve a review guidance for the files it touches, or a persona. */
+  reviewGuidanceReached(facts: RunbookFacts, serving: CrewServing = {}): boolean {
+    return this.crewEntries(facts, serving, true).some(({ entry }) =>
+      crewSectionsOf(entry.manifest).some(({ when, persona }) => {
+        if (!(when?.changes || persona)) return false;
+        const { changes: _changes, ...rest } = when ?? {};
+        return runbookMatches(rest, facts);
+      }),
+    );
   }
   /**
    * Whether a runbook on for the project names `files`, so its file names are

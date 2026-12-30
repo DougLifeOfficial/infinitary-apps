@@ -63,7 +63,7 @@ describe("the record a move carries", () => {
  * with the settings and projects that name them.
  */
 describe("the review personas in the record", () => {
-  it("crosses in a move and is kept in a copy with its text files", () => {
+  it("lists a persona folder's manifest and text files from the source walk for a move and for a standby copy", () => {
     const userData = scratchDir("infinitary-record-personas-");
     const folder = join(userData, "review-personas", "review-personas-shop-1a2b3c");
     mkdirSync(folder, { recursive: true });

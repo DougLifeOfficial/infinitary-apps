@@ -5,7 +5,7 @@ import {
 } from "@shared/liveValidation";
 import { isHostAssessment } from "@shared/planCritique";
 import { renderSavedAppToolMentions } from "../axi/appToolWords";
-import { NotOpenThere } from "../placed/crewMachines";
+import { NotOpenThere, UseOnRefusal } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { currentCarefulApproval, routineRepairReviewDeferred } from "./carefulRepair";
@@ -32,7 +32,8 @@ export type ReviewServed = { text?: string; read?: ReviewRead };
 export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
-  reviewSections: CrewBrief["reviewSections"];
+  /** The persona instructions a review conversation holds (`CrewBrief.personasChanged`). */
+  briefs: () => Pick<CrewBrief, "personasChanged" | "servesReviewGuidance">;
   claimRepair: Reviews["claimRepair"];
   taskDelivery: CrewFacts["taskDelivery"];
   outOfReach: CrewFacts["outOfReach"];
@@ -193,16 +194,19 @@ export class ReviewReads {
     const facts = await this.host
       .reviewFacts(builder, read?.head, review.id)
       .catch((caught: unknown) => {
-        if (firstAssignment) return undefined;
+        // Without the files the change touches, the guidance for them cannot be chosen consistently: that turn waits unspent.
+        if (firstAssignment && !this.host.briefs().servesReviewGuidance(review.id))
+          return undefined;
         throw caught;
       });
     if (!facts) {
-      // The files the change touches are unread, so only the personas that name none are served.
-      const personas = await this.host.reviewSections(builder.id, [], review.id).catch(() => []);
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
-      const text = [kept, ...personas].filter(Boolean).join("\n\n");
-      return text ? { text } : undefined;
+      return kept ? { text: kept } : undefined;
     }
+    // A conversation that holds other persona instructions than this change applies continues in a new one:
+    // this turn's words go back unspent, and the lane opens it (`CrewRenewals.reopenForPersonas`).
+    if (this.host.briefs().personasChanged(review.id, facts.changedFiles ?? []))
+      throw new UseOnRefusal(review.id);
     // A later turn whose prompt came back unread has moved the record's head already, so the brief
     // told this one only when it names it.
     if (

@@ -99,7 +99,7 @@ export class CrewLane {
     // A review opened before its review personas changed would be handed their text unchecked by
     // the computer it runs on, so an assignment continues in a new conversation. A turn that
     // leaves the task as it was takes no assignment, so it never restarts one.
-    if (rows.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.personaArrived(task.id)) {
+    if (rows.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.freshOpenWanted(task.id)) {
       void this.renewals.reopenForPersonas(task.id);
       return;
     }

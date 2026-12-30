@@ -743,7 +743,7 @@ export class CrewWatch {
     if (pictures.blocked) return;
     // A review resumed from its saved conversation, whose personas changed since it opened,
     // takes its assignment in a new conversation, as the lane does for one already open.
-    if (due.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.personaArrived(taskId)) {
+    if (due.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.freshOpenWanted(taskId)) {
       await this.core.turns.reopenForPersonas(taskId);
       return;
     }

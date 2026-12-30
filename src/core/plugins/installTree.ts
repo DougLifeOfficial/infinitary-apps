@@ -10,7 +10,6 @@ import {
 import { PERSONAL_ID_MAX_LENGTH, PERSONAL_ID_PATTERN } from "@shared/personal/storeRequest";
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem } from "@shared/plugins/panelCards";
-import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { type RunbookManifest, runbookPanelId } from "@shared/runbooks";
 import { zodRefusal } from "@shared/zodRefusal";
 import { ZodError } from "zod";
@@ -142,13 +141,7 @@ async function checkRunbookTree(
     const manifest = checkRunbookFiles(dir);
     const id = manifest.id;
     const isBuiltin = (name: string) => options.builtins().some((book) => book.id === name);
-    // A persona runbook's id is the app's own, whoever is first to ask for it.
-    if (
-      !isInstallableId(id) ||
-      isBuiltin(id) ||
-      isReviewPersonaRunbookId(id) ||
-      (await options.reservedIds()).includes(id)
-    )
+    if (!isInstallableId(id) || isBuiltin(id) || (await options.reservedIds()).includes(id))
       return {
         refusal: "that name is already taken or cannot name an added runbook.",
         file: "runbook.json",

@@ -2361,6 +2361,7 @@
   "settingsProjectsPersonasEvery": "Every review",
   "settingsProjectsPersonasFolderTaken": "This project's personas folder holds something that is not its personas, so nothing was changed.",
   "settingsProjectsPersonasGone": "That persona no longer exists. Reload the project.",
+  "settingsProjectsPersonasIdTaken": "Another runbook already uses the name this project's personas need, so nothing was saved. Rename or remove that runbook first.",
   "settingsProjectsPersonasLoadFailed": "Could not read this project's review personas.",
   "settingsProjectsPersonasName": "Name",
   "settingsProjectsPersonasNameTaken": "Another persona of this project has that name. Choose another.",

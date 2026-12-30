@@ -16,7 +16,6 @@ import {
 import type { ManagedPolicy } from "@shared/managedPolicy";
 import { type OffPanel, sameOffPanel } from "@shared/personal/panelRemoval";
 import { canonicalCapabilities, consentSummary } from "@shared/plugins/manifest";
-import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { runbookPanelSlice } from "@shared/runbooks";
 import { errorText } from "../personal/errorText";
 import { panelAddedLine, panelUpdatedLine } from "../personal/panelLines";
@@ -755,10 +754,10 @@ export class PluginInstaller {
         // The record key, the folder and the manifest name one runbook, and the writer's ids stay its own through the click.
         const stagedId = checkRunbookFiles(stagedDir).id;
         if (stagedId !== id) throw new Error("its files now name another runbook.");
-        // A personal runbook of this id, or a persona runbook's identity, would be shadowed by the added one.
+        // A personal runbook of this id, or a persona store holding it hidden, would be shadowed by the added one.
         if (
           this.options.runbooks?.list().some((b) => b.id === stagedId && b.source === "personal") ||
-          isReviewPersonaRunbookId(stagedId)
+          this.options.runbooks?.personaStoreIds().includes(stagedId)
         )
           throw new Error("that name is already taken.");
       } catch (error) {

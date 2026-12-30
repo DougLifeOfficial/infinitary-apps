@@ -1,7 +1,7 @@
 /**
- * The review of the persona editor: a review conversation is opened with the personas it will be
- * served, and an assignment that finds them changed, or cannot know what the conversation held,
- * waits for a new conversation, while guidance that is not a persona never does.
+ * The review of the persona editor: a review conversation keeps the personas it was served, and an
+ * assignment whose applicable personas differ from them, or whose held personas are unknown after a
+ * quit, waits for a new conversation, while personas the change does not touch and other guidance never do.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ import { CrewBrief } from "./crewBrief";
 
 const bundle = join(process.cwd(), "resources", "runbooks");
 
-function world() {
+function world(record: { delivery?: { servedPersonas?: unknown } } = {}) {
   const home = scratchDir("brief-personas-");
   const store = join(home, "review-personas");
   const own = join(home, "runbooks");
@@ -33,14 +33,31 @@ function world() {
   );
   const personas = new ReviewPersonas(
     store,
-    { allowed: () => true, changed: () => books.personalWritten() },
+    { allowed: () => true, changed: () => books.personalWritten(), holdsOrdinary: () => false },
     () => [{ id: "shop-repo", name: "Shop" }],
   );
-  const record = { id: "review", repoId: "shop-repo", shape: { kind: "review" } };
+  const task = {
+    id: "review",
+    repoId: "shop-repo",
+    parentId: "builder",
+    sessionFile: "saved.jsonl",
+    shape: { kind: "review" },
+    ...record,
+  };
+  const kept: unknown[] = [];
   const brief = new CrewBrief(
     {
       runbooks: books,
-      tasks: { get: () => record, policiesOf: () => null },
+      tasks: {
+        get: () => task,
+        policiesOf: () => null,
+        delivery: {
+          recordChangeEvidence: (_id: string, evidence: { servedPersonas?: unknown }) => {
+            task.delivery = { ...task.delivery, ...evidence };
+            kept.push(evidence.servedPersonas);
+          },
+        },
+      },
       repos: { get: () => ({ id: "shop-repo", kind: "project" }) },
     } as unknown as ConstructorParameters<typeof CrewBrief>[0],
     { backendOf: () => "pi" } as unknown as ConstructorParameters<typeof CrewBrief>[1],
@@ -48,7 +65,7 @@ function world() {
   const facts = () =>
     brief.runbookFacts("review", { delivery: "direct-pr", rigor: "reviewed" } as never, "pi");
   const open = (resumed = false) =>
-    brief.noteReviewOpened("review", [], brief.personaDigestOf("review", facts()), resumed);
+    brief.noteReviewOpened("review", [], brief.personaSelectionOf("review", facts()), resumed);
   const addGuide = () => {
     const dir = join(own, "plain");
     mkdirSync(dir);
@@ -66,56 +83,79 @@ function world() {
     );
     books.personalWritten();
   };
-  return { personas, brief, open, addGuide };
+  return { personas, brief, open, addGuide, task };
 }
 
 const payments = { name: "Payments", when: [], text: "Check the totals." };
+const SRC = ["src/shop.ts"];
 
-describe("a review conversation and the personas it was opened with", () => {
-  it("asks for a new conversation when a persona is saved, edited, narrowed or deleted after it opened", async () => {
+describe("a review conversation and the personas it was served", () => {
+  it("asks for a new conversation when an applicable persona is saved, edited, narrowed away or deleted after it opened", async () => {
     const { personas, brief, open } = world();
     open();
-    expect(brief.personaArrived("review")).toBe(false);
+    expect(brief.personasChanged("review", SRC)).toBe(false);
     const saved = await personas.save("shop-repo", payments);
-    expect(brief.personaArrived("review")).toBe(true);
+    expect(brief.personasChanged("review", SRC)).toBe(true);
+    expect(brief.freshOpenWanted("review")).toBe(true);
     open();
-    expect(brief.personaArrived("review")).toBe(false);
+    expect(brief.freshOpenWanted("review")).toBe(false);
+    expect(brief.personasChanged("review", SRC)).toBe(false);
     const id = saved.personas[0]?.id as string;
     await personas.save("shop-repo", { ...payments, id, text: "Check the totals twice." });
-    expect(brief.personaArrived("review")).toBe(true);
+    expect(brief.personasChanged("review", SRC)).toBe(true);
+    open();
+    await personas.save("shop-repo", { ...payments, id, text: "Twice.", when: ["docs/**"] });
+    expect(brief.personasChanged("review", SRC)).toBe(true);
+    open();
+    await personas.save("shop-repo", { ...payments, id, text: "Twice.", when: [] });
+    expect(brief.personasChanged("review", SRC)).toBe(true);
+    open();
+    await personas.delete("shop-repo", id);
+    expect(brief.personasChanged("review", SRC)).toBe(true);
+  });
+
+  it("keeps the conversation when the edited persona does not apply to the change, or only other guidance comes on", async () => {
+    const { personas, brief, open, addGuide } = world();
+    const saved = await personas.save("shop-repo", { ...payments, when: ["docs/**"] });
     open();
     await personas.save("shop-repo", {
       ...payments,
-      id,
+      id: saved.personas[0]?.id as string,
+      when: ["docs/**"],
       text: "Check the totals twice.",
-      when: ["src/**"],
     });
-    expect(brief.personaArrived("review")).toBe(true);
-    open();
-    await personas.delete("shop-repo", id);
-    expect(brief.personaArrived("review")).toBe(true);
-  });
-
-  it("keeps the conversation when only other guidance comes on", async () => {
-    const { personas, brief, open, addGuide } = world();
-    await personas.save("shop-repo", payments);
+    expect(brief.personasChanged("review", SRC)).toBe(false);
+    expect(brief.personasChanged("review", ["docs/guide.md"])).toBe(true);
     open();
     addGuide();
-    expect(brief.personaArrived("review")).toBe(false);
+    expect(brief.personasChanged("review", ["docs/guide.md"])).toBe(false);
   });
 
-  it("holds what it was opened with through a resume, and asks for a new one when a quit made it unknown", async () => {
+  it("knows after a quit what the saved conversation was opened with, from the record", async () => {
+    const first = world();
+    await first.personas.save("shop-repo", payments);
+    first.open();
+    const record = { delivery: { servedPersonas: first.task.delivery?.servedPersonas } };
+    const after = world(record);
+    await after.personas.save("shop-repo", payments);
+    after.open(true);
+    expect(after.brief.personasChanged("review", SRC)).toBe(false);
+    const edited = world(record);
+    const saved = await edited.personas.save("shop-repo", payments);
+    await edited.personas.save("shop-repo", {
+      ...payments,
+      id: saved.personas[0]?.id as string,
+      text: "Check twice.",
+    });
+    edited.open(true);
+    expect(edited.brief.personasChanged("review", SRC)).toBe(true);
+  });
+
+  it("starts fresh after a quit that left no record, only when a persona applies", async () => {
     const { personas, brief, open } = world();
-    open();
-    await personas.save("shop-repo", payments);
     open(true);
-    expect(brief.personaArrived("review")).toBe(true);
-    const { brief: forgot, open: reopen } = world();
-    reopen(true);
-    expect(forgot.personaArrived("review")).toBe(false);
-    const { personas: later, brief: unknown, open: resume } = world();
-    resume(true);
-    await later.save("shop-repo", payments);
-    expect(unknown.personaArrived("review")).toBe(true);
+    expect(brief.personasChanged("review", SRC)).toBe(false);
+    await personas.save("shop-repo", payments);
+    expect(brief.personasChanged("review", SRC)).toBe(true);
   });
 });

@@ -90,6 +90,9 @@ export const runbookSectionSchema = z.strictObject({
   asks: z.array(cardSectionAskSchema).max(8).optional(),
 });
 export type RunbookSection = z.infer<typeof runbookSectionSchema>;
+
+/** A review persona a conversation was served: which one, the selector that applies it, and a hash of what it says. */
+export type ServedPersona = { id: string; when: NonNullable<RunbookSection["when"]>; hash: string };
 /** A runbook's id: its folder's name in lower-case words joined by hyphens. */
 export const runbookIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 

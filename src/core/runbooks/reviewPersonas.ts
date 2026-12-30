@@ -33,6 +33,8 @@ export interface PersonaRunbooks {
   allowed(): boolean;
   /** Reads the persona folders again and tells the runbook list and the project registry. */
   changed(): void;
+  /** Whether a runbook outside the persona folders is admitted under this id, which a first save never hides. */
+  holdsOrdinary(id: string): boolean;
 }
 
 /** The manifest keys the writer makes; any other key means the folder carries something it did not write. */
@@ -150,6 +152,8 @@ export class ReviewPersonas {
       const dir = this.dir(repoId);
       const owned = await this.owned(dir, repoId);
       const manifest = owned ?? this.fresh(repoId, project);
+      if (!owned && this.runbooks.holdsOrdinary(manifest.id))
+        throw new Error(m.settingsProjectsPersonasIdTaken());
       const sections = [...crewSectionsOf(manifest)];
       const named = (name: string) => name.trim().toLowerCase();
       const at = parsed.id

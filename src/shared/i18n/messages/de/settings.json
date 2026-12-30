@@ -2361,6 +2361,7 @@
   "settingsProjectsPersonasEvery": "Jedes Review",
   "settingsProjectsPersonasFolderTaken": "Der Personas-Ordner dieses Projekts enthält etwas, das keine Persona ist; es wurde nichts geändert.",
   "settingsProjectsPersonasGone": "Diese Persona gibt es nicht mehr. Lade das Projekt neu.",
+  "settingsProjectsPersonasIdTaken": "Ein anderer Leitfaden nutzt bereits den Namen, den die Personas dieses Projekts brauchen, daher wurde nichts gespeichert. Benenne ihn zuerst um oder entferne ihn.",
   "settingsProjectsPersonasLoadFailed": "Die Review-Personas dieses Projekts konnten nicht gelesen werden.",
   "settingsProjectsPersonasName": "Name",
   "settingsProjectsPersonasNameTaken": "Eine andere Persona dieses Projekts hat diesen Namen. Wähle einen anderen.",

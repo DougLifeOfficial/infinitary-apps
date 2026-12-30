@@ -2310,6 +2310,7 @@
   "settingsProjectsPersonasEvery": "每次审查",
   "settingsProjectsPersonasFolderTaken": "此项目的角色文件夹里有不属于角色的内容，因此没有做任何更改。",
   "settingsProjectsPersonasGone": "此角色已不存在。请重新加载项目。",
+  "settingsProjectsPersonasIdTaken": "另一份操作手册已使用此项目的角色所需的名称，因此没有保存任何内容。请先重命名或移除那份手册。",
   "settingsProjectsPersonasLoadFailed": "无法读取此项目的评审角色。",
   "settingsProjectsPersonasName": "名称",
   "settingsProjectsPersonasNameTaken": "此项目的另一个角色已使用该名称。请换一个。",

@@ -623,6 +623,12 @@ export type TaskDelivery = {
    */
   servedWakes?: string[];
   /**
+   * The review personas the conversation of a review last opened with, so a review that
+   * resumes after the app quit still knows which instructions its conversation holds
+   * (docs/runbooks.md, "Review personas").
+   */
+  servedPersonas?: import("@shared/runbooks").ServedPersona[];
+  /**
    * The card sections the guidance served when the crewmate's conversation
    * last opened asks for (`Runbooks.crew`), each as the ids any one of which
    * answers it: the host refuses a story without one, so only a crewmate

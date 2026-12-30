@@ -33,6 +33,7 @@ import {
 import { agreedGrant } from "../personal/framedPanels";
 import { panelRemovalDeps, removePanel } from "../personal/panelRemoval";
 import { ShellPreferencesService } from "../preferences/shellPreferences";
+import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { Runbooks, stageRunbookSkills } from "../runbooks/runbooks";
 import { runbookAddedLine, runbookRemovedLine } from "../runbooks/words";
 import { SettingsStore } from "../storage/settingsStore";
@@ -1040,8 +1041,8 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
-  it("refuses a runbook that takes a persona runbook's id before any persona is saved, and adds one that only looks like it", async () => {
-    // Intent: INAF-14's review keeps a persona runbook's identity the writer's own, so no added runbook is hidden by a later first save.
+  it("adds a runbook whose id only looks like a persona runbook's, and refuses the id a project's saved personas already use", async () => {
+    // Intent: a runbook added before personas existed keeps working; only an id the persona store holds is refused, as any installed folder's id is.
     const h = await harness();
     try {
       const body = (id: string) => ({
@@ -1055,12 +1056,8 @@ describe("adding runbooks through the panel installer's consent", () => {
         }),
         "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
       });
-      const taken = "review-personas-shop-repo-1a2b3c";
-      expect(
-        await h.installer.install({ source: "path", spec: h.plugin(taken, body(taken)) }),
-      ).toContain("already taken");
-      expect(h.records.pending()).toEqual([]);
-      for (const id of ["review-personas-notes", "review-personas-a123456"]) {
+      const shape = ReviewPersonas.runbookId("shop-repo");
+      for (const id of ["review-personas-notes", shape]) {
         const alike = h.plugin(id, body(id));
         await h.installer.install({ source: "path", spec: alike });
         expect(h.records.pending().map((record) => record.id)).toContain(id);
@@ -1069,6 +1066,16 @@ describe("adding runbooks through the panel installer's consent", () => {
         expect(h.records.get(id)).toMatchObject({ kind: "runbook", pending: null });
         expect(h.books.list().find((book) => book.id === id)).toMatchObject({ enabled: true });
       }
+      const other = ReviewPersonas.runbookId("site-repo");
+      const store = join(h.paths.userData, "review-personas");
+      await new ReviewPersonas(
+        store,
+        { allowed: () => true, holdsOrdinary: () => false, changed: () => {} },
+        () => [{ id: "site-repo", name: "Site" }],
+      ).save("site-repo", { name: "Payments", when: [], text: "Check the totals." });
+      expect(
+        await h.installer.install({ source: "path", spec: h.plugin(other, body(other)) }),
+      ).toContain("already taken");
     } finally {
       h.personal.dispose();
     }

@@ -12,7 +12,7 @@ import { isHostAssessment } from "@shared/planCritique";
 import { deliveryForRecord, opensPullRequest } from "@shared/repos";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { Rigor } from "@shared/rigor";
-import type { RunbookFacts, ServedRunbook } from "@shared/runbooks";
+import type { RunbookFacts, ServedPersona, ServedRunbook } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
@@ -24,7 +24,7 @@ import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
 import { runbooksUnder } from "../policy/sessionPolicy";
 import { startDirectionCrewWords } from "../prompts/startDirection";
-import { type CrewServing, crewServing, NO_PERSONAS_DIGEST } from "../runbooks/runbooks";
+import { type CrewServing, crewServing, Runbooks } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -184,15 +184,15 @@ export type CrewBriefHost = {
   workspaceRetired(taskId: string): Promise<void>;
 };
 
+/** What a resumed review conversation was opened with, once a restart of the app forgot it. */
+const UNKNOWN_OPEN = "unknown";
+
 /**
  * A crewmate's brief at dispatch: the captain's pictures, the rigor and
  * autonomy the host stamps, the answer, operation and hand-off sections, the
  * work it is built on, and the project's knowledge; and the runbook facts
  * its instructions are selected by.
  */
-/** What a resumed review conversation was opened with, once a restart of the app forgot it. */
-const UNKNOWN_OPEN = "unknown";
-
 export class CrewBrief {
   /** Each repository's tracked file names as last read, for the runbooks that name `files`. */
   private readonly projectFiles = new Map<string, readonly string[]>();
@@ -203,8 +203,13 @@ export class CrewBrief {
    * and serves from the next conversation.
    */
   private readonly reviewOpened = new Map<string, ReadonlySet<string>>();
-  /** The persona digest each review conversation was opened with (`personaDigestOf`). */
-  private readonly reviewPersonas = new Map<string, string>();
+  /** The personas each review conversation was opened with (`noteReviewOpened`). */
+  private readonly reviewPersonas = new Map<
+    string,
+    readonly ServedPersona[] | typeof UNKNOWN_OPEN
+  >();
+  /** Reviews whose next assignment waits for a new conversation. */
+  private readonly freshOpen = new Set<string>();
 
   constructor(
     private readonly options: CrewSupervisorOptions,
@@ -1125,53 +1130,92 @@ export class CrewBrief {
 
   /**
    * Keeps what a review's conversation was opened with: the runbook ids it
-   * serves, whose personas a round may hand it, and the digest of the personas.
+   * serves, whose personas a round may hand it, and the personas themselves,
+   * kept in the task's record too so a quit forgets nothing.
    */
   noteReviewOpened(
     reviewId: string,
     runbookIds: readonly string[],
-    personas: string,
+    personas: readonly ServedPersona[],
     resumed = false,
   ): void {
-    // A resumed conversation holds what it was opened with, which a quit may have made unknown here.
+    // A resumed conversation holds what it was opened with, which only the record still names after a quit.
     if (resumed) {
-      if (!this.reviewPersonas.has(reviewId)) this.reviewPersonas.set(reviewId, UNKNOWN_OPEN);
+      if (!this.reviewPersonas.has(reviewId))
+        this.reviewPersonas.set(
+          reviewId,
+          this.options.tasks.get(reviewId)?.delivery?.servedPersonas ?? UNKNOWN_OPEN,
+        );
       return;
     }
     this.reviewOpened.set(reviewId, new Set(runbookIds));
     this.reviewPersonas.set(reviewId, personas);
+    this.freshOpen.delete(reviewId);
+    this.options.tasks.delivery.recordChangeEvidence(reviewId, { servedPersonas: [...personas] });
   }
 
   /**
-   * The review personas a review of these facts is served, as the digest
-   * `noteReviewOpened` keeps, under the task's own policy.
+   * The review personas a review of these facts is served under the task's own
+   * policy: what a conversation is opened with, and what its next assignment is
+   * compared to.
    */
-  personaDigestOf(taskId: string, facts: ReturnType<CrewBrief["runbookFacts"]>): string {
+  personaSelectionOf(taskId: string, facts: RunbookFacts): ServedPersona[] {
     const runbooks = this.options.runbooks;
-    if (!runbooks) return "";
+    if (!runbooks) return [];
     const policy = this.options.policyOf?.(taskId) ?? NO_POLICY;
-    return runbooks.personaDigest(facts, this.runbookServing(taskId), (all) => {
+    return runbooks.personaSelection(facts, this.runbookServing(taskId), (all) => {
       const served = all as ServedRunbook[];
       return new Set(runbooksUnder(served, policy).map(({ id }) => id));
     });
   }
 
   /**
-   * Whether the review personas that serve a review now are not the ones its
-   * conversation was opened with: its receiving computer checked only the
-   * runbooks it was opened with, so an assignment waits for a new
-   * conversation. Guidance that is not a persona never asks for one.
+   * Whether the personas this assignment applies, for the files its change touches,
+   * differ from the ones its conversation was served: a saved, edited, removed or
+   * switched-off persona it applies, or a conversation whose persona instructions
+   * are unknown. Personas the change does not touch, and other guidance, never ask
+   * for a new conversation. A true answer holds until the review opens one.
    */
-  personaArrived(reviewId: string): boolean {
-    const opened = this.reviewPersonas.get(reviewId);
-    if (opened === undefined || !this.options.runbooks) return false;
+  personasChanged(reviewId: string, changes: readonly string[]): boolean {
+    const held = this.reviewPersonas.get(reviewId);
+    const record = this.options.tasks.get(reviewId);
+    if (!this.options.runbooks || !record) return false;
+    const opened = held ?? (record.sessionFile && record.parentId ? UNKNOWN_OPEN : undefined);
+    if (opened === undefined) return false;
     const facts = this.runbookFacts(
       reviewId,
-      crewmateProcedureFor(this.options.tasks.policiesOf(this.options.tasks.get(reviewId))),
+      crewmateProcedureFor(this.options.tasks.policiesOf(record)),
       this.host.backendOf(reviewId) ?? "",
     );
-    const now = this.personaDigestOf(reviewId, facts);
-    return opened === UNKNOWN_OPEN ? now !== NO_PERSONAS_DIGEST : now !== opened;
+    const now = Runbooks.personasFor(this.personaSelectionOf(reviewId, facts), facts, changes);
+    const before = opened === UNKNOWN_OPEN ? [] : Runbooks.personasFor(opened, facts, changes);
+    const same = (a: ServedPersona[], b: ServedPersona[]) =>
+      JSON.stringify(a.map(({ id, hash }) => [id, hash]).sort()) ===
+      JSON.stringify(b.map(({ id, hash }) => [id, hash]).sort());
+    const changed = opened === UNKNOWN_OPEN ? now.length > 0 : !same(now, before);
+    if (changed) this.freshOpen.add(reviewId);
+    return changed;
+  }
+
+  /** Whether the review's next assignment waits for a new conversation (`personasChanged`). */
+  freshOpenWanted(reviewId: string): boolean {
+    return this.freshOpen.has(reviewId);
+  }
+
+  /** Whether a review of this task can be served guidance for the files its change touches, or a persona. */
+  servesReviewGuidance(reviewId: string): boolean {
+    const runbooks = this.options.runbooks;
+    if (!runbooks) return false;
+    const record = this.options.tasks.get(reviewId);
+    const facts = this.runbookFacts(
+      reviewId,
+      crewmateProcedureFor(this.options.tasks.policiesOf(record)),
+      this.host.backendOf(reviewId) ?? "",
+    );
+    return runbooks.reviewGuidanceReached(
+      { ...facts, kind: "review" },
+      this.runbookServing(reviewId),
+    );
   }
 
   async reviewSections(

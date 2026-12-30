@@ -129,6 +129,7 @@ export async function startHomeRunbooks({
     {
       allowed: personalAllowed,
       changed: () => runbooks.personalWritten(),
+      holdsOrdinary: (id) => runbooks.holdsOrdinary(id),
     },
     () =>
       repos

@@ -454,7 +454,7 @@ export function crewmateRestartText(input: {
         ? "your earlier conversation reached the model's context limit, so you continue in a new one."
         : restart.changed === "personas"
           ? // i18n-exempt: served to the crewmate, never shown to a person
-            "review personas were turned on or saved since your earlier conversation opened, and that conversation would not have read them, so you continue in a new one that opens with it."
+            "the review personas that apply to this change were saved, edited, removed or switched off since your earlier conversation opened, and that conversation would not have read them as they stand, so you continue in a new one that opens with the current ones."
           : restart.changed === "refused"
             ? "another try in your earlier conversation would likely have been refused again, so the first mate restarted you in a new one."
             : restart.changed === "repair"

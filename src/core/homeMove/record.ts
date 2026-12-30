@@ -145,7 +145,6 @@ export const CLAUDE_FOLDERS = [
   "supervision",
   "supervision/home",
   "fleet/personal",
-  "review-personas",
 ] as const;
 
 /** The record's place for Claude's folder of `CLAUDE_FOLDERS[index]`. */

@@ -10,8 +10,9 @@ The folder rides the saved record a home move or a standby copy carries, so the 
 A save or delete retires only the text the earlier manifest named for that persona;
 deleting the last persona removes the texts and leaves the manifest with no sections, which the runbook list hides;
 every other file stays in place.
-A persona runbook's id has an exact shape only the writer gives, and any added or personal runbook carrying it is not admitted.
-A runbook that only looks alike is ordinary, and a save is never refused for one.
+A runbook already admitted under a persona runbook's id keeps its place, and the persona folder with that id is not served.
+A review's record keeps `delivery.servedPersonas`, the personas its conversation opened with (runbook id and name, selector, hash of its text),
+so a resumed review is compared with them; a record without it reads as unknown.
 The persona read names the runbook of each repository whose folder passes the writer's ownership proof,
 and only those rows are worded by the app; a folder it did not write keeps its own name and description.
 The Runbooks reply carries no persona marker, so an older desktop reads a newer home's reply as it always did.

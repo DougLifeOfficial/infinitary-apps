@@ -37,10 +37,15 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
+import { useReviewPersonaRunbookIds } from "./useReviewPersonaRunbookIds";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
   const saved = useSettingSave(() => window.infinitary.settings.getRunbooks());
+  const personaRunbooks = useReviewPersonaRunbookIds();
+  // A row of the persona runbook's shape is not offered for sharing until the writer says whether it holds the personas.
+  const ownedByPersonas = (id: string) =>
+    isReviewPersonaRunbookId(id) && (personaRunbooks === undefined || personaRunbooks.includes(id));
   const thisMac = useShellStore((s) => s.thisMac);
   const policy = useManagedPolicy();
   const sharing = useShare();
@@ -154,7 +159,7 @@ export function RunbooksTab() {
             {expanded(book.id) ? m.settingsRunbooksFilesClose() : m.settingsRunbooksView()}
           </Button>
         )}
-        {book.source === "personal" && sharing.offered && !isReviewPersonaRunbookId(book.id) && (
+        {book.source === "personal" && sharing.offered && !ownedByPersonas(book.id) && (
           <ShareButton item={mine} name={name} sharing={sharing} />
         )}
         {locked || replacedBy ? (
@@ -294,7 +299,7 @@ export function RunbooksTab() {
   // A project's runbook carries no source, so a view from before lists it with yours.
   const yours = markReviewPersonaRunbooks(
     (saved.value ?? []).filter((book) => book.source !== "builtin" && book.project === undefined),
-    (saved.value ?? []).map(({ id }) => id).filter(isReviewPersonaRunbookId),
+    personaRunbooks ?? [],
   );
   return (
     <div data-runbooks ref={rowsRef}>
