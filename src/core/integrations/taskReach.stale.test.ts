@@ -133,7 +133,7 @@ describe("a grant taken back during a wait", () => {
     expect([...asks.asks.keys()]).toEqual([]);
   });
 
-  it("refuses by name before the connection starts when the task was not given that action", async () => {
+  it("refuses an action the task was not given by name, before the connection starts and even when the cache does not list it", async () => {
     const { service, give, callAs, ran, during } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", ["read_note"]);
@@ -141,8 +141,8 @@ describe("a grant taken back during a wait", () => {
     during.prepare = () => {
       prepared += 1;
     };
-    const answer = await callAs("t-docs", "send_note", { to: "dana@harbour.example", body: "Hi" });
-    expect(answer.refused).toBe("refused");
+    const answer = await callAs("t-docs", "delete_note", { title: "A" });
+    expect(answer.text).toContain("given Work notes for read_note only, not delete_note");
     expect(prepared).toBe(0);
     expect(ran).toEqual([]);
   });
