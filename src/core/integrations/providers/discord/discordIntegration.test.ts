@@ -992,7 +992,7 @@ describe("a task's call that waits on Secrets for the bot's token", () => {
     expect(world.reached()).toBe(before + 1);
   });
 
-  it("reads the task's reach once more after the address lookup, the last step before the request leaves", async () => {
+  it("reads the task's reach once more at the transport, after the broker's read, and the last read alone stops the request", async () => {
     const world = await discordWorld();
     await world.binding.add({ token: world.discord.token });
     let reads = 0;
@@ -1007,7 +1007,7 @@ describe("a task's call that waits on Secrets for the bot's token", () => {
       reads += 1;
       return undefined;
     });
-    // The broker's read after the token and the transport's read after the lookup.
+    // The broker's read after the token and the transport's read as the request leaves; the stand-in address needs no lookup.
     expect(reads).toBeGreaterThanOrEqual(2);
     const total = reads;
     let seen = 0;

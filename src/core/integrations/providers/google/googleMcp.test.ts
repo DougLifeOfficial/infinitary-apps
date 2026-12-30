@@ -549,3 +549,40 @@ describe("Google's MCP servers", () => {
     expect(kept()).toEqual([]);
   });
 });
+
+describe("a task's Gmail tool call whose reach ends while it waits", () => {
+  const toolCalls = (google: Fixture["google"]) =>
+    google.seen.filter((seen) => seen.rpc === "tools/call").length;
+
+  it("sends its tool calls while its reach holds, and the one whose last read refuses never leaves", async () => {
+    const { google, integrations, binding } = await signedIn();
+    const id = google.deliver(ARRIVING);
+    const row = integrations.view().integrations[0]?.id ?? "";
+    const call = (holds: () => string | undefined) =>
+      binding.call(row, "read_message", { id }, { kind: "task", taskId: "task-1", holds });
+
+    const start = toolCalls(google);
+    let reads = 0;
+    const control = await call(() => {
+      reads += 1;
+      return undefined;
+    });
+    expect(control.refused).toBeUndefined();
+    // An action can make several tool calls; each is judged at its own last read.
+    const perRun = toolCalls(google) - start;
+    expect(perRun).toBeGreaterThan(0);
+    // Per tool call: at least one read after the link and one as the request leaves; dropping either lowers the count.
+    expect(reads).toBeGreaterThanOrEqual(2 * perRun);
+
+    const sent = toolCalls(google);
+    let seen = 0;
+    const ended = await call(() =>
+      ++seen === reads ? "Not run: this task's reach changed." : undefined,
+    ).catch((error: unknown) => error);
+    expect(seen).toBe(reads);
+    expect(toolCalls(google) - sent).toBe(perRun - 1);
+    expect(ended instanceof Error ? ended.message : (ended as { text: string }).text).toContain(
+      "reach changed",
+    );
+  });
+});
