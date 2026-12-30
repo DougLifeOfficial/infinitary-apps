@@ -13,12 +13,14 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { nextLaunch } from "../../../tests/helpers/crewRestart";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { INBOX_BACKOFF_MS } from "../storage/laneHolds";
 import type { WriteAnswered } from "./deliveryWakes";
+import { FINISHED_OPEN_MS } from "./idleLadder";
 import { writeAnsweredOnce } from "./integrationAsks";
-import { renderWake } from "./wakes";
+import { renderWake, type TypedWake } from "./wakes";
 
 fakeCrewTimersEachTest();
 
@@ -29,9 +31,9 @@ fakeCrewTimersEachTest();
  * of a saved receipt to the integrations' redactor - a card's Not now, a
  * send that throws after the click, a connection replaced while the
  * question waited, a click a stop left untold, and a wake an earlier build
- * queued or handed to another computer - in the recorded outcome and the
- * wake. The receipts are synthetic; the redactor stand-in replaces their
- * one kept key, as the service's does.
+ * queued or handed to another computer - in the recorded outcome, the
+ * wake and the first mate's excerpt of it. The receipts are synthetic; the
+ * redactor stand-in replaces their one kept key, as the service's does.
  */
 
 const KEY = "ya29.synthetic-kept-key";
@@ -486,6 +488,99 @@ describe("a saved receipt the host tells again keeps no key", () => {
     expect(told()).toContain(`Nothing ran. ${RAN_REDACTED}`);
     expect(told().split(`ask ${ask.id} (create_spreadsheet)`)).toHaveLength(2);
     expect(told()).not.toContain(KEY);
+    await fresh.disposeAll();
+  });
+
+  it("names what ran, redacted, where the first mate is told of an earlier build's write-answered wake a turn on another computer still holds", async () => {
+    const earlier = fakeCrewmate();
+    const h = setup(earlier, { integrations: integrations() });
+    h.supervisor.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Track lens rentals",
+      intent: intentOf("track lens rentals"),
+    });
+    await tick();
+    await endTurn(earlier, taskId, "The lens rental sheet is made.");
+    h.tasks.placement.setDevice(taskId, MINI);
+    await h.supervisor.disposeAll();
+    // An earlier build's click on a task that runs on the Mac mini, whose
+    // crewmate had said its work was finished over an hour before: its
+    // outcome recorded, the press told and its wake handed to that computer,
+    // where no turn has finished with it.
+    const ask = tabs("ia-tabs");
+    const notNow = `The captain chose Not now. Nothing ran. ${RAN}`;
+    h.tasks.delivery.keepWriteAsk(taskId, ask);
+    h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
+    h.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, { kind: "refused", why: notNow });
+    h.tasks.delivery.pressTold(taskId, ask.id);
+    seedDelivery(h.tasks, taskId, { finishedAt: Date.now() - FINISHED_OPEN_MS - 60_000 });
+    const inbox = new InboxStore(h.db);
+    const row = inbox.enqueueSteerOnce(taskId, {
+      facts: {
+        kind: "write-answered",
+        ask: ask.id,
+        call: "create_spreadsheet",
+        place: "Google",
+        outcome: "refused",
+        why: notNow,
+      },
+      once: writeAnsweredOnce(ask.id),
+    });
+    inbox.markDelivered([row]);
+    const handed = inbox.get(row)?.facts;
+
+    const crewmate = fakeCrewmate();
+    const send = vi.fn();
+    const notifyOp = vi.fn();
+    const { fresh, boot } = nextLaunch(h, crewmate, {
+      machines: workComputer(MINI, "Studio Mac mini"),
+      sendTakenIntegrationAsk: send,
+      integrations: integrations(),
+    });
+    fresh.setFirstmateHooks({ notifyOp, retryConverse: vi.fn() });
+    // The start's idle pass wakes the first mate about the finished task.
+    void boot();
+    const woken = () =>
+      notifyOp.mock.calls
+        .map(([wake]) => wake as TypedWake)
+        .filter((wake) => wake.facts.kind === "finished-open")
+        .map((wake) => renderWake(wake));
+    await vi.waitFor(() => expect(woken()).not.toEqual([]));
+    const closed = await fresh.settling.done.close(taskId, {
+      why: "finished",
+      evidence: "The lens rental sheet is made.",
+    });
+
+    for (const told of [...woken(), closed.text]) {
+      expect(told).toContain(`message ${row}`);
+      expect(told).toContain(`ask ${ask.id} (create_spreadsheet)`);
+      expect(told).toContain("Nothing ran. Before Google asked");
+      expect(told).not.toContain(KEY);
+      expect(told).not.toContain("ya29.");
+    }
+    expect(closed).toMatchObject({ ok: false });
+    // The row its turn was handed is left as it was, and nothing is sent again.
+    expect(inbox.inFlight(taskId).map((held) => held.facts)).toEqual([handed]);
+
+    // The first mate drops it as the close goes through: the timeline names it as told.
+    const dropped = await fresh.settling.done.close(taskId, {
+      why: "finished",
+      evidence: "The lens rental sheet is made.",
+      dropWaiting: [row],
+    });
+    expect(dropped).toMatchObject({ ok: true });
+    const note = h.tasks
+      .timeline(taskId)
+      .filter((event) => event.actor === "firstmate" && event.text?.includes("dropped guidance"))
+      .map((event) => event.text ?? "");
+    expect(note).toHaveLength(1);
+    expect(note[0]).toContain(`ask ${ask.id} (create_spreadsheet)`);
+    expect(note[0]).toContain("Nothing ran. Before Google asked");
+    expect(note[0]).not.toContain(KEY);
+    expect(note[0]).not.toContain("ya29.");
+    expect(inbox.get(row)).toBeUndefined();
+    expect(send).not.toHaveBeenCalled();
+    expect(crewmate.promptCalls).toEqual([]);
     await fresh.disposeAll();
   });
 });

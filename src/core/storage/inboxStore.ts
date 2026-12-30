@@ -439,6 +439,24 @@ export class InboxStore {
     }
   }
 
+  private toldFacts: (facts: WakeFacts) => WakeFacts = (facts) => facts;
+
+  /**
+   * How a row's typed facts read where a reader tells its words again
+   * outside the row's own delivery, as the first mate's excerpt of a message
+   * a turn still holds (`waitingGuidance`). Nothing is written: the row keeps
+   * what its turn was handed. The crew over this store sets it at its start,
+   * and the last one set stands.
+   */
+  tellFactsAs(projection: (facts: WakeFacts) => WakeFacts): void {
+    this.toldFacts = projection;
+  }
+
+  /** `facts` as a reader outside the row's own delivery tells them (`tellFactsAs`). */
+  toldAs(facts: WakeFacts): WakeFacts {
+    return this.toldFacts(facts);
+  }
+
   /** Invalidation is coalesced after the enclosing synchronous transaction. */
   private readonly changeListeners = new Set<() => void>();
   private changeQueued = false;
