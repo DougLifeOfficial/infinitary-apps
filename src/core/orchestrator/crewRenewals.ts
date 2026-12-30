@@ -422,9 +422,9 @@ export class CrewRenewals {
   }
 
   /**
-   * A review conversation opened before a runbook with review personas came on
+   * A review conversation opened before its review personas came on or changed
    * is let go, and the review opens a new one through the restart path, whose
-   * open names that runbook to the receiving computer's policy check and serves
+   * open names their runbooks to the receiving computer's policy check and serves
    * its personas. A failed or waiting open leaves the restart on the lane like
    * `recoverContext`'s.
    */

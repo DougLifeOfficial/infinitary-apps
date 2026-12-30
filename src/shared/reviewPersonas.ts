@@ -30,7 +30,7 @@ export type ReviewPersonaDraft = z.infer<typeof reviewPersonaDraftSchema>;
 /** A project's personas, as Settings reads them. */
 export const projectReviewPersonasSchema = z.strictObject({
   repoId: z.string(),
-  /** The id of the personal runbook that holds them, so a Runbooks list can word it without the home's list carrying a marker. */
+  /** The id of the runbook that holds them, so a Runbooks list can word it without the home's list carrying a marker. */
   runbookId: z.string(),
   personas: z.array(reviewPersonaSchema),
 });

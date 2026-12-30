@@ -363,9 +363,11 @@ After the rename the save retires the one text file the earlier manifest named f
 a file the writer finds at the place by its name alone is never its own, so it is neither read, removed nor swept.
 Reading a repository's personas waits behind this app's writes, so a read here never meets a retired text.
 An edit serves from the next review: a reused review's later round carries the edited text.
-A persona runbook that first came on after a review conversation opened is not carried into it,
+A persona that came on or changed after a review conversation opened is not carried into it,
 since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
-The review's next assignment instead opens a new conversation (`CrewRenewals.reopenForPersonas`), whose open names that runbook to the same check and serves its personas.
+A review assignment instead opens a new conversation (`CrewRenewals.reopenForPersonas`), whose open names the personas to the same check and serves them.
+Only the personas decide it: a change to other guidance, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
+The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
 this repository's id as the only project, no description, the writer's author and version, a crew list with one section per distinct text file,

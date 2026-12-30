@@ -1,7 +1,7 @@
 import { englishOf, said } from "@shared/i18n/said";
 import type { InboxRow } from "../storage/inboxStore";
 import type { CrewCore } from "./crewCore";
-import { carriesWorkOn, mayCarryWorkOn } from "./crewFacts";
+import { carriesWorkOn, leavesTaskAsItWas, mayCarryWorkOn } from "./crewFacts";
 import { CONTEXT_CONTINUE_TEXT, type CrewRenewals } from "./crewRenewals";
 import type { TaskRuntime } from "./crewRuntime";
 import { isPriorityNotice } from "./priorityNotice";
@@ -96,9 +96,10 @@ export class CrewLane {
     const announce =
       options.announce === true &&
       rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? "") && !isPriorityNotice(row));
-    // A review opened before a persona runbook came on would be handed its text
-    // unchecked by the computer it runs on, so it continues in a new conversation.
-    if (this.core.briefs.personaArrived(task.id)) {
+    // A review opened before its review personas changed would be handed their text unchecked by
+    // the computer it runs on, so an assignment continues in a new conversation. A turn that
+    // leaves the task as it was takes no assignment, so it never restarts one.
+    if (rows.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.personaArrived(task.id)) {
       void this.renewals.reopenForPersonas(task);
       return;
     }

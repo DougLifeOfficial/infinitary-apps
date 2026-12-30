@@ -1002,6 +1002,32 @@ export class Runbooks {
     );
   }
   /**
+   * What the review personas serve a review of these facts, as one digest: the persona names and
+   * texts of every runbook that reaches it, whichever files the change touches, so a review can tell
+   * that its conversation holds none of a persona that came on or changed after it opened.
+   */
+  personaDigest(
+    facts: RunbookFacts,
+    serving: CrewServing = {},
+    allowed: (runbooks: { id: string; source: string }[]) => ReadonlySet<string> = (all) =>
+      new Set(all.map(({ id }) => id)),
+  ): string {
+    const reached = this.crewEntries(facts, serving, true).map(({ entry }) => entry);
+    const ids = allowed(reached.map(({ manifest, source }) => ({ id: manifest.id, source })));
+    const parts = reached
+      .filter(({ manifest }) => ids.has(manifest.id))
+      .flatMap((entry) =>
+        crewSectionsOf(entry.manifest)
+          .filter((section) => {
+            if (!section.persona) return false;
+            const { changes: _changes, ...rest } = section.when ?? {};
+            return runbookMatches(rest, facts);
+          })
+          .map((section) => [entry.manifest.id, section.persona, this.read(entry, section.file)]),
+      );
+    return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+  }
+  /**
    * Whether a runbook on for the project names `files`, so its file names are
    * worth reading before `crew`. Answered from the last walk.
    */

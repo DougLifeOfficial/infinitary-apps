@@ -179,10 +179,13 @@ export class IntakeReviews {
     // record, so its later turns keep the same scope.
     const passedHead =
       builder.delivery?.reviewVerdict === "pass" ? builder.delivery.reviewSha : undefined;
+    // The runbook sections for the files wait for the review's first turn: the conversation is
+    // opened with the runbooks it will be served, which commission cannot yet name.
+    const { changeSections: _later, ...briefFacts } = facts;
     const brief = renderReviewBrief(
       intent,
       delivery,
-      passedHead ? { ...facts, passedHead } : facts,
+      passedHead ? { ...briefFacts, passedHead } : briefFacts,
     );
     const taskId = randomUUID().slice(0, 8);
     const title = shortTaskTitle(`Review: ${builder.title}`);

@@ -310,12 +310,17 @@ export class ReviewReads {
     facts: ReviewBriefFacts,
   ): ReviewServed | undefined {
     if (!review.intent) return undefined;
-    const joined = this.briefParts(review, builder, facts)
-      .parts.flatMap((part) => part.lines)
+    const built = this.briefParts(review, builder, facts);
+    const joined = built.parts
+      .filter((part) => part.key !== "changeSections")
+      .flatMap((part) => part.lines)
       .join("\n");
     if (joined !== renderSavedAppToolMentions(review.prompt)) return undefined;
+    // The brief holds no runbook sections: the first turn carries those the conversation was opened with.
+    const sections = built.parts.find((part) => part.key === "changeSections")?.lines ?? [];
     return {
-      read: reviewRead(this.briefParts(review, builder, facts), this.scoped(review, facts)),
+      ...(sections.length > 0 ? { text: sections.join("\n") } : {}),
+      read: reviewRead(built, this.scoped(review, facts)),
     };
   }
 }

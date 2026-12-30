@@ -12,7 +12,7 @@ import { isHostAssessment } from "@shared/planCritique";
 import { deliveryForRecord, opensPullRequest } from "@shared/repos";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { Rigor } from "@shared/rigor";
-import type { RunbookFacts } from "@shared/runbooks";
+import type { RunbookFacts, ServedRunbook } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
@@ -200,6 +200,8 @@ export class CrewBrief {
    * and serves from the next conversation.
    */
   private readonly reviewOpened = new Map<string, ReadonlySet<string>>();
+  /** The persona digest each review conversation was opened with (`personaDigestOf`). */
+  private readonly reviewPersonas = new Map<string, string>();
 
   constructor(
     private readonly options: CrewSupervisorOptions,
@@ -1119,32 +1121,43 @@ export class CrewBrief {
   }
 
   /**
-   * The runbook sections a review of the builder's change is served for the
-   * files it touches. They are read by the builder's project with the facts
-   * every review has, so the brief made before the review's row exists and
-   * each later round read the same; its backend is not known then either.
+   * Keeps what a review's conversation was opened with: the runbook ids it
+   * serves, whose personas a round may hand it, and the digest of the personas.
    */
-  noteReviewOpened(reviewId: string, runbookIds: readonly string[]): void {
+  noteReviewOpened(reviewId: string, runbookIds: readonly string[], personas: string): void {
     this.reviewOpened.set(reviewId, new Set(runbookIds));
+    this.reviewPersonas.set(reviewId, personas);
   }
 
   /**
-   * Whether a runbook the review's conversation was not opened with now serves
-   * it: the conversation's receiving computer checked only the runbooks it was
-   * opened with, so the next assignment waits for a new one.
+   * The review personas a review of these facts is served, as the digest
+   * `noteReviewOpened` keeps, under the task's own policy.
+   */
+  personaDigestOf(taskId: string, facts: ReturnType<CrewBrief["runbookFacts"]>): string {
+    const runbooks = this.options.runbooks;
+    if (!runbooks) return "";
+    const policy = this.options.policyOf?.(taskId) ?? NO_POLICY;
+    return runbooks.personaDigest(facts, this.runbookServing(taskId), (all) => {
+      const served = all as ServedRunbook[];
+      return new Set(runbooksUnder(served, policy).map(({ id }) => id));
+    });
+  }
+
+  /**
+   * Whether the review personas that serve a review now are not the ones its
+   * conversation was opened with: its receiving computer checked only the
+   * runbooks it was opened with, so an assignment waits for a new
+   * conversation. Guidance that is not a persona never asks for one.
    */
   personaArrived(reviewId: string): boolean {
-    const opened = this.reviewOpened.get(reviewId);
-    const runbooks = this.options.runbooks;
-    if (!opened || !runbooks) return false;
+    const opened = this.reviewPersonas.get(reviewId);
+    if (opened === undefined || !this.options.runbooks) return false;
     const facts = this.runbookFacts(
       reviewId,
       crewmateProcedureFor(this.options.tasks.policiesOf(this.options.tasks.get(reviewId))),
       this.host.backendOf(reviewId) ?? "",
     );
-    const served = runbooks.crew(facts, this.runbookServing(reviewId)).served;
-    const policy = this.options.policyOf?.(reviewId) ?? NO_POLICY;
-    return runbooksUnder(served, policy).some(({ id }) => !opened.has(id));
+    return this.personaDigestOf(reviewId, facts) !== opened;
   }
 
   async reviewSections(

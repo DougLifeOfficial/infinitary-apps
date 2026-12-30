@@ -608,15 +608,39 @@ describe("review personas", () => {
     expect(books.reviewSections(facts)).toHaveLength(1);
   });
 
-  it("names a persona runbook saved after a review opened among the runbooks that review is served, which reopens it", async () => {
-    const { books, personas, review } = setup();
+  it("tells a review that its personas changed: a saved, edited or deleted persona changes the digest, other guidance does not", async () => {
+    const { books, personas, own, review } = setup();
     const facts = review("shop-repo", ["README.md"]);
-    const id = ReviewPersonas.runbookId("shop-repo");
-    const opened = new Set(books.crew(facts).served.map((entry) => entry.id));
-    expect(opened.has(id)).toBe(false);
-    await personas.save("shop-repo", { name: "Later", when: [], text: "Arrived between rounds." });
-    const now = books.crew(facts).served.map((entry) => entry.id);
-    expect(now.filter((entry) => !opened.has(entry))).toEqual([id]);
+    const digest = () => books.personaDigest(facts);
+    const none = digest();
+    const saved = await personas.save("shop-repo", {
+      name: "Later",
+      when: [],
+      text: "First text.",
+    });
+    const first = digest();
+    expect(first).not.toBe(none);
+    mkdirSync(join(own, "plain"), { recursive: true });
+    writeFileSync(join(own, "plain", "guide.md"), "Ordinary guidance.");
+    writeFileSync(
+      join(own, "plain", "runbook.json"),
+      JSON.stringify({
+        id: "plain",
+        name: "Plain",
+        description: "Ordinary guidance.",
+        version: "1.0.0",
+        author: "someone",
+        crew: [{ file: "guide.md" }],
+      }),
+    );
+    books.personalWritten();
+    expect(digest()).toBe(first);
+    const id = saved.personas.find((entry) => entry.name === "Later")?.id as string;
+    await personas.save("shop-repo", { id, name: "Later", when: [], text: "Edited text." });
+    const edited = digest();
+    expect(edited).not.toBe(first);
+    await personas.delete("shop-repo", id);
+    expect(digest()).toBe(none);
   });
 
   it("never replaces a live revision whose name a new save draws again, and keeps it after the refusal", async () => {

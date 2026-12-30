@@ -309,7 +309,7 @@ export type CrewmateRestart =
   | { from: string; changed: "context" }
   /** Refused until another try could not help, by its provider or by the app's own custom reply rules, and the first mate restarted it (`CrewRenewals.unstick`). */
   | { from: string; changed: "refused" }
-  /** A runbook that serves a review a persona its conversation was not opened with is now on, so the review continues in a new conversation that opens with it (`CrewRenewals.reopenForPersonas`). */
+  /** The review personas that serve a review are not the ones its conversation was opened with, so the review continues in a new conversation that opens with it (`CrewRenewals.reopenForPersonas`). */
   | { from: string; changed: "personas" }
   /**
    * The app, or the computer that runs work it ran on, stopped unexpectedly
@@ -454,7 +454,7 @@ export function crewmateRestartText(input: {
         ? "your earlier conversation reached the model's context limit, so you continue in a new one."
         : restart.changed === "personas"
           ? // i18n-exempt: served to the crewmate, never shown to a person
-            "a runbook with review personas was turned on or saved since your earlier conversation opened, and that conversation would not have read it, so you continue in a new one that opens with it."
+            "review personas were turned on or saved since your earlier conversation opened, and that conversation would not have read them, so you continue in a new one that opens with it."
           : restart.changed === "refused"
             ? "another try in your earlier conversation would likely have been refused again, so the first mate restarted you in a new one."
             : restart.changed === "repair"
