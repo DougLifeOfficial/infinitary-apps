@@ -12,7 +12,7 @@ import { TaskService } from "../tasks/taskService";
 import { seedProject } from "../workspace/seedProject";
 
 /**
- * The INAF-10 review: an ask kept on the task record before the mark was saved again is still on disk after a
+ * An ask kept on the task record before the mark was saved again is still on disk after a
  * restart, and its click is refused there. The record is a real SQLite database reopened from its saved bytes,
  * the asks are the task record's own, and the interruption is the cleanup write failing after the file was saved.
  */
@@ -75,6 +75,9 @@ describe("an ask kept before a recovered mark, clicked after the home started ag
     await first.w.callAs("t-docs", "read_note", { title: "A" });
     expect(first.kept).toHaveLength(1);
     const askId = first.kept[0]?.id as string;
+    await first.w.callAs("t-docs", "read_note", { title: "B" });
+    expect(first.kept).toHaveLength(2);
+    const secondId = first.kept[1]?.id as string;
 
     writeFileSync(join(first.w.root, "use-on.json"), "{not json");
     stop.on = true;
@@ -88,14 +91,20 @@ describe("an ask kept before a recovered mark, clicked after the home started ag
     writeFileSync(file, first.db.serialize());
     first.db.close();
     const second = open(new Database(file).serialize(), first.w.root);
-    expect(second.tasks.get("t-docs")?.delivery?.writeAsks?.map((ask) => ask.id)).toEqual([askId]);
+    expect(
+      second.tasks
+        .get("t-docs")
+        ?.delivery?.writeAsks?.map((ask) => ask.id)
+        .sort(),
+    ).toEqual([askId, secondId].sort());
 
     const clicked = await second.w.service.sendAsk("t-docs", askId, "once");
     expect(clicked.ok).toBe(false);
     expect(second.w.ran).toEqual([]);
 
     second.w.give("t-docs", "all");
-    const again = await second.w.service.sendAsk("t-docs", askId, "once");
+    // Its own click, never taken before: only an identity the new grant lacks can refuse it.
+    const again = await second.w.service.sendAsk("t-docs", secondId, "once");
     expect(again.ok).toBe(false);
     expect(second.w.ran).toEqual([]);
     await second.w.callAs("t-docs", "read_note", { title: "A" });

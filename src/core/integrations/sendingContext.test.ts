@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { leavingNow, NO_CALLER_WORDS, sendingAs } from "./sendingContext";
 
-/** The INAF-10 review: identical requests from two callers are each judged by their own reach at the last read. */
+/** Identical requests from two callers are each judged by their own reach at the last read, not by their bytes. */
 describe("the last read before a request leaves", () => {
   const leave = async () => {
     // The transport's wait (a key, a lookup) comes before the read, as it does in each provider.

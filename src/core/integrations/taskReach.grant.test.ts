@@ -401,7 +401,7 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.asks.asks.size).toBe(1);
   });
 
-  it("refuses an old entry, its click and its allowance when the recovery save stopped before the task records were cleaned", async () => {
+  it("refuses an old entry and its carried allowance, and asks afresh, when the recovery save stopped before the task records were cleaned", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });
     w.give("t-docs", "all");
@@ -515,7 +515,10 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     const kept = w.held.entries.get("t-docs") ?? [];
     expect(kept).toHaveLength(TASK_REACH_MAX_ENTRIES);
     expect(kept.filter((entry) => entry.connection === old?.connection)).toHaveLength(1);
-    w.held.host.set("t-docs", [...others, { ...others[0], connection: "other-x" } as TaskReachEntry]);
+    w.held.host.set("t-docs", [
+      ...others,
+      { ...others[0], connection: "other-x" } as TaskReachEntry,
+    ]);
     expect(() => w.give("t-docs", "all")).toThrow(/at most/);
   });
 });

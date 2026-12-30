@@ -99,7 +99,6 @@ describe("Gmail through its MCP server", () => {
     expect(google.seen).toHaveLength(asked);
   });
 
-  // The INAF-10 review: a task whose reach ended while the message was read sends no request for its file.
   it("sends no attachment request once the task's reach ended after its message was read, and sends it while the reach holds", async () => {
     const { google, integrations, binding } = await signedIn();
     const notes = Buffer.from("Shot list\nRoof, 6am\n", "utf8");
