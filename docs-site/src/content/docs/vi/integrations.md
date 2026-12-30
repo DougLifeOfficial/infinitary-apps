@@ -204,7 +204,7 @@ Yêu cầu riêng của thuyền phó và các tự động hóa không gắn v�
 Trang của mỗi dự án trong Cài đặt → **Dự án** liệt kê các kết nối bị giới hạn mà công việc của dự án đó được truy cập.
 GitHub, GitLab, GitHub Enterprise và Bitbucket luôn phục vụ mọi dự án, và bảng điều khiển giữ những gì bạn đã cho phép trên thẻ của chính nó.
 Bên dưới bộ chọn, đánh dấu **Chỉ các tác vụ được cấp**; khi đó tác vụ chỉ đến được kết nối đó nếu thuyền phó cấp cho nó từ bản mô tả của tác vụ, kèm lý do trên dòng thời gian của tác vụ.
-Trang của tác vụ liệt kê những gì nó được cấp, và quyền truy cập kết thúc khi tác vụ đóng.
+Trang của tác vụ liệt kê những gì nó được cấp, mỗi mục có nút **Xóa**, và quyền truy cập kết thúc khi bạn xóa nó hoặc tác vụ đóng.
 
 ### Trên máy tính do tổ chức của bạn quản lý {#on-a-computer-your-organization-manages}
 

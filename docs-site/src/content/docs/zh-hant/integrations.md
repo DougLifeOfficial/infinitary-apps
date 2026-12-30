@@ -204,7 +204,7 @@ Google、GitHub、GitLab、GitHub Enterprise 和 Bitbucket 都可以用多個帳
 設定 → **專案**中每個專案的頁面會列出它的工作可以使用的受限連線。
 GitHub、GitLab、GitHub Enterprise 和 Bitbucket 始終服務所有專案，面板保留你在它自己的卡片上允許的內容。
 在選擇器下方勾選**僅限獲得授權的任務**後，只有大副根據任務簡報把這個連線交給某個任務時，該任務才能使用它，理由會寫在任務的時間線上。
-任務的頁面會列出它獲得的內容，任務關閉時這些存取也隨之結束。
+任務的頁面會列出它獲得的內容，每項都有**移除**按鈕，你移除它或任務關閉時，這些存取就會結束。
 
 ### 在你的組織管理的電腦上 {#on-a-computer-your-organization-manages}
 
