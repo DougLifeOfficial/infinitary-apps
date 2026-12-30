@@ -1,0 +1,72 @@
+import type { IntegrationAllowance } from "@shared/writeAsk";
+import { describe, expect, it } from "vitest";
+import { taskReachService } from "../../../tests/helpers/taskReachService";
+
+/**
+ * A task's reach is a grant with its own identity: what a wait finds in place
+ * of the grant it began under, however alike, is a different grant, and an
+ * action is judged as it is now, never as it was when the call began (the
+ * INAF-6 plan, part 2: "a waiting ask clicked after is refused").
+ */
+describe("a call or a click that waits while its grant changes under it", () => {
+  it("refuses a click whose grant was taken back and given again while the place started", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    expect(kept).toBeDefined();
+    w.during.prepare = () => {
+      w.service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+      w.give("t-docs", "all");
+    };
+    const clicked = await w.service.sendAsk("t-docs", kept as string, "once");
+    expect(clicked.ok).toBe(false);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("asks afresh for a yes that outlived its grant by another route, such as one another task's record carried over", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    expect((await w.service.sendAsk("t-docs", kept as string, "task")).ok).toBe(true);
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    expect(carried).toHaveLength(1);
+    w.service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    w.give("t-docs", "all");
+    // The same allowance comes back, as a retry's lineage reads it from an earlier task's record.
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
+    w.ran.length = 0;
+    const answer = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(answer.text).toMatch(/asks the captain|Not run/);
+  });
+
+  it("refuses an action that turned from a read into a send while the place was asked its scope", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "reads");
+    w.during.scope = () => {
+      w.actions.read = { ...w.actions.read, effect: "sends" };
+    };
+    const answer = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(answer.refused).toBe("refused");
+    expect(w.asks.asks.size).toBe(0);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("refuses by name, before the place starts, an action it cannot yet tell is a read", async () => {
+    let prepared = 0;
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "reads");
+    w.during.prepare = () => {
+      prepared += 1;
+    };
+    const answer = await w.callAs("t-docs", "delete_note", { title: "A" });
+    expect(answer.refused).toBe("refused");
+    expect(prepared).toBe(0);
+  });
+});

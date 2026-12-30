@@ -87,7 +87,16 @@ import {
 import { answerWithMedia, saveDeliveredFile } from "./deliveredFile";
 import { appSourceShown, eventShown, eventView } from "./eventViews";
 import { DENIED_TOOL_WORDS, heldFacts } from "./heldWords";
-import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./keptAsks";
+import {
+  type AskedCall,
+  askStanding,
+  confirmAgain,
+  keepAsk,
+  keepConfirm,
+  offered,
+  panelRead,
+  withRan,
+} from "./keptAsks";
 import { KeyHandOver } from "./keyHandOver";
 import { KEYS_NOT_READY_WORDS } from "./keysReady";
 import { mcpRefusal, mcpToolDenied } from "./mcpLimits";
@@ -106,7 +115,7 @@ import {
   READER_REFUSED_KINDS,
   READER_WORDS,
 } from "./readerReach";
-import { actionView, rosterLineOf, rowFacts, unknownActionWords } from "./rowFacts";
+import { actionView, rosterLineOf, rowFacts } from "./rowFacts";
 import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
@@ -119,7 +128,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { TASKS_GIVEN_WORDS, TaskReachGate } from "./taskReach";
+import { type Standing, TASKS_GIVEN_WORDS, TaskReachGate, unknownActionWords } from "./taskReach";
 import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
@@ -200,6 +209,7 @@ export class IntegrationsService {
       now: options.now ?? Date.now,
     });
     this.door = this.reach.behind(this.useOn);
+    this.yeses.limited = (taskId, ref) => this.reach.bound(taskId, ref);
     this.grants = new PanelGrants(options.store, {
       find: (name, rows, pinning) => this.find(name, rows, pinning),
       nameKey: (name) => this.names.nameKey(name),
@@ -451,7 +461,7 @@ export class IntegrationsService {
     if (!(await this.keysReady())) return { text: KEYS_NOT_READY_WORDS, refused: "refused" };
     const checked = await this.checked(caller, name, action, input);
     if (!("spec" in checked)) return checked;
-    const { row, view, spec, parsed } = checked;
+    const { row, view, spec, parsed, standing: rests } = checked;
     const audit = <T>(answer: T, at: CallAt, approval: CallApproval, outcome: CallOutcome): T => {
       this.options.audit?.(caller, callAudit(caller, at, parsed, approval, outcome));
       return answer;
@@ -460,6 +470,8 @@ export class IntegrationsService {
     if (unexplained) return audit(unexplained, checked, "none", "refused");
     const instead = await this.consent.insteadOfAsking(caller, row, spec, parsed);
     if (instead) return audit(instead, checked, "none", "refused");
+    const waited = this.reach.stands(caller, rests);
+    if (waited) return audit(waited, checked, "none", "refused");
     // The yes is read once, before the run, so a rule changed while a slow call runs does not rewrite what let it run.
     const covered = await coverReviewed(
       this.consent.write(row, spec, parsed),
@@ -471,7 +483,7 @@ export class IntegrationsService {
     if ("refused" in covered)
       return audit({ text: MODE_WORDS.refused, refused: "refused" }, checked, "none", "refused");
     // The reviewer takes seconds, in which the task's reach may have ended.
-    const lost = this.freshReach(caller, row, spec);
+    const lost = this.reach.stands(caller, rests);
     if (lost) return audit(lost, checked, "none", "refused");
     // The reviewer takes seconds, in which another call may list the place's tools again.
     if (spec.effect !== "reads" && !sameAction(this.rows(), checked, parsed))
@@ -495,7 +507,7 @@ export class IntegrationsService {
     const runs = yes !== undefined;
     const placed =
       replaces === undefined && "screen" in covered && covered.screen && caller.kind === "task"
-        ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason)
+        ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason, rests)
         : undefined;
     if (!runs && !placed) {
       const named = await this.consent.scopeWords(caller, row, spec, parsed);
@@ -504,9 +516,8 @@ export class IntegrationsService {
       // The place answers in its own time, in which the action may have changed.
       if (named.words !== undefined && !sameAction(this.rows(), checked, parsed))
         return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
-      const ended = this.freshReach(caller, row, spec);
-      if (ended) return audit(ended, checked, "none", "refused");
-      return audit(asks(named.words), checked, "none", "asked");
+      const ended = this.reach.stands(caller, rests);
+      return audit(ended ?? asks(named.words), checked, "none", ended ? "refused" : "asked");
     }
     const at = placed ?? { row, view, spec };
     const { answer: ended, unknown } = await this.run(
@@ -530,7 +541,7 @@ export class IntegrationsService {
         }),
       );
     // What was already sent finishes; a reach that ended meanwhile keeps no new card.
-    const gone = answer.confirm ? this.freshReach(caller, row, spec) : undefined;
+    const gone = answer.confirm ? this.reach.stands(caller, rests) : undefined;
     if (gone) return gone;
     if (answer.confirm)
       return keepConfirm(
@@ -545,13 +556,7 @@ export class IntegrationsService {
         { ...answer.confirm, unasked: true },
         this.options.asks,
       );
-    this.panelRead(
-      caller,
-      row,
-      view.name,
-      action,
-      answer.refused ? spansLeftOut(answer.text) : null,
-    );
+    panelRead(caller, row, view.name, action, answer.refused ? spansLeftOut(answer.text) : null);
     return caller.kind === "firstmate" && spec.effect !== "reads" && !answer.refused
       ? { ...answer, ran: spec.effect }
       : answer;
@@ -596,6 +601,7 @@ export class IntegrationsService {
     spec: IntegrationActionSpec,
     input: unknown,
     reason: string | undefined,
+    standing: Standing,
   ): Promise<Placed | undefined> {
     const jobs = this.options.jobs;
     if (!jobs) return undefined;
@@ -606,27 +612,10 @@ export class IntegrationsService {
     const view = this.viewOf(now.row);
     const caller: IntegrationCaller = { kind: "task", taskId };
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
-    const given = this.freshReach(caller, now.row, now.spec);
+    const given = this.reach.stands(caller, standing);
     return !barred && !given && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
       : undefined;
-  }
-
-  /** Use on, then the task's own reach for this action, read now. */
-  private freshReach(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec | string) {
-    return this.door.refused(caller, row) ?? this.reach.refused(caller, row, spec);
-  }
-
-  /** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
-  private panelRead(
-    caller: IntegrationCaller,
-    row: Row,
-    place: string,
-    action: string,
-    failure: string | null,
-  ): void {
-    if (caller.kind !== "panel") return;
-    caller.panel.reads?.({ kind: "call", integration: row.connection.id, place, action }, failure);
   }
 
   /**
@@ -641,7 +630,13 @@ export class IntegrationsService {
     action: string,
     input: unknown,
   ): Promise<
-    | { row: Row; view: IntegrationView; spec: IntegrationActionSpec; parsed: unknown }
+    | {
+        row: Row;
+        view: IntegrationView;
+        spec: IntegrationActionSpec;
+        parsed: unknown;
+        standing: Standing;
+      }
     | IntegrationAnswer
   > {
     const rows = caller.kind === "panel" ? this.rowsForPanels() : this.rows();
@@ -659,6 +654,7 @@ export class IntegrationsService {
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
     const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
     if (outside) return outside;
+    const grant = this.reach.grantOf(caller, row);
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
@@ -672,7 +668,7 @@ export class IntegrationsService {
       await row.binding.prepare?.(row.connection.id);
     } catch (error) {
       const text = this.redact(String(error));
-      this.panelRead(caller, row, this.names.rowName(row), action, text);
+      panelRead(caller, row, this.names.rowName(row), action, text);
       return { text, refused: "refused" };
     }
     row = this.find(
@@ -698,7 +694,7 @@ export class IntegrationsService {
         refused: "invalid",
       };
     // The reach read again once the kind has prepared: a withdrawal while it started holds.
-    const given = this.reach.refused(caller, row, spec);
+    const given = this.reach.refused(caller, row, spec, grant);
     if (given) return given;
     if (row.settings.off?.includes(spec.name))
       return {
@@ -722,7 +718,13 @@ export class IntegrationsService {
       };
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return { text: noFile, refused: "refused" };
-    return { row, view, spec, parsed: parsed.data };
+    return {
+      row,
+      view,
+      spec,
+      parsed: parsed.data,
+      standing: { ...this.reach.standingOf(caller, row, spec), grant },
+    };
   }
 
   /**
@@ -737,7 +739,7 @@ export class IntegrationsService {
       check: async (one) => {
         const checked = await this.checked(caller, one.name, one.action, one.input);
         if (!("spec" in checked)) return { refused: checked };
-        const { row, view, spec, parsed } = checked;
+        const { row, view, spec, parsed, standing: rests } = checked;
         const instead = await this.consent.insteadOfAsking(caller, row, spec, parsed);
         if (instead) return { refused: instead };
         const covered = this.consent.ahead(caller, row, spec, parsed);
@@ -747,9 +749,10 @@ export class IntegrationsService {
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
         const named = await this.consent.scopeWords(caller, row, spec, parsed);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
-        const lost = this.freshReach(caller, row, spec);
-        if (lost) return { refused: lost };
-        return { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
+        const lost = this.reach.stands(caller, rests);
+        return lost
+          ? { refused: lost }
+          : { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
       },
     });
   }
@@ -847,12 +850,13 @@ export class IntegrationsService {
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
           : { kind: "task", taskId };
     // Before the place starts, and again after, so a limit saved meanwhile holds.
-    const early = this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action);
+    const was = askStanding(ask);
+    const early =
+      this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant);
     if (early) return done({ kind: "refused", why: early.text });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     // The keys took their time: read the row and the task's reach again before the place starts.
-    const current = this.rows().find((entry) => entry.connection.id === ask.integration);
-    const waited = current && this.freshReach(caller, current, ask.action);
+    const waited = this.reach.stands(caller, was);
     if (waited) return done({ kind: "refused", why: waited.text });
     try {
       await row.binding.prepare?.(row.connection.id);
@@ -883,7 +887,7 @@ export class IntegrationsService {
     if (!parsed.success)
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
-    const outside = this.freshReach(caller, row, spec);
+    const outside = this.reach.stands(caller, was);
     if (outside) return done({ kind: "refused", why: outside.text });
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
@@ -947,7 +951,7 @@ export class IntegrationsService {
     );
     if (answer.confirm) {
       // Work already sent finishes; a repeat question for a task that lost its reach keeps no new card.
-      const lost = this.freshReach(caller, row, spec);
+      const lost = this.reach.stands(caller, was);
       if (lost) return done({ kind: "refused", why: lost.text });
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.
@@ -1106,26 +1110,6 @@ Do not repeat this call; read ${name} to check what happened first.`
     return refusal ? `Not run: ${refusal}` : undefined;
   }
 
-  /**
-   * What an ask's card offers past Only this time: the scope, always for a
-   * crewmate and for the first mate or a panel where Always allow keeps a
-   * place or none, and what Always allow saves (INF-7339 piece 2).
-   */
-  private offered(
-    caller: IntegrationCaller,
-    spec: IntegrationActionSpec,
-    input: unknown,
-    words?: string,
-  ) {
-    const own = scopeOf(spec, input);
-    const scope = words === undefined ? own : { ...own, words };
-    const always = lastingYes(spec, scope);
-    return {
-      ...(caller.kind === "task" || always ? { scope } : {}),
-      ...(always ? { always } : {}),
-    };
-  }
-
   /** The call a kept ask names (`AskedCall`), as this service resolved it. */
   private asked(
     caller: IntegrationCaller,
@@ -1137,6 +1121,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     words?: string,
   ): Omit<AskedCall, "reason"> {
     const reader = this.consent.isReader(caller);
+    const grant = this.reach.grantOf(caller, row);
     return {
       caller,
       integration: row.connection.id,
@@ -1147,7 +1132,8 @@ Do not repeat this call; read ${name} to check what happened first.`
       input,
       reader,
       signature: actionSignature(spec),
-      ...(reader ? {} : this.offered(caller, spec, input, words)),
+      ...(grant === null ? {} : { grant }),
+      ...(reader ? {} : offered(caller, spec, input, words)),
       now: this.options.now ?? Date.now,
     };
   }

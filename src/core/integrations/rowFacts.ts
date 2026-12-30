@@ -119,13 +119,3 @@ export function rosterLineOf(rows: readonly Row[], views: readonly IntegrationVi
   ].filter(Boolean);
   return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
 }
-
-/** The help for an action a connection does not have: only the actions this caller was given. */
-export function unknownActionWords(
-  name: string,
-  action: string,
-  given: readonly IntegrationActionSpec[],
-): string {
-  // i18n-exempt: words served to the crew, which stay English
-  return `${name} has no action "${action}". Its actions: ${given.map((spec) => spec.name).join(", ")}.`;
-}

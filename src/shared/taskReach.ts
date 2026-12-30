@@ -34,6 +34,12 @@ export const taskReachEntrySchema = z.strictObject({
   /** The connection's name when given, for the task's page and timeline. */
   name: z.string().max(200),
   actions: taskReachActionsSchema,
+  /**
+   * The grant's identity: kept while the entry only narrows or widens, new
+   * when it was taken back and given again, so what was kept under the one
+   * is never taken for the other.
+   */
+  grant: z.string().min(1).max(80),
   by: z.enum(taskReachByValues),
   /** Why the task needs it, in the giver's words. */
   why: z.string().max(1000),

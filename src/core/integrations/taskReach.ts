@@ -1,4 +1,3 @@
-import { type Said, type SaidPart, said } from "@shared/i18n/said";
 import { integrationTakesUseOn } from "@shared/integrations";
 import {
   TASK_REACH_MAX_ENTRIES,
@@ -47,14 +46,8 @@ export interface TaskReachHost {
   holders(): readonly string[];
   /** Replace an open task's entries whole. */
   set(taskId: string, entries: readonly TaskReachEntry[]): void;
-  /**
-   * End the task's waiting asks and kept yeses for this connection's actions
-   * `keep` no longer names, so a grant that comes back later is a new one
-   * that asks again.
-   */
-  revoke(taskId: string, connection: string, keep: (action: string) => boolean): void;
   /** One line on the task's timeline naming who changed it and why. */
-  note(taskId: string, line: Said): void;
+  note(taskId: string, text: string): void;
   /** The change on the organization's audit stream (`integration.reach`). */
   audit(
     taskId: string,
@@ -68,34 +61,8 @@ export interface TaskReachHost {
   ): void;
 }
 
-/** A reason on the timeline: words a person or agent wrote, or the app's own, worded where they are shown. */
-type Why = string | SaidPart;
-const WHY = {
-  unmarked: { m: "timelineReachWhyUnmarked" },
-  notMarked: { m: "timelineReachWhyNotMarked" },
-  project: { m: "timelineReachWhyProject" },
-  removed: { m: "timelineReachWhyRemoved" },
-  allChanged: { m: "timelineReachWhyAllChanged" },
-  someChanged: { m: "timelineReachWhySomeChanged" },
-} as const satisfies Record<string, SaidPart>;
-
 /** What `give` asks for: every action, the reads, or actions by name. */
 export type GivenActions = "all" | "reads" | readonly string[];
-
-const WHO = {
-  firstmate: { m: "timelineReachWhoFirstmate" },
-  captain: { m: "timelineReachWhoCaptain" },
-  plan: { m: "timelineReachWhoPlan" },
-  rule: { m: "timelineReachWhoRule" },
-  host: { m: "timelineReachWhoApp" },
-} as const satisfies Record<TaskReachBy | "host", SaidPart>;
-
-/** An entry's actions as the timeline words them: all, the reads, or the names. */
-function actionsPart(entry: TaskReachEntry): SaidPart | string {
-  if (entry.actions.kind === "all") return { m: "timelineReachAll" };
-  if (entry.actions.kind === "reads") return { m: "timelineReachReads" };
-  return entry.actions.actions.map((action) => action.name).join(", ");
-}
 
 function actionsWords(entry: TaskReachEntry): string {
   return entry.actions.kind === "named"
@@ -162,7 +129,8 @@ export class TaskReachGate {
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
     this.options.store.writeUseOn(all);
-    if (!on) this.end(row.ref, WHY.unmarked, () => true);
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+    if (!on) this.end(row.ref, "its Use on no longer limits it to tasks given it", () => true);
   }
 
   /**
@@ -237,18 +205,6 @@ export class TaskReachGate {
         text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
         refused: "refused",
       };
-    // An action not yet read from the connection can still be refused by name before it starts.
-    if (
-      !spec &&
-      typeof wanted === "string" &&
-      entry.actions.kind === "named" &&
-      !entry.actions.actions.some((action) => action.name === wanted)
-    )
-      return {
-        // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${wanted}. No card was raised. If this task's work needs it, say so in your report so the first mate can give it.`,
-        refused: "refused",
-      };
     if (spec && !covers(entry, spec))
       return {
         // i18n-exempt: words served to the crew, which stay English
@@ -258,6 +214,22 @@ export class TaskReachGate {
     return undefined;
   }
 
+  /**
+   * Whether a yes or ask kept at `at` was made under a grant the task still
+   * holds. A grant given again after it ended is a new one, so a card or
+   * allowance kept before it never comes back with it.
+   */
+  revived(caller: IntegrationCaller, row: Row, at: number): IntegrationAnswer | undefined {
+    if (caller.kind !== "task" || this.marked(row) !== true) return undefined;
+    const entry = this.entryOf(caller.taskId, row);
+    if (entry && entry.at <= at) return undefined;
+    return {
+      // i18n-exempt: words served to the crew, which stay English
+      text: `Not run: ${this.options.rowName(row)} was taken back from this task after that yes was asked for, so it no longer stands. No card was raised.`,
+      refused: "refused",
+    };
+  }
+
   /** Whether a list or show names this action to this caller. */
   listed(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec): boolean {
     return !this.refused(caller, row, spec);
@@ -265,30 +237,15 @@ export class TaskReachGate {
 
   /** The actions a list or show names to this caller: only the ones its task was given. */
   given(row: Row, caller?: IntegrationCaller): readonly IntegrationActionSpec[] {
-    if (!caller || caller.kind !== "task") return row.connection.actions;
-    // The mark and the entry are read once for the whole list, not once per action.
-    const marked = this.marked(row);
-    if (marked === false) return row.connection.actions;
-    if (marked === "unread") return [];
-    const entry = this.entryOf(caller.taskId, row);
-    return entry ? row.connection.actions.filter((spec) => covers(entry, spec)) : [];
+    return caller
+      ? row.connection.actions.filter((spec) => this.listed(caller, row, spec))
+      : row.connection.actions;
   }
 
   /** What a row's view carries of only tasks given it. */
-  rowView(row: Row): { takesTasksGiven?: true; tasksGiven?: true | "unread" } {
-    if (!integrationTakesUseOn(row.binding.kind)) return {};
+  rowView(row: Row): { tasksGiven?: true | "unread" } {
     const marked = this.marked(row);
-    return marked === false
-      ? { takesTasksGiven: true }
-      : { takesTasksGiven: true, tasksGiven: marked === "unread" ? "unread" : true };
-  }
-
-  /** Ends the asks and yeses for the actions a narrower entry no longer covers; the ones it still covers stand. */
-  private revokeBeyond(taskId: string, row: Row, entry: TaskReachEntry): void {
-    this.options.host?.revoke(taskId, row.ref, (action) => {
-      const spec = row.connection.actions.find((one) => one.name === action);
-      return spec !== undefined && covers(entry, spec);
-    });
+    return marked === false ? {} : { tasksGiven: marked === "unread" ? "unread" : true };
   }
 
   private off(row: Row, spec: IntegrationActionSpec): boolean {
@@ -383,11 +340,12 @@ export class TaskReachGate {
       why: why.slice(0, 1000),
       at: this.options.now(),
     };
+    // A re-give inside what the task already held keeps its first moment, so
+    // asks kept under it stay; anything wider is a new grant older asks never had.
+    if (earlier && within(entry, earlier)) entry.at = earlier.at;
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
     const narrower =
       earlier !== undefined && within(entry, earlier) && !sameActions(entry, earlier);
-    // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
-    if (earlier) this.revokeBeyond(taskId, row, entry);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
     return entry;
   }
@@ -396,11 +354,6 @@ export class TaskReachGate {
   withdraw(taskId: string, connection: string, by: TaskReachBy, why: string): void {
     const row = this.rowOf(connection);
     const host = this.options.host;
-    if (!why.trim())
-      // i18n-exempt: a refusal the first mate reads, which stays English
-      throw new IntegrationRefusal(
-        "Say why it is taken back: the reason goes on the task's timeline.",
-      );
     const kept = host?.entries(taskId) ?? [];
     const entry = kept.find((other) => other.connection === row.ref);
     if (!host || !entry) return;
@@ -408,7 +361,6 @@ export class TaskReachGate {
       taskId,
       kept.filter((other) => other.connection !== row.ref),
     );
-    host.revoke(taskId, row.ref, () => false);
     this.said(taskId, row, "withdrawn", entry, by, why);
   }
 
@@ -427,21 +379,18 @@ export class TaskReachGate {
       const next: TaskReachEntry[] = [];
       for (const entry of kept) {
         const row = rows.find((other) => other.ref === entry.connection);
-        const why = row ? this.stale(taskId, row, entry) : WHY.removed;
+        // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+        const why = row ? this.stale(taskId, row, entry) : "its connection was removed or replaced";
         if (!why) {
           next.push(entry);
           continue;
         }
-        if ("rest" in why) {
+        if (row && typeof why === "object") {
           next.push(why.rest);
-          if (row) {
-            this.revokeBeyond(taskId, row, why.rest);
-            this.said(taskId, row, "narrowed", why.rest, "host", why.words);
-          }
+          this.said(taskId, row, "narrowed", why.rest, "host", why.words);
           continue;
         }
-        host.revoke(taskId, entry.connection, () => false);
-        this.ended(taskId, entry, row?.binding.kind ?? "unknown", why);
+        this.ended(taskId, entry, row?.binding.kind ?? "unknown", String(why));
       }
       if (next.length !== kept.length || next.some((entry, index) => entry !== kept[index]))
         host.set(taskId, next);
@@ -453,9 +402,12 @@ export class TaskReachGate {
     taskId: string,
     row: Row,
     entry: TaskReachEntry,
-  ): SaidPart | { rest: TaskReachEntry; words: SaidPart } | undefined {
-    if (this.marked(row) !== true) return WHY.notMarked;
-    if (this.options.useOn.refused({ kind: "task", taskId }, row)) return WHY.project;
+  ): string | { rest: TaskReachEntry; words: string } | undefined {
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+    if (this.marked(row) !== true) return "its connection is no longer limited to tasks given it";
+    if (this.options.useOn.refused({ kind: "task", taskId }, row))
+      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+      return "its Use on no longer includes this task's project";
     if (entry.actions.kind !== "named") return undefined;
     const holds = entry.actions.actions.filter((action) => {
       const spec = row.connection.actions.find((at) => at.name === action.name);
@@ -464,14 +416,16 @@ export class TaskReachGate {
       );
     });
     if (holds.length === entry.actions.actions.length) return undefined;
-    if (holds.length === 0) return WHY.allChanged;
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+    if (holds.length === 0) return "every action it named changed or was turned off";
     return {
       rest: { ...entry, actions: { kind: "named", actions: holds } },
-      words: WHY.someChanged,
+      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+      words: "an action it named changed or was turned off",
     };
   }
 
-  private end(ref: string, why: SaidPart, only: (taskId: string) => boolean): void {
+  private end(ref: string, why: string, only: (taskId: string) => boolean): void {
     const host = this.options.host;
     if (!host) return;
     for (const taskId of host.holders()) {
@@ -483,7 +437,6 @@ export class TaskReachGate {
         taskId,
         kept.filter((entry) => entry.connection !== ref),
       );
-      host.revoke(taskId, ref, () => false);
       for (const entry of gone)
         this.ended(
           taskId,
@@ -494,17 +447,10 @@ export class TaskReachGate {
     }
   }
 
-  /** A closed task's entries end with it: one line and one audit event for each. */
-  closed(taskId: string, entries: readonly TaskReachEntry[], reason: string): void {
-    for (const entry of entries) {
-      const kind = this.options.rows().find((r) => r.ref === entry.connection)?.binding.kind;
-      this.ended(taskId, entry, kind ?? "unknown", { m: "timelineReachWhyClosed", a: { reason } });
-    }
-  }
-
-  private ended(taskId: string, entry: TaskReachEntry, kind: string, why: SaidPart): void {
+  private ended(taskId: string, entry: TaskReachEntry, kind: string, why: string): void {
     const host = this.options.host;
-    host?.note(taskId, said("timelineReachEnded", { name: entry.name, why }));
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+    host?.note(taskId, `${entry.name} was taken back from this task: ${why}.`);
     host?.audit(taskId, {
       kind,
       connection: entry.name,
@@ -520,20 +466,31 @@ export class TaskReachGate {
     change: "given" | "narrowed" | "withdrawn",
     entry: TaskReachEntry,
     by: TaskReachBy | "host",
-    why: Why,
+    why: string,
   ): void {
     const host = this.options.host;
-    const who = WHO[by];
-    const how: Said =
+    const who =
+      by === "firstmate"
+        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          "The first mate"
+        : by === "captain"
+          ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+            "The captain"
+          : by === "plan"
+            ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+              "An approved plan"
+            : by === "rule"
+              ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+                "The rule"
+              : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+                "The app";
+    const did =
       change === "withdrawn"
-        ? said("timelineReachWithdrew", { who, name: entry.name, why })
-        : said(change === "given" ? "timelineReachGave" : "timelineReachNarrowed", {
-            who,
-            name: entry.name,
-            actions: actionsPart(entry),
-            why,
-          });
-    host?.note(taskId, how);
+        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          `took ${entry.name} back from this task`
+        : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          `${change === "given" ? "gave" : "narrowed"} this task ${entry.name} (${actionsWords(entry)})`;
+    host?.note(taskId, `${who} ${did}: ${why}`);
     host?.audit(taskId, {
       kind: row.binding.kind,
       connection: entry.name,

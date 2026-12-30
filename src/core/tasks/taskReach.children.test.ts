@@ -15,6 +15,7 @@ const ENTRY: TaskReachEntry = {
   connection: "c-00000000-0000-0000-0000-000000000001",
   name: "Prisma",
   actions: { kind: "reads" },
+  grant: "g-0001",
   by: "firstmate",
   why: "Its brief reads the schema.",
   at: 1_000,

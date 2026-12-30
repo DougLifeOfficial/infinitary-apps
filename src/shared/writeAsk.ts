@@ -252,6 +252,11 @@ export type IntegrationAsk = {
    */
   standing?: string;
   signature?: string;
+  /**
+   * The task's grant of a connection limited to tasks given it, when it was
+   * asked (`TaskReachEntry.grant`); a click under any other grant is refused.
+   */
+  grant?: string;
   /** The action's input as JSON text, after its schema checked it. */
   input: string;
   /**
@@ -426,6 +431,8 @@ export type IntegrationAllowance = {
   /** The action's rule mark when it was chosen (`IntegrationSettingsStore.ruleMarks`). */
   mark: string;
   at: number;
+  /** The task's grant it was chosen under, for a connection limited to tasks given it (`IntegrationAsk.grant`). */
+  grant?: string;
   /** The approval card the captain said yes on, shared by every row a grouped or asked-ahead card lists. */
   card: string;
   /** The ask whose row that yes answered; absent on older allowances, whose card named the row. */

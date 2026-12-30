@@ -107,6 +107,18 @@ export class IntegrationYeses {
     private readonly now: () => number,
   ) {}
 
+  /**
+   * The grant of a connection limited to tasks given it that this task holds
+   * now, or null where none limits it; set once the service has its gate.
+   */
+  limited?: (taskId: string, ref: string) => string | null;
+
+  /** An allowance chosen under any other grant of a limited connection, one a retry's lineage carries over included, never covers a call. */
+  private grantHolds(taskId: string, ref: string, allowance: IntegrationAllowance): boolean {
+    const bound = this.limited?.(taskId, ref) ?? null;
+    return bound === null || allowance.grant === bound;
+  }
+
   /** The action's rule mark now; empty until its rule or switch first changes. */
   ruleMark(ref: string, spec: IntegrationActionSpec): string {
     return this.store.ruleMarks()[ref]?.[spec.name] ?? "";
@@ -195,6 +207,7 @@ export class IntegrationYeses {
     const scope = scopeOf(spec, input);
     return (this.asks?.allowances?.(taskId) ?? []).some(
       (allowance) =>
+        this.grantHolds(taskId, ref, allowance) &&
         allowance.connection === ref &&
         allowance.action === spec.name &&
         allowance.scope === scope.key &&
@@ -209,6 +222,7 @@ export class IntegrationYeses {
   taskYeses(taskId: string, ref: string, spec: IntegrationActionSpec): IntegrationAllowance[] {
     return (this.asks?.allowances?.(taskId) ?? []).filter(
       (allowance) =>
+        this.grantHolds(taskId, ref, allowance) &&
         allowance.connection === ref &&
         allowance.action === spec.name &&
         this.live(ref, spec, allowance),
@@ -251,6 +265,7 @@ export class IntegrationYeses {
       ...(ask.scope.forge ? { forge: ask.scope.forge } : {}),
       mark: this.ruleMark(ref, spec),
       at: this.now(),
+      ...(ask.grant !== undefined ? { grant: ask.grant } : {}),
       // The card the captain clicked, which a grouped or asked-ahead row shares, and the row itself.
       card: ask.card ?? `integration-ask-${ask.id}`,
       ask: ask.id,
