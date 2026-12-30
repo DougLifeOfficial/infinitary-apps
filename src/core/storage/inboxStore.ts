@@ -412,6 +412,33 @@ export class InboxStore {
     return () => this.handledListeners.delete(listener);
   }
 
+  private readonly returnedListeners = new Set<(ids: readonly number[]) => void>();
+
+  /**
+   * Observe rows a delivery handed out that wait on a lane again (`release`,
+   * `reparkUndelivered`, `reassign` and the releases of `holds`), at once,
+   * before anything can serve them again. Ids among them that were not in
+   * flight come too. A listener may rewrite a row (`revise`), never run an
+   * external effect; its own savepoint isolates a failed one, as
+   * `onEnqueue`'s does.
+   */
+  onReturned(listener: (ids: readonly number[]) => void): () => void {
+    this.returnedListeners.add(listener);
+    return () => this.returnedListeners.delete(listener);
+  }
+
+  private returned(ids: readonly number[]): void {
+    if (ids.length === 0) return;
+    for (const listener of this.returnedListeners) {
+      try {
+        this.db.transaction(() => listener(ids))();
+      } catch {
+        // Neither the rows nor an error containing them belongs in a log.
+        console.warn("[inbox] return observer failed");
+      }
+    }
+  }
+
   /** Invalidation is coalesced after the enclosing synchronous transaction. */
   private readonly changeListeners = new Set<() => void>();
   private changeQueued = false;
@@ -466,6 +493,7 @@ export class InboxStore {
       () => this.changed(),
       (recipient) => this.isServiceRecipient(recipient),
       inboxContentHash,
+      (ids) => this.returned(ids),
     );
     this.laneRefusals = new LaneRefusals(db, () => this.changed(), inboxContentHash);
     this.looks = new HeartbeatLooks(db);
@@ -672,7 +700,7 @@ export class InboxStore {
   reassign(ids: number[], recipient: string): number {
     this.changed();
     if (ids.length === 0) return 0;
-    return this.db
+    const moved = this.db
       .prepare(
         `UPDATE inbox SET recipient = ?, attempts = 0, last_attempt_at = NULL, escalated_at = NULL, delivered_at = NULL,
            failures = 0, failing_since = NULL, next_attempt_at = NULL, cuts = 0,
@@ -680,6 +708,8 @@ export class InboxStore {
          WHERE id IN (${placeholders(ids)})`,
       )
       .run(recipient, ...ids).changes;
+    this.returned(ids);
+    return moved;
   }
 
   /**
@@ -796,6 +826,7 @@ export class InboxStore {
          WHERE id IN (${placeholders(ids)})`,
       )
       .run(this.now(), this.graceMs, ...ids);
+    this.returned(ids);
   }
 
   /**
@@ -825,6 +856,7 @@ export class InboxStore {
          WHERE id IN (${placeholders(ids)})`,
       )
       .run(...ids);
+    this.returned(ids);
   }
 
   /**

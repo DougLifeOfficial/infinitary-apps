@@ -15,6 +15,7 @@ import { nextLaunch } from "../../../tests/helpers/crewRestart";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
+import { INBOX_BACKOFF_MS } from "../storage/laneHolds";
 import type { WriteAnswered } from "./deliveryWakes";
 import { writeAnsweredOnce } from "./integrationAsks";
 import { renderWake } from "./wakes";
@@ -404,6 +405,84 @@ describe("a saved receipt the host tells again keeps no key", () => {
     await tick();
 
     expect(send).not.toHaveBeenCalled();
+    expect(told()).toContain(`Nothing ran. ${RAN_REDACTED}`);
+    expect(told().split(`ask ${ask.id} (create_spreadsheet)`)).toHaveLength(2);
+    expect(told()).not.toContain(KEY);
+    await fresh.disposeAll();
+  });
+
+  it("names what ran, redacted, when a turn another computer carried on with an earlier build's write-answered wake fails before reading it, and the wake goes again", async () => {
+    const { h, taskId, ask } = await waitingTask();
+    h.tasks.placement.setDevice(taskId, MINI);
+    await h.supervisor.disposeAll();
+    // An earlier build's click on a task that runs on the Mac mini: its
+    // outcome recorded, the press told and its wake handed to a turn there,
+    // which still ran when the app stopped.
+    const notNow = `The captain chose Not now. Nothing ran. ${RAN}`;
+    h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
+    h.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, { kind: "refused", why: notNow });
+    h.tasks.delivery.pressTold(taskId, ask.id);
+    const inbox = new InboxStore(h.db);
+    const once = writeAnsweredOnce(ask.id);
+    const row = inbox.enqueueSteerOnce(taskId, {
+      facts: {
+        kind: "write-answered",
+        ask: ask.id,
+        call: "create_spreadsheet",
+        place: "Google",
+        outcome: "refused",
+        why: notNow,
+      },
+      once,
+    });
+    inbox.markDelivered([row]);
+
+    const crewmate = fakeCrewmate();
+    const there = scratchDir("infinitary-mini-");
+    const factory = {
+      backend: "claude" as const,
+      controlProfile: CLAUDE_CONTROL_PROFILE,
+      open: async () => crewmate,
+    };
+    const send = vi.fn();
+    const { fresh, boot } = nextLaunch(h, crewmate, {
+      machines: workComputer(MINI, "Studio Mac mini", {
+        factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
+        folders: (_machine: string, task: string) => placedTaskFolders(there, task),
+      }),
+      sendTakenIntegrationAsk: send,
+      integrations: integrations(),
+    });
+    fresh.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    void boot();
+    await tick();
+    const told = () =>
+      [...crewmate.promptCalls, ...crewmate.steer.mock.calls.map(([text]) => String(text))].join(
+        "\n",
+      );
+    // The Mac mini answers that its turn still runs on the wake, and catches up around it.
+    await fresh.adoptPlaced(taskId);
+    crewmate.emit({ type: "continuation_started", order: `rows:${row}` });
+    fresh.placedCaughtUp([taskId]);
+    await tick();
+    expect(inbox.inFlight(taskId).map((held) => held.id)).toEqual([row]);
+    // Its provider fails the turn before its session read the wake.
+    crewmate.emit({ type: "turn_failed", taskId, error: "The provider is overloaded." });
+    crewmate.emit({ type: "continuation_ended" });
+    await tick();
+    expect(told()).toBe("");
+
+    // The honest retry: the watch's sweep finds the wake due once its backoff passed.
+    await vi.advanceTimersByTimeAsync(INBOX_BACKOFF_MS[0] ?? 0);
+    await fresh.watch.sweepTaskLane(taskId, Date.now());
+    await vi.waitFor(() => expect(told()).toContain(ask.id));
+    await tick();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(crewmate.promptCalls).toHaveLength(1);
+    // The same row goes again, under the same once-name.
+    expect(crewmate.promptOrders[0]?.startsWith(`rows:${row}`)).toBe(true);
+    expect(inbox.woken(taskId, once)).toBe(true);
     expect(told()).toContain(`Nothing ran. ${RAN_REDACTED}`);
     expect(told().split(`ask ${ask.id} (create_spreadsheet)`)).toHaveLength(2);
     expect(told()).not.toContain(KEY);

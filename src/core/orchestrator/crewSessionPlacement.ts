@@ -24,7 +24,6 @@ type PlacedSessionCore = Pick<
   | "toolHooks"
   | "openReviewOf"
   | "disposed"
-  | "integrationAsks"
 >;
 
 export class CrewSessionPlacement {
@@ -211,10 +210,6 @@ export class CrewSessionPlacement {
       // Before any lane waits its turn: a steer sent meanwhile puts rows in
       // flight that no turn holds yet, and they are not stranded.
       this.core.options.inbox.reparkUndelivered(stranded);
-      // A wake an earlier version left in flight missed the start's
-      // redaction (`IntegrationAsks.redactQueued`), which runs again now,
-      // before the lane below serves it.
-      this.core.integrationAsks.redactQueued();
       void onConversationTurn(taskId, async () => this.placedSettled(taskId));
     }
     if (ahead) return;

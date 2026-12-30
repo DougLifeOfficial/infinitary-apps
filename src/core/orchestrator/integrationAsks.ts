@@ -21,6 +21,7 @@ import {
   replacedWhy,
   withRan,
 } from "../integrations";
+import type { InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGates } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
@@ -62,8 +63,12 @@ export class IntegrationAsks {
     private readonly options: CrewSupervisorOptions,
     private readonly host: IntegrationAsksHost,
   ) {
+    const { inbox } = options;
     // The supervisor makes this once at start, before either lane serves a row.
-    this.redactQueued();
+    this.redactQueued(inbox.allOfKind("write-answered"));
+    // Kept for the store's life: rows the quit's cut turns put back are
+    // redacted too, before the next start reads them.
+    inbox.onReturned((ids) => this.redactQueued(ids.flatMap((id) => inbox.get(id) ?? [])));
   }
 
   /**
@@ -402,13 +407,15 @@ export class IntegrationAsks {
    * in place (`InboxStore.revise`): the row keeps its id, its place in the
    * lane and its once-name, and nothing is sent or told again. The ask is
    * known by its id (`isIntegrationAskId`), as the task's list may have let
-   * it go. Rows in flight are left as they are: at start, those of tasks on
-   * a computer that runs work, which come back when it catches up, and this
-   * runs again then (`CrewSessionPlacement.placedCaughtUp`).
+   * it go. Rows in flight are left as they are, as their turn was handed
+   * them: each is passed here again as it comes back to its lane
+   * (`InboxStore.onReturned`), whether its computer caught up or its turn
+   * ended without it, before the lane can serve it again.
    */
-  redactQueued(): void {
+  private redactQueued(rows: readonly InboxRow[]): void {
     const { inbox } = this.options;
-    for (const row of inbox.allOfKind("write-answered")) {
+    for (const row of rows) {
+      if (row.facts?.kind !== "write-answered") continue;
       const { also, ...first } = row.facts;
       let changed = false;
       const redacted = <T extends Omit<WriteAnswered, "kind" | "to" | "also">>(one: T): T => {
