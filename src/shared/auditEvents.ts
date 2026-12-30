@@ -61,7 +61,7 @@ export const auditBodySchema = z.discriminatedUnion("name", [
     action: z.string().max(256),
     effect: z.string().max(32),
     caller: z.enum(["firstmate", "task", "panel"]),
-    /** Why a call refused before any rule was refused, where a refusal names its gate. */
+    /** The gate that refused the call, where its refusal names one. */
     refusal: z.enum(["use-on"]).optional(),
     /** What let it run, or `none` where nothing did. */
     approval: z.enum([

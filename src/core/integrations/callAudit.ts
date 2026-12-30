@@ -51,9 +51,9 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
 
 /**
  * Use on's refusal of a call, which goes on the stream as refused with its
- * reason (docs/audit-stream.md). It records no input, and no action the
- * connection does not have, as every refusal before a rule's decision stays
- * off the stream.
+ * reason (docs/audit-stream.md). It records no input. A call naming an action
+ * the connection does not have is not recorded: it is no call of the connection,
+ * and like every other refusal before a rule's decision it stays off the stream.
  */
 export function refusedByUseOn(
   gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
