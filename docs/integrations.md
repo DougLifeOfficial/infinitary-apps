@@ -1610,10 +1610,13 @@ The panel caller's cases in `service.test.ts` list and show only what a manifest
 and shows the captain's click on two kept asks running the one that came through that computer's link and refusing the one the home's own channel kept;
 `src/core/integrations/service.pin.test.ts` owns which callers,
 doors and words a pin refuses and how it is kept,
-including one write for a combined save, a lift after the computer stopped running work, removal, and no ask kept when a pin lands while its wording is read;
+including one write for a combined save, a lift after the computer stopped running work, removal, and no ask or card kept when a pin lands while its wording is read or while the place's question is raised;
+`src/core/orchestrator/scheduler.pin.test.ts` holds a pinned rule's event undelivered when the pin lands during a pending poll or screen, and Turn on and Resume refused under a pin;
+`src/renderer/src/settings/integrationPin.test.ts` holds a view that lists no `canPin` getting no field and a save of Use on alone;
 `src/core/orchestrator/schedulerUseOn.test.ts` holds a pinned connection refused when a rule is saved or repointed and an ordinary Settings save of a stopped rule still landing;
 `src/core/connection/integrationOnlyOnCompatibility.test.ts` holds both wire directions;
 `tests/e2e/integration-only-on.spec.ts` sees the computer field before Save and Cancel,
+Tab reaching Save from it,
 Cancel dropping it,
 Save keeping it with the row's tag,
 and Any computer lifting it.
