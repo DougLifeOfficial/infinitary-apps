@@ -5,10 +5,16 @@
       "kind": "improvement",
       "area": "crewmates",
       "title": "A Careful review starts as soon as the work is ready",
-      "body": "When a Careful crewmate reports a committed version nobody has reviewed, the app now starts the independent review itself, with your original words in its brief. Before, the review waited until your first mate read the report and asked for it, which could take hours. A review does not start while the crewmate says its work is running or after you stop the task, and your first mate can still ask for one, or starts it when the app could not.",
-      "noPicture": "The review appears on the task's row sooner, as it does when you press Review carefully; the only new text is one Activity line, shown when the app could not start the review and the first mate is handed it.",
+      "body": "When a Careful crewmate reports a committed version nobody has reviewed, the app now starts the independent review itself, with your original words in its brief, and the review shows under the task in Tasks as soon as it starts. Before, the review waited until your first mate read the report and asked for it, which could take hours. A review does not start while the crewmate says its work is running or after you stop the task, and your first mate can still ask for one. When the app could not start it, such as when a standing direction says to wait for a model that cannot review now, the task's record says so under Activity and your first mate starts the review once it can.",
+      "picture": {
+        "dark": "careful-review-starts-itself-dark.webp",
+        "light": "careful-review-starts-itself-light.webp",
+        "alt": "The Tasks panel with a Careful crewmate's task and, indented beneath it, the review of its work, already started."
+      },
       "noDocsSite": "No docs site page describes who starts a Careful review.",
-      "provenance": { "origin": "change" }
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []
