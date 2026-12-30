@@ -22,6 +22,7 @@ import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
+import { runbooksUnder } from "../policy/sessionPolicy";
 import { startDirectionCrewWords } from "../prompts/startDirection";
 import { type CrewServing, crewServing } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -1125,6 +1126,25 @@ export class CrewBrief {
    */
   noteReviewOpened(reviewId: string, runbookIds: readonly string[]): void {
     this.reviewOpened.set(reviewId, new Set(runbookIds));
+  }
+
+  /**
+   * Whether a runbook the review's conversation was not opened with now serves
+   * it: the conversation's receiving computer checked only the runbooks it was
+   * opened with, so the next assignment waits for a new one.
+   */
+  personaArrived(reviewId: string): boolean {
+    const opened = this.reviewOpened.get(reviewId);
+    const runbooks = this.options.runbooks;
+    if (!opened || !runbooks) return false;
+    const facts = this.runbookFacts(
+      reviewId,
+      crewmateProcedureFor(this.options.tasks.policiesOf(this.options.tasks.get(reviewId))),
+      this.host.backendOf(reviewId) ?? "",
+    );
+    const served = runbooks.crew(facts, this.runbookServing(reviewId)).served;
+    const policy = this.options.policyOf?.(reviewId) ?? NO_POLICY;
+    return runbooksUnder(served, policy).some(({ id }) => !opened.has(id));
   }
 
   async reviewSections(

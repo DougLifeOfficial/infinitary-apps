@@ -36,7 +36,7 @@ const QUEUED_GUIDANCE_FOLD = "queued-guidance";
 export class CrewLane {
   constructor(
     private readonly core: CrewCore,
-    private readonly renewals: Pick<CrewRenewals, "recoverContext">,
+    private readonly renewals: Pick<CrewRenewals, "recoverContext" | "reopenForPersonas">,
   ) {}
 
   /** A reopened crewmate takes what waits on its lane, or else a turn that carries on its work. */
@@ -96,6 +96,12 @@ export class CrewLane {
     const announce =
       options.announce === true &&
       rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? "") && !isPriorityNotice(row));
+    // A review opened before a persona runbook came on would be handed its text
+    // unchecked by the computer it runs on, so it continues in a new conversation.
+    if (this.core.briefs.personaArrived(task.id)) {
+      void this.renewals.reopenForPersonas(task);
+      return;
+    }
     // Every turn sent into a conversation over the model's context limit
     // fails the same way: what woke the task opens a new conversation and
     // goes there as its first turn.

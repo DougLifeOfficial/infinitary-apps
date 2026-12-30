@@ -422,6 +422,40 @@ export class CrewRenewals {
   }
 
   /**
+   * A review conversation opened before a runbook with review personas came on
+   * is let go, and the review opens a new one through the restart path, whose
+   * open names that runbook to the receiving computer's policy check and serves
+   * its personas. A failed or waiting open leaves the restart on the lane like
+   * `recoverContext`'s.
+   */
+  async reopenForPersonas(task: TaskRuntime): Promise<void> {
+    if (this.core.tasks.get(task.id) !== task) return;
+    const from = this.core.options.tasks.get(task.id)?.sessionFile;
+    if (!from) return;
+    this.core.sessions.releaseSession(task);
+    this.core.tasks.delete(task.id);
+    try {
+      const resumed = await this.core.sessions.resumeTask(task.id, "renewal", undefined, {
+        from,
+        changed: "personas",
+      });
+      this.core.turns.carryOn(resumed);
+    } catch (caught) {
+      if (
+        caught instanceof ModelWaitError ||
+        (caught instanceof NotAcceptedError && !(caught instanceof OpenedNothingError))
+      )
+        return;
+      const message = caught instanceof Error ? caught.message : String(caught);
+      this.core.options.tasks.note(
+        task.id,
+        said("recordNoteCrewNewConversationFailed", { message }),
+        { news: true },
+      );
+    }
+  }
+
+  /**
    * A conversation over the model's context limit is let go, and the
    * crewmate opens a fresh one through the restart path, which tells it why
    * and serves its brief and where the earlier transcript is kept. It runs

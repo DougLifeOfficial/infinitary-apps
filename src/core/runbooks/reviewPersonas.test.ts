@@ -651,6 +651,17 @@ describe("review personas", () => {
     expect(books.reviewSections(facts)).toHaveLength(1);
   });
 
+  it("names a persona runbook saved after a review opened among the runbooks that review is served, which reopens it", async () => {
+    const { books, personas, review } = setup();
+    const facts = review("shop-repo", ["README.md"]);
+    const id = ReviewPersonas.runbookId("shop-repo");
+    const opened = new Set(books.crew(facts).served.map((entry) => entry.id));
+    expect(opened.has(id)).toBe(false);
+    await personas.save("shop-repo", { name: "Later", when: [], text: "Arrived between rounds." });
+    const now = books.crew(facts).served.map((entry) => entry.id);
+    expect(now.filter((entry) => !opened.has(entry))).toEqual([id]);
+  });
+
   it("never replaces a live revision whose name a new save draws again, and keeps it after the refusal", async () => {
     const { personal, personas } = setup();
     injected.tail = true;
