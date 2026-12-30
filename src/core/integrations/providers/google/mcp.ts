@@ -409,7 +409,7 @@ export function googleMcp(options: GoogleMcpOptions): {
   let connecting: Promise<Client> | undefined;
   let current: Client | undefined;
   let listed: Promise<ReadonlySet<string>> | undefined;
-  const same = new SameRequests();
+  const sameCalls = new SameRequests();
   const leavingKey = (tool: unknown, args: unknown) =>
     `${String(tool)}\u0000${canonical((args ?? {}) as Record<string, unknown>)}`;
 
@@ -420,7 +420,7 @@ export function googleMcp(options: GoogleMcpOptions): {
         ? (jsonOf(body) as { params?: { name?: unknown; arguments?: unknown } } | undefined)
         : undefined
     )?.params;
-    return same.leaving(leavingKey(params?.name, params?.arguments));
+    return sameCalls.leaving(leavingKey(params?.name, params?.arguments));
   };
 
   const send: typeof fetch = async (input, init) => {
@@ -639,7 +639,7 @@ export function googleMcp(options: GoogleMcpOptions): {
       let result: unknown;
       const key = leavingKey(tool, args);
       try {
-        result = await same.run(
+        result = await sameCalls.run(
           key,
           () => run.holds?.(),
           () =>
