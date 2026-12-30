@@ -294,7 +294,7 @@ export class IntegrationsService {
     ];
   }
 
-  private rosterEntry(row: Row, caller?: IntegrationCaller): Record<string, unknown> {
+  private rosterEntry(row: Row, caller?: IntegrationCaller, all = true): Record<string, unknown> {
     const [reads, policy] = [this.options.store.ruleReads(), this.mcpPolicy()];
     const view = this.viewOf(row, reads);
     return {
@@ -311,13 +311,20 @@ export class IntegrationsService {
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
       ...heldFacts(view),
-      actions: this.reach.given(row, caller).map((spec) => ({
-        ...listedAction(
-          spec,
-          integrationRule(this.allowed(row, spec, reads), !row.settings.off?.includes(spec.name)),
-        ),
-        ...(mcpToolDenied(policy, row.connection, spec) ? { denied: DENIED_TOOL_WORDS } : {}),
-      })),
+      ...(all
+        ? {
+            actions: this.reach.given(row, caller).map((spec) => ({
+              ...listedAction(
+                spec,
+                integrationRule(
+                  this.allowed(row, spec, reads),
+                  !row.settings.off?.includes(spec.name),
+                ),
+              ),
+              ...(mcpToolDenied(policy, row.connection, spec) ? { denied: DENIED_TOOL_WORDS } : {}),
+            })),
+          }
+        : {}),
       ...(view.events ? { events: view.events.map((event) => event.name) } : {}),
     };
   }
@@ -1239,7 +1246,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       find: (name, caller) => this.find(name, undefined, false, caller),
       useOn: this.door,
       consent: this.consent,
-      rosterEntry: (row) => this.rosterEntry(row),
+      rosterEntry: (row, all) => this.rosterEntry(row, undefined, all),
       given: (row, caller) => this.reach.given(row, caller),
       listedAction,
       show: (name, caller) => this.show(name, caller),

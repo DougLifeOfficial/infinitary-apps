@@ -17,7 +17,7 @@ export type ReaderDoor = {
   find: (name: string, caller: IntegrationCaller) => Row | IntegrationAnswer;
   useOn: ReachCheck;
   consent: CallConsent;
-  rosterEntry: (row: Row) => Record<string, unknown>;
+  rosterEntry: (row: Row, withActions?: boolean) => Record<string, unknown>;
   /** The actions of a row this caller was given (`TaskReachGate.given`): the same filter a task's list uses. */
   given: (row: Row, caller: IntegrationCaller) => readonly IntegrationActionSpec[];
   listedAction: (spec: IntegrationActionSpec, rule: string) => Record<string, unknown>;
@@ -58,7 +58,7 @@ export function readerIntegrations(taskId: string, door: ReaderDoor): TaskIntegr
         )
         .map((row) => {
           // The signed-in account is the captain's own, which a reader could carry off.
-          const { account: _account, ...entry } = door.rosterEntry(row);
+          const { account: _account, ...entry } = door.rosterEntry(row, false);
           return {
             ...entry,
             actions: door
@@ -72,17 +72,17 @@ export function readerIntegrations(taskId: string, door: ReaderDoor): TaskIntegr
       const whole = door.show(name, caller);
       if (isIntegrationAnswer(whole)) return whole;
       const { account: _account, ...shown } = whole;
-      const rules = new Map(
-        door
-          .given(row, caller)
-          .map((spec) => [spec.name, readerRule(door.consent, taskId, row, spec)]),
-      );
+      // The shown actions are already the task's own, so each is only looked up, never listed again.
+      const specs = new Map(row.connection.actions.map((spec) => [spec.name, spec]));
       return {
         ...shown,
-        actions: (shown.actions as Record<string, unknown>[]).map((action) => ({
-          ...action,
-          rule: rules.get(String(action.name)) ?? action.rule,
-        })),
+        actions: (shown.actions as Record<string, unknown>[]).map((action) => {
+          const spec = specs.get(String(action.name));
+          return {
+            ...action,
+            rule: spec ? readerRule(door.consent, taskId, row, spec) : action.rule,
+          };
+        }),
       };
     },
     call: (name, action, input, _signal, reason, replaces) =>
