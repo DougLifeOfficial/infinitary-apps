@@ -621,6 +621,7 @@ export class ReportSorting {
     try {
       await this.core.intake.commissionReview(
         {
+          // i18n-exempt: the review task's title, served to its reviewer
           title: `Review: ${builder.title}`,
           intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
           ...(builder.repoId ? { repoId: builder.repoId } : {}),
@@ -630,6 +631,7 @@ export class ReportSorting {
       );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
+      // i18n-exempt: the race guard's own refusal, matched as the first mate's ask meets it
       if (message.includes("already has a review open")) return;
       // i18n-exempt: the record's note and the first mate's feed line, stay English
       const text = `the app could not start the Careful review of ${builder.key || builder.id}: ${message}`;

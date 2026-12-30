@@ -74,6 +74,7 @@ const IF_NOT_NOW = { wait: "wait" } as const;
 
 const STARTED: Record<ReviewStart, string> = {
   "first-mate": "the first mate started it; nobody pressed the Review carefully button",
+  // i18n-exempt: served to the model that answers the reviewer question
   host: "the app started it on its own when the Careful builder reported a committed version no review covered; nobody pressed the Review carefully button",
   click: "the person pressed the Review carefully button on the task's merge card",
   repair:
