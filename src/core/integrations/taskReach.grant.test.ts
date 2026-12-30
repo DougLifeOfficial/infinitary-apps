@@ -251,6 +251,21 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.ran).toEqual([]);
   });
 
+  it("refuses a taken click after a second off interval, though the action came back and was taken in between", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    w.service.configure("mcp-work-notes", { actions: { read_note: false } });
+    w.service.configure("mcp-work-notes", { actions: { read_note: true } });
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    w.during.prepare = () => {
+      w.service.configure("mcp-work-notes", { actions: { read_note: false } });
+      w.service.configure("mcp-work-notes", { actions: { read_note: true } });
+    };
+    expect((await clickKept(w)).ok).toBe(false);
+    expect(w.ran).toEqual([]);
+  });
+
   it("keeps a taken click for an action that was never off while another action was turned off and on", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });

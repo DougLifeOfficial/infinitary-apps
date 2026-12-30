@@ -1623,6 +1623,29 @@ describe("an ask kept for a connection removed or replaced since", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("leaves a first mate's or a panel's waiting ask alone when a task's reach on the connection ends", async () => {
+    const { h } = replacedSetup();
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Count the nightly sign-ups",
+      intent: intentOf("count the nightly sign-ups"),
+    });
+    await tick();
+    const mate = notesAsk("ia-mate", "c-old", "firstmate");
+    const panel = {
+      ...notesAsk("ia-panel", "c-old"),
+      by: "panel" as const,
+      panel: { key: "yours:p", title: "P" },
+    };
+    const crew = notesAsk("ia-crew", "c-old");
+    for (const one of [mate, panel, crew]) h.tasks.delivery.keepWriteAsk(taskId, one);
+    h.supervisor.integrationAsks.withdrawReached(taskId, "c-old", () => false);
+    await tick();
+    const asks = h.tasks.get(taskId)?.delivery?.writeAsks ?? [];
+    expect(asks.find((one) => one.id === "ia-crew")?.outcome).toMatchObject({ kind: "refused" });
+    expect(asks.find((one) => one.id === "ia-mate")?.outcome).toBeUndefined();
+    expect(asks.find((one) => one.id === "ia-panel")?.outcome).toBeUndefined();
+  });
+
   it("takes the first mate's card down and wakes the first mate once", async () => {
     const { h, standing } = replacedSetup();
     const cardId = h.supervisor.integrationAsks.askIntegrationForFirstmate(

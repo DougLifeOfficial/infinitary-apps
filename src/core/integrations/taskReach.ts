@@ -677,7 +677,7 @@ export class TaskReachGate {
         const why = row ? this.stale(taskId, row, entry) : WHY.removed;
         if (!why) {
           const lost = row && this.lostIn(row, entry);
-          if (lost) this.revokeLost(taskId, row, lost.names);
+          if (lost && lost.names.length > 0) this.revokeLost(taskId, row, lost.names);
           next.push(lost ? lost.entry : entry);
           continue;
         }
@@ -698,26 +698,41 @@ export class TaskReachGate {
   }
 
   /**
-   * An all or reads entry reaches an action only while it is on and available; the interval it was not is
-   * recorded as a new identity for that action, so a call taken before it never runs after it.
+   * An all or reads entry reaches an action only while it is on and available. The interval it was not is
+   * recorded as an identity for that action, and its return ends that identity for a new one, so a call
+   * taken before any interval never runs after it, however many there are. An action that left the
+   * connection and is tracked in `returned` counts as one that left.
    */
   private lostIn(
     row: Row,
     entry: TaskReachEntry,
   ): { entry: TaskReachEntry; names: string[] } | undefined {
     if (entry.actions.kind === "named") return undefined;
-    const names = row.connection.actions
+    const held = entry.returned ?? {};
+    const out = (name: string) => !held[name]?.startsWith(LOST);
+    const lost = row.connection.actions
+      .filter(
+        (spec) =>
+          covers(entry, spec) && (this.off(row, spec) || spec.unavailable) && out(spec.name),
+      )
+      .map((spec) => spec.name);
+    const gone = Object.keys(held).filter(
+      (name) => out(name) && !row.connection.actions.some((spec) => spec.name === name),
+    );
+    const back = row.connection.actions
       .filter(
         (spec) =>
           covers(entry, spec) &&
-          (this.off(row, spec) || spec.unavailable) &&
-          !entry.returned?.[spec.name]?.startsWith(LOST),
+          !this.off(row, spec) &&
+          !spec.unavailable &&
+          held[spec.name]?.startsWith(LOST),
       )
       .map((spec) => spec.name);
-    if (names.length === 0) return undefined;
-    const returned = { ...entry.returned };
-    for (const name of names) returned[name] = `${LOST}${randomUUID()}`;
-    return { entry: { ...entry, returned }, names };
+    if (lost.length + gone.length + back.length === 0) return undefined;
+    const returned = { ...held };
+    for (const name of [...lost, ...gone]) returned[name] = `${LOST}${randomUUID()}`;
+    for (const name of back) returned[name] = randomUUID();
+    return { entry: { ...entry, returned }, names: [...lost, ...gone] };
   }
 
   private revokeLost(taskId: string, row: Row, names: readonly string[]): void {

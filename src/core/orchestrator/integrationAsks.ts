@@ -454,6 +454,8 @@ export class IntegrationAsks {
     const stale = (task.delivery?.writeAsks ?? []).filter(
       (ask) =>
         ask.kind === "integration" &&
+        // A task's reach limits its crewmate only; the first mate's and a panel's asks on the same rows stay.
+        ask.by === undefined &&
         ask.sentAt === undefined &&
         ask.connection === connection &&
         !keep(ask.action),
