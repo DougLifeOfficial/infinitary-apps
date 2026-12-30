@@ -500,9 +500,10 @@ A place's words on what already ran before it asked (`IntegrationConfirm.ran`) a
 That covers the place's next question on the same call, a refused or unknown outcome's why and the wake that carries it (`confirmAgain`, `withRan`).
 These words, and outcomes an earlier version kept, pass `IntegrationBinding.redactKept`: the keys in memory, and for Google any key shaped like its access keys inside a receipt.
 A key renewed since or kept before a restart is no longer in memory, so only its shape finds it; an answer never passes `redactKept`, so its words keep that shape.
-Google finds a receipt by its words and the shape of each change it names (`editReceipts`), so a quote's other words keep that shape, even quoting its lead.
-A made file's id is read as Google gave it, whatever characters it holds, up to the `)` before the next change or the receipt's end.
-One cut short counts only where its quote was cut: at the `…` that ends a clipped quote, or at the line `capWithOverflow` puts under the start it keeps.
+Google finds a receipt by its lead, how its first change starts and its closing words (`editReceipts`), so a quote's other words keep that shape, even quoting its lead.
+A receipt runs to the first closing words after its lead with no other lead between, so a made file's id is read whatever it holds, the words between two changes included.
+Only an id holding a receipt's own lead or closing words can hide what follows it, and words after the closing words are never part of it.
+One cut short counts only where its quote was cut with no closing words after its lead: at the `…` ending a clipped quote, or at the line `capWithOverflow` puts under the start it keeps.
 At start, an integration's refused or unknown outcome told again (`keptWithRan`) is replaced again, whatever its ask holds.
 So is the why in a `write-answered` wake an earlier version queued and no lane served yet, in place: the wake keeps its place, its once-name and what ran.
 That covers one under a guidance mark or another carrier, which keeps its mark.
@@ -510,8 +511,9 @@ Its outcome is known as an integration's by its ask's id (`isIntegrationAskId`),
 So are the first mate's own wakes about waiting messages that an earlier version queued: their quote of such a wake in a `finished-open` reminder or a `guidance-set-aside` notice.
 A set-aside notice whose quote passed its length names the file with the whole quote: a copy with its keys replaced goes in a new file, which the notice then names (`recut`).
 The file it named stays as it was, since a turn may have been handed that line already.
-Only a file the app wrote for such a notice is read: in the overflow folder, under the notice's name, a plain file and no link, whose text starts as the quote does.
-A file the app cannot read, or a copy it cannot write, leaves the notice's line naming no file, so the receipt stays unserved; a file gone already leaves the line as it was.
+Only the file the notice's own cut wrote is read: in the overflow folder under the notice's name, a plain file and no link, whose start gives that cut.
+The cut is at `capWithOverflow`'s own limit and only a cut returns more than it, so a quote no longer than that is not shown to own the file its line names: guidance can quote that line.
+A file not shown to be the notice's own, one the app cannot read, or a copy it cannot write leaves the line naming no file; a file gone already leaves the line as it was.
 One an earlier version left in flight is left as its turn was handed it.
 It is redacted as it comes back to its lane, before the lane can serve it again: its computer caught up, or its turn ended without it, a failed one included (`InboxStore.onReturned`).
 Until then, the first mate's excerpt of it, in a wake, a close's refusal or the note of its drop, reads it redacted (`InboxStore.tellFactsAs`).

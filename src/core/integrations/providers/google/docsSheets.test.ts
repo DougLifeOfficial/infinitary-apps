@@ -672,24 +672,46 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     const unkept = cut.replace(/; full text: [^\n]+\]$/, "]");
     expect(unkept).toMatch(/\n\[truncated \d+ more characters\]$/);
     expect(redactKept(unkept)).toBe(unkept.replace(key, REDACTED));
+    // The captain's words after a whole receipt, cut past its sample key.
+    const after = `${told(key)} ${asked}`;
+    const clippedAfter = `${after.slice(0, after.indexOf(" is fine"))}…`;
+    expect(redactKept(clippedAfter)).toBe(clippedAfter.replace(key, REDACTED));
+    const cutAfter = capWithOverflow(after, SET_ASIDE_TAG, {
+      limit: after.indexOf(" is fine"),
+      measure: true,
+    });
+    expect(redactKept(cutAfter)).toBe(cutAfter.replace(key, REDACTED));
+    expect(redactKept(cutAfter)).toContain("sample key ya29.example");
   });
 
   // Google names a file it made by an id of its own choosing, which the
-  // receipt quotes whole: one holding parentheses and a key's shape is still
-  // read as one receipt, as the question keeps it and cut short in a quote of
-  // it. The key is synthetic.
-  it("replaces an access key in a receipt the binding wrote around a made file's id holding parentheses, whole or cut short", async () => {
+  // receipt quotes whole: one holding parentheses, the words between two
+  // changes and a key's shape is still read as one receipt, as the question
+  // keeps it and as an earlier version kept it, whole or cut short in a quote
+  // of it. The key is synthetic.
+  it("replaces an access key in a receipt the binding wrote around a made file's id holding the words between two changes", async () => {
     const world = await signedIn();
+    const { redactKept } = world.integrations;
     const key = "ya29.a0-earlier-run";
-    world.google.knobs.madeIds.push(`1nEw(${key})`);
+    world.google.knobs.madeIds.push(`1nEw(a), B(${key})`);
     const { question } = await askedAfterTheFile(world);
     const kept = world.tasks.get("task-1")?.delivery?.writeAsks?.find((ask) => ask.id === question);
+    const ran = (id: string) =>
+      `Before Google asked, this action already ran Google Drive create_file (id 1nEw(a), B(${id})), which no answer undoes.`;
 
-    expect(kept?.kind === "integration" && kept.confirm?.ran).toBe(
-      `Before Google asked, this action already ran Google Drive create_file (id 1nEw(${REDACTED})), which no answer undoes.`,
+    expect(kept?.kind === "integration" && kept.confirm?.ran).toBe(ran(REDACTED));
+    expect(redactKept(ran(key))).toBe(ran(REDACTED));
+    const clipped = `${ran(key).slice(0, ran(key).indexOf(key) + key.length)}…`;
+    expect(redactKept(clipped)).toBe(
+      `Before Google asked, this action already ran Google Drive create_file (id 1nEw(a), B(${REDACTED}…`,
     );
-    const quoted = `Before Google asked, this action already ran Google Drive create_file (id 1nEw(${key}…`;
-    expect(world.integrations.redactKept(quoted)).toBe(quoted.replace(key, REDACTED));
+    const quote = `Name the sheet Lens rentals 2027. ${ran(key)}`;
+    const cut = capWithOverflow(quote, SET_ASIDE_TAG, {
+      limit: quote.indexOf(key) + key.length,
+      measure: true,
+    });
+    expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
+    expect(redactKept(cut)).toContain(`Google Drive create_file (id 1nEw(a), B(${REDACTED}\n`);
   });
 
   // The app quits or the sign-in goes between Google's question and the click:

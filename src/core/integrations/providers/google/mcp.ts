@@ -303,36 +303,43 @@ function literally(words: string): string {
   return words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * One change a receipt names (`ranWords`): its service and tool, then the
- * id Google gave what it made, when it gave one, whatever that id holds.
- * The id runs to the first ")" that the next change or the closing words
- * follow, and is never read again shorter (a lookahead read by its
- * backreference, `group`): a list cut short then costs one read, not one per
- * way to split it.
- */
-const ranItem = (group: number) =>
-  `[A-Z][\\w ]*(?: \\(id (?=([\\s\\S]*?\\)(?=, [A-Z]|${literally(RAN_END)})))\\${group})?`;
+const LEAD = literally(RAN_LEAD);
+const END = literally(RAN_END);
 
+/** How the first change a receipt names starts (`ranWords`): its service and tool, then its id or the next words. */
+const FIRST_CHANGE = String.raw`[A-Z][\w ]*(?= \(id |, )`;
+
+/**
+ * A receipt (`ranWords`): its lead and the start of its first change, then
+ * anything up to the first closing words, with no other lead between. The
+ * id Google gave a made file can hold any characters, the next change's
+ * words included, so the changes are not read one by one: only an id
+ * holding the receipt's own lead or closing words can hide what follows it.
+ */
 const RECEIPT = new RegExp(
-  `${literally(RAN_LEAD)}${ranItem(1)}(?:, ${ranItem(2)})*${literally(RAN_END)}`,
+  String.raw`${LEAD}${FIRST_CHANGE}(?:(?!${LEAD}|${END})[\s\S])*${END}`,
   "g",
 );
 
-/** What a receipt cut short holds after its lead: whole changes, then the start of one or of the words that end it. */
+/**
+ * What a receipt cut short holds after its lead: the start of its first
+ * change, then its id or the next change, cut anywhere short of the closing
+ * words, or the start of those words.
+ */
 const RECEIPT_CUT = new RegExp(
-  String.raw`^(?:${ranItem(1)}, )*(?:[A-Z][\w ]*(?: \(id [\s\S]*|,[\w ]*)?)?$`,
+  String.raw`^(?:[A-Z][\w ]*(?:(?: \(id |, [A-Z])(?:(?!${END})[\s\S])*|,[\w ]*)?)?$`,
 );
 
 /**
  * `text` with each receipt in it (`ranWords`) passed through `edit`, and the
- * words around them as they were. A receipt is known by its words and the
- * shape of each change it names, so words that only quote its lead are not
- * one. One cut short counts only where the text was cut, right after it: at
- * the `…` ending a clipped quote, or at the line `capWithOverflow` puts under
- * the start it keeps. A saved receipt keeps the words of the version that
- * wrote it: a change to `RAN_LEAD`, `RAN_END` or what `ranWords` names
- * leaves the receipts saved before it unfound.
+ * words around them as they were. A receipt is known by its lead, how its
+ * first change starts and its closing words, so words that only quote its
+ * lead are not one, and words after its closing words are never part of it.
+ * One cut short counts only where the text was cut, right after it with no
+ * closing words between: at the `…` ending a clipped quote, or at the line
+ * `capWithOverflow` puts under the start it keeps. A saved receipt keeps the
+ * words of the version that wrote it: a change to `RAN_LEAD`, `RAN_END` or
+ * how `ranWords` starts a change leaves the receipts saved before it unfound.
  */
 export function editReceipts(text: string, edit: (receipt: string) => string): string {
   const whole = (part: string) => part.replace(RECEIPT, (receipt) => edit(receipt));

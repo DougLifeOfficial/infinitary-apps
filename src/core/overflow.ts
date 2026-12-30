@@ -130,31 +130,41 @@ function plainText(file: string): string {
 }
 
 /**
- * `excerpt`, which `capWithOverflow` cut under `tag` keeping its start, cut
- * again from its whole text as `edit` reads it, so its line names a new
- * file. The file it named stays as it was, since a turn may have been handed
- * that line already. Anyone's words can end in such a line, so the excerpt
- * stays as it is unless the line names a plain file in this folder under
- * `tag` whose text, cut where the line says, gives this excerpt; it stays
- * too when that file is gone, or when the edit changes nothing. When the
- * file cannot be read or the new one cannot be written, the line names no
- * file, so nothing points at a whole text left unedited.
+ * `excerpt`, which `capWithOverflow` cut under `tag` at `limit` keeping its
+ * start, cut again from its whole text as `edit` reads it, so its line names
+ * a new file. The file it named stays as it was, since a turn may have been
+ * handed that line already.
+ *
+ * Anyone's words can end in such a line, so the excerpt stays as it is when
+ * the line names no file in this folder under `tag`. A file there is this
+ * excerpt's own only when the excerpt is longer than `limit`, since
+ * `capWithOverflow` returns a text no longer than that as it came, and the
+ * file is a plain one whose start cut at `limit` is this excerpt's. A file
+ * already gone, or an edit that changes nothing, leaves the excerpt as it
+ * is. When the file is not shown to be this excerpt's own, cannot be read,
+ * or its edited copy cannot be written, the line names no file, so nothing
+ * points at a whole text left unedited.
  */
-export function recut(excerpt: string, tag: string, edit: (text: string) => string): string {
+export function recut(
+  excerpt: string,
+  tag: string,
+  edit: (text: string) => string,
+  limit = MESSAGE_EXCERPT_LIMIT,
+): string {
   const line = CUT_LINE.exec(excerpt);
   const file = line?.[2];
   if (!line || file === undefined || dirname(file) !== dirFor()) return excerpt;
   if (!basename(file).startsWith(`${tag}-`) || extname(file) !== ".txt") return excerpt;
   const head = excerpt.slice(0, line.index);
   const unkept = `${head}\n[truncated ${line[1]} more characters]`;
+  if (excerpt.length <= limit) return unkept;
   let text: string;
   try {
     text = plainText(file);
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "ENOENT" ? excerpt : unkept;
   }
-  const limit = text.length - Number(line[1]);
-  if (limit < 0 || cutText(text, limit).trimEnd() !== head) return excerpt;
+  if (cutText(text, limit).trimEnd() !== head) return unkept;
   const edited = edit(text);
   if (edited === text) return excerpt;
   try {

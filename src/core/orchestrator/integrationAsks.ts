@@ -449,7 +449,8 @@ export class IntegrationAsks {
    * from a copy of its whole quote passed through `redactKept` (`recut`), as
    * that quote can hold a receipt past the cut; the same object otherwise.
    * Its quote is cut again before anything edits it, as `recut` matches the
-   * cut against the whole quote.
+   * cut against the whole quote, at `capWithOverflow`'s own limit, which the
+   * notice's quote is cut at (`CrewWatch.escalateTaskGuidance`).
    */
   private recutFacts(facts: WakeFacts): WakeFacts {
     if (facts.kind !== "guidance-set-aside") return facts;

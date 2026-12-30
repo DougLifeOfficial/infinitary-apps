@@ -16,6 +16,7 @@ import {
   CUT_FILE_FIRSTMATE_HINT,
   capWithOverflow,
   initOverflowDir,
+  MESSAGE_EXCERPT_LIMIT,
   type MessageFile,
   overflowFilePath,
   recut,
@@ -122,19 +123,19 @@ describe("capWithOverflow", () => {
     const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
     const cut = capWithOverflow(text, SET_ASIDE_TAG, { limit: 40 });
 
-    const again = recut(cut, SET_ASIDE_TAG, (whole) => whole.toUpperCase());
+    const again = recut(cut, SET_ASIDE_TAG, (whole) => whole.toUpperCase(), 40);
 
     expect(again.startsWith("NAME THE SHEET LENS RENTALS 2027. ADD A")).toBe(true);
     expect(fileOf(again)).not.toBe(fileOf(cut));
     expect(readFileSync(fileOf(again), "utf8")).toBe(text.toUpperCase());
     expect(readFileSync(fileOf(cut), "utf8")).toBe(text);
-    expect(recut(again, SET_ASIDE_TAG, (whole) => whole.toUpperCase())).toBe(again);
+    expect(recut(again, SET_ASIDE_TAG, (whole) => whole.toUpperCase(), 40)).toBe(again);
   });
 
-  // Anyone's words can end in a line like the one under a cut text. Only a
-  // plain file this folder holds under the kind's name, whose text gives
-  // the cut, is the whole of it.
-  it("leaves a line it did not write as it is, and names no file for a link", () => {
+  // Anyone's words can end in a line like the one under a cut text. A file
+  // outside this folder or of another kind is not a notice's; one of the
+  // kind is read only when it is a plain file whose text gives the cut.
+  it("leaves a line naming a file of no notice as it is, and names no file the cut cannot be shown to own", () => {
     const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
     const upper = (whole: string) => whole.toUpperCase();
     const elsewhere = join(scratchDir("fm-overflow-elsewhere-"), `${SET_ASIDE_TAG}-notes.txt`);
@@ -147,16 +148,44 @@ describe("capWithOverflow", () => {
     const omitted = text.length - 40;
     const named = (file: string) =>
       `${head}\n[truncated ${omitted} more characters; full text: ${file}]`;
+    const unkept = `${head}\n[truncated ${omitted} more characters]`;
     const before = readdirSync(dir).sort();
 
-    expect(recut(named(elsewhere), SET_ASIDE_TAG, upper)).toBe(named(elsewhere));
-    expect(recut(report, SET_ASIDE_TAG, upper)).toBe(report);
-    expect(recut(named(fileOf(other)), SET_ASIDE_TAG, upper)).toBe(named(fileOf(other)));
-    expect(recut(named(link), SET_ASIDE_TAG, upper)).toBe(
-      `${head}\n[truncated ${omitted} more characters]`,
-    );
+    expect(recut(named(elsewhere), SET_ASIDE_TAG, upper, 40)).toBe(named(elsewhere));
+    expect(recut(report, SET_ASIDE_TAG, upper, 40)).toBe(report);
+    expect(recut(named(fileOf(other)), SET_ASIDE_TAG, upper, 40)).toBe(unkept);
+    expect(recut(named(link), SET_ASIDE_TAG, upper, 40)).toBe(unkept);
     expect(readdirSync(dir).sort()).toEqual(before);
     expect(readFileSync(elsewhere, "utf8")).toBe(text);
+    expect(readFileSync(fileOf(other), "utf8")).toBe(`Track lens repairs. ${text}`);
+  });
+
+  // Only a cut returns more than its limit, so a line under fewer words is a
+  // quote's, even one naming a file of the kind whose start those words
+  // repeat: here a notice cut where its words gave way to spaces, quoted whole
+  // in guidance set aside later. Two notices whose whole texts share their
+  // start and length each get their own.
+  it("never copies another notice's whole text for a quote of its line, and copies each cut's own", () => {
+    const upper = (whole: string) => whole.toUpperCase();
+    const rows = "Add to Lens rentals 2027 the next row. ".repeat(50);
+    const spaced = capWithOverflow(
+      `${rows}${" ".repeat(MESSAGE_EXCERPT_LIMIT)}Then track lens repairs.`,
+      SET_ASIDE_TAG,
+    );
+    const quoted = capWithOverflow(spaced, SET_ASIDE_TAG);
+    const start = "Add to Lens rentals 2027 the next row. ".repeat(300);
+    const first = capWithOverflow(`${start}Then track lens repairs.`, SET_ASIDE_TAG);
+    const second = capWithOverflow(`${start}Then track lens returns.`, SET_ASIDE_TAG);
+    const before = readdirSync(dir).sort();
+
+    expect(quoted).toBe(spaced);
+    expect(recut(quoted, SET_ASIDE_TAG, upper)).toBe(spaced.replace(/; full text: [^\n]+\]$/, "]"));
+    expect(readdirSync(dir).sort()).toEqual(before);
+    const again = recut(second, SET_ASIDE_TAG, upper);
+    expect(second.slice(0, second.lastIndexOf("\n"))).toBe(first.slice(0, first.lastIndexOf("\n")));
+    expect(readFileSync(fileOf(again), "utf8")).toBe(
+      `${start}Then track lens returns.`.toUpperCase(),
+    );
   });
 
   it("names no file when the whole text cannot be read, or its edited copy cannot be written", () => {
@@ -167,13 +196,13 @@ describe("capWithOverflow", () => {
     const unkept = (excerpt: string) => excerpt.replace(/; full text: [^\n]+\]$/, "]");
     chmodSync(fileOf(unread), 0o000);
     try {
-      expect(recut(unread, SET_ASIDE_TAG, upper)).toBe(unkept(unread));
+      expect(recut(unread, SET_ASIDE_TAG, upper, 40)).toBe(unkept(unread));
     } finally {
       chmodSync(fileOf(unread), 0o600);
     }
     chmodSync(dir, 0o500);
     try {
-      expect(recut(unwritten, SET_ASIDE_TAG, upper)).toBe(unkept(unwritten));
+      expect(recut(unwritten, SET_ASIDE_TAG, upper, 40)).toBe(unkept(unwritten));
     } finally {
       chmodSync(dir, 0o700);
     }
