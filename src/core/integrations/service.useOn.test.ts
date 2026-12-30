@@ -416,8 +416,18 @@ describe("Use on for a connection", () => {
     });
   });
 
-  it("keeps a connection refused as unchosen when neither its scope nor its removal can be saved", async () => {
-    const { notes, service, row } = setup();
+  /** A service over the same folder and the same places, as after a restart. */
+  const restarted = (root: string, names: string[]) =>
+    new IntegrationsService({
+      bindings: [notesBinding(names), githubBinding, inboxBinding],
+      store: new IntegrationSettingsStore(root),
+      projectOf: () => "acme-api",
+    });
+  const unchosenIn = (service: IntegrationsService, name: string) =>
+    service.view().integrations.find((entry) => entry.name === name)?.useOnUnchosen;
+
+  it("keeps a connection refused as unchosen, through a restart, when neither its scope nor its removal can be saved", async () => {
+    const { root, notes, service, row } = setup();
     const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
       throw new Error("not removable");
     });
@@ -435,6 +445,25 @@ describe("Use on for a connection", () => {
     warn.mockRestore();
     expect(row("Fresh notes").useOnUnchosen).toBe(true);
     expect(() => service.useOn.refuseUnchosen(row("Fresh notes").id)).toThrow("no Use on chosen");
+    // The refusal is saved, in the shape the prior reader refuses: nothing waits on memory.
+    expect(new IntegrationSettingsStore(root).readUseOn()?.[row("Fresh notes").id]).toBe(
+      "unchosen",
+    );
+    expect(unchosenIn(restarted(root, notes.names), "Fresh notes")).toBe(true);
+  });
+
+  it("does not start an add whose list of what was there cannot be saved, so nothing is added", async () => {
+    const { notes, service } = setup();
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOnPending")
+      .mockImplementation(() => {
+        throw new Error("disk full");
+      });
+    const add = vi.fn(async () => service.add("mcp", { name: "Fresh notes" }));
+    await expect(service.useOn.addingDoor(add)).rejects.toThrow("Nothing was added");
+    write.mockRestore();
+    expect(add).not.toHaveBeenCalled();
+    expect(notes.names).toEqual(["Notes", "Work notes"]);
   });
 
   it("takes a connection back out when the scope file cannot be read, since no denial can be recorded for it", async () => {
@@ -446,7 +475,28 @@ describe("Use on for a connection", () => {
     expect(row("Notes").useOnUnread).toBe(true);
   });
 
-  it("keeps a connection that could not be taken out unchosen through a restart and the file's recovery, and the first choice the captain's", async () => {
+  it("keeps an add the provider saved before it was interrupted unchosen after a restart, though the record never heard of it", () => {
+    const { root, notes } = setup();
+    // The list written before the add began, and a row the provider saved after it.
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    const after = restarted(root, [...notes.names, "Fresh notes"]);
+    expect(unchosenIn(after, "Fresh notes")).toBe(true);
+    expect(unchosenIn(after, "Work notes")).toBeUndefined();
+    const id = after.view().integrations.find((entry) => entry.name === "Fresh notes")?.id ?? "";
+    expect(() => after.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
+    // The next add records it first, so the list it writes anew never forgets it.
+    const next = restarted(root, [...notes.names, "Fresh notes"]);
+    return next.useOn
+      .addingDoor(() => next.add("mcp", { name: "Later notes" }))
+      .then(() => {
+        expect(new IntegrationSettingsStore(root).readUseOn()?.[id]).toBe("unchosen");
+        expect(unchosenIn(restarted(root, [...notes.names, "Fresh notes"]), "Fresh notes")).toBe(
+          true,
+        );
+      });
+  });
+
+  it("keeps the captain the first to choose through a recovered scope file, and writes the row unchosen when the file is rebuilt", async () => {
     const { root, notes, service, row } = setup();
     writeFileSync(join(root, "use-on.json"), "{ not json");
     const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
@@ -458,46 +508,35 @@ describe("Use on for a connection", () => {
     ).rejects.toThrow("Fresh notes could not be taken back out");
     removal.mockRestore();
     warn.mockRestore();
-    const added = row("Fresh notes");
-    expect(added.useOnUnchosen).toBe(true);
-    const restarted = () =>
-      new IntegrationsService({
-        bindings: [notesBinding(notes.names)],
-        store: new IntegrationSettingsStore(root),
-        projectOf: () => "acme-api",
-      });
-    const rowOf = (view: ReturnType<typeof service.view>, name: string) =>
-      view.integrations.find((entry) => entry.name === name);
-    // After a restart the note still holds it, and the first mate still cannot choose.
-    const again = restarted();
-    expect(rowOf(again.view(), "Fresh notes")?.useOnUnchosen).toBe(true);
-    expect(() => again.useOn.refuseUnchosen(added.id)).toThrow("no Use on chosen");
-    // A restored file that never heard of the row does not make it All projects either.
+    const id = row("Fresh notes").id;
+    // Through a restart with the file still unreadable, and with a restored file that never named it.
+    const again = restarted(root, notes.names);
+    expect(unchosenIn(again, "Fresh notes")).toBe(true);
+    expect(() => again.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
     writeFileSync(join(root, "use-on.json"), "{}");
-    const restored = restarted();
-    expect(rowOf(restored.view(), "Fresh notes")?.useOnUnchosen).toBe(true);
-    expect(() => restored.useOn.refuseUnchosen(added.id)).toThrow("no Use on chosen");
-    // The captain's All projects ends the note with the choice: it holds now and after another restart.
-    restored.configure(added.id, { useOn: null });
-    expect(rowOf(restored.view(), "Fresh notes")?.useOnUnchosen).toBeUndefined();
-    expect(rowOf(restarted().view(), "Fresh notes")?.useOnUnchosen).toBeUndefined();
-    expect(JSON.parse(readFileSync(join(root, "use-on-held.json"), "utf8"))).toEqual([]);
-    // A file that cannot be read, saved by the captain on another row, writes the held row unchosen, not unread.
+    const restored = restarted(root, notes.names);
+    expect(unchosenIn(restored, "Fresh notes")).toBe(true);
+    expect(() => restored.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
+    // The first mate's own write is refused through real dispatch's guard, and the file stays as it was.
+    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))).toEqual({});
+    // A file that cannot be read, saved by the captain on another row, writes this row unchosen, not unread.
     writeFileSync(join(root, "use-on.json"), "{ not json");
-    writeFileSync(join(root, "use-on-held.json"), JSON.stringify([added.id]));
-    const recovering = restarted();
+    const recovering = restarted(root, notes.names);
     recovering.configure(row("Work notes").id, { useOn: null });
-    expect(rowOf(recovering.view(), "Fresh notes")?.useOnUnchosen).toBe(true);
-    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))[added.id]).toEqual([
+    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))[id]).toEqual([
       UNCHOSEN_PROJECT,
     ]);
-    // A chosen list ends the note too.
-    recovering.configure(added.id, { useOn: ["acme-api"] });
-    expect(rowOf(restarted().view(), "Fresh notes")).toMatchObject({ useOn: ["acme-api"] });
+    expect(unchosenIn(recovering, "Fresh notes")).toBe(true);
+    // A chosen list is the choice now and after a restart.
+    recovering.configure(id, { useOn: ["acme-api"] });
+    expect(restarted(root, notes.names).view().integrations.find((e) => e.id === id)).toMatchObject(
+      { useOn: ["acme-api"] },
+    );
   });
 
-  it("keeps a held connection unchosen when All projects cannot be saved, instead of leaving its note to decide", async () => {
+  it("makes the first All projects one outcome: a failed save leaves the row unchosen, and a saved one holds after a restart", async () => {
     const { root, notes, service, row } = setup();
+    // The record cannot be read, so only the list saved before the add keeps the surviving row unchosen.
     writeFileSync(join(root, "use-on.json"), "{ not json");
     const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
       throw new Error("not removable");
@@ -509,18 +548,23 @@ describe("Use on for a connection", () => {
     removal.mockRestore();
     warn.mockRestore();
     const id = row("Fresh notes").id;
-    const write = vi
-      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
-      .mockImplementationOnce(() => {
+    for (const step of ["writeUseOn", "writeUseOnPending"] as const) {
+      const write = vi.spyOn(IntegrationSettingsStore.prototype, step).mockImplementation(() => {
         throw new Error("disk full");
       });
-    expect(() => service.configure(id, { useOn: null })).toThrow("disk full");
-    write.mockRestore();
-    expect(row("Fresh notes").useOnUnchosen).toBe(true);
-    expect(JSON.parse(readFileSync(join(root, "use-on-held.json"), "utf8"))).toEqual([id]);
+      try {
+        expect(() => service.configure(id, { useOn: null })).toThrow("disk full");
+      } finally {
+        write.mockRestore();
+      }
+      expect(unchosenIn(service, "Fresh notes")).toBe(true);
+      expect(unchosenIn(restarted(root, notes.names), "Fresh notes")).toBe(true);
+    }
     service.configure(id, { useOn: null });
-    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
-    expect(row("Fresh notes").useOn).toBeUndefined();
+    expect(unchosenIn(service, "Fresh notes")).toBeUndefined();
+    const again = restarted(root, notes.names);
+    expect(unchosenIn(again, "Fresh notes")).toBeUndefined();
+    expect(again.view().integrations.find((entry) => entry.id === id)?.useOn).toBeUndefined();
   });
 
   it("saves a connection just added as a list a version without unchosen still reads", async () => {

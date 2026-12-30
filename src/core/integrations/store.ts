@@ -48,7 +48,7 @@ const groupRuleSchema = z.strictObject({
 export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 
 const USE_ON_FILE = "use-on.json";
-const USE_ON_HELD_FILE = "use-on-held.json";
+const USE_ON_PENDING_FILE = "use-on-pending.json";
 
 /**
  * One project id no project has: a connection just added is saved as a list
@@ -475,22 +475,26 @@ export class IntegrationSettingsStore {
   }
 
   /**
-   * Connections added while `use-on.json` could not be read, whose first Use
-   * on the captain has not chosen. They are kept in a file of their own so
-   * the choice's absence outlives a restart and the file's recovery, which
-   * would otherwise read a missing entry as All projects or the ordinary
-   * `unread` a first-mate write may repair.
+   * The connections there were when the oldest running add began, written
+   * before it saves anything: a connection that takes Use on and is neither
+   * named here nor in `use-on.json` came in under that add and is unchosen,
+   * whatever the saved record says or fails to say. Undefined when no add is
+   * running, or when the file cannot be read.
    */
-  readUseOnHeld(): string[] {
+  readUseOnPending(): ReadonlySet<string> | undefined {
     try {
-      return z.array(z.string().min(1).max(64)).parse(JSON.parse(this.readText(USE_ON_HELD_FILE)));
+      const saved = z
+        .object({ before: z.array(z.string().min(1).max(64)).optional() })
+        .parse(JSON.parse(this.readText(USE_ON_PENDING_FILE)));
+      return saved.before ? new Set(saved.before) : undefined;
     } catch {
-      return [];
+      return undefined;
     }
   }
 
-  writeUseOnHeld(ids: readonly string[]): void {
-    this.writeFile(USE_ON_HELD_FILE, [...ids]);
+  /** Writes the list whole, or with nothing to say (`undefined`) once no add is waiting on a first choice. */
+  writeUseOnPending(before: readonly string[] | undefined): void {
+    this.writeFile(USE_ON_PENDING_FILE, before ? { before: [...before] } : {});
   }
 
   writeUseOn(value: Record<string, SavedUseOn>): void {
