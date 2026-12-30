@@ -31,10 +31,8 @@ import { checkRunbookFiles } from "./runbookFiles";
 export interface PersonaRunbooks {
   /** Whether the person's own runbooks may be served on this computer (`disablePersonalResources`). */
   allowed(): boolean;
-  /** Reads the personal folder again and tells the runbook list and the project registry. */
+  /** Reads the persona folders again and tells the runbook list and the project registry. */
   changed(): void;
-  /** The folder of the runbook the list admits under an id, which is the one reviews read; none when no runbook holds it. */
-  holderOf(id: string): string | undefined;
 }
 
 /** The manifest keys the writer makes; any other key means the folder carries something it did not write. */
@@ -45,8 +43,9 @@ const PERSONA_FILE = /^[a-z0-9-]+\.[0-9a-f]{6}\.md$/;
 const personaId = (file: string): string => file.slice(0, file.indexOf("."));
 
 /**
- * A project's review personas, kept as one personal runbook limited to that
- * project (docs/runbooks.md, "Review personas"). This is the only writer of
+ * A project's review personas, kept as one runbook limited to that project in
+ * the persona folders, which no added or personal runbook shares
+ * (docs/runbooks.md, "Review personas"). This is the only writer of
  * its folder: each persona is a review crew section naming `persona`, so a
  * review serves it as any crew section. A folder is the writer's only when it
  * is proven absent or its manifest has exactly the shape `fresh` makes, and
@@ -276,15 +275,9 @@ export class ReviewPersonas {
         throw refuse();
       },
     );
-    if (!found) {
-      this.unclaimed(dir, repoId);
-      return undefined;
-    }
+    if (!found) return undefined;
     if (!found.isDirectory()) throw refuse();
-    if ((await readdir(dir)).length === 0) {
-      this.unclaimed(dir, repoId);
-      return undefined;
-    }
+    if ((await readdir(dir)).length === 0) return undefined;
     let manifest: RunbookManifest;
     try {
       manifest = checkRunbookFiles(dir);
@@ -292,19 +285,7 @@ export class ReviewPersonas {
       throw refuse();
     }
     if (manifest.projects?.[0] !== repoId || !ReviewPersonas.owns(manifest)) throw refuse();
-    this.unclaimed(dir, repoId);
     return manifest;
-  }
-  /**
-   * Refuses while the runbook list admits another runbook under this project's
-   * persona runbook id (an installed one, or a personal one with rules, included):
-   * the list keeps the first it admits, so a save here would report guidance no
-   * review reads. The list owns that decision; neither folder is touched.
-   */
-  private unclaimed(dir: string, repoId: string): void {
-    const holder = this.runbooks.holderOf(ReviewPersonas.runbookId(repoId));
-    if (holder !== undefined && holder !== dir)
-      throw new Error(m.settingsProjectsPersonasFolderTaken());
   }
   /**
    * Removes text files the superseded manifest named: only what this writer
@@ -314,7 +295,7 @@ export class ReviewPersonas {
   private async retire(dir: string, files: string[]): Promise<void> {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
   }
-  /** A name beside the runbooks folder, which the runbook list never reads, for what is staged whole. */
+  /** A name beside the persona folders, which the runbook list never reads, for what is staged whole. */
   private sibling(kind: string): string {
     return join(dirname(this.root), `.review-personas-${kind}-${randomBytes(6).toString("hex")}`);
   }
@@ -361,7 +342,7 @@ export class ReviewPersonas {
   }
   /**
    * Puts a checked change in place. A first persona is built whole in a folder
-   * beside the runbooks and moved in by one rename, so an interrupted write
+   * beside the persona folders and moved in by one rename, so an interrupted write
    * leaves nothing at the place. A later one puts the new text under a name no
    * manifest names yet, then the manifest by one rename, which is what a review
    * sees: a file a review may be reading is never rewritten, and a failure

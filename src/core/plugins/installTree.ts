@@ -20,7 +20,6 @@ import {
 } from "../personal/compiler";
 import { errorText } from "../personal/errorText";
 import { extensionSources } from "../personal/liveWorkspace";
-import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { checkRunbookFiles, RunbookFileError } from "../runbooks/runbookFiles";
 import type { ConsentPanel } from "./consentWords";
 import { lintPanelSources } from "./pluginLint";
@@ -142,13 +141,7 @@ async function checkRunbookTree(
     const manifest = checkRunbookFiles(dir);
     const id = manifest.id;
     const isBuiltin = (name: string) => options.builtins().some((book) => book.id === name);
-    // A project's persona storage is the app's own, so it is never added or shared.
-    if (
-      !isInstallableId(id) ||
-      ReviewPersonas.owns(manifest) ||
-      isBuiltin(id) ||
-      (await options.reservedIds()).includes(id)
-    )
+    if (!isInstallableId(id) || isBuiltin(id) || (await options.reservedIds()).includes(id))
       return {
         refusal: "that name is already taken or cannot name an added runbook.",
         file: "runbook.json",

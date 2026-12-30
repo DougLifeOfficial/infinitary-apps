@@ -44,6 +44,7 @@ export async function startHomeRunbooks({
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db, Date.now, () => policy.current());
   const personalAllowed = () => !policy.current().effective.disablePersonalResources;
+  const personaRoot = join(paths.userData, "review-personas");
   const runbooks = new Runbooks(
     join(runbookSource, "resources/runbooks"),
     settings,
@@ -61,6 +62,7 @@ export async function startHomeRunbooks({
     () => policy.current().effective.runbooks,
     (computer) => pluginRecords.blocked(computer),
     { stopped: () => pluginRecords.stopped(), view: (id) => pluginRecords.view(id) },
+    personaRoot,
   );
   // Runbooks from a project's own folder (docs/runbooks.md, "From a project"); the project files' reader reads them.
   const projectRunbooks = new ProjectRunbooks({
@@ -121,13 +123,12 @@ export async function startHomeRunbooks({
   // Someone already batching keeps the runbook on after the update that started it off.
   runbooks.keepOffersInUse();
   startTimings.mark("projects");
-  // A project's review personas: one personal runbook each, written only here (docs/runbooks.md, "Review personas").
+  // A project's review personas: one runbook each in their own folders, written only here (docs/runbooks.md, "Review personas").
   const reviewPersonas = new ReviewPersonas(
-    join(paths.personalWorkspaceDir, "runbooks"),
+    personaRoot,
     {
       allowed: personalAllowed,
       changed: () => runbooks.personalWritten(),
-      holderOf: (id) => runbooks.holderOf(id),
     },
     () =>
       repos

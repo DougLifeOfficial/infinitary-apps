@@ -342,7 +342,7 @@ The first mate does the same on the captain's words through the asked catalog ac
 which carry the same channels (`inf:settings:review-personas:get`, `save`, `delete`).
 
 `ReviewPersonas` (`src/core/runbooks/reviewPersonas.ts`) is the only writer.
-A repository's personas are one personal runbook, `review-personas-<repository id>-<hash>`, in the personal workspace's `runbooks/` folder,
+A repository's personas are one runbook, `review-personas-<repository id>-<hash>`, in the app's own `review-personas/` folder, which holds no added and no personal runbook,
 limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per section.
 A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
 so a file a review may be reading is never rewritten.
@@ -372,16 +372,13 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-The runbook list keeps a project's persona runbook id for the writer's folder (`Runbooks.personaStoreIds`):
-a personal folder named for the id whose manifest is the writer's own and carries no rules, its empty state included.
-A runbook anywhere else that carries the id is then not admitted and shows as not available, so the store wins whichever of an add and a first save lands first.
-An add refuses the id at staging and at the click, which also checks that the staged manifest names the id its consent record keys.
-It refuses the writer's own manifest at all, which also keeps that storage out of Share.
-A runbook that only looks like a persona runbook, with no such folder, is an ordinary runbook, and the writer refuses a first save while another runbook holds the id.
+The runbook list reads the persona folders first (`Runbooks.personaStoreIds` names them), and a folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
+An added or personal runbook that carries one of those ids is not admitted and shows as not available, so the persona folder wins whichever of an add and a save lands first, and neither writer waits on the other.
+An add also refuses the id at staging and at the click, which checks that the staged manifest names the id its consent record keys.
+The persona folders are outside the personal runbooks, so Share never offers them, and a runbook that only looks like a persona runbook is an ordinary one.
 A saved persona is the row and guidance the list and reviews read.
-The writer also asks the list (`Runbooks.holderOf`) before a save and refuses, touching nothing, if another runbook holds the id.
 A save refuses text naming a tool the app does not have.
-The last persona's delete leaves the manifest with no sections, which the runbook list hides unless the folder carries rules of its own, then removes the texts it named by name.
+The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.
 The empty manifest stays in its folder, and any other file stays where it is, so the place reads as empty and a persona can be created again.
 Nothing is moved, and only the texts the earlier manifest named are removed, so a file that arrives later is never displaced.
 A staging folder is made exclusively, and a failed write removes only the files it put there.

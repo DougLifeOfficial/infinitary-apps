@@ -167,7 +167,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
     );
     const foreign = join(
       launched.userDataDir,
-      "fleet/personal/runbooks",
+      "review-personas",
       ReviewPersonas.runbookId(other.id),
     );
     // e2e-fixture: input -- a folder at the persona runbook's id that the app did not write, which it must refuse to serve or touch.

@@ -256,6 +256,11 @@ export class Runbooks {
       stopped: () => ReadonlySet<string>;
       view: (id: string) => AddedItem | undefined;
     } = { stopped: () => new Set(), view: () => undefined },
+    /**
+     * Where the review personas are kept, one folder per project (`ReviewPersonas`): outside both the
+     * added and the personal runbooks, so no import or personal copy can hold a persona runbook's folder.
+     */
+    private readonly personaRoot?: string,
   ) {
     this.bundled = readdirSync(root)
       .sort()
@@ -385,27 +390,27 @@ export class Runbooks {
     this.changed();
   }
   /**
-   * The ids a project's persona writer holds: a personal folder named for its id whose manifest is the writer's own and carries no rules, empty state included.
-   * A look-alike runbook with no such folder holds nothing, and a folder named for another id holds nothing.
+   * The persona folders: each one project's review personas, whose manifest is exactly the writer's own and whose folder is named for its id.
+   * Their ids are kept, so a runbook added or made by hand never takes one.
    */
-  personaStoreIds(): string[] {
-    const ids: string[] = [];
-    for (const dir of this.personalFolders()) {
-      try {
-        if (
-          ReviewPersonas.owns(checkRunbookFiles(dir)) &&
-          checkRunbookFiles(dir).id === basename(dir)
-        )
-          ids.push(basename(dir));
-      } catch {
-        // An unreadable folder holds nothing.
-      }
-    }
-    return ids;
+  private personaFolders(): string[] {
+    const root = this.personaRoot;
+    if (!root || !existsSync(root) || !lstatSync(root).isDirectory()) return [];
+    return readdirSync(root)
+      .sort()
+      .map((name) => join(root, name))
+      .filter((dir) => {
+        try {
+          const manifest = checkRunbookFiles(dir);
+          return ReviewPersonas.owns(manifest) && manifest.id === basename(dir);
+        } catch {
+          return false;
+        }
+      });
   }
-  /** The folder of the runbook the list admits under `id` after a fresh read, or none: the one identity decision every reader and the review personas' writer share. */
-  holderOf(id: string): string | undefined {
-    return this.scan().entries.find((entry) => entry.manifest.id === id)?.dir;
+  /** The ids the persona folders hold, empty state included. */
+  personaStoreIds(): string[] {
+    return this.personaFolders().map((dir) => basename(dir));
   }
   private scan(kept = false): Scan {
     const installed = this.installed();
@@ -466,33 +471,35 @@ export class Runbooks {
   private scanFolders(installed: string[]): Scan {
     const entries = [...this.bundled];
     const unreadable: RunbookView[] = [];
+    const personas = this.personaFolders();
+    const kept = new Set(personas.map((dir) => basename(dir)));
     const folders = [
-      ...installed.map((dir) => ({ dir, source: "installed" as const })),
-      ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
+      ...personas.map((dir) => ({ dir, source: "personal" as const, persona: true })),
+      ...installed.map((dir) => ({ dir, source: "installed" as const, persona: false })),
+      ...this.personalFolders().map((dir) => ({
+        dir,
+        source: "personal" as const,
+        persona: false,
+      })),
     ];
-    const personaStores = new Set(this.personaStoreIds());
-    for (const { dir, source } of folders) {
+    for (const { dir, source, persona } of folders) {
       try {
         const { rules, ...manifest } = checkRunbookFiles(
           dir,
           undefined,
-          source === "personal" ? { rulesZone: zone() } : {},
+          source === "personal" && !persona ? { rulesZone: zone() } : {},
         );
         // An added runbook is its record's, whose folder bears its id: files
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        // The id of a project's review personas belongs to the writer's folder of that name, so no other runbook wins it before or after a save.
-        if (
-          personaStores.has(manifest.id) &&
-          !(source === "personal" && manifest.id === basename(dir))
-        )
+        // A project's persona folder holds its id, so no other runbook wins it before or after a save.
+        if (!persona && kept.has(manifest.id))
           throw new Error(
             "This runbook's id is kept for a project's review personas. Choose another.",
           );
-        // A persona runbook with no persona left, and no rules of its own, is the writer's empty state, not a runbook.
-        if (source === "personal" && (rules?.length ?? 0) === 0 && ReviewPersonas.isEmpty(manifest))
-          continue;
+        // A project with no persona left has the writer's empty state, which is not a runbook.
+        if (persona && ReviewPersonas.isEmpty(manifest)) continue;
         if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
         entries.push({
           manifest,

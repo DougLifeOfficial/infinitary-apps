@@ -4,8 +4,6 @@ import type { GithubGatewayService } from "../orchestrator/githubGateway";
 import { type AppPaths, crewmateCardPicturesDir, crewmateShareDir } from "../paths";
 import { personalPanelFolders } from "../personal/offPanelInventory";
 import { keepPictureFile } from "../pi/cardImages";
-import { ReviewPersonas } from "../runbooks/reviewPersonas";
-import { checkRunbookFiles } from "../runbooks/runbookFiles";
 import type { Runbooks } from "../runbooks/runbooks";
 import { releaseSource } from "../update/releaseSource";
 import type { ShareHost } from "./shareCommand";
@@ -40,20 +38,26 @@ export function homeShareHost(parts: {
       return api ? new ShareGitHub(api) : undefined;
     },
     login: () => parts.forgeSignIns.loginOf(GITHUB_COM) ?? undefined,
-    items: async () => [
-      ...(await personalPanelFolders(parts.workspaceDir)).map(({ id, title, folder }) => ({
-        kind: "panel" as const,
-        id,
-        name: title,
-        folder,
-      })),
-      ...parts.runbooks
-        .list()
-        .filter((book) => book.source === "personal" && !book.error && !isPersonaStore(book.path))
-        .flatMap(({ id, name, path }) =>
-          path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],
-        ),
-    ],
+    items: async () => {
+      // The persona folders are the app's own storage, never a runbook the person wrote.
+      const personaStores = parts.runbooks.personaStoreIds();
+      return [
+        ...(await personalPanelFolders(parts.workspaceDir)).map(({ id, title, folder }) => ({
+          kind: "panel" as const,
+          id,
+          name: title,
+          folder,
+        })),
+        ...parts.runbooks
+          .list()
+          .filter(
+            (book) => book.source === "personal" && !book.error && !personaStores.includes(book.id),
+          )
+          .flatMap(({ id, name, path }) =>
+            path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],
+          ),
+      ];
+    },
     root: (taskId) => crewmateShareDir(paths, taskId),
     keepPicture: (taskId, file) =>
       keepPictureFile(file, { dir: crewmateCardPicturesDir(paths, taskId), taskId })?.src,
@@ -61,14 +65,4 @@ export function homeShareHost(parts: {
     shareOf: (taskId) => githubGateway.shareOf(taskId),
     finish: (taskId) => githubGateway.finishShare(taskId),
   };
-}
-
-/** The persona writer's own folder stays out of Share: it is app storage the install check refuses, not a runbook the person wrote. */
-function isPersonaStore(folder: string | undefined): boolean {
-  if (!folder) return false;
-  try {
-    return ReviewPersonas.owns(checkRunbookFiles(folder));
-  } catch {
-    return false;
-  }
 }
