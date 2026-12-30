@@ -100,21 +100,45 @@ The first mate sets it with `integration-settings`'s `useOn`, the project ids or
 
 ## Only tasks given it
 
-A connection that takes Use on can also be marked "Only tasks given it" (INAF-6's approved plan, part 2), a tick under Use on's picker in Settings -> Integrations (`tasksGiven` in `inf:integrations:configure`'s patch, `integration-settings` for the first mate).
+A connection that takes Use on can also be marked "Only tasks given it" (INAF-6's approved plan,
+part 2),
+a tick under Use on's picker in Settings -> Integrations (`tasksGiven` in `inf:integrations:configure`'s patch,
+`integration-settings` for the first mate).
 A marked connection is reached by a task only through an entry on the task's record; the first mate's own chat, a panel and a rule's look keep what Use on gives them.
-The mark is kept in `use-on.json` by Use on's own writer under the reserved key `~<connection id>`, so `useOn.ts` and its rule are as they were: an older build ignores the key, so the limit to given tasks drops while Use on stays, and a build that finds `use-on.json` unreadable treats every mark as `unread`, so only a panel reaches the connection until the picker is saved again.
+The mark is kept in `use-on.json` by Use on's own writer under the reserved key `~<connection id>`,
+so `useOn.ts` and its rule are as they were:
+an older build ignores the key,
+so the limit to given tasks drops while Use on stays,
+and a build that finds `use-on.json` unreadable treats every mark as `unread`,
+so only a panel reaches the connection until the picker is saved again.
 
-An entry (`TaskReachGate`, `src/core/integrations/taskReach.ts`) is the connection's reference with its actions: all, reads, or named actions each bound by its signature as a kept yes is (`actionSignature`, `src/core/yeses/integrationYeses.ts`).
+An entry (`TaskReachGate`,
+`src/core/integrations/taskReach.ts`) is the connection's reference with its actions:
+all,
+reads,
+or named actions each bound by its signature as a kept yes is (`actionSignature`,
+`src/core/yeses/integrationYeses.ts`).
 It sits in the task record's delivery (`taskReach`, `src/core/tasks/taskDeliveries.ts`), so no migration is needed, and the task's page lists the connections given with their actions.
 The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, with its reason, which goes on the task's timeline; the host sets who gave it.
 An entry for a connection Use on leaves the task's project out is refused, and so is one for a connection that is not marked.
 A child, a follow-up, a program's part and a review child start with none, since a new row carries no delivery; a plan part may declare entries approved with the plan.
 
-The door checks entries after Use on and before any rule on every door Use on checks: a call, a show, a kept ask the captain clicks, the ask-ahead rows, the place, a reader's integrations, a key hand-over and an inside job's screening.
+The door checks entries after Use on and before any rule on every door Use on checks:
+a call,
+a show,
+a kept ask the captain clicks,
+the ask-ahead rows,
+the place,
+a reader's integrations,
+a key hand-over and an inside job's screening.
 A crewmate's list and show name only the actions it is given.
 A refusal names the connection, raises no card and starts no server, so a working copy's own MCP files never mount one either.
 
-Entries end when the task closes, the connection is removed, replaced or no longer marked, Use on no longer lists the task's project, or a named action changed or was turned Off (which narrows the entry to the actions still holding).
+Entries end when the task closes,
+the connection is removed,
+replaced or no longer marked,
+Use on no longer lists the task's project,
+or a named action changed or was turned Off (which narrows the entry to the actions still holding).
 A kept ask clicked after its entry ended is refused.
 Each change puts a line on the task's timeline and an `integration.reach` event on the audit stream (`docs/audit-stream.md`).
 `taskReach.*.test.ts` (`src/core/integrations/`) hold this page: the door cases, actions bound by signature, entries ending and children starting empty.

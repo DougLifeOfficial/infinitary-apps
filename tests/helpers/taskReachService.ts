@@ -61,7 +61,7 @@ export function taskReachService(projects: Record<string, string | null> = {}) {
     asks: asks.store,
   });
   const give = (taskId: string, given: "all" | "reads" | string[]) =>
-    service.giveReach({
+    service.reach.give({
       taskId,
       connection: "Work notes",
       actions: given,

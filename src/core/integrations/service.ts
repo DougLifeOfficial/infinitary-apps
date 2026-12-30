@@ -31,7 +31,6 @@ import {
   spansLeftOut,
 } from "@shared/outsideData";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
-import type { TaskReachBy, TaskReachEntry, TaskReachView } from "@shared/taskReach";
 import type { WriteAskOutcome } from "@shared/writeAsk";
 import { zodRefusal } from "@shared/zodRefusal";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
@@ -107,6 +106,7 @@ import {
   READER_REFUSED_KINDS,
   READER_WORDS,
 } from "./readerReach";
+import { actionView, rowFacts } from "./rowFacts";
 import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
@@ -119,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { type GivenActions, TASKS_GIVEN_WORDS, TaskReachGate } from "./taskReach";
+import { TASKS_GIVEN_WORDS, TaskReachGate } from "./taskReach";
 import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
@@ -165,9 +165,9 @@ export class IntegrationsService {
   private readonly names: IntegrationConnectionNames;
   /** Use on (docs/integrations.md, "Use on"), read before any rule or yes. */
   private readonly useOn: ConnectionUseOnGate;
-  /** Only tasks given it (docs/integrations.md), read after Use on and before any rule or yes. */
-  private readonly taskReach: TaskReachGate;
-  /** Use on's check and then the task's own: the one reach check every door reads. */
+  /** Only tasks given it (docs/integrations.md): what the first mate gives and takes back. */
+  readonly reach: TaskReachGate;
+  /** Use on's check, then the gate's: read before any rule or yes at every door. */
   private readonly door: Pick<ConnectionUseOnGate, "refused">;
   private readonly keeps: IntegrationPlaceKeeps;
   private readonly grants: PanelGrants;
@@ -190,18 +190,16 @@ export class IntegrationsService {
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
     });
-    this.taskReach = new TaskReachGate({
+    this.reach = new TaskReachGate({
       store: options.store,
       useOn: this.useOn,
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
+      find: (name) => this.find(name),
       ...(options.reach ? { host: options.reach } : {}),
       now: options.now ?? Date.now,
     });
-    this.door = {
-      refused: (caller, row, project) =>
-        this.useOn.refused(caller, row, project) ?? this.taskReach.refused(caller, row),
-    };
+    this.door = this.reach.behind(this.useOn);
     this.grants = new PanelGrants(options.store, {
       find: (name, rows, pinning) => this.find(name, rows, pinning),
       nameKey: (name) => this.names.nameKey(name),
@@ -266,8 +264,6 @@ export class IntegrationsService {
           row.shared ? `connection ${row.ref}` : undefined,
           // i18n-exempt: words served to the first mate, which stay English
           view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
-          // i18n-exempt: words served to the first mate, which stay English
-          view.tasksGiven ? "only tasks given it" : undefined,
           view.paused ? "paused" : undefined,
           heldFacts(view).heldWhy,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
@@ -322,7 +318,7 @@ export class IntegrationsService {
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
       ...heldFacts(view),
-      actions: this.givenActions(row, caller).map((spec) => ({
+      actions: this.reach.given(row, caller).map((spec) => ({
         ...listedAction(
           spec,
           integrationRule(this.allowed(row, spec, reads), !row.settings.off?.includes(spec.name)),
@@ -331,13 +327,6 @@ export class IntegrationsService {
       })),
       ...(view.events ? { events: view.events.map((event) => event.name) } : {}),
     };
-  }
-
-  /** The actions a list or show names to this caller: only the ones its task was given. */
-  private givenActions(row: Row, caller?: IntegrationCaller): readonly IntegrationActionSpec[] {
-    return caller
-      ? row.connection.actions.filter((spec) => this.taskReach.listed(caller, row, spec))
-      : row.connection.actions;
   }
 
   /**
@@ -374,7 +363,7 @@ export class IntegrationsService {
       ...heldFacts(view),
       ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       ...(row.connection.about ? { about: row.connection.about } : {}),
-      actions: this.givenActions(row, caller).map((spec) => {
+      actions: this.reach.given(row, caller).map((spec) => {
         const enabled = !row.settings.off?.includes(spec.name);
         return {
           name: spec.name,
@@ -634,7 +623,7 @@ export class IntegrationsService {
     const view = this.viewOf(now.row);
     const caller: IntegrationCaller = { kind: "task", taskId };
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
-    const given = this.taskReach.refused(caller, now.row, now.spec);
+    const given = this.reach.refused(caller, now.row, now.spec);
     return !barred && !given && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
       : undefined;
@@ -680,11 +669,8 @@ export class IntegrationsService {
     if (this.consent.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
-    const outside = this.door.refused(caller, row);
+    const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
     if (outside) return outside;
-    const wanted = row.connection.actions.find((entry) => entry.name === action);
-    const notGiven = wanted && this.taskReach.refused(caller, row, wanted);
-    if (notGiven) return notGiven;
     if (row.settings.paused)
       return {
         text: `${this.viewOf(row).name} is paused. The captain resumes it in Settings → Integrations.`,
@@ -900,7 +886,7 @@ export class IntegrationsService {
     if (!parsed.success)
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
-    const outside = this.door.refused(caller, row) ?? this.taskReach.refused(caller, row, spec);
+    const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, spec);
     if (outside) return done({ kind: "refused", why: outside.text });
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
@@ -1047,13 +1033,7 @@ export class IntegrationsService {
       )
         return { answer: { text: m.integrationsMcpEditChanged(), refused: "refused" } };
       // Read again here, the one door to the place, whatever let the call this far.
-      const outside =
-        this.door.refused(caller, row) ??
-        this.taskReach.refused(
-          caller,
-          row,
-          row.connection.actions.find((at) => at.name === action),
-        );
+      const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
       if (outside) return { answer: outside };
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
@@ -1613,10 +1593,9 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (off.size > 0) next.off = [...off].sort();
       else delete next.off;
     }
-    if (patch.useOn !== undefined || patch.tasksGiven !== undefined)
-      this.taskReach.beforeUseOnSave();
+    if (patch.useOn !== undefined || patch.tasksGiven !== undefined) this.reach.beforeUseOnSave();
     if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
-    if (patch.tasksGiven !== undefined) this.taskReach.setMarked(row, patch.tasksGiven);
+    if (patch.tasksGiven !== undefined) this.reach.setMarked(row, patch.tasksGiven);
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);
@@ -1655,7 +1634,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       this.options.store.write(all);
     }
     this.useOn.forget(id);
-    this.taskReach.forget(id);
+    this.reach.forget(id);
     // A connection added later under the same id is another one.
     const refs = this.options.store.connections();
     if (refs[id]) {
@@ -1692,7 +1671,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     const refs = this.options.store.connections();
     for (const id of gone) {
       this.useOn.forget(id);
-      this.taskReach.forget(id);
+      this.reach.forget(id);
       delete settings[id];
       delete refs[id];
     }
@@ -1710,7 +1689,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   /** Something a row reads changed (a sign-in, its health): push the whole view. */
   changed(): IntegrationsView {
-    this.taskReach.reconcile();
+    this.reach.reconcile();
     const view = this.view();
     this.options.push?.(view);
     if (this.standing.moved()) this.options.connectionsChanged?.();
@@ -1743,87 +1722,21 @@ Do not repeat this call; read ${name} to check what happened first.`
     return this.rows().filter((row) => !row.binding.panels);
   }
 
-  /** What a row's view carries of only tasks given it. */
-  private reachView(row: Row): Pick<IntegrationView, "tasksGiven"> {
-    const marked = this.taskReach.marked(row);
-    return marked === false ? {} : { tasksGiven: marked === "unread" ? "unread" : true };
-  }
-
-  /**
-   * Give a task a connection inside its Use on (docs/integrations.md, "Only
-   * tasks given it"): `actions` is `all`, `reads` or action names, each
-   * bound to what the tool says it does. Refused past Use on, for a
-   * connection not limited to tasks given it, and with no reason.
-   */
-  giveReach(input: {
-    taskId: string;
-    connection: string;
-    actions: GivenActions;
-    by: TaskReachBy;
-    why: string;
-  }): Pick<TaskReachEntry, "name" | "actions"> {
-    const row = this.reachRow(input.connection);
-    const entry = this.taskReach.give({ ...input, row });
-    return { name: entry.name, actions: entry.actions };
-  }
-
-  /** Take a connection back from a task. */
-  withdrawReach(input: { taskId: string; connection: string; by: TaskReachBy; why: string }): void {
-    this.taskReach.withdraw(input.taskId, this.reachRow(input.connection), input.by, input.why);
-  }
-
-  /** The connections given to a task, for its page. */
-  reachOf(taskId: string): TaskReachView[] {
-    return this.taskReach.view(taskId);
-  }
-
-  private reachRow(connection: string): Row {
-    const row = this.find(connection);
-    if (!("connection" in row)) throw new IntegrationRefusal(row.text);
-    return row;
-  }
-
   private viewOf(row: Row, reads = this.options.store.ruleReads()): IntegrationView {
     return {
-      id: row.connection.id,
-      kind: row.binding.kind,
-      ...(row.connection.host ? { host: row.connection.host } : {}),
-      name: this.names.rowName(row),
-      ...(row.settings.renamed ? { renamed: row.settings.renamed } : {}),
-      account: row.connection.account,
-      health: row.connection.health,
-      paused: row.settings.paused === true,
-      ...(row.connection.runs !== undefined ? { runs: row.connection.runs } : {}),
-      ...(row.connection.runsAt ? { runsAt: row.connection.runsAt } : {}),
-      ...(row.connection.canEditRuns ? { runsRevision: commandRevision(row) } : {}),
-      ...(row.connection.door ? { door: row.connection.door } : {}),
-      ...(row.connection.signIn ? { signIn: true as const } : {}),
-      ...(row.connection.firstSignIn ? { firstSignIn: true as const } : {}),
-      ...(row.connection.held ? { held: row.connection.held } : {}),
-      ...(row.connection.blocked ? { blocked: true as const } : {}),
-      ...(row.connection.outOfCredits ? { outOfCredits: true as const } : {}),
-      ...(row.connection.discord ? { discord: row.connection.discord } : {}),
-      ...(row.binding.client ? { client: row.binding.client(row.connection.id) } : {}),
-      ...(row.binding.asksItself ? { asker: row.binding.asksItself.name } : {}),
+      ...rowFacts(row, this.names.rowName(row)),
       groupRules: [...(reads.groupRules()[row.ref]?.allow ?? [])],
       ...this.useOn.view(row),
-      ...this.reachView(row),
+      ...this.reach.rowView(row),
       ...(row.shared ? { several: true as const } : {}),
       actions: row.connection.actions.map((spec) => {
         const enabled = !row.settings.off?.includes(spec.name);
-        const kept = this.keeps.keptFor(row.ref, spec.name, reads);
-        return {
-          name: spec.name,
-          label: spec.label,
-          effect: spec.effect,
-          ...(spec.destructive ? { destructive: true as const } : {}),
+        return actionView(spec, {
           enabled,
           rule: integrationRule(this.allowed(row, spec, reads), enabled),
-          ...(kept ? { placeKept: { asker: kept.asker, label: kept.label, at: kept.at } } : {}),
-          ...(mcpToolDenied(this.mcpPolicy(), row.connection, spec)
-            ? { blocked: true as const }
-            : {}),
-        };
+          kept: this.keeps.keptFor(row.ref, spec.name, reads),
+          blocked: mcpToolDenied(this.mcpPolicy(), row.connection, spec),
+        });
       }),
       ...(row.connection.events?.length ? { events: row.connection.events.map(eventView) } : {}),
     };

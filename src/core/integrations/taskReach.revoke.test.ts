@@ -43,12 +43,7 @@ describe("an entry ends", () => {
     await callAs("t-docs", "read_note", { title: "A" });
     const [waiting] = [...asks.asks.keys()];
     expect(waiting).toBeDefined();
-    service.withdrawReach({
-      taskId: "t-docs",
-      connection: "Work notes",
-      by: "firstmate",
-      why: "Its brief changed.",
-    });
+    service.reach.withdraw("t-docs", "Work notes", "firstmate", "Its brief changed.");
     const clicked = await service.sendAsk("t-docs", waiting as string, "once");
     expect(clicked.ok).toBe(false);
     expect(ran).toEqual([]);

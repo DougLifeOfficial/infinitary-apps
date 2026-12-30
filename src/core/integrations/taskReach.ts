@@ -91,6 +91,7 @@ export class TaskReachGate {
       useOn: ConnectionUseOnGate;
       rowName: (row: Row) => string;
       rows: () => Row[];
+      find: (name: string) => Row | { text: string };
       host?: TaskReachHost;
       now: () => number;
     },
@@ -128,6 +129,7 @@ export class TaskReachGate {
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
     this.options.store.writeUseOn(all);
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
     if (!on) this.end(row.ref, "its Use on no longer limits it to tasks given it", () => true);
   }
 
@@ -159,6 +161,14 @@ export class TaskReachGate {
     this.options.store.writeUseOn(all);
   }
 
+  /** Use on's check and then this gate's: the one reach check every door reads. */
+  behind(useOn: Pick<ConnectionUseOnGate, "refused">): Pick<ConnectionUseOnGate, "refused"> {
+    return {
+      refused: (caller, row, project) =>
+        useOn.refused(caller, row, project) ?? this.refused(caller, row),
+    };
+  }
+
   private entryOf(taskId: string, row: Row): TaskReachEntry | undefined {
     return this.options.host?.entries(taskId).find((entry) => entry.connection === row.ref);
   }
@@ -172,9 +182,13 @@ export class TaskReachGate {
   refused(
     caller: IntegrationCaller,
     row: Row,
-    spec?: IntegrationActionSpec,
+    wanted?: IntegrationActionSpec | string,
   ): IntegrationAnswer | undefined {
     if (caller.kind !== "task") return undefined;
+    const spec =
+      typeof wanted === "string"
+        ? row.connection.actions.find((action) => action.name === wanted)
+        : wanted;
     const marked = this.marked(row);
     if (marked === false) return undefined;
     const name = this.options.rowName(row);
@@ -205,6 +219,25 @@ export class TaskReachGate {
     return !this.refused(caller, row, spec);
   }
 
+  /** The actions a list or show names to this caller: only the ones its task was given. */
+  given(row: Row, caller?: IntegrationCaller): readonly IntegrationActionSpec[] {
+    return caller
+      ? row.connection.actions.filter((spec) => this.listed(caller, row, spec))
+      : row.connection.actions;
+  }
+
+  /** What a row's view carries of only tasks given it. */
+  rowView(row: Row): { tasksGiven?: true | "unread" } {
+    const marked = this.marked(row);
+    return marked === false ? {} : { tasksGiven: marked === "unread" ? "unread" : true };
+  }
+
+  private rowOf(connection: string): Row {
+    const row = this.options.find(connection);
+    if (!("connection" in row)) throw new IntegrationRefusal(row.text);
+    return row;
+  }
+
   /** What a task's page shows: the connections it was given. */
   view(taskId: string): TaskReachView[] {
     return (this.options.host?.entries(taskId) ?? []).map(taskReachView);
@@ -217,12 +250,13 @@ export class TaskReachGate {
    */
   give(input: {
     taskId: string;
-    row: Row;
+    connection: string;
     actions: GivenActions;
     by: TaskReachBy;
     why: string;
   }): TaskReachEntry {
-    const { taskId, row, by } = input;
+    const { taskId, by } = input;
+    const row = this.rowOf(input.connection);
     const host = this.options.host;
     const name = this.options.rowName(row);
     // i18n-exempt: refusals the first mate reads, which stay English
@@ -230,19 +264,23 @@ export class TaskReachGate {
     const why = input.why.trim();
     if (!why)
       throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
         "Say why this task needs it: the reason goes on the task's timeline.",
       );
     const past = this.options.useOn.refused({ kind: "task", taskId }, row);
     if (past)
       throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
         `${past.text} Nothing was given: a connection cannot be given past its Use on.`,
       );
     const marked = this.marked(row);
     if (marked !== true)
       throw new IntegrationRefusal(
         marked === "unread"
-          ? `${name}'s limit could not be read, so nothing is given until the captain saves its Use on again.`
-          : `${name} is not limited to tasks given it, so every task in its projects already reaches it. The captain marks it in Settings → Integrations.`,
+          ? // i18n-exempt: a refusal the first mate reads, which stays English
+            `${name}'s limit could not be read, so nothing is given until the captain saves its Use on again.`
+          : // i18n-exempt: a refusal the first mate reads, which stays English
+            `${name} is not limited to tasks given it, so every task in its projects already reaches it. The captain marks it in Settings → Integrations.`,
       );
     const actions: TaskReachEntry["actions"] =
       input.actions === "all"
@@ -255,16 +293,19 @@ export class TaskReachGate {
                 const spec = row.connection.actions.find((action) => action.name === wanted);
                 if (!spec)
                   throw new IntegrationRefusal(
+                    // i18n-exempt: a refusal the first mate reads, which stays English
                     `${name} has no action "${wanted}". Its actions: ${row.connection.actions.map((action) => action.name).join(", ")}.`,
                   );
                 return { name: spec.name, signature: actionSignature(spec) };
               }),
             };
     if (actions.kind === "named" && actions.actions.length === 0)
+      // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal("Name at least one action, or give all or reads.");
     const kept = host.entries(taskId);
     const earlier = kept.find((entry) => entry.connection === row.ref);
     if (!earlier && kept.length >= TASK_REACH_MAX_ENTRIES)
+      // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal(`A task holds at most ${TASK_REACH_MAX_ENTRIES} connections.`);
     const entry: TaskReachEntry = {
       connection: row.ref,
@@ -281,7 +322,8 @@ export class TaskReachGate {
   }
 
   /** Take a connection back from a task. */
-  withdraw(taskId: string, row: Row, by: TaskReachBy, why: string): void {
+  withdraw(taskId: string, connection: string, by: TaskReachBy, why: string): void {
+    const row = this.rowOf(connection);
     const host = this.options.host;
     const kept = host?.entries(taskId) ?? [];
     const entry = kept.find((other) => other.connection === row.ref);
@@ -308,6 +350,7 @@ export class TaskReachGate {
       const next: TaskReachEntry[] = [];
       for (const entry of kept) {
         const row = rows.find((other) => other.ref === entry.connection);
+        // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
         const why = row ? this.stale(taskId, row, entry) : "its connection was removed or replaced";
         if (!why) {
           next.push(entry);
@@ -331,8 +374,10 @@ export class TaskReachGate {
     row: Row,
     entry: TaskReachEntry,
   ): string | { rest: TaskReachEntry; words: string } | undefined {
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
     if (this.marked(row) !== true) return "its connection is no longer limited to tasks given it";
     if (this.options.useOn.refused({ kind: "task", taskId }, row))
+      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
       return "its Use on no longer includes this task's project";
     if (entry.actions.kind !== "named") return undefined;
     const holds = entry.actions.actions.filter((action) => {
@@ -342,9 +387,11 @@ export class TaskReachGate {
       );
     });
     if (holds.length === entry.actions.actions.length) return undefined;
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
     if (holds.length === 0) return "every action it named changed or was turned off";
     return {
       rest: { ...entry, actions: { kind: "named", actions: holds } },
+      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
       words: "an action it named changed or was turned off",
     };
   }
@@ -373,6 +420,7 @@ export class TaskReachGate {
 
   private ended(taskId: string, entry: TaskReachEntry, kind: string, why: string): void {
     const host = this.options.host;
+    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
     host?.note(taskId, `${entry.name} was taken back from this task: ${why}.`);
     host?.audit(taskId, {
       kind,
@@ -394,18 +442,25 @@ export class TaskReachGate {
     const host = this.options.host;
     const who =
       by === "firstmate"
-        ? "The first mate"
+        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          "The first mate"
         : by === "captain"
-          ? "The captain"
+          ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+            "The captain"
           : by === "plan"
-            ? "An approved plan"
+            ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+              "An approved plan"
             : by === "rule"
-              ? "The rule"
-              : "The app";
+              ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+                "The rule"
+              : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+                "The app";
     const did =
       change === "withdrawn"
-        ? `took ${entry.name} back from this task`
-        : `${change === "given" ? "gave" : "narrowed"} this task ${entry.name} (${actionsWords(entry)})`;
+        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          `took ${entry.name} back from this task`
+        : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+          `${change === "given" ? "gave" : "narrowed"} this task ${entry.name} (${actionsWords(entry)})`;
     host?.note(taskId, `${who} ${did}: ${why}`);
     host?.audit(taskId, {
       kind: row.binding.kind,

@@ -399,6 +399,7 @@ export const integrationLines = {
     }),
     // The host says each change on the task's timeline and the audit stream, with the giver and the reason.
     trailOf: () => null,
+    // i18n-exempt: the line the first mate reads back, which stays English
     done: (v) => `Gave ${v.task} ${v.connection}: ${String(v.actions)}`,
   },
   "integration-action-rule": {

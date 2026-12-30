@@ -168,7 +168,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
   if (marked) {
     service.configure("mcp-work-notes", { tasksGiven: true });
     if (caller === "task all")
-      service.giveReach({
+      service.reach.give({
         taskId: "t-all",
         connection: "Work notes",
         actions: "all",
@@ -176,7 +176,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
         why: "Its brief edits notes.",
       });
     if (caller === "task reads")
-      service.giveReach({
+      service.reach.give({
         taskId: "t-reads",
         connection: "Work notes",
         actions: "reads",

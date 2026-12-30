@@ -13,7 +13,7 @@ describe("giving a task a connection", () => {
     expect(held.audits).toEqual([
       { kind: "mcp", connection: "Work notes", change: "given", actions: "reads", by: "firstmate" },
     ]);
-    expect(service.reachOf("t-docs")).toMatchObject([
+    expect(service.reach.view("t-docs")).toMatchObject([
       { name: "Work notes", actions: "reads", by: "firstmate" },
     ]);
   });
@@ -28,7 +28,7 @@ describe("giving a task a connection", () => {
   it("refuses a connection that is not marked, a missing reason and an unknown action", () => {
     const { service, held } = taskReachService();
     const give = (actions: "all" | string[], why: string) =>
-      service.giveReach({
+      service.reach.give({
         taskId: "t-docs",
         connection: "Work notes",
         actions,

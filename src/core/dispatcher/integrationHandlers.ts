@@ -57,9 +57,9 @@ export function integrationHandlers(
     // Only the first mate gives a task a connection, from its brief (docs/integrations.md, "Only tasks given it").
     "inf:integrations:reach": (taskId, connection, actions, why) => {
       if (actions === "none")
-        services.integrations.withdrawReach({ taskId, connection, by: "firstmate", why });
-      else services.integrations.giveReach({ taskId, connection, actions, by: "firstmate", why });
-      return services.integrations.reachOf(taskId);
+        services.integrations.reach.withdraw(taskId, connection, "firstmate", why);
+      else services.integrations.reach.give({ taskId, connection, actions, by: "firstmate", why });
+      return services.integrations.reach.view(taskId);
     },
     "inf:integrations:rule": (id, action, allowed, expected) =>
       services.integrations.setRule(id, action, allowed, expected),
