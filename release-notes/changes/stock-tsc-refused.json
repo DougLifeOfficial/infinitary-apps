@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "stock-tsc-refused",
+      "reason": "How the project is developed: TypeScript's tsc launcher refuses to run in this repository and names pnpm typecheck, and AGENTS.md and the testing page say so; the app loads only TypeScript's library and never starts tsc, so nothing a person notices changes."
+    }
+  ]
+}
