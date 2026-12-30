@@ -1,5 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { TaskReachEntry } from "@shared/taskReach";
+import { TASK_REACH_MAX_ENTRIES } from "@shared/taskReach";
 import type { IntegrationAllowance } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -475,5 +477,45 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     };
     expect((await clickKept(w)).ok).toBe(false);
     expect(prepared).toBe(0);
+  });
+
+  it("tracks an action named constructor as data: reading its grants never fails, and its return gets a new identity", () => {
+    const w = taskReachService();
+    w.actions.read.name = "constructor";
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    w.hidden.add("constructor");
+    expect(() => w.service.configure("mcp-work-notes", { paused: false })).not.toThrow();
+    const lost = w.held.entries.get("t-docs")?.[0]?.returned;
+    expect(Object.hasOwn(lost ?? {}, "constructor")).toBe(true);
+    expect(lost?.constructor).toMatch(/^lost:/);
+    w.hidden.delete("constructor");
+    w.service.configure("mcp-work-notes", { paused: false });
+    const back = w.held.entries.get("t-docs")?.[0]?.returned?.constructor;
+    expect(typeof back).toBe("string");
+    expect(back).not.toMatch(/^lost:/);
+    expect(back).not.toBe("");
+  });
+
+  it("replaces a recovered entry of the same connection at the entry limit, and still refuses a new connection there", () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    const [old] = w.held.entries.get("t-docs") ?? [];
+    const others = Array.from({ length: TASK_REACH_MAX_ENTRIES - 1 }, (_, index) => ({
+      ...(old as TaskReachEntry),
+      connection: `other-${index}`,
+      name: `Other ${index}`,
+    }));
+    // The old entry's grant no longer matches the saved file, as after a recovery whose cleanup never ran.
+    const stale = { ...(old as TaskReachEntry), grant: "recovered:old" };
+    w.held.host.set("t-docs", [stale, ...others]);
+    expect(w.held.entries.get("t-docs")).toHaveLength(TASK_REACH_MAX_ENTRIES);
+    expect(() => w.give("t-docs", "all")).not.toThrow();
+    const kept = w.held.entries.get("t-docs") ?? [];
+    expect(kept).toHaveLength(TASK_REACH_MAX_ENTRIES);
+    expect(kept.filter((entry) => entry.connection === old?.connection)).toHaveLength(1);
+    w.held.host.set("t-docs", [...others, { ...others[0], connection: "other-x" } as TaskReachEntry]);
+    expect(() => w.give("t-docs", "all")).toThrow(/at most/);
   });
 });

@@ -143,9 +143,29 @@ export type Standing = {
 /** Marks the identity an action took on while it was out of reach, which no call begun before it shares. */
 const LOST = "lost:";
 
+/**
+ * An action's own entry in a record of identities. Action names are provider data, so one named
+ * `constructor` must read as missing, never as the function every object inherits.
+ */
+function ownId(record: Record<string, string> | undefined, name: string): string | undefined {
+  if (!record || !Object.hasOwn(record, name)) return undefined;
+  const id = record[name];
+  return typeof id === "string" ? id : undefined;
+}
+
+/** Writes as an own property, so a name such as `__proto__` is kept as data, not taken as the prototype. */
+function putId(record: Record<string, string>, name: string, id: string): void {
+  Object.defineProperty(record, name, {
+    value: id,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
 /** The identity an action's call began under: the entry's, with the one the action came back under. */
 function heldGrant(entry: TaskReachEntry, action?: string): string {
-  return `${entry.grant}${action ? (entry.returned?.[action] ?? "") : ""}`;
+  return `${entry.grant}${action ? (ownId(entry.returned, action) ?? "") : ""}`;
 }
 
 /** Whether an entry's actions cover this action as it is now. */
@@ -584,7 +604,8 @@ export class TaskReachGate {
       throw new IntegrationRefusal("Name at least one action, or give all or reads.");
     const kept = host.entries(taskId);
     const earlier = kept.find((entry) => entry.connection === row.ref && this.live(row, entry));
-    if (!earlier && kept.length >= TASK_REACH_MAX_ENTRIES)
+    // The new entry replaces any entry of this connection, a recovered one included, so only the others fill slots.
+    if (kept.filter((other) => other.connection !== row.ref).length >= TASK_REACH_MAX_ENTRIES)
       // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal(`A task holds at most ${TASK_REACH_MAX_ENTRIES} connections.`);
     // What an entry covers is what a task can reach: an action turned Off is not covered.
@@ -610,7 +631,7 @@ export class TaskReachGate {
     // never makes a lost action's return look like it was never lost; an empty id marks one tracked and unchanged.
     const returned: Record<string, string> = { ...earlier?.returned };
     for (const name of now)
-      returned[name] = was && !was.has(name) ? randomUUID() : (returned[name] ?? "");
+      putId(returned, name, was && !was.has(name) ? randomUUID() : (ownId(returned, name) ?? ""));
     entry.returned = returned;
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
     // Narrowing is by what the entry covers now and then by how far it reaches: reads, or named reads, may cover alike today.
@@ -730,7 +751,7 @@ export class TaskReachGate {
   ): { entry: TaskReachEntry; names: string[] } | undefined {
     if (entry.actions.kind === "named") return undefined;
     const held = entry.returned ?? {};
-    const out = (name: string) => !held[name]?.startsWith(LOST);
+    const out = (name: string) => !ownId(held, name)?.startsWith(LOST);
     const lost = row.connection.actions
       .filter(
         (spec) =>
@@ -746,19 +767,19 @@ export class TaskReachGate {
           covers(entry, spec) &&
           !this.off(row, spec) &&
           !spec.unavailable &&
-          held[spec.name]?.startsWith(LOST),
+          ownId(held, spec.name)?.startsWith(LOST),
       )
       .map((spec) => spec.name);
     // Every covered action is tracked from the first read (an empty id changes no held grant), so one that
     // later leaves the connection is seen to have left and returns under a new identity.
     const tracked = row.connection.actions
-      .filter((spec) => covers(entry, spec) && held[spec.name] === undefined)
+      .filter((spec) => covers(entry, spec) && ownId(held, spec.name) === undefined)
       .map((spec) => spec.name);
     if (lost.length + gone.length + back.length + tracked.length === 0) return undefined;
     const returned = { ...held };
-    for (const name of tracked) returned[name] = "";
-    for (const name of [...lost, ...gone]) returned[name] = `${LOST}${randomUUID()}`;
-    for (const name of back) returned[name] = randomUUID();
+    for (const name of tracked) putId(returned, name, "");
+    for (const name of [...lost, ...gone]) putId(returned, name, `${LOST}${randomUUID()}`);
+    for (const name of back) putId(returned, name, randomUUID());
     return { entry: { ...entry, returned }, names: [...lost, ...gone] };
   }
 
