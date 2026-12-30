@@ -13,3 +13,5 @@ The request `inf:integrations:reach` honors `captain` only for taking a connecti
 `PlanConnection` gains an optional `approved` the app writes when a plan card goes up (the connection's reference and the covered actions by signature); the planner's own is replaced.
 
 `IntegrationView` gains an optional `ref` beside `takesTasksGiven`, and `IntegrationSettingsPatch` an optional `opened` (the reference, Use on and the limit as the picker showed them) that the home compares before it writes; a home without it writes as before.
+
+`TaskReachEntry` gains an optional `returned` (an action's own identity once it came back after a narrowing); a record without it reads as no action having left.

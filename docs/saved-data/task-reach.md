@@ -4,7 +4,9 @@ A connection can be marked "Only tasks given it" in `use-on.json`, under the res
 A task's delivery record holds `taskReach`, the entries giving it a marked connection (reference, actions, who gave it, why and when).
 An older build ignores the reserved key and the field, so it never limits a connection to given tasks: Use on still holds, and a task keeps reaching what it did before.
 A build that reads a file with a mark reads every other key as before; a record with `taskReach` keeps it in its evidence, so a save by an older build keeps it too.
-Each entry also keeps its `grant`, an id that stays while the entry only changes and is new once it ended.
+Each entry also keeps its `grant`, an id that stays while the entry only changes and is new once it ended,
+and `returned`, the identity of each action that came back into what the entry covers after it narrowed past it, so an action's yeses are judged by the entry's `grant` and its own `returned` id.
+A record without `returned` reads as every action never having left.
 A task's kept ask and allowance for a connection limited to tasks given it may carry that `grant`; one without it, or under another grant, covers no call, so an older record asks again.
 An older build ignores the field.
 
