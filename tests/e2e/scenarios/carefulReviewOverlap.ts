@@ -26,7 +26,7 @@ export const OVERLAP_READY = {
   steer: "Report the meter fix as ready",
   report: "The meter fix is committed and ready for its Careful review.",
 } as const;
-export const OVERLAP_ASK_WORDS = "the captain asked for this review itself";
+export const OVERLAP_ASK_WORDS = "the first mate filed this review on its own ask";
 
 export const carefulReviewOverlap: Scenario = () => {
   // The captain's words stay in a later turn's tail, so each ask is made once.
