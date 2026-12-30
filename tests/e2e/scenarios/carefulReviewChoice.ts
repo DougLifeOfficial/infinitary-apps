@@ -1,0 +1,78 @@
+import { REVIEW_BRIEF_OPENING } from "../../../src/core/orchestrator/intentBrief";
+import type { ScriptedArgs, ScriptedCall } from "../../helpers/scriptedCalls";
+import {
+  REVIEWED_TIER_PROMPT_MARKER,
+  type Scenario,
+  type ScenarioAnswer,
+  type ScenarioRequest,
+} from "../mockProvider";
+import { calledTool, sinceLastUser } from "../providerRequest";
+
+/**
+ * A Careful builder whose app-started review waits on a model a standing
+ * direction names. The builder reports a committed version plainly, twice,
+ * with a commit before each; the first mate's stand-in answers the app's
+ * refusal wake by asking for the review again on the usual model, which is
+ * what that wake tells it to do.
+ */
+
+export const CHOICE_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with a waiting review`;
+const BUILDER_MARKER = "with a waiting review";
+export const REFUSAL_WAKE = "the app could not start the Careful review of task";
+
+export const CHOICE_BRIEF_REPORT =
+  "The meter fix is set up on its branch; nothing is committed yet.";
+export const FIRST_READY = {
+  steer: "Report the first version as ready",
+  report: "The first meter fix is committed and ready for its Careful review.",
+} as const;
+export const SECOND_READY = {
+  steer: "Report the second version as ready",
+  report: "The second meter fix is committed and ready for its Careful review.",
+} as const;
+
+/** The model the first mate's retry names, which the usual rules serve. */
+export const RETRY_MODEL = "fm-mock/mock-1";
+
+export const carefulReviewChoice: Scenario = () => (request) => {
+  if (!request.wantsStream) return undefined;
+  return request.isFirstmate ? firstmateMove(request) : crewmateMove(request);
+};
+
+function firstmateMove({
+  latestUserTail,
+  hasToolResults,
+}: ScenarioRequest): ScenarioAnswer | undefined {
+  if (hasToolResults || !latestUserTail.includes(REFUSAL_WAKE)) return undefined;
+  const key = latestUserTail.match(new RegExp(`${REFUSAL_WAKE} (\\S+) `))?.[1] ?? "missing";
+  return {
+    calls: [
+      {
+        name: "spawn_crewmate",
+        args: {
+          title: "Review the meter fix",
+          goal: "The meter fix is reviewed.",
+          user_words: `start the review of ${key} on the usual model`,
+          shape: { review_of: key, override_model_id: RETRY_MODEL },
+        },
+      },
+    ],
+  };
+}
+
+function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
+  // Its brief carries the builder's title too, so the reviewer is read first.
+  if (body.includes(REVIEW_BRIEF_OPENING)) return { held: true };
+  if (!body.includes(BUILDER_MARKER)) return undefined;
+  const turn = sinceLastUser(body);
+  const done = turn.results.length > 0;
+  for (const step of [FIRST_READY, SECOND_READY])
+    if (turn.user.includes(step.steer))
+      return done ? { text: step.report } : report({ text: step.report });
+  if (!calledTool(body, "report")) return report({ text: CHOICE_BRIEF_REPORT });
+  return done ? { text: CHOICE_BRIEF_REPORT } : undefined;
+}
+
+function report(args: ScriptedArgs<"report">): { calls: ScriptedCall[] } {
+  return { calls: [{ name: "report", args }] };
+}

@@ -1,0 +1,334 @@
+import { execFileSync } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
+import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
+import { openDatabase } from "../../src/core/storage/db";
+import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
+import { SettingsStore } from "../../src/core/storage/settingsStore";
+import { DECISION_APPROVAL_VERSION } from "../../src/shared/decisionUses";
+import * as m from "../../src/shared/i18n/messages.generated";
+import type { TaskView } from "../../src/shared/tasks";
+import { scratchDir } from "../helpers/scratchDirs";
+import { type GitHubStub, seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
+import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
+import { resizeWindow } from "./layout";
+import { MOCK_MODEL_ID, MOCK_PROVIDER_ID, mockModelsJson } from "./mockModels";
+import { SPAWN_PROMPT_MARKER, STEER_PROMPT_MARKER } from "./mockProvider";
+import { seedHostedOrigins, seedProject } from "./projectSeed";
+import { promptInput } from "./prompt";
+import { latestServedTurn } from "./providerRequest";
+import { startedLine } from "./rails";
+import {
+  CHOICE_TITLE,
+  carefulReviewChoice,
+  FIRST_READY,
+  REFUSAL_WAKE,
+  SECOND_READY,
+} from "./scenarios/carefulReviewChoice";
+
+/**
+ * A Careful builder's ready report starts its review on the model a
+ * standing direction names, and the direction says to wait for it, through
+ * the real app: the builder's own task branch in a real git repository,
+ * the reviewer question the app puts to the decision model and the note and
+ * wake a refused start leaves.
+ *
+ * Two ready reports follow each other while the decision model's answer to
+ * the first is still out. The first answer is late: its start stands for a
+ * version a newer report replaced, so it leaves no note and no wake. The
+ * first answer says wait, and that start is the one refused: one note on
+ * the task and one wake to the first mate, who asks for the review on the
+ * usual model and gets it.
+ *
+ * Stand-ins: the models (the mock provider), GitHub and the decision model
+ * (Jev's stand-in holds each reviewer answer until the journey releases
+ * it, and answers `wait` to what to do when the directed model cannot
+ * review now).
+ */
+
+const REPO_NAME = "meterlab";
+// The stand-in's own provider is not one the app offers, so routing passes over its model: the
+// directed reviewer reads "cannot review now: its provider is not offered", which a direction to
+// wait turns into a refused start.
+const REVIEWER_PROVIDER = MOCK_PROVIDER_ID;
+const REVIEWER_ID = "mock-reviewer";
+const REVIEWER_LABEL = "Mock reviewer";
+const REVIEWER_KEY = `${REVIEWER_PROVIDER}/${REVIEWER_ID}`;
+const DIRECTION = `Every review of ${REPO_NAME} runs on ${REVIEWER_LABEL}; never review it on another model, wait for ${REVIEWER_LABEL} instead.`;
+const STUB_KEY = "ts-live-e2e-0000000000";
+
+function git(dir: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+}
+
+/** The mock provider's models.json, with the directed reviewer beside the usual model. */
+function twoModelsJson(port: number): string {
+  const config = JSON.parse(mockModelsJson(port));
+  config.providers[MOCK_PROVIDER_ID].models.push({
+    id: REVIEWER_ID,
+    name: REVIEWER_LABEL,
+    input: ["text", "image"],
+  });
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
+type Question = { criteria: Record<string, string> };
+type Asked = {
+  state: Record<string, string>;
+  questions: Record<string, Question>;
+  /** Sends the answer the app is waiting for. */
+  release: () => void;
+};
+type StubJev = { server: Server; url: string; asked: Asked[] };
+
+/** Jev's stand-in: each reviewer question is held until released, then names the directed model and says to wait. */
+async function startStubJev(): Promise<StubJev> {
+  const stub: StubJev = { server: createServer(), url: "", asked: [] };
+  stub.server.on("request", (request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      // The app's own reachability read sends no question.
+      if (chunks.length === 0) {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end("{}");
+        return;
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+        state: Record<string, string>;
+        questions: Record<string, Question>;
+      };
+      const answers = Object.fromEntries(
+        Object.entries(body.questions).map(([id, question]) => {
+          const options = Object.keys(question.criteria);
+          const named =
+            id === "reviewer"
+              ? options.find((option) => question.criteria[option]?.includes(`(${REVIEWER_KEY})`))
+              : id === "ifNotNow"
+                ? "wait"
+                : undefined;
+          const choice = named ?? options[0] ?? "";
+          const confidence = named ? 0.95 : 0;
+          return [
+            id,
+            { type: "choice", choice, confidence, probabilities: { [choice]: confidence } },
+          ];
+        }),
+      );
+      // Only the reviewer question is held; any other the app asks is answered at once.
+      if (!("reviewer" in body.questions)) {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            model: "jev-1.13.0",
+            answers,
+            usage: { input_tokens: 1, output_tokens: 0 },
+          }),
+        );
+        return;
+      }
+      stub.asked.push({
+        state: body.state,
+        questions: body.questions,
+        release: () => {
+          if (response.headersSent) return;
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(
+            JSON.stringify({
+              model: "jev-1.13.0",
+              answers,
+              usage: { input_tokens: 412, output_tokens: 0 },
+            }),
+          );
+        },
+      });
+    });
+  });
+  await new Promise<void>((resolve) => stub.server.listen(0, "127.0.0.1", resolve));
+  stub.url = `http://127.0.0.1:${(stub.server.address() as AddressInfo).port}/v1/systemone`;
+  return stub;
+}
+
+let launched: LaunchedApp;
+let github: GitHubStub;
+let jev: StubJev;
+let repoDir: string;
+let userDataDir: string;
+
+test.beforeAll(async () => {
+  userDataDir = scratchDir("infinitary-careful-review-refusal-");
+  const repo = seedRepo(userDataDir);
+  repoDir = repo.repoDir;
+  github = await startGitHubStub();
+  seedGitHubSignIn(userDataDir);
+  const db = openDatabase(userDataDir);
+  seedProject(db, {
+    id: "repo-meterlab",
+    path: repoDir,
+    name: REPO_NAME,
+    setupKind: "clone",
+    origin: "https://github.com/o/meterlab.git",
+    runsOn: null,
+    delivery: "queue-pr",
+  });
+  seedHostedOrigins(db, userDataDir);
+  // The usual model at every level a task or a review routes to; the
+  // directed one at premium only, with no sign-in that serves it.
+  new SettingsStore(db).setModelSlots({
+    version: 1,
+    assignments: {
+      [`${MOCK_PROVIDER_ID}/${MOCK_MODEL_ID}`]: ["low", "medium", "high"],
+      [REVIEWER_KEY]: ["premium"],
+    },
+    seen: [`${MOCK_PROVIDER_ID}/${MOCK_MODEL_ID}`, REVIEWER_KEY],
+  });
+  db.close();
+  const now = Date.now();
+  const knowledge = KnowledgeStore.open(join(userDataDir, "knowledge"));
+  knowledge.saveDirection(
+    {
+      id: "d:review-waits",
+      scope: "repo-meterlab",
+      text: DIRECTION,
+      origin: "captain-turn",
+      revision: 1,
+      retired: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+    "publish",
+    "The captain's words.",
+  );
+  knowledge.close();
+  jev = await startStubJev();
+  launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [carefulReviewChoice],
+    userDataDir,
+    modelsJson: twoModelsJson,
+    env: { ...github.env, ...SHORT_TICK, INFINITARY_JEV_URL: jev.url },
+  });
+  await launched.page.evaluate(
+    (key) => window.infinitary.models.setDecisionKey("jev", key),
+    STUB_KEY,
+  );
+  await launched.page.evaluate(
+    (version) =>
+      window.infinitary.models.setDecisions({
+        version: 1,
+        answerer: { kind: "native", id: "jev" },
+        egress: { jev: { enabled: true, consentedVersion: version } },
+      }),
+    DECISION_APPROVAL_VERSION,
+  );
+});
+
+test.afterAll(async () => {
+  await launched.close();
+  await github.close();
+  // A held answer left open would keep the stand-in's server from closing.
+  for (const asked of jev.asked) asked.release();
+  await new Promise<void>((resolve) => jev.server.close(() => resolve()));
+});
+
+/** One more save point on the builder's branch, as its own commit would be. */
+function commitOnBranch(branch: string, subject: string): string {
+  const tip = git(repoDir, "rev-parse", `refs/heads/${branch}`);
+  const next = git(repoDir, "commit-tree", `${tip}^{tree}`, "-p", tip, "-m", subject);
+  git(repoDir, "update-ref", `refs/heads/${branch}`, next, tip);
+  return next;
+}
+
+async function steer(message: string): Promise<void> {
+  const input = promptInput(launched.page);
+  await input.click();
+  await input.fill(`${STEER_PROMPT_MARKER}${CHOICE_TITLE}: ${message}`);
+  await input.press("Enter");
+}
+
+async function boardRow(match: (task: TaskView) => boolean): Promise<TaskView> {
+  const find = async () =>
+    (await launched.page.evaluate(() => window.infinitary.tasks.board())).tasks.find(match) ?? null;
+  await expect.poll(find, { timeout: 30_000 }).not.toBeNull();
+  return (await find()) as TaskView;
+}
+
+async function notesOf(taskId: string): Promise<string[]> {
+  const detail = await launched.page.evaluate((id) => window.infinitary.tasks.detail(id), taskId);
+  return detail.events.filter((event) => event.kind === "note").map((event) => event.text);
+}
+
+/**
+ * The wakes that tell the first mate the app could not start a review, one
+ * per turn it opened: a turn's later requests, after its tool calls, carry
+ * the same wake again and count no more.
+ */
+function refusalWakes(): string[] {
+  return (launched.mockProvider?.requestBodies() ?? [])
+    .filter((body) => body.includes(FIRSTMATE_PERSONA))
+    .map((body) => latestServedTurn(body))
+    .filter((turn) => turn && turn.toolResults.length === 0)
+    .flatMap((turn) => turn?.segments ?? [])
+    .map((segment) => segment.body)
+    .filter((segment) => segment.includes(REFUSAL_WAKE));
+}
+
+test("a ready report's review that waits on a directed model refuses once, for the current version only, and the first mate's retry starts it", async () => {
+  const { page } = launched;
+  await resizeWindow(launched.app, page, { width: 1280, height: 900 });
+  const input = promptInput(page);
+  await input.click();
+  await input.fill(`${SPAWN_PROMPT_MARKER} ${CHOICE_TITLE}`);
+  await input.press("Enter");
+  const builder = await boardRow((task) => task.title === CHOICE_TITLE);
+  await expect(startedLine(page, builder.key)).toBeVisible({ timeout: 30_000 });
+  const branch = (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id)).repo
+    ?.branch;
+  if (!branch) throw new Error("The started builder has no branch.");
+
+  // 1. A first ready report: the app asks which model reviews, and the
+  //    answer is still out.
+  const head = commitOnBranch(branch, "fix: await the flush before the read");
+  await steer(FIRST_READY.steer);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+  const question = jev.asked[0];
+  expect(question?.state.standing_directions).toContain(DIRECTION);
+  expect(question?.state.model_2 ?? question?.state.model_1).toContain("cannot review now");
+
+  // 2. A newer ready report at the same commit replaces that report's offer
+  //    before the answer comes: only the report, not the version, tells them apart.
+  await steer(SECOND_READY.steer);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
+  const waiting = m.recordNoteCarefulReviewWaiting({
+    at: head.slice(0, 7),
+    model: REVIEWER_ID,
+  });
+
+  // 3. The late answer for the replaced report comes first, then the current
+  //    one, which says wait: one note on the task and one wake to the first
+  //    mate, with no review filed by the app.
+  jev.asked[0]?.release();
+  jev.asked[1]?.release();
+  await expect.poll(() => notesOf(builder.id), { timeout: 30_000 }).toContainEqual(waiting);
+  await expect.poll(() => refusalWakes().length, { timeout: 60_000 }).toBe(1);
+  expect(refusalWakes()[0]).toContain(head.slice(0, 7));
+
+  // 4. The first mate asks for the review on the usual model, as the wake
+  //    tells it to, and the review starts at the current version.
+  const review = await boardRow((task) => task.reviewOf === builder.id);
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() =>
+      (launched.mockProvider?.requestBodies() ?? []).some(
+        (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${head}`),
+      ),
+    )
+    .toBe(true);
+  // The replaced report's late answer was processed long before the retry's review opened.
+  expect((await notesOf(builder.id)).filter((note) => note === waiting)).toHaveLength(1);
+  expect(refusalWakes()).toHaveLength(1);
+  await page.screenshot({ path: test.info().outputPath("evidence/careful-review-refusal.png") });
+});
