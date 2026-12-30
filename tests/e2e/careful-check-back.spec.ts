@@ -241,7 +241,10 @@ test("a Careful builder's reports while its work runs start no review; its next 
     await expect
       .poll(() =>
         (launched.mockProvider?.requestBodies() ?? []).some(
-          (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${last}`),
+          (body) =>
+            body.includes(REVIEW_BRIEF_OPENING) &&
+            body.includes(`head ${last}`) &&
+            body.includes(`${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}`),
         ),
       )
       .toBe(true);

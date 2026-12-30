@@ -11,10 +11,10 @@ import { calledTool, sinceLastUser } from "../providerRequest";
 
 /**
  * A Careful builder whose app-started review waits on a model a standing
- * direction names. The builder reports a committed version plainly, twice,
- * with a commit before each; the first mate's stand-in answers the app's
- * refusal wake by asking for the review again on the usual model, which is
- * what that wake tells it to do.
+ * direction names. The builder reports twice at one commit; the first mate's
+ * stand-in answers the app's refusal wake by asking for the review on the
+ * usual model with an explicit override, which is what that wake tells it to
+ * do.
  */
 
 export const CHOICE_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with a waiting review`;
@@ -45,7 +45,7 @@ export const SECOND_READY = {
   report: "The second meter fix is committed and ready for its Careful review.",
 } as const;
 
-/** The model the first mate's retry names, which the usual rules serve. */
+/** The model the scripted first mate's retry names, which the usual rules serve. */
 export const RETRY_MODEL = "fm-mock/mock-1";
 
 export const carefulReviewChoice: Scenario = () => (request) => {
