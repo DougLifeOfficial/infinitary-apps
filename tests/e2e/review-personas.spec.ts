@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { ACTIONS } from "../../src/shared/actions";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { askFirstmate } from "./lastTurn";
 import { launchApp } from "./launch";
+import { APP_CATALOG_PROMPT_MARKER } from "./mockProvider";
 import { heroShot } from "./pictures";
 import { openProject } from "./projects";
+import { feedLine } from "./rails";
 import { focusOn, pressKey, pressWindowKey, typeInto, untilFocused } from "./windowKeys";
 
 /**
@@ -13,6 +17,7 @@ import { focusOn, pressKey, pressWindowKey, typeInto, untilFocused } from "./win
  */
 const NAME = "Payments";
 const ADDED = " and refunds";
+const TEXT = "Every charge must be idempotent.";
 
 test("a project's review personas are created, edited and deleted by keys alone", async () => {
   const launched = await launchApp({ withMockProvider: true });
@@ -42,7 +47,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await typeInto(when, "src/payments/**\n*.sql");
     const text = editor.getByLabel(m.settingsProjectsPersonasText());
     await pressKey(when, "Tab");
-    await typeInto(text, "Every charge must be idempotent.");
+    await typeInto(text, TEXT);
     await pressKey(text, "Tab");
     const save = editor.getByRole("button", { name: m.settingsProjectsPersonasSave() });
     await untilFocused(save);
@@ -53,15 +58,19 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(row).toContainText(NAME);
     await expect(row).toContainText("src/payments/**, *.sql");
     await expect(create).toBeFocused();
+    // The saved instructions read without entering the write form.
+    const instructions = row.locator("[data-review-persona-text]");
+    await pressKey(instructions.locator("summary"), "Enter");
+    await expect(instructions).toContainText(TEXT);
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([
       {
         repoId: repo.id,
         personas: [
           {
-            id: "payments",
+            id: expect.stringMatching(/^payments-[0-9a-f]{8}$/),
             name: NAME,
             when: ["src/payments/**", "*.sql"],
-            text: "Every charge must be idempotent.",
+            text: TEXT,
           },
         ],
       },
@@ -99,6 +108,33 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await pressKey(confirm, "Enter");
     await expect(row).toHaveCount(0);
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
+    expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
+
+    // The first mate does the same through the asked catalog action, and its line reads in Activity.
+    const ask = (action: string, value: Record<string, unknown>) =>
+      askFirstmate(page, APP_CATALOG_PROMPT_MARKER + JSON.stringify({ action, value }));
+    await ask("review-persona", {
+      repoId: repo.id,
+      name: "Secrets",
+      when: [],
+      text: "No keys in the change.",
+    });
+    await expect(
+      feedLine(page, ACTIONS["review-persona"].done({ change: "saved", name: "Secrets" })),
+    ).toBeVisible();
+    const [asked] = await page.evaluate(() => window.infinitary.settings.reviewPersonas());
+    expect(asked?.personas).toEqual([
+      {
+        id: expect.stringMatching(/^secrets-[0-9a-f]{8}$/),
+        name: "Secrets",
+        when: [],
+        text: "No keys in the change.",
+      },
+    ]);
+    await ask("review-persona-delete", { repoId: repo.id, id: asked?.personas[0]?.id });
+    await expect(
+      feedLine(page, ACTIONS["review-persona-delete"].done({ change: "deleted", name: "Secrets" })),
+    ).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
   } finally {
     await launched.close();

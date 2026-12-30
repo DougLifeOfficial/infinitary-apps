@@ -82,4 +82,18 @@ describe("the built-in runbooks' words", () => {
       panels: ["My batches"],
     });
   });
+
+  it("word a project's review personas runbook in the app's language around the project's own name", () => {
+    const book = {
+      id: "review-personas-shop-repo-a1b2c3",
+      name: "Shop",
+      description: "",
+      source: "personal" as const,
+    };
+    expect(inLanguage("de", () => runbookName(book))).toBe("Review-Personas: Shop");
+    expect(inLanguage("de", () => runbookDescription(book))).toMatch(
+      /^Was ein Review dieses Projekts/,
+    );
+    expect(inLanguage(SOURCE_LANGUAGE, () => runbookName(book))).toBe("Review personas: Shop");
+  });
 });

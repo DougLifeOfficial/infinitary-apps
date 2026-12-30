@@ -101,7 +101,10 @@ export function plainSettingsChannels(
       return services.runbooks.list();
     },
     // A project repository's review personas (docs/runbooks.md, "Review personas").
-    "inf:settings:review-personas:get": () => services.reviewPersonas.all(),
+    "inf:settings:review-personas:get": (repoId?: string) =>
+      repoId === undefined
+        ? services.reviewPersonas.all()
+        : [{ repoId, personas: services.reviewPersonas.list(repoId) }],
     "inf:settings:review-personas:save": (repoId: string, draft: ReviewPersonaDraft) =>
       services.reviewPersonas.save(repoId, draft),
     "inf:settings:review-personas:delete": (repoId: string, id: string) =>

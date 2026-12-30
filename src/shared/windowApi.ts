@@ -1169,7 +1169,7 @@ export type FirstmateApi = SignInsApi & {
     applyProjectPanel: (id: string, commit: string) => Promise<ProjectPanelView[]>;
     removeRunbook: (id: string) => Promise<RunbookView[]>;
     /** Each project repository's review personas (docs/runbooks.md, "Review personas"). */
-    reviewPersonas: () => Promise<ProjectReviewPersonas[]>;
+    reviewPersonas: (repoId?: string) => Promise<ProjectReviewPersonas[]>;
     saveReviewPersona: (repoId: string, draft: ReviewPersonaDraft) => Promise<ReviewPersonaChange>;
     deleteReviewPersona: (repoId: string, id: string) => Promise<ReviewPersonaChange>;
     /** Starts the task that shares one of the captain's own panels or runbooks, or takes its listing back (docs/listing-share.md). */

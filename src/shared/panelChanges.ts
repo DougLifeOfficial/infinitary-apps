@@ -156,8 +156,11 @@ export const PANEL_CHANGES = {
   notifications: true,
   runbook: true,
   "runbook-copy": true,
-  "review-persona": true,
-  "review-persona-delete": true,
+  "review-persona": [
+    "ruling",
+    "A project's review personas change in Settings → Projects or by asking the first mate, never from a panel",
+  ],
+  "review-persona-delete": ["destructive", "Deletes a project's review persona for good"],
   "personal-resources": true,
   "window-wash": true,
   "window-size": true,

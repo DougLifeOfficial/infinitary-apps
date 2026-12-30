@@ -720,9 +720,11 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:settings:runbooks:remove", () =>
           invoke("inf:settings:runbooks:remove", id),
         ),
-      reviewPersonas: () =>
+      reviewPersonas: (repoId) =>
         readableRequest("inf:settings:review-personas:get", () =>
-          invoke("inf:settings:review-personas:get"),
+          repoId === undefined
+            ? invoke("inf:settings:review-personas:get")
+            : invoke("inf:settings:review-personas:get", repoId),
         ),
       saveReviewPersona: (repoId, draft) =>
         readableRequest("inf:settings:review-personas:save", () =>

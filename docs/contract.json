@@ -160193,8 +160193,13 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "array",
@@ -181337,8 +181342,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",
@@ -182056,8 +182059,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",
@@ -182991,8 +182992,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",
@@ -220395,8 +220394,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",
@@ -221114,8 +221111,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",
@@ -221909,8 +221904,6 @@
                       "notifications",
                       "runbook",
                       "runbook-copy",
-                      "review-persona",
-                      "review-persona-delete",
                       "personal-resources",
                       "window-wash",
                       "window-size",

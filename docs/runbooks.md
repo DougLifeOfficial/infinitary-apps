@@ -326,17 +326,23 @@ Only the folders a manifest lists in `panels` show as panels; panel source or pa
 A review persona is a crew section that names a `persona` (`runbookSectionSchema`, `src/shared/runbooks.ts`) and whose `when` selects kind `review`: the person's own words for what a review of one project also checks.
 A section without `persona` serves as it always did; one with it is served the same way, headed `Review persona: <name>` in the text the reviewer is given, so the reviewer and its findings can say which persona spoke.
 Its `when.changes` patterns are the files that bring it into a review ("Reach by file names"); with none, it joins every review of its repository.
+Either way a persona rides the review's brief with the other file-reached sections (`Runbooks.reviewSections`), never the session's first prompt, so a reused review's next round carries an edited persona's text and drops a deleted one; `crew` leaves personas out so each is served once.
 
-Settings → Projects shows each repository's personas on its page, under Review personas: each one's name, when it applies and its text, with Create, Edit and Delete (Delete asks once, with Cancel focused).
+Settings → Projects shows each repository's personas on its page, under Review personas: each one's name, when it applies and its text (folded under a native disclosure, so long instructions stay out of the way), with Create, Edit and Delete (Delete asks once, with Cancel focused).
+While a save or delete is pending the controls it would race are locked, and a refused delete returns focus to the list.
+The page reads its own repository's personas, and a read that fails shows a failed-load line with no Create, never an empty list; it reads again when its window returns and when the runbooks change, and an edit or delete naming a persona that is gone is refused, not applied to a new one.
 Every control is a native button or field, Escape leaves an open editor and focus returns to the control that opened it.
 The first mate does the same on the captain's words through the asked catalog actions `review-persona` (create without an id, edit with one) and `review-persona-delete`, which carry the same channels (`inf:settings:review-personas:get`, `save`, `delete`).
 
 `ReviewPersonas` (`src/core/runbooks/reviewPersonas.ts`) is the only writer.
-A repository's personas are one personal runbook, `review-personas-<repository id>-<hash>`, in the personal workspace's `runbooks/` folder, limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per persona, named by the persona's id, which stays when it is renamed.
+A repository's personas are one personal runbook, `review-personas-<repository id>-<hash>`, in the personal workspace's `runbooks/` folder, limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per persona, named by the persona's id: the name's slug and a random tail, never given twice and kept when it is renamed.
+The runbook's name is the repository's name and its description is empty, since `runbookName` and `runbookDescription` (`src/shared/runbookWords.ts`) word a persona runbook in the app's language wherever Runbooks lists it.
 It is on from its first persona, since an absent switch reads as on, and the folder goes with the last persona.
 Each save writes the text before the manifest, the manifest by rename, and tells `Runbooks` to read the folder again, so an edit serves from the next review.
 A name is unique within a repository, case aside.
-An unreadable manifest is never overwritten.
+The folder is the writer's only when it passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment), its manifest carries this repository's id and project, and it holds personas alone; any other folder at that place is refused as it is, and a read of it fails rather than reading as none.
+A save refuses text naming a tool the app does not have, and puts every file back if the written folder would not pass admission.
+The last persona's delete removes the manifest and its text file only, then the folder when it is empty.
 A policy that sets `disablePersonalResources` refuses every write, as it serves no personal runbook.
 The personas show in Settings → Runbooks under Yours like any personal runbook, where a switch turns them all off for the repository.
 

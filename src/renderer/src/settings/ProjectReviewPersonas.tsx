@@ -1,6 +1,6 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { ReviewPersona } from "@shared/reviewPersonas";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button, Input, TextArea } from "../design";
 import { focusWithRing } from "../design/focus";
 
@@ -29,6 +29,8 @@ const patterns = (when: string) =>
  */
 export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
   const [personas, setPersonas] = useState<ReviewPersona[] | null>(null);
+  /** The project's personas could not be read: never drawn as none, since Create would then look safe. */
+  const [unreadable, setUnreadable] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "rest" });
   const [error, setError] = useState<string | null>(null);
   /** The control that opened the editor or the question, found again by its mark once the row is drawn. */
@@ -36,16 +38,38 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
   const [refocus, setRefocus] = useState(0);
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let live = true;
-    window.infinitary.settings.reviewPersonas().then(
-      (all) => live && setPersonas(all.find((entry) => entry.repoId === repoId)?.personas ?? []),
-      () => live && setPersonas([]),
+  /** Reads this project's personas alone; the answer of a read that a newer one overtook is dropped. */
+  const reads = useRef(0);
+  const load = useCallback(() => {
+    const read = ++reads.current;
+    window.infinitary.settings.reviewPersonas(repoId).then(
+      (all) => {
+        if (read !== reads.current) return;
+        setUnreadable(false);
+        setPersonas(all.find((entry) => entry.repoId === repoId)?.personas ?? []);
+      },
+      () => {
+        if (read !== reads.current) return;
+        setUnreadable(true);
+        setPersonas(null);
+      },
     );
-    return () => {
-      live = false;
-    };
   }, [repoId]);
+  // Another window or the first mate may have changed them: read again when this
+  // window is back and whenever the runbooks change, never over an open editor.
+  const resting = phase.kind === "rest";
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => {
+    if (!resting) return;
+    const stop = window.infinitary.settings.onAddedChange(load);
+    window.addEventListener("focus", load);
+    return () => {
+      stop();
+      window.removeEventListener("focus", load);
+    };
+  }, [resting, load]);
 
   useEffect(() => {
     if (refocus === 0) return;
@@ -82,6 +106,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
             caught instanceof Error ? caught.message : m.settingsProjectsPersonasSaveFailed(),
           );
           setPhase({ kind: "editing", draft });
+          load();
         },
       );
   };
@@ -99,6 +124,8 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
           caught instanceof Error ? caught.message : m.settingsProjectsPersonasDeleteFailed(),
         );
         setPhase({ kind: "rest" });
+        setRefocus((n) => n + 1);
+        load();
       },
     );
   };
@@ -113,6 +140,15 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
       <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
         {m.settingsProjectsPersonasNote()}
       </div>
+      {unreadable && (
+        <div
+          role="status"
+          data-review-personas-unreadable=""
+          style={{ fontSize: "var(--text-sm)", color: "var(--danger)" }}
+        >
+          {m.settingsProjectsPersonasLoadFailed()}
+        </div>
+      )}
       {personas?.length === 0 && !editing && (
         <div
           data-review-personas-empty=""
@@ -147,6 +183,24 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
                     ? m.settingsProjectsPersonasEvery()
                     : m.settingsProjectsPersonasTouching({ files: persona.when.join(", ") })}
               </div>
+              <details data-review-persona-text="">
+                <summary
+                  style={{ fontSize: "var(--text-xs)", color: "var(--fg-2)", cursor: "pointer" }}
+                >
+                  {m.settingsProjectsPersonasText()}
+                </summary>
+                <div
+                  style={{
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                    fontSize: "var(--text-sm)",
+                    color: "var(--fg-2)",
+                    padding: "4px 0",
+                  }}
+                >
+                  {persona.text}
+                </div>
+              </details>
             </div>
             {asking ? (
               <span key="asking" style={{ display: "flex", gap: 8, flexShrink: 0 }}>
@@ -175,6 +229,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
                   <Button
                     variant="secondary"
                     size="sm"
+                    disabled={phase.kind === "deleting"}
                     aria-label={m.settingsProjectsPersonasEditNamed({ name: persona.name })}
                     data-persona-control={`edit:${persona.id}`}
                     onClick={() =>
@@ -194,6 +249,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
                   <Button
                     variant="danger"
                     size="sm"
+                    disabled={phase.kind === "deleting"}
                     aria-label={m.settingsProjectsPersonasDeleteNamed({ name: persona.name })}
                     data-persona-control={`delete:${persona.id}`}
                     onClick={() => {
@@ -224,7 +280,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
           {error}
         </div>
       )}
-      {!editing && phase.kind === "rest" && (
+      {!editing && phase.kind === "rest" && !unreadable && personas !== null && (
         <div>
           <Button
             variant="secondary"
@@ -289,6 +345,7 @@ function PersonaEditor({
           autoFocus
           value={value.name}
           maxLength={80}
+          readOnly={saving}
           onChange={(event) => setValue({ ...value, name: event.target.value })}
           onSend={submit}
         />
@@ -302,6 +359,7 @@ function PersonaEditor({
           rows={3}
           mono
           value={value.when}
+          readOnly={saving}
           aria-describedby={`${ids}-hint`}
           onChange={(event) => setValue({ ...value, when: event.target.value })}
         />
@@ -317,6 +375,7 @@ function PersonaEditor({
           id={`${ids}-text`}
           rows={8}
           value={value.text}
+          readOnly={saving}
           onChange={(event) => setValue({ ...value, text: event.target.value })}
         />
       </div>

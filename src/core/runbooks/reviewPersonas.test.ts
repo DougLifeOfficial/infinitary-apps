@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { describe, expect, it } from "vitest";
@@ -72,8 +72,10 @@ describe("review personas", () => {
     personas.save("shop-repo", { name: "Always", when: [], text: "Read the whole change." });
     const facts = review("shop-repo", ["README.md"]);
     const served = "Review persona: Always\n\nRead the whole change.";
-    expect(books.crewSections(facts)).toContain(served);
-    expect(books.crewSections(review("site-repo", ["README.md"]))).not.toContain(served);
+    // Served once, on the per-round path: a reused review's handoff replaces it there when it is edited.
+    expect(books.reviewSections(facts)).toEqual([served]);
+    expect(books.crewSections(facts)).not.toContain(served);
+    expect(books.reviewSections(review("site-repo", ["README.md"]))).toEqual([]);
   });
 
   it("serves an edit from the next read, keeping the persona's id through a rename", () => {
@@ -111,7 +113,7 @@ describe("review personas", () => {
     expect(manifest.projects).toEqual(["shop-repo"]);
     expect(manifest.crew).toEqual([
       {
-        file: "payments.md",
+        file: expect.stringMatching(/^payments-[0-9a-f]{8}\.md$/),
         persona: "Payments",
         when: { kind: ["review"], changes: payments.when },
       },
@@ -138,5 +140,65 @@ describe("review personas", () => {
       ["site-repo", ["Links"]],
     ]);
     expect(heard()).toBe(2);
+  });
+
+  it("never gives a deleted persona's id to a new one, so a stale window's edit is refused", () => {
+    const { personas } = setup();
+    const old = personas.save("shop-repo", payments).personas[0] as ReviewPersona;
+    personas.delete("shop-repo", old.id);
+    const again = personas.save("shop-repo", payments).personas[0] as ReviewPersona;
+    expect(again.id).not.toBe(old.id);
+    expect(() => personas.save("shop-repo", { ...old, text: "stale" })).toThrow(
+      m.settingsProjectsPersonasGone(),
+    );
+    expect(() => personas.delete("shop-repo", old.id)).toThrow(m.settingsProjectsPersonasGone());
+    expect(personas.list("shop-repo")).toEqual([again]);
+  });
+
+  it("leaves a folder that is not its own untouched and says so, rather than reading it as no personas", () => {
+    const { personal, personas } = setup();
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    mkdirSync(folder, { recursive: true });
+    const foreign = JSON.stringify({
+      id: "someone-elses",
+      name: "Notes",
+      description: "Not the personas",
+      author: "You",
+      version: "1.0.0",
+    });
+    writeFileSync(join(folder, "runbook.json"), foreign);
+    expect(() => personas.save("shop-repo", payments)).toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(() => personas.list("shop-repo")).toThrow(m.settingsProjectsPersonasFolderTaken());
+    expect(personas.all()).toEqual([]);
+    expect(readFileSync(join(folder, "runbook.json"), "utf8")).toBe(foreign);
+    expect(readdirSync(folder)).toEqual(["runbook.json"]);
+  });
+
+  it("refuses text the runbook rules would reject and keeps the earlier persona serving", () => {
+    const { personal, books, personas, review } = setup();
+    const saved = personas.save("shop-repo", payments).personas[0] as ReviewPersona;
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    const before = readdirSync(folder).sort();
+    expect(() =>
+      personas.save("shop-repo", { ...saved, text: "Use {{tool:not_a_tool}} first." }),
+    ).toThrow(m.settingsProjectsPersonasTextRefused({ tool: "not_a_tool" }));
+    expect(() =>
+      personas.save("shop-repo", { name: "Other", when: [], text: "Use {{tool:not_a_tool}}." }),
+    ).toThrow(m.settingsProjectsPersonasTextRefused({ tool: "not_a_tool" }));
+    expect(readdirSync(folder).sort()).toEqual(before);
+    expect(books.reviewSections(review("shop-repo", ["a.sql"]))).toEqual([
+      "Review persona: Payments\n\nCheck that every charge is idempotent.",
+    ]);
+  });
+
+  it("removes only its own files when the last persona goes", () => {
+    const { personal, personas } = setup();
+    const only = personas.save("shop-repo", payments).personas[0] as ReviewPersona;
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    writeFileSync(join(folder, "notes.md"), "The person's own notes.");
+    personas.delete("shop-repo", only.id);
+    expect(readdirSync(folder)).toEqual(["notes.md"]);
   });
 });

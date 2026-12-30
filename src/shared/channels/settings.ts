@@ -25,11 +25,6 @@ import {
 } from "../outputReport";
 import { workedOwnThemeSchema } from "../ownColorThemes";
 import {
-  projectReviewPersonasSchema,
-  reviewPersonaChangeSchema,
-  reviewPersonaDraftSchema,
-} from "../reviewPersonas";
-import {
   ownListChangeSchema,
   ownListJoinedSchema,
   ownListRemovalSchema,
@@ -45,6 +40,11 @@ import {
   shellPreferencesSchema,
 } from "../preferences";
 import { projectPanelViewSchema } from "../projectPanels";
+import {
+  projectReviewPersonasSchema,
+  reviewPersonaChangeSchema,
+  reviewPersonaDraftSchema,
+} from "../reviewPersonas";
 import { runbookViewSchema } from "../runbooks";
 import { settingsShowSchema } from "../settingsShow";
 import {
@@ -457,7 +457,8 @@ export const settingsChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    // With a repository's id, that repository's alone, and a refusal rather than an empty list when it cannot be read.
+    request: z.tuple([z.string().optional()]),
     response: z.array(projectReviewPersonasSchema),
   },
   /** Creates a review persona (no id) or edits one, as the first mate's review-persona does. */

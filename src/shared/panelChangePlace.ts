@@ -59,8 +59,6 @@ const PLACES: Readonly<Record<PanelChangeName, PanelChangePlace>> = {
   notifications: "shared",
   runbook: "shared",
   "runbook-copy": "shared",
-  "review-persona": "shared",
-  "review-persona-delete": "shared",
   "personal-resources": "shared",
   "window-wash": "window",
   "window-size": "window",

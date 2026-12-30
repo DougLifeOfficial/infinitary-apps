@@ -935,17 +935,20 @@ export class Runbooks {
   }
   /**
    * The crew sections a review is served for the files its change touches
-   * (`when.changes`), which ride its brief rather than its prompt, since a
-   * later round may touch a file the first did not (docs/review-handoffs.md).
+   * (`when.changes`) and every review persona, which ride its brief rather
+   * than its prompt, since a later round may touch a file the first did not
+   * and a persona edited between rounds must replace its earlier text
+   * (docs/review-handoffs.md). A persona is never in `crew`'s text, so each
+   * is served once, on this path.
    */
   reviewSections(
     facts: RunbookFacts & { changes: readonly string[] },
     serving: CrewServing = {},
   ): string[] {
     return this.sectionTexts(
-      this.crewEntries(facts, serving).map(({ entry, sections }) => ({
+      this.crewEntries(facts, serving, true).map(({ entry, sections }) => ({
         entry,
-        sections: sections.filter((section) => section.when?.changes),
+        sections: sections.filter((section) => section.when?.changes || section.persona),
       })),
     );
   }
@@ -960,6 +963,7 @@ export class Runbooks {
   private crewEntries(
     facts: RunbookFacts,
     serving: CrewServing,
+    personas = false,
   ): { entry: Entry | ProjectEntry; sections: ReturnType<typeof crewSectionsOf> }[] {
     return this.active(facts.project, false, serving)
       .filter(
@@ -968,8 +972,8 @@ export class Runbooks {
       )
       .map((entry) => ({
         entry,
-        sections: crewSectionsOf(entry.manifest).filter((section) =>
-          runbookMatches(section.when, facts),
+        sections: crewSectionsOf(entry.manifest).filter(
+          (section) => (personas || !section.persona) && runbookMatches(section.when, facts),
         ),
       }));
   }

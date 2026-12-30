@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { fileNamePatternSchema } from "./fileNamePatterns";
 
+/** The start of the id of a project's persona runbook, which Settings words itself (`runbookWords.ts`). */
+export const REVIEW_PERSONA_RUNBOOK_PREFIX = "review-personas-";
+
 /**
  * One review persona as Settings -> Projects and the first mate's `review-persona`
  * action carry it: a crew section of the project's personal runbook that a

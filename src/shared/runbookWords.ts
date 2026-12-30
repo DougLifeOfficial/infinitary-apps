@@ -1,5 +1,6 @@
 import { APP_PANEL_TITLE_WORDS } from "./appPanelWords.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { REVIEW_PERSONA_RUNBOOK_PREFIX } from "./reviewPersonas.ts";
 import type { RunbookView } from "./runbooks.ts";
 
 /** The Runbooks tab's words, shared with its keyboard journeys. */
@@ -125,11 +126,18 @@ function builtinWords(book: Pick<RunbookView, "id" | "source">) {
 
 /** A runbook's name as Settings shows it: a built-in's in the app's words, any other as its author wrote it. */
 export function runbookName(book: Pick<RunbookView, "id" | "name" | "source">): string {
+  if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookName({ name: book.name });
   return builtinWords(book)?.name() ?? book.name;
 }
 
 export function runbookDescription(book: ShownRunbook): string {
+  if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookDescription();
   return builtinWords(book)?.description() ?? book.description;
+}
+
+/** A project's review personas runbook, which the app writes: its manifest holds the project's name and no words of its own. */
+function isPersonaRunbook(book: Pick<RunbookView, "id" | "source">): boolean {
+  return book.source === "personal" && book.id.startsWith(REVIEW_PERSONA_RUNBOOK_PREFIX);
 }
 
 /** The titles of the panels a runbook shows, a built-in's in the app's words. */
