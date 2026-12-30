@@ -115,7 +115,10 @@ a known account's own sign-in and Not now take no part.
 A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
 so it is unchosen when `use-on.json` holds no entry for it or an `unread` one, or cannot be read,
 through an interruption,
-a failed write and a restart;
+a failed write and a restart,
+and after the add has finished:
+the file stays until the captain has chosen for every such connection,
+so an unreadable `use-on.json` leaves it unchosen and captain-only while older connections read unread;
 a saved list for it is the captain's choice and wins.
 The door then marks each row that appeared while it ran,
 once each,

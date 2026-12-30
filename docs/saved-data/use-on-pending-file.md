@@ -9,7 +9,11 @@ is not a panel's offer and is not in the list came in under that add and is unch
 whether `use-on.json` holds no entry for it,
 an `unread` one or cannot be read;
 a saved list for it is the choice and wins.
-When the add has finished and no such connection is owed an entry in `use-on.json` (each has its `unchosen` entry, a saved choice, or is gone), the file is written as `{}`.
+The file stays after the add finishes, for as long as any such connection waits for the captain's first choice,
+so a `use-on.json` that later cannot be read still leaves that connection unchosen, with the empty picker and no first Use on from the first mate,
+while connections that were there before read `unread` and keep ordinary recovery.
+The captain's choice, Selected projects or All projects, adds the connection to the list;
+when none waits, the file is written as `{}`.
 The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot.
 The captain's All projects for such a connection saves its `unchosen` entry first where it holds anything else,
 adds it to the list,

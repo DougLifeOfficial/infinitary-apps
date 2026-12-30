@@ -200,9 +200,11 @@ export class ConnectionUseOnGate {
   private begin(before: ReadonlySet<string>): void {
     if (this.doors.size > 0) return;
     try {
-      // What an interrupted add left unrecorded is recorded first, so the list below never forgets it.
+      // What an interrupted add left unrecorded is recorded first, and a row still waiting for its first
+      // choice stays out of the list, so the list below never forgets it.
       this.settle(true);
-      this.options.store.writeUseOnPending([...before]);
+      const waiting = new Set(this.owedFirstChoice());
+      this.options.store.writeUseOnPending([...before].filter((id) => !waiting.has(id)));
     } catch {
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
@@ -236,9 +238,41 @@ export class ConnectionUseOnGate {
         for (const row of owed) all[row.connection.id] = "unchosen";
         this.options.store.writeUseOn(all);
       }
-      this.options.store.writeUseOnPending(undefined);
+      // The list is the record of a first choice the captain has not made, so it stays until each is made.
+      if (this.owedFirstChoice().length === 0) this.options.store.writeUseOnPending(undefined);
     } catch (error) {
       if (strict) throw error;
+    }
+  }
+
+  /** The rows that came in under an add and still wait for the captain's first choice. */
+  private owedFirstChoice(): string[] {
+    const all = this.options.store.readUseOn();
+    return this.options
+      .rows()
+      .filter((row) => {
+        const entry = all?.[row.connection.id];
+        return (
+          integrationTakesUseOn(row.binding.kind) &&
+          this.awaiting(row.connection.id) &&
+          (entry === undefined || entry === "unread" || entry === "unchosen")
+        );
+      })
+      .map((row) => row.connection.id);
+  }
+
+  /**
+   * A first choice, once saved, leaves the saved list: the row joins it, so a
+   * record that later cannot be read never makes it unchosen again, and the
+   * list goes when no row waits. Best effort: the choice itself is saved.
+   */
+  private leaveFirstChoice(id: string): void {
+    try {
+      const before = this.options.store.readUseOnPending();
+      if (before && !before.has(id)) this.options.store.writeUseOnPending([...before, id]);
+      if (this.owedFirstChoice().length === 0) this.options.store.writeUseOnPending(undefined);
+    } catch {
+      // The entry already says what the captain chose.
     }
   }
 
@@ -436,6 +470,7 @@ export class ConnectionUseOnGate {
     if (saved) {
       all[id] = saved;
       this.options.store.writeUseOn(all);
+      this.leaveFirstChoice(id);
       return;
     }
     // A row that came in under an add keeps the denial its readers honor until the one write that drops it:
@@ -452,6 +487,7 @@ export class ConnectionUseOnGate {
     } else if (all[id] === undefined) return;
     delete all[id];
     this.options.store.writeUseOn(all);
+    this.leaveFirstChoice(id);
   }
 
   /**

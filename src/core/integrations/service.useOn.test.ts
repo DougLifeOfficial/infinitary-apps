@@ -539,6 +539,34 @@ describe("Use on for a connection", () => {
     expect(new IntegrationSettingsStore(root).readUseOn()?.["mcp-notes-3"]).toBeUndefined();
   });
 
+  it("keeps a finished add's first choice the captain's while the scope file cannot be read, and older connections keep ordinary recovery", async () => {
+    const { root, service, row, addNew } = setup();
+    await addNew("Fresh notes");
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    expect(row("Fresh notes")).toMatchObject({ takesUseOn: true, useOnUnchosen: true });
+    expect(() => service.useOn.refuseUnchosen(row("Fresh notes").id)).toThrow(
+      /first choice|chooses|captain/i,
+    );
+    expect(row("Notes")).toMatchObject({ takesUseOn: true, useOnUnread: true });
+    expect(() => service.useOn.refuseUnchosen(row("Notes").id)).not.toThrow();
+    // The captain's save starts the record again; only the older connection stays unread.
+    service.configure(row("Fresh notes").id, { useOn: ["acme-api"] });
+    expect(row("Fresh notes").useOn).toEqual(["acme-api"]);
+    expect(row("Notes")).toMatchObject({ useOnUnread: true });
+  });
+
+  it("drops the saved list once every first choice is made, All projects included", async () => {
+    const { root, service, row, addNew } = setup();
+    await addNew("Fresh notes");
+    const store = new IntegrationSettingsStore(root);
+    expect(store.readUseOnPending()).toBeDefined();
+    service.configure(row("Fresh notes").id, { useOn: null });
+    expect(store.readUseOnPending()).toBeUndefined();
+    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    expect(row("Fresh notes")).toMatchObject({ useOnUnread: true });
+  });
+
   it("keeps a first choice the captain saved while its add is still running, and a late removal of an old row never erases a replacement's denial", async () => {
     const { root, notes, service, row } = setup();
     let release = () => {};

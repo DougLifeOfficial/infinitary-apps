@@ -481,9 +481,10 @@ export class IntegrationSettingsStore {
    * says otherwise, whether the record has no entry for it, an `unread` one or
    * cannot be read. Undefined when the file holds no list or cannot be read,
    * which protects no connection. It names ids, so a replacement that
-   * reuses a listed id reads as established. An add that did not succeed can leave
-   * the file after its door ends; it is dropped once no entry is owed, not
-   * once every first choice is saved.
+   * reuses a listed id reads as established. The file outlives its add:
+   * it stays while any connection waits for the captain's first choice, so a
+   * record that cannot be read still leaves that connection unchosen, and
+   * goes once none waits.
    */
   readUseOnPending(): ReadonlySet<string> | undefined {
     try {
@@ -496,7 +497,7 @@ export class IntegrationSettingsStore {
     }
   }
 
-  /** Writes the list whole, or with nothing to say (`undefined`) once no entry is owed. */
+  /** Writes the list whole, or with nothing to say (`undefined`) once no connection waits for its first choice. */
   writeUseOnPending(before: readonly string[] | undefined): void {
     this.writeFile(USE_ON_PENDING_FILE, before ? { before: [...before] } : {});
   }
