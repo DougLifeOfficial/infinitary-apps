@@ -81,7 +81,7 @@ export function taskReachService(
     run?: () => IntegrationAnswer | undefined;
   } = {};
   const asks = memoryAsks();
-  const held = memoryReach(asks.revoke);
+  const held = memoryReach(asks.revoke, asks.revokeAll);
   const service = new IntegrationsService({
     bindings: [binding],
     store: new IntegrationSettingsStore(root),

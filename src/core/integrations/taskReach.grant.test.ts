@@ -208,14 +208,59 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.ran).toEqual([]);
   });
 
-  it("refuses a click kept before the mark once the connection was marked and the task given it", async () => {
+  it("ends an ask kept before the mark when the connection is marked, so giving the task it asks nothing back", async () => {
     const w = taskReachService();
     await w.callAs("t-docs", "read_note", { title: "A" });
     expect(w.asks.asks.size).toBe(1);
     w.service.configure("mcp-work-notes", { tasksGiven: true });
     w.give("t-docs", "all");
+    expect(w.asks.asks.size).toBe(0);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("refuses a click kept before the mark once the connection was marked and unmarked while the place started", async () => {
+    const w = taskReachService();
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.asks.asks.size).toBe(1);
+    w.during.prepare = () => {
+      w.service.configure("mcp-work-notes", { tasksGiven: true });
+      w.service.configure("mcp-work-notes", { tasksGiven: false });
+    };
     expect((await clickKept(w)).ok).toBe(false);
     expect(w.ran).toEqual([]);
+  });
+
+  it("keeps an unmarked connection's waiting ask and allowance while it is never marked", async () => {
+    const w = taskReachService();
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    w.service.configure("mcp-work-notes", { paused: false });
+    expect(w.asks.asks.size).toBe(1);
+    expect((await clickKept(w)).ok).toBe(true);
+  });
+
+  it("refuses a taken click whose action was turned off and on again under an all entry before it ran", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    w.during.prepare = () => {
+      w.service.configure("mcp-work-notes", { actions: { read_note: false } });
+      w.service.configure("mcp-work-notes", { actions: { read_note: true } });
+    };
+    expect((await clickKept(w)).ok).toBe(false);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("keeps a taken click for an action that was never off while another action was turned off and on", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    w.during.prepare = () => {
+      w.service.configure("mcp-work-notes", { actions: { send_note: false } });
+      w.service.configure("mcp-work-notes", { actions: { send_note: true } });
+    };
+    expect((await clickKept(w)).ok).toBe(true);
   });
 
   it("refuses a taken click whose action was lost in a narrowing and came back before it ran", async () => {

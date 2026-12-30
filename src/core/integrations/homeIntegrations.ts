@@ -316,6 +316,12 @@ export function startHomeIntegrations(options: {
         options.crew().integrationAsks.withdrawReached(taskId, connection, keep);
         tasks.delivery.revokeIntegrationYeses(taskId, connection, keep);
       },
+      revokeAll: (connection) => {
+        for (const record of tasks.listLive()) {
+          options.crew().integrationAsks.withdrawReached(record.id, connection, () => false);
+          tasks.delivery.revokeIntegrationYeses(record.id, connection, () => false);
+        }
+      },
       note: (taskId, text) => tasks.note(taskId, text, { news: false, feed: true, actor: "host" }),
       audit: (taskId, event) => options.audit?.(taskId, { name: "integration.reach", ...event }),
     },

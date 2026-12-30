@@ -60,6 +60,8 @@ export interface TaskReachHost {
    * that asks again.
    */
   revoke(taskId: string, connection: string, keep: (action: string) => boolean): void;
+  /** The same for every open task, for the approvals that began before the connection was marked. */
+  revokeAll(connection: string): void;
   /** One line on the task's timeline naming who changed it and why. */
   note(taskId: string, line: Said): void;
   /** The change on the organization's audit stream (`integration.reach`). */
@@ -135,12 +137,15 @@ export type Standing = {
   grant: string | null;
 };
 
-/** Whether an entry's actions cover this action as it is now. */
+/** Marks the identity an action took on while it was out of reach, which no call begun before it shares. */
+const LOST = "lost:";
+
 /** The identity an action's call began under: the entry's, with the one the action came back under. */
 function heldGrant(entry: TaskReachEntry, action?: string): string {
   return `${entry.grant}${action ? (entry.returned?.[action] ?? "") : ""}`;
 }
 
+/** Whether an entry's actions cover this action as it is now. */
 function covers(entry: TaskReachEntry, spec: IntegrationActionSpec): boolean {
   switch (entry.actions.kind) {
     case "all":
@@ -155,6 +160,9 @@ function covers(entry: TaskReachEntry, spec: IntegrationActionSpec): boolean {
 }
 
 export class TaskReachGate {
+  /** The identity of each connection's unmarked time since the app started it, once a mark has crossed it. */
+  private readonly unmarked = new Map<string, string>();
+
   constructor(
     private readonly options: {
       store: IntegrationSettingsStore;
@@ -196,10 +204,22 @@ export class TaskReachGate {
         // i18n-exempt: a refusal the first mate reads, which stays English
         "Save the connection's Use on first: the app could not read the file that holds it.",
       );
+    const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
     this.options.store.writeUseOn(all);
+    this.crossed(row, was === true, on);
+  }
+
+  /**
+   * The mark was saved. A connection without it carries no grant, so a crossing in either direction gives its
+   * unmarked time a new identity (`bound`): what began on one side never runs on the other, a round trip included.
+   */
+  private crossed(row: Row, was: boolean, on: boolean): void {
     if (!on) this.end(row.ref, WHY.unmarked, () => true);
+    if (was === on) return;
+    this.unmarked.set(row.ref, randomUUID());
+    if (on) this.options.host?.revokeAll(row.ref);
   }
 
   /**
@@ -239,10 +259,11 @@ export class TaskReachGate {
     const saved = savedUseOn(projects);
     if (saved) all[row.connection.id] = saved;
     else delete all[row.connection.id];
+    const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
     this.options.store.writeUseOn(all);
-    if (!on) this.end(row.ref, WHY.unmarked, () => true);
+    this.crossed(row, was === true, on);
   }
 
   /** A removed connection's mark goes with it. */
@@ -290,7 +311,10 @@ export class TaskReachGate {
       refused: "refused",
     });
     // A wait that began under a mark does not outlive it, and one that began without it does not carry into a mark.
-    if (marked === false) return typeof grant === "string" ? changed() : undefined;
+    if (marked === false)
+      return grant !== undefined && grant !== (this.unmarked.get(row.ref) ?? null)
+        ? changed()
+        : undefined;
     if (marked === "unread")
       return {
         // i18n-exempt: words served to the crew, which stay English
@@ -386,7 +410,8 @@ export class TaskReachGate {
   /** `grantOf` by reference: "" for a limited connection the task holds no entry of, which no grant equals. */
   bound(taskId: string, ref: string, action?: string): string | null {
     const row = this.options.rows().find((other) => other.ref === ref);
-    if (!row || !integrationTakesUseOn(row.binding.kind) || this.marked(row) === false) return null;
+    if (!row || !integrationTakesUseOn(row.binding.kind)) return null;
+    if (this.marked(row) === false) return this.unmarked.get(ref) ?? null;
     const entry = this.entryOf(taskId, row);
     return entry ? heldGrant(entry, action) : "";
   }
@@ -638,7 +663,9 @@ export class TaskReachGate {
         const row = rows.find((other) => other.ref === entry.connection);
         const why = row ? this.stale(taskId, row, entry) : WHY.removed;
         if (!why) {
-          next.push(entry);
+          const lost = row && this.lostIn(row, entry);
+          if (lost) this.revokeLost(taskId, row, lost.names);
+          next.push(lost ? lost.entry : entry);
           continue;
         }
         if ("rest" in why) {
@@ -655,6 +682,33 @@ export class TaskReachGate {
       if (next.length !== kept.length || next.some((entry, index) => entry !== kept[index]))
         host.set(taskId, next);
     }
+  }
+
+  /**
+   * An all or reads entry reaches an action only while it is on and available; the interval it was not is
+   * recorded as a new identity for that action, so a call taken before it never runs after it.
+   */
+  private lostIn(
+    row: Row,
+    entry: TaskReachEntry,
+  ): { entry: TaskReachEntry; names: string[] } | undefined {
+    if (entry.actions.kind === "named") return undefined;
+    const names = row.connection.actions
+      .filter(
+        (spec) =>
+          covers(entry, spec) &&
+          (this.off(row, spec) || spec.unavailable) &&
+          !entry.returned?.[spec.name]?.startsWith(LOST),
+      )
+      .map((spec) => spec.name);
+    if (names.length === 0) return undefined;
+    const returned = { ...entry.returned };
+    for (const name of names) returned[name] = `${LOST}${randomUUID()}`;
+    return { entry: { ...entry, returned }, names };
+  }
+
+  private revokeLost(taskId: string, row: Row, names: readonly string[]): void {
+    this.options.host?.revoke(taskId, row.ref, (action) => !names.includes(action));
   }
 
   /** Why an entry no longer holds, or the entry as it holds now when only some actions ended. */

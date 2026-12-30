@@ -8,6 +8,7 @@ export function memoryReach(
     connection: string,
     keep: (action: string) => boolean,
   ) => void = () => {},
+  revokeAll: (connection: string) => void = () => {},
 ) {
   const entries = new Map<string, TaskReachEntry[]>();
   const notes: string[] = [];
@@ -25,6 +26,7 @@ export function memoryReach(
         entries.set(taskId, [...next]);
       },
       revoke,
+      revokeAll,
       note: (_taskId: string, line: Said) => {
         lines.push(line);
         notes.push(englishOf(line));

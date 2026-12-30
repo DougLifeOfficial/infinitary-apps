@@ -41,6 +41,10 @@ function world() {
         tasks.listLive().flatMap((row) => (row.delivery?.taskReach?.length ? [row.id] : [])),
       set: (id, entries) => tasks.delivery.setTaskReach(id, entries, 1_000),
       revoke: (id, connection, keep) => tasks.delivery.revokeIntegrationYeses(id, connection, keep),
+      revokeAll: (connection) => {
+        for (const row of tasks.listLive())
+          tasks.delivery.revokeIntegrationYeses(row.id, connection, () => false);
+      },
       note: (id, line) => {
         lines.push(line);
         tasks.note(id, line, { news: false, feed: true, actor: "host" });

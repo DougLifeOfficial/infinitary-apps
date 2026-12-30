@@ -49,5 +49,10 @@ export function memoryAsks() {
       ),
     );
   };
-  return { store, asks, outcomes, revoke };
+  /** What the home does at a mark: every open task's approvals for the connection end. */
+  const revokeAll = (connection: string) => {
+    for (const taskId of new Set([...owner.values(), ...allowances.keys()]))
+      revoke(taskId, connection, () => false);
+  };
+  return { store, asks, outcomes, revoke, revokeAll };
 }
