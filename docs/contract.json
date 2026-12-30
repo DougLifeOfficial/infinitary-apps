@@ -160212,6 +160212,12 @@
             "runbookId": {
               "type": "string"
             },
+            "path": {
+              "type": "string"
+            },
+            "admitted": {
+              "type": "boolean"
+            },
             "personas": {
               "type": "array",
               "items": {
@@ -160251,6 +160257,8 @@
           "required": [
             "repoId",
             "runbookId",
+            "path",
+            "admitted",
             "personas"
           ]
         }

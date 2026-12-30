@@ -887,6 +887,7 @@ describe("the Runbooks page row of a review personas runbook", () => {
         description: "",
         enabled: true,
         source: "personal",
+        path: "/home/me/review-personas/review-personas-shop-1a2b3c4d",
       },
       {
         id: "review-personas-mine",
@@ -896,7 +897,9 @@ describe("the Runbooks page row of a review personas runbook", () => {
         source: "personal",
       },
     ].map((book) => runbookViewSchema.parse(book));
-    const marked = markReviewPersonaRunbooks(books, ["review-personas-shop-1a2b3c4d"]);
+    const marked = markReviewPersonaRunbooks(books, [
+      { path: "/home/me/review-personas/review-personas-shop-1a2b3c4d", admitted: true },
+    ]);
     const rows = runbooksPage({ books: marked, home: "Studio Mac" }).groups.flatMap(
       (group) => group.books,
     );
