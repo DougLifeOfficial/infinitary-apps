@@ -79,6 +79,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
+import { readsBuilder } from "./reviewCopy";
 import { noteSkippedProjectFiles } from "./skippedProjectFiles";
 import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
@@ -257,6 +258,12 @@ export class CrewSessions {
         crewServing(policy, this.core.options.computerPolicyOf?.(task.id)),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
+      const opened = this.core.options.tasks.get(task.id);
+      if (readsBuilder(opened) && opened?.parentId)
+        this.core.briefs.noteReviewOpened(
+          opened.parentId,
+          servedRunbooks.map(({ id }) => id),
+        );
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
       });

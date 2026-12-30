@@ -1,7 +1,29 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
-import { describe, expect, it } from "vitest";
+import { runbookViewSchema } from "@shared/runbooks";
+import { describe, expect, it, vi } from "vitest";
+
+const injected = vi.hoisted(() => ({ manifest: false }));
+vi.mock("node:fs/promises", async (original) => {
+  const real = await original<typeof import("node:fs/promises")>();
+  return {
+    ...real,
+    rename: async (from: string, to: string) => {
+      if (injected.manifest && String(to).endsWith("runbook.json")) throw new Error("injected");
+      return real.rename(from, to);
+    },
+  };
+});
+
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ReviewPersona } from "../../shared/reviewPersonas";
 import type { RunbookFacts } from "../../shared/runbooks";
@@ -124,7 +146,7 @@ describe("review personas", () => {
     expect(manifest.projects).toEqual(["shop-repo"]);
     expect(manifest.crew).toEqual([
       {
-        file: expect.stringMatching(/^payments-[0-9a-f]{8}\.md$/),
+        file: expect.stringMatching(/^payments-[0-9a-f]{8}\.[0-9a-f]{6}\.md$/),
         persona: "Payments",
         when: { kind: ["review"], changes: payments.when },
       },
@@ -285,7 +307,7 @@ describe("review personas", () => {
     expect((await personas.list("shop-repo")).map((p) => p.name)).toEqual(["Payments"]);
   });
 
-  it("marks only the runbook its own writer made as the app's words", async () => {
+  it("names its runbook in the persona read and leaves the runbook list in the shape older desktops parse", async () => {
     const { personal, books, personas } = setup();
     await personas.save("shop-repo", payments);
     const lookalike = join(personal, "review-personas-mine");
@@ -300,10 +322,96 @@ describe("review personas", () => {
         version: "1",
       }),
     );
-    const marked = books
-      .list()
-      .filter((book) => book.reviewPersonas)
-      .map((book) => book.id);
-    expect(marked).toEqual([ReviewPersonas.runbookId("shop-repo")]);
+    expect((await personas.all()).map((entry) => entry.runbookId)).toEqual([
+      ReviewPersonas.runbookId("shop-repo"),
+    ]);
+    // Every view reads under the strict row schema a desktop from before personas ships.
+    for (const view of books.list()) expect(() => runbookViewSchema.parse(view)).not.toThrow();
+  });
+
+  it("does not take over an authored runbook at its place, even one that looks like its own", async () => {
+    const { personal, personas } = setup();
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    mkdirSync(folder, { recursive: true });
+    const authored = {
+      id: ReviewPersonas.runbookId("shop-repo"),
+      name: "Shop",
+      description: "My own review notes",
+      author: "You",
+      version: "1.0.0",
+      projects: ["shop-repo"],
+      crew: [
+        {
+          file: "a-1a2b3c4d.aaaaaa.md",
+          persona: "A",
+          when: { kind: ["review"] },
+        },
+        { file: "a-1a2b3c4d.aaaaaa.md", persona: "B", when: { kind: ["review"] } },
+      ],
+    };
+    writeFileSync(join(folder, "runbook.json"), JSON.stringify(authored));
+    writeFileSync(join(folder, "a-1a2b3c4d.aaaaaa.md"), "Mine.");
+    await expect(personas.list("shop-repo")).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    writeFileSync(
+      join(folder, "runbook.json"),
+      JSON.stringify({ ...authored, crew: [authored.crew[0]] }),
+    );
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    writeFileSync(join(folder, "runbook.json"), JSON.stringify({ ...authored, crew: undefined }));
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(readdirSync(folder).sort()).toEqual(["a-1a2b3c4d.aaaaaa.md", "runbook.json"]);
+  });
+
+  it("leaves the live manifest and text untouched when publishing fails, and usable after a stranded text file", async () => {
+    const { personal, personas } = setup();
+    await personas.save("shop-repo", payments);
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    const before = Object.fromEntries(
+      readdirSync(folder).map((f) => [f, readFileSync(join(folder, f), "utf8")]),
+    );
+    const id = (await personas.list("shop-repo"))[0]?.id;
+    // The text lands, then the manifest rename fails: only what this save wrote goes, and the live files stay as they were.
+    injected.manifest = true;
+    try {
+      await expect(
+        personas.save("shop-repo", { ...payments, id, text: "Changed while publishing fails." }),
+      ).rejects.toThrow("injected");
+    } finally {
+      injected.manifest = false;
+    }
+    expect(
+      Object.fromEntries(
+        readdirSync(folder).map((f) => [f, readFileSync(join(folder, f), "utf8")]),
+      ),
+    ).toEqual(before);
+    expect((await personas.list("shop-repo"))[0]?.text).toBe(payments.text);
+    // A last delete that lost its text file's removal leaves only that file: the place is not foreign.
+    const text = readdirSync(folder).find((f) => f.endsWith(".md")) as string;
+    rmSync(join(folder, "runbook.json"));
+    expect(await personas.list("shop-repo")).toEqual([]);
+    const again = await personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." });
+    expect(again.personas.map((p) => p.name)).toEqual(["Secrets"]);
+    expect(readdirSync(folder)).toContain(text);
+  });
+
+  it("holds back the persona runbook that came after a review conversation opened, and keeps the ones it opened with", async () => {
+    const { books, personas, review } = setup();
+    const facts = review("shop-repo", ["README.md"]);
+    const opened = new Set<string>();
+    await personas.save("shop-repo", { name: "Later", when: [], text: "Arrived between rounds." });
+    expect(books.reviewSections(facts, {}, opened)).toEqual([]);
+    expect(
+      books.reviewSections(facts, {}, new Set([ReviewPersonas.runbookId("shop-repo")])),
+    ).toHaveLength(1);
+    expect(books.reviewSections(facts)).toHaveLength(1);
   });
 });

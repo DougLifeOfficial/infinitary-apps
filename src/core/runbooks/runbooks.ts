@@ -50,7 +50,6 @@ import { watchTree } from "../treeWatch";
 import { readRunbookPiece, runbookFiles } from "./browse";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
-import { ReviewPersonas } from "./reviewPersonas";
 import { checkRunbookFiles, panelTitle, runbookRulesOf } from "./runbookFiles";
 
 /**
@@ -633,9 +632,6 @@ export class Runbooks {
         enabled: states[manifest.id] ?? !manifest.startsOff,
         source,
         ...(source === "personal" ? { path: dir } : {}),
-        ...(source === "personal" && ReviewPersonas.owns(manifest)
-          ? { reviewPersonas: true as const }
-          : {}),
         ...(source === "personal" && blocked
           ? { policyOff: true as const }
           : source === "installed" && sourceBlocked.has(manifest.id)
@@ -948,11 +944,17 @@ export class Runbooks {
   reviewSections(
     facts: RunbookFacts & { changes: readonly string[] },
     serving: CrewServing = {},
+    /** The runbook ids the review conversation was opened with: a persona of any other is held back. */
+    opened?: ReadonlySet<string>,
   ): string[] {
     return this.sectionTexts(
       this.crewEntries(facts, serving, true).map(({ entry, sections }) => ({
         entry,
-        sections: sections.filter((section) => section.when?.changes || section.persona),
+        sections: sections.filter(
+          (section) =>
+            (section.when?.changes || section.persona) &&
+            !(section.persona && opened && !opened.has(entry.manifest.id)),
+        ),
       })),
     );
   }

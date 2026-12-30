@@ -11,6 +11,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { quotaSnapshotViewSchema } from "@shared/quota";
 import { repoViewSchema } from "@shared/repos";
 import { runbookViewSchema } from "@shared/runbooks";
+import { markReviewPersonaRunbooks } from "@shared/runbookWords";
 import { deviceSignInsSchema } from "@shared/signIns";
 import { projectViewSchema } from "@shared/tasks";
 import {
@@ -886,7 +887,6 @@ describe("the Runbooks page row of a review personas runbook", () => {
         description: "",
         enabled: true,
         source: "personal",
-        reviewPersonas: true,
       },
       {
         id: "review-personas-mine",
@@ -896,7 +896,14 @@ describe("the Runbooks page row of a review personas runbook", () => {
         source: "personal",
       },
     ].map((book) => runbookViewSchema.parse(book));
-    const rows = runbooksPage({ books, home: "Studio Mac" }).groups.flatMap((group) => group.books);
+    const marked = markReviewPersonaRunbooks(books, ["review-personas-shop-1a2b3c4d"]);
+    const rows = runbooksPage({ books: marked, home: "Studio Mac" }).groups.flatMap(
+      (group) => group.books,
+    );
+    const german = inLanguage("de", () => runbooksPage({ books: marked, home: "Studio Mac" }))
+      .groups.flatMap((group) => group.books)
+      .find((row) => row.id === "review-personas-shop-1a2b3c4d");
+    expect(german?.name).toBe("Review-Personas: Shop");
     const own = rows.find((row) => row.id === "review-personas-shop-1a2b3c4d");
     const mine = rows.find((row) => row.id === "review-personas-mine");
     expect(own?.name).toBe("Review personas: Shop");

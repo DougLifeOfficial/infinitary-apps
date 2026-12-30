@@ -158474,10 +158474,6 @@
                 "personal"
               ]
             },
-            "reviewPersonas": {
-              "type": "boolean",
-              "const": true
-            },
             "error": {
               "type": "string"
             },
@@ -158851,10 +158847,6 @@
                 "personal"
               ]
             },
-            "reviewPersonas": {
-              "type": "boolean",
-              "const": true
-            },
             "error": {
               "type": "string"
             },
@@ -159098,10 +159090,6 @@
                 "personal"
               ]
             },
-            "reviewPersonas": {
-              "type": "boolean",
-              "const": true
-            },
             "error": {
               "type": "string"
             },
@@ -159344,10 +159332,6 @@
                 "installed",
                 "personal"
               ]
-            },
-            "reviewPersonas": {
-              "type": "boolean",
-              "const": true
             },
             "error": {
               "type": "string"
@@ -160006,10 +159990,6 @@
                 "personal"
               ]
             },
-            "reviewPersonas": {
-              "type": "boolean",
-              "const": true
-            },
             "error": {
               "type": "string"
             },
@@ -160229,6 +160209,9 @@
             "repoId": {
               "type": "string"
             },
+            "runbookId": {
+              "type": "string"
+            },
             "personas": {
               "type": "array",
               "items": {
@@ -160267,6 +160250,7 @@
           },
           "required": [
             "repoId",
+            "runbookId",
             "personas"
           ]
         }

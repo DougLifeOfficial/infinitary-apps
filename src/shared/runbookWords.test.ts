@@ -7,6 +7,7 @@ import { type RunbookManifest, runbookPanelId } from "./runbooks.ts";
 import {
   BUILTIN_RUNBOOK_PANEL_TITLES,
   BUILTIN_RUNBOOK_WORDS,
+  markReviewPersonaRunbooks,
   runbookDescription,
   runbookName,
   runbookPanelTitles,
@@ -97,8 +98,24 @@ describe("the built-in runbooks' words", () => {
     );
     expect(inLanguage(SOURCE_LANGUAGE, () => runbookName(book))).toBe("Review personas: Shop");
     // A personal runbook of a similar id that the app did not write keeps its author's words.
-    const authored = { ...book, name: "Mine", description: "Mine too", reviewPersonas: undefined };
+    const authored = {
+      id: "review-personas-mine",
+      name: "Mine",
+      description: "Mine too",
+      source: "personal" as const,
+    };
     expect(inLanguage("de", () => runbookName(authored))).toBe("Mine");
     expect(inLanguage("de", () => runbookDescription(authored))).toBe("Mine too");
+  });
+
+  it("marks a personal runbook only when the home's persona read names its id", () => {
+    const owned = { id: "review-personas-shop-1a2b3c", source: "personal" as const };
+    const lookalike = { id: "review-personas-mine", source: "personal" as const };
+    const builtin = { id: "review-personas-shop-1a2b3c", source: "builtin" as const };
+    expect(
+      markReviewPersonaRunbooks([owned, lookalike, builtin], [owned.id]).map(
+        (b) => b.reviewPersonas,
+      ),
+    ).toEqual([true, undefined, undefined]);
   });
 });

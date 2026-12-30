@@ -115,10 +115,9 @@ export const BUILTIN_RUNBOOK_PANEL_TITLES: Readonly<Record<string, () => string>
   "batches-panel": APP_PANEL_TITLE_WORDS["batches-panel"],
 };
 
-type ShownRunbook = Pick<
-  RunbookView,
-  "id" | "name" | "description" | "source" | "panels" | "reviewPersonas"
->;
+/** A runbook row, marked when it is a project's review personas runbook (`markReviewPersonaRunbooks`). */
+type Marked = { reviewPersonas?: true };
+type ShownRunbook = Pick<RunbookView, "id" | "name" | "description" | "source" | "panels"> & Marked;
 
 function builtinWords(book: Pick<RunbookView, "id" | "source">) {
   return book.source === "builtin" && Object.hasOwn(BUILTIN_RUNBOOK_WORDS, book.id)
@@ -127,9 +126,7 @@ function builtinWords(book: Pick<RunbookView, "id" | "source">) {
 }
 
 /** A runbook's name as Settings shows it: a built-in's in the app's words, any other as its author wrote it. */
-export function runbookName(
-  book: Pick<RunbookView, "id" | "name" | "source" | "reviewPersonas">,
-): string {
+export function runbookName(book: Pick<RunbookView, "id" | "name" | "source"> & Marked): string {
   if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookName({ name: book.name });
   return builtinWords(book)?.name() ?? book.name;
 }
@@ -139,9 +136,26 @@ export function runbookDescription(book: ShownRunbook): string {
   return builtinWords(book)?.description() ?? book.description;
 }
 
-/** A project's review personas runbook the app's own writer made (`ReviewPersonas.owns`): its manifest holds the project's name and no words of its own. */
-function isPersonaRunbook(book: Pick<RunbookView, "reviewPersonas">): boolean {
+/** A project's review personas runbook the app's own writer made: its manifest holds the project's name and no words of its own. */
+function isPersonaRunbook(book: Marked): boolean {
   return book.reviewPersonas === true;
+}
+
+/**
+ * Marks the personal runbooks named by `runbookIds`, which the home's
+ * persona read lists only for folders its writer proved its own. The mark
+ * lives on the reader's side so a home's Runbooks reply keeps the shape every
+ * desktop that views it already parses.
+ */
+export function markReviewPersonaRunbooks<T extends Pick<RunbookView, "id" | "source">>(
+  books: T[],
+  runbookIds: readonly string[],
+): (T & Marked)[] {
+  return books.map((book) =>
+    book.source === "personal" && runbookIds.includes(book.id)
+      ? { ...book, reviewPersonas: true as const }
+      : book,
+  );
 }
 
 /** The titles of the panels a runbook shows, a built-in's in the app's words. */

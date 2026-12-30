@@ -19,6 +19,8 @@ import { focusOn, pressKey, pressWindowKey, typeInto, untilFocused } from "./win
 const NAME = "Payments";
 const ADDED = " and refunds";
 const TEXT = "Every charge must be idempotent.";
+const ELSEWHERE = "Elsewhere";
+const ELSEWHERE_TEXT = "Saved from another surface.";
 
 test("a project's review personas are created, edited and deleted by keys alone", async () => {
   const launched = await launchApp({ withMockProvider: true });
@@ -66,6 +68,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([
       {
         repoId: repo.id,
+        runbookId: expect.stringMatching(/^review-personas-[0-9a-f]+-[0-9a-f]{6}$/),
         personas: [
           {
             id: expect.stringMatching(/^payments-[0-9a-f]{8}$/),
@@ -91,7 +94,8 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(row).toContainText(NAME);
     await expect(row).not.toContainText(ADDED);
 
-    await pressKey(edit, "Enter");
+    // Focus is where Escape left it: the next key goes there without being moved first.
+    await page.keyboard.press("Enter");
     const renamed = editor.getByLabel(m.settingsProjectsPersonasName());
     await typeInto(renamed, ADDED);
     await pressKey(renamed, "Enter");
@@ -106,13 +110,42 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await pressKey(cancel, "Enter");
     await expect(row).toHaveCount(1);
     await expect(remove).toBeFocused();
-    await pressKey(remove, "Enter");
+    await page.keyboard.press("Enter");
     const confirm = row.getByRole("button", { name: m.settingsProjectsPersonasDelete() });
     await pressKey(confirm, "Enter");
     await expect(row).toHaveCount(0);
     await expect(create).toBeFocused();
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
+
+    // Another surface saves a persona: this page shows it with no key pressed here.
+    await page.evaluate(
+      ([id, name, text]) =>
+        window.infinitary.settings.saveReviewPersona(id as string, {
+          name: name as string,
+          when: [],
+          text: text as string,
+        }),
+      [repo.id, ELSEWHERE, ELSEWHERE_TEXT],
+    );
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(ELSEWHERE);
+    // With the editor open on it, another surface deletes it: closing the editor shows the list as it is now.
+    const elsewhere = row.getByRole("button", {
+      name: m.settingsProjectsPersonasEditNamed({ name: ELSEWHERE }),
+    });
+    await pressKey(elsewhere, "Enter");
+    await expect(editor).toHaveCount(1);
+    const [gone] = await page.evaluate(() => window.infinitary.settings.reviewPersonas());
+    await page.evaluate(
+      ([id, persona]) =>
+        window.infinitary.settings.deleteReviewPersona(id as string, persona as string),
+      [repo.id, gone?.personas[0]?.id],
+    );
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+    await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
 
     await leaveSettings(page);
     // The first mate does the same through the asked catalog action, and its line reads in Activity.

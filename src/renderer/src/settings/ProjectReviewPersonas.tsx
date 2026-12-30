@@ -40,29 +40,47 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
 
   /** Reads this project's personas alone; the answer of a read that a newer one overtook is dropped. */
   const reads = useRef(0);
+  /** Whether the window is at rest: only then may a read change what is drawn, never an open editor or question. */
+  const restingNow = useRef(true);
+  /** A change or read that arrived while an editor or question was open, caught up with on return to rest. */
+  const behind = useRef(false);
   const load = useCallback(() => {
+    if (!restingNow.current) {
+      behind.current = true;
+      return;
+    }
     const read = ++reads.current;
     window.infinitary.settings.reviewPersonas(repoId).then(
       (all) => {
         if (read !== reads.current) return;
+        if (!restingNow.current) {
+          behind.current = true;
+          return;
+        }
         setUnreadable(false);
         setPersonas(all.find((entry) => entry.repoId === repoId)?.personas ?? []);
       },
       () => {
         if (read !== reads.current) return;
+        if (!restingNow.current) {
+          behind.current = true;
+          return;
+        }
         setUnreadable(true);
         setPersonas(null);
       },
     );
   }, [repoId]);
-  // Another window or the first mate may have changed them: read again when this
-  // window is back and whenever the runbooks change, never over an open editor; a read that began before a save or delete is dropped.
   const resting = phase.kind === "rest";
+  restingNow.current = resting;
   useEffect(() => {
     load();
   }, [load]);
+  // Another window or the first mate may have changed them: read again when this
+  // window is back and whenever the runbooks change; what arrives while an
+  // editor or question is open waits for it to close, and a read that began
+  // before this window's own save or delete is dropped.
   useEffect(() => {
-    if (!resting) return;
     const stop = window.infinitary.events.on((event) => {
       if (event.type === "runbooks_changed") load();
     });
@@ -71,6 +89,12 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
       stop();
       window.removeEventListener("focus", load);
     };
+  }, [load]);
+  useEffect(() => {
+    if (resting && behind.current) {
+      behind.current = false;
+      load();
+    }
   }, [resting, load]);
 
   useEffect(() => {

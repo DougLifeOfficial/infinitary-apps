@@ -257,8 +257,6 @@ export const runbookViewSchema = z.strictObject({
   enabled: z.boolean(),
   path: z.string().optional(),
   source: z.enum(["builtin", "installed", "personal"]).optional(),
-  /** A project's review personas runbook as the app's own writer made it, so its name and description are the app's words (`runbookWords.ts`). */
-  reviewPersonas: z.literal(true).optional(),
   error: z.string().optional(),
   /**
    * The organization's policy keeps the person's own runbooks from being

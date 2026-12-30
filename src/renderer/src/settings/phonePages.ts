@@ -1271,9 +1271,10 @@ function addedLines(
 }
 
 /** Settings → Runbooks on the phone: the built-in ones and the person's own, each with its switch. */
-export function runbooksPage(input: { books: RunbookView[]; home: string }): PhoneRunbooks {
+type MarkedRunbook = RunbookView & { reviewPersonas?: true };
+export function runbooksPage(input: { books: MarkedRunbook[]; home: string }): PhoneRunbooks {
   const { books, home } = input;
-  const row = (book: RunbookView): PhoneRunbook => ({
+  const row = (book: MarkedRunbook): PhoneRunbook => ({
     id: book.id,
     name: book.reviewPersonas ? runbookName(book) : book.name,
     description: book.reviewPersonas ? runbookDescription(book) : book.description,

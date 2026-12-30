@@ -3,6 +3,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { lockSetBy } from "@shared/managedPolicy";
 import type { RunbookView } from "@shared/runbooks";
 import {
+  markReviewPersonaRunbooks,
   RUNBOOK_VIEW_NOTE,
   runbookDescription,
   runbookExamples,
@@ -35,10 +36,12 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
+import { useReviewPersonaRunbookIds } from "./useReviewPersonaRunbookIds";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
   const saved = useSettingSave(() => window.infinitary.settings.getRunbooks());
+  const personaRunbooks = useReviewPersonaRunbookIds();
   const thisMac = useShellStore((s) => s.thisMac);
   const policy = useManagedPolicy();
   const sharing = useShare();
@@ -97,7 +100,7 @@ export function RunbooksTab() {
     }
   };
   const reread = () => window.infinitary.settings.getRunbooks();
-  const row = (book: RunbookView) => {
+  const row = (book: RunbookView & { reviewPersonas?: true }) => {
     const name = runbookName(book);
     const { added } = book;
     // A runbook the organization's policy names shows the state it comes to
@@ -282,8 +285,9 @@ export function RunbooksTab() {
   };
   const builtins = (saved.value ?? []).filter((book) => book.source === "builtin");
   // A project's runbook carries no source, so a view from before lists it with yours.
-  const yours = (saved.value ?? []).filter(
-    (book) => book.source !== "builtin" && book.project === undefined,
+  const yours = markReviewPersonaRunbooks(
+    (saved.value ?? []).filter((book) => book.source !== "builtin" && book.project === undefined),
+    personaRunbooks,
   );
   return (
     <div data-runbooks ref={rowsRef}>

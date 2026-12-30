@@ -343,25 +343,26 @@ which carry the same channels (`inf:settings:review-personas:get`, `save`, `dele
 
 `ReviewPersonas` (`src/core/runbooks/reviewPersonas.ts`) is the only writer.
 A repository's personas are one personal runbook, `review-personas-<repository id>-<hash>`, in the personal workspace's `runbooks/` folder,
-limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per persona, named by the persona's id: the name's slug and a random tail,
-never given twice and kept when it is renamed.
-The runbook's name is the repository's name and its description is empty,
-since `runbookName` and `runbookDescription` (`src/shared/runbookWords.ts`) word a persona runbook in the app's language wherever Runbooks lists it.
+limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per section.
+A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
+so a file a review may be reading is never rewritten.
+The runbook's name is the repository's name and its description is empty;
+the Runbooks lists on the desktop and the phone word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
+and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
 It is on from its first persona, since an absent switch reads as on.
-Writes to one repository run one at a time.
-A save stages the whole runbook in a scratch folder and admits it there first,
-writes the text under a name no other write shares, then publishes the manifest by one rename, so a refused save leaves the earlier personas serving;
-once the manifest is renamed the save has happened, and a failure to tell `Runbooks` to read the folder again does not turn it into a refusal.
-An edit serves from the next review.
-The Settings page reads again on the `runbooks_changed` event when no editor is open, and a read that began before its own save or delete is dropped.
-A name is unique within a repository, case aside.
-The place is the writer's only when nothing is there, or the folder is empty, or it passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment),
-its manifest carries this repository's id and project, and it holds only persona sections with one text file each;
-any other folder, an unreadable one included, is refused as it is and never written, and a read of it fails rather than reading as none.
-A save refuses text naming a tool the app does not have, and puts every file back if the written folder would not pass admission.
-The last persona's delete removes the manifest and its text file only, then the folder when it is empty.
-A policy that sets `disablePersonalResources` refuses every write, as it serves no personal runbook.
-The personas show in Settings → Runbooks under Yours like any personal runbook, where a switch turns them all off for the repository.
+Writes to one repository run one at a time, and a name is unique within a repository, case aside.
+A save stages the whole runbook in a scratch folder and admits it there first, writes the new text under a name no manifest names yet,
+then publishes the manifest by one rename: a refused or failed save removes only what it wrote and leaves the earlier personas serving.
+Once the manifest is renamed the save has happened; removing the replaced text, and telling `Runbooks` to read the folder again, are tidying that never turns it into a refusal.
+An edit serves from the next review: a reused review's later round carries it,
+except that a persona runbook which first appeared after the review's conversation opened waits for the next conversation,
+since the computer running a conversation checks its own policy against the runbooks the conversation opened with.
+The place is the writer's only when nothing is there, the folder is empty or holds only persona text files an interrupted last delete left,
+or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest has exactly the shape the writer makes:
+this repository's id and project, no description, the writer's author, and one persona section per distinct text file with the writer's selectors.
+Any other folder, an unreadable one included, is refused as it is and never written, and a read of it fails rather than reading as none.
+A save refuses text naming a tool the app does not have.
+The last persona's delete removes the manifest, then its text file, then the folder when it is empty.
 
 ## Built-ins
 

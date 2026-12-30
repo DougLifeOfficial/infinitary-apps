@@ -96,13 +96,6 @@ import { signInsUnansweredInEnglish, workSetupWordsInEnglish } from "./workSetup
 export type { ActionLine, ActionTier, HandoverOffer };
 
 /** An integration as the catalog reads it back: its settings, without its actions' words. */
-/** A review persona's Activity line, its name kept as the person wrote it (docs/i18n.md, "Saved facts"). */
-function reviewPersonaDone(change: "saved" | "deleted", v: Record<string, unknown>): SaidPart {
-  return saidPart(change === "saved" ? "feedReviewPersonaSaved" : "feedReviewPersonaDeleted", {
-    name: v.name as string,
-  });
-}
-
 /**
  * What the captain's own sign-in click started, read from the channel it
  * called (SCR-523: a click carries no catalog value, so the line once read
@@ -230,6 +223,13 @@ export function runsOnDoneSaid(v: Record<string, unknown>): Said {
     v.fromHere !== false,
     (v.repo as RepoView).runsOn === AUTOMATIC_COMPUTER,
   );
+}
+
+/** A review persona's Activity line, its name kept as the person wrote it (docs/i18n.md, "Saved facts"). */
+function reviewPersonaDone(change: "saved" | "deleted", v: Record<string, unknown>): SaidPart {
+  return saidPart(change === "saved" ? "feedReviewPersonaSaved" : "feedReviewPersonaDeleted", {
+    name: v.name as string,
+  });
 }
 
 const actionLines = {
