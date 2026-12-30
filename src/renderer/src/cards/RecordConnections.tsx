@@ -21,7 +21,7 @@ export function connectionWords(entry: Entry): string {
  * are always the task's own subscribed entries, so a connection the first
  * mate gives again is never hidden by an older answer. A press marks its row
  * busy until the withdrawal settles, so a connection given again under the same reference keeps its
- * Remove, and a failed press keeps Remove for a retry; once the row goes, focus moves to the next Remove.
+ * Remove, and a failed press keeps Remove for a retry; once the row goes, focus moves to the next Remove unless the person has already moved on.
  */
 export function RecordConnections({
   taskId,
@@ -43,7 +43,13 @@ export function RecordConnections({
     for (const connection of pressed.current)
       if (!present.has(connection)) pressed.current.delete(connection);
     setBusy((now) => new Set([...now].filter((connection) => present.has(connection))));
-    if (goneAt >= 0) {
+    // Only a person still on the removed row's control (or on nothing, as a pressed Remove leaves it) is moved on; one who tabbed elsewhere keeps their place.
+    const active = document.activeElement;
+    const stranded =
+      !active ||
+      active === document.body ||
+      (list.current?.contains(active) === true && (active as HTMLButtonElement).disabled === true);
+    if (goneAt >= 0 && stranded) {
       const buttons = list.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])");
       const next = buttons?.[Math.min(goneAt, (buttons?.length ?? 1) - 1)];
       (next ?? list.current)?.focus();
