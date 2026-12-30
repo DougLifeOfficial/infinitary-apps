@@ -54,9 +54,9 @@ export function RecordConnections({
     setFailed(null);
     pressed.current.add(entry.connection);
     setBusy((now) => new Set(now).add(entry.connection));
-    // The last row's removal unmounts this list, so focus first goes to the record around it, which stays.
+    // The last row's removal unmounts this cell, so focus first goes to the facts strip around it, which stays.
     if (entries.length === 1) {
-      const around = list.current?.closest<HTMLElement>("[data-record-cell]")?.parentElement;
+      const around = list.current?.closest<HTMLElement>("[data-record-strip]");
       if (around) {
         around.tabIndex = -1;
         around.focus({ preventScroll: true });
