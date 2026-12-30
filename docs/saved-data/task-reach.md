@@ -6,6 +6,7 @@ An older build ignores the reserved key and the field, so it never limits a conn
 A build that reads a file with a mark reads every other key as before; a record with `taskReach` keeps it in its evidence, so a save by an older build keeps it too.
 Each entry also keeps its `grant`, an id that stays while the entry only changes and is new once it ended,
 and `returned`, the identity of each action that came back into what the entry covers after it narrowed past it, so an action's yeses are judged by the entry's `grant` and its own `returned` id.
+An action of an all or reads entry that is turned Off or unavailable takes an id beginning `lost:` while it is out of reach, so a click taken before it left never runs after it returns.
 A record without `returned` reads as every action never having left.
 A task's kept ask and allowance for a connection limited to tasks given it may carry that `grant`; one without it, or under another grant, covers no call, so an older record asks again.
 An older build ignores the field.
