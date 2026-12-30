@@ -1,7 +1,7 @@
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { TaskDetail } from "@shared/tasks";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Entry = NonNullable<TaskDetail["connections"]>[number];
 
@@ -17,8 +17,11 @@ export function connectionWords(entry: Entry): string {
 
 /**
  * The connections given to the task, each with its own Remove, which takes it
- * back as the captain (docs/integrations.md, "Only tasks given it"). The
- * button is a real button, so the keyboard reaches and presses it.
+ * back as the captain (docs/integrations.md, "Only tasks given it"). The rows
+ * are always the task's own subscribed entries, so a connection the first
+ * mate gives again is never hidden by an older answer. A press marks its row
+ * busy until the entry is gone or the press fails, which keeps Remove for a
+ * retry; once the row goes, focus moves to the next Remove.
  */
 export function RecordConnections({
   taskId,
@@ -27,28 +30,52 @@ export function RecordConnections({
   taskId: string;
   entries: readonly Entry[];
 }) {
-  // What the Remove press answered, shown until the task's own detail says otherwise; a
-  // connection the first mate gives again later arrives through `entries`, never hidden here.
-  const [answered, setAnswered] = useState<readonly Entry[] | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState<string | null>(null);
-  const seen = JSON.stringify(entries);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the detail changing is the signal
-  useEffect(() => setAnswered(null), [seen]);
+  const list = useRef<HTMLUListElement>(null);
+  const pressed = useRef(new Set<string>());
+  const before = useRef(entries);
+  useEffect(() => {
+    const present = new Set(entries.map((entry) => entry.connection));
+    const goneAt = before.current.findIndex(
+      (entry) => pressed.current.has(entry.connection) && !present.has(entry.connection),
+    );
+    for (const connection of pressed.current)
+      if (!present.has(connection)) pressed.current.delete(connection);
+    setBusy((now) => new Set([...now].filter((connection) => present.has(connection))));
+    if (goneAt >= 0) {
+      const buttons = list.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])");
+      const next = buttons?.[Math.min(goneAt, (buttons?.length ?? 1) - 1)];
+      (next ?? list.current)?.focus();
+    }
+    before.current = entries;
+  }, [entries]);
   const remove = (entry: Entry) => {
     setFailed(null);
+    pressed.current.add(entry.connection);
+    setBusy((now) => new Set(now).add(entry.connection));
     window.infinitary.integrations
       .reach(taskId, entry.connection, "none", m.cardRecordConnectionRemoveReason(), "captain")
-      .then(setAnswered)
-      .catch(() => setFailed(entry.connection));
+      .catch(() => {
+        pressed.current.delete(entry.connection);
+        setBusy((now) => new Set([...now].filter((connection) => connection !== entry.connection)));
+        setFailed(entry.connection);
+      });
   };
   return (
-    <ul data-record-connections="" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {(answered ?? entries).map((entry) => (
+    <ul
+      ref={list}
+      tabIndex={-1}
+      data-record-connections=""
+      style={{ listStyle: "none", margin: 0, padding: 0 }}
+    >
+      {entries.map((entry) => (
         <li key={entry.connection} data-record-connection={entry.connection}>
           <span>{connectionWords(entry)}</span>{" "}
           <button
             type="button"
             aria-label={m.cardRecordConnectionRemove({ name: entry.name })}
+            disabled={busy.has(entry.connection)}
             onClick={() => remove(entry)}
           >
             {m.cardRecordConnectionRemoveShort()}

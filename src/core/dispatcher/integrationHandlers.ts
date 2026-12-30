@@ -54,16 +54,22 @@ export function integrationHandlers(
       "runs" in patch
         ? services.integrations.editRuns(id, patch.runs, patch.expected)
         : services.integrations.configure(id, patch),
-    // Only the first mate gives a task a connection, from its brief (docs/integrations.md, "Only tasks given it").
+    // Only the first mate gives a task a connection, from its brief; the captain's own press may take one back
+    // (docs/integrations.md, "Only tasks given it"). Any other attribution is the first mate's.
     "inf:integrations:reach": (taskId, connection, actions, why, by) => {
       if (actions === "none")
-        services.integrations.reach.withdraw(taskId, connection, by ?? "firstmate", why);
+        services.integrations.reach.withdraw(
+          taskId,
+          connection,
+          by === "captain" ? "captain" : "firstmate",
+          why,
+        );
       else
         services.integrations.reach.give({
           taskId,
           connection,
           actions,
-          by: by ?? "firstmate",
+          by: "firstmate",
           why,
         });
       return services.integrations.reach.view(taskId);
