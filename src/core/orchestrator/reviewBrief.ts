@@ -179,6 +179,7 @@ function captainCardLines(card: CaptainCardFacts): string[] {
 }
 
 /** Opens the goal section, which follows the user's words block and so ends it. */
+// i18n-exempt: served to the reviewer crewmate in its brief, stays English
 export const REVIEW_GOAL_LEAD = "Goal: review the change for";
 
 /** How the review instruction opens; a scripted stand-in recognizes the reviewer by it. */
