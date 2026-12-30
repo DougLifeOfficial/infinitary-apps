@@ -231,6 +231,12 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(personaBook.getByRole("switch")).toBeVisible();
     await expect(personaBook.locator("[data-share]")).toHaveCount(0);
     await expect(settingRow(page, "runbook-my-workflows").locator("[data-share]")).toHaveCount(1);
+    const [saved] = await page.evaluate(() => window.infinitary.settings.reviewPersonas());
+    await page.evaluate(
+      ([id, persona]) =>
+        window.infinitary.settings.deleteReviewPersona(id as string, persona as string),
+      [repo.id, saved?.personas[0]?.id],
+    );
 
     await leaveSettings(page);
     // The first mate does the same through the asked catalog action, and its line reads in Activity.
