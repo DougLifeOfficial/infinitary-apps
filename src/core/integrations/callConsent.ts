@@ -46,6 +46,7 @@ export class CallConsent {
     spec: IntegrationActionSpec,
   ): string | undefined {
     if (spec.delivers !== "file") return undefined;
+    // i18n-exempt: refusals served to the first mate and the crew, which stay English
     if (this.isReader(caller)) return READER_WORDS.file(name, spec.name);
     if (caller.kind === "firstmate")
       return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it. Start a crewmate whose brief names the call and its reason.`;

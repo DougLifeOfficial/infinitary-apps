@@ -17,8 +17,9 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FakePage, harness } from "../../../tests/helpers/taskBrowserStandIn";
 import { ComputerBrowsers } from "../helper/browsers";
-import type { IntegrationBinding } from "../integrations/binding";
+import type { IntegrationBinding, IntegrationCaller } from "../integrations/binding";
 import { IntegrationsService } from "../integrations/service";
+import type { IntegrationCallAudit } from "../integrations/serviceTypes";
 import { IntegrationSettingsStore } from "../integrations/store";
 import { PlacedBrowsers } from "../placed/placedBrowsers";
 import { createOrgTelemetry } from "./createOrgTelemetry";
@@ -395,8 +396,8 @@ describe("a call Use on refuses, on the audit stream", () => {
   const secret = "sk-live-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c";
   const acme = (taskId: string) => (taskId === "t1" ? "acme" : null);
   const route =
-    (telemetry: OrgTelemetry) => (caller: { kind: string; taskId?: string }, call: never) =>
-      telemetry.audit(caller.kind === "task" ? (caller.taskId as string) : "firstmate", call);
+    (telemetry: OrgTelemetry) => (caller: IntegrationCaller, call: IntegrationCallAudit) =>
+      telemetry.audit(caller.kind === "task" ? caller.taskId : "firstmate", call);
 
   /** A service on a real collector with the details switch on, Notes limited to a project t1 is not in. */
   async function limited(extra: Parameters<typeof notesService>[2] = {}) {
@@ -452,8 +453,8 @@ describe("a call Use on refuses, on the audit stream", () => {
     const { org, telemetry, service } = await limited();
     const answer = await service
       .forTask("t1")
-      .ahead([{ name: "Notes", action: "add_note", input: { text: "x" }, reason: why }]);
-    expect(answer.text).toBeTruthy();
+      .ahead?.([{ name: "Notes", action: "add_note", input: { text: "x" }, reason: why }]);
+    expect(answer?.text).toBeTruthy();
     await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
     const arrived = await audits(telemetry, org.arrived, 1);
     expect(arrived).toHaveLength(1);
