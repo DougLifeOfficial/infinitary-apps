@@ -458,7 +458,9 @@ export function carefulUnreviewedText(
   // i18n-exempt: served to the first mate in a report wake, stays English
   return unstarted
     ? ` It is Careful work ${work} and no review of the task is reading it: ${unstartedReviewWords(unstarted)}.`
-    : ` It is Careful work ${work} and no review of the task is open; the host starts none by itself, so start its review with review_of at that version.`;
+    : owed.effects?.length
+      ? ` It is Careful work ${work} and no review of the task is open; the host starts none for an exact effect, so start its review with review_of at that version.`
+      : ` It is Careful work ${work} and no review of the task is open; the host is starting its review at that version now, so spawn none: a second ask answers "already has a review open". If it cannot, a note on the task says why, and then you start the review with review_of at that version.`;
 }
 
 function repairWithoutRoutineReviewText(head: string): string {

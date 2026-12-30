@@ -592,6 +592,51 @@ export class ReportSorting {
       if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
     });
     if (reads) void this.core.crewPrograms.closeProgramPart(task.id);
+    // The wake's own typed fact starts the review, whichever row sorted the
+    // report, since the wake tells the first mate the app does: a committed
+    // version no pass covers, with no review open, no refused start and no
+    // check-back or closing words while the work still runs.
+    if (
+      facts.carefulUnreviewed &&
+      facts.carefulUnreviewed.effects === undefined &&
+      facts.unstartedReview === undefined &&
+      // Unread proof keeps the wake's plain words, so it starts here too.
+      (!workStillRuns(facts) || facts.proofUnread)
+    )
+      void this.startCarefulReview(task.id);
+  }
+
+  /**
+   * The app's own start of a Careful builder's review (row 0e): the same
+   * commission the Review carefully press makes, on the committed version
+   * the builder's working copy holds, briefed with the builder's original
+   * words. A review already open, the first mate's parallel ask having won
+   * the race (`already has a review open`), is the outcome wanted, so it says
+   * nothing. Any other refusal is noted on the task and in the feed, and the
+   * first mate's wake has already told it to start the review itself then.
+   */
+  private async startCarefulReview(taskId: string): Promise<void> {
+    const builder = this.core.options.tasks.get(taskId);
+    if (!builder || TaskService.isClosed(builder)) return;
+    try {
+      await this.core.intake.commissionReview(
+        {
+          title: `Review: ${builder.title}`,
+          intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
+          ...(builder.repoId ? { repoId: builder.repoId } : {}),
+          host: true,
+        },
+        builder.id,
+      );
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : String(caught);
+      if (message.includes("already has a review open")) return;
+      // i18n-exempt: the record's note and the first mate's feed line, stay English
+      const text = `the app could not start the Careful review of ${builder.key || builder.id}: ${message}`;
+      if (this.core.options.tasks.get(taskId))
+        this.core.options.tasks.note(taskId, text, { news: true });
+      this.core.options.broadcastEvent({ type: "firstmate_note", text, taskId });
+    }
   }
 
   /**

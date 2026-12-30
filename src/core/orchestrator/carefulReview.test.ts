@@ -44,8 +44,10 @@ const HOUR = 60 * 60 * 1000;
 const NEWER = "5d1f0e2c3b4a69788796a5b4c3d2e1f0a9b8c7d6";
 const NEWEST = "a3e9c71b2f4d6085e7c1b9a3d5f20e4c8b6a1d97";
 const LATEST = "e7b2d94f1a6c3085d2e9b7a4c1f60d38e5b2a917";
-// The report wake's words that ask the first mate to start the review now.
-const START_NOW = "start its review with review_of at that version";
+// The report wake's words that tell the first mate the app starts the review now.
+const START_NOW = "the host is starting its review at that version now";
+// The same wake for an exact effect, which the app starts no review for.
+const START_NOW_EFFECT = "start its review with review_of at that version";
 const HELD =
   "Start no review now: the builder's next report without a check-back wakes you to start it.";
 // The builder's crew status line while its Careful review is owed at `head`.
@@ -59,7 +61,12 @@ const heldStatus = (head: string) =>
 type Report = "call" | "checkBack" | "checkBackAsk" | "closing";
 
 describe("Careful work committed with no review open", () => {
-  async function builder() {
+  /**
+   * `hostStarts` lets the app start the review its report owes; without it
+   * the app's start is refused, which leaves the state these cases read: a
+   * committed version with no review open.
+   */
+  async function builder({ hostStarts = false }: { hostStarts?: boolean } = {}) {
     const crewmate = fakeCrewmate();
     // A background job of the builder's, as the job registry reports it.
     const job = { running: false };
@@ -78,6 +85,10 @@ describe("Careful work committed with no review open", () => {
       shape: { rigor_ask: "reviewed" },
     });
     await tick();
+    if (!hostStarts)
+      vi.spyOn(h.supervisor.intake, "commissionReview").mockRejectedValue(
+        new Error("the app's start is refused for this case"),
+      );
     // What git answers of the task's branch: commits of its own at `head`.
     const commit = (head = HEAD) => {
       vi.mocked(h.workspace.taskWorkStatus).mockResolvedValue({ dirty: false, unlandedCommits: 1 });
@@ -144,6 +155,62 @@ describe("Careful work committed with no review open", () => {
     expect(b.lastSort()).toMatchObject({ rule: "careful-unreviewed", verdict: "captain" });
     expect(b.wake()).toContain(carefulUnreviewedText({ head }));
     expect(b.review()).toBe(waitingStatus(head));
+  });
+
+  // The app starts the review itself (INF-7's approved plan, part auto-start).
+  describe("the app starts the review itself", () => {
+    const reviewsOf = (b: Awaited<ReturnType<typeof builder>>) =>
+      b.h.tasks.graph.children(b.taskId).filter((child) => child.shape?.kind === "review");
+
+    it("starts exactly one review on a ready report, and a parallel first-mate ask is told one is open", async () => {
+      const b = await builder({ hostStarts: true });
+      const head = b.commit();
+      await b.report();
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+      expect(b.review()).not.toBe(waitingStatus(head));
+      await expect(
+        b.h.supervisor.intake.commissionReview(
+          { title: "Review: Fix the meter test", intent: intentOf("review it"), behind: true },
+          b.taskId,
+        ),
+      ).rejects.toThrow(/already has a review open/);
+      expect(reviewsOf(b)).toHaveLength(1);
+    });
+
+    it("briefs the review with the builder's original words", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      await b.report();
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+      expect(reviewsOf(b)[0]?.prompt).toContain("fix the meter test");
+    });
+
+    it("starts none while the report names a check-back, then one on the next plain report", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      await b.reports("checkBack", "The flush is awaited; the meter suite still runs.");
+      await tick();
+      expect(reviewsOf(b)).toHaveLength(0);
+      b.commit(NEWER);
+      await b.reports("call", REPORT);
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+    });
+
+    it("notes on the task what stopped a start it could not make", async () => {
+      const b = await builder();
+      b.commit();
+      await b.report();
+      await vi.waitFor(() =>
+        expect(
+          b.h.tasks
+            .timeline(b.taskId)
+            .some((event) => event.text.includes("could not start the Careful review")),
+        ).toBe(true),
+      );
+      expect(b.h.events).toContainEqual(
+        expect.objectContaining({ type: "firstmate_note", taskId: b.taskId }),
+      );
+    });
   });
 
   it("says nothing of it before the branch holds a commit of its own", async () => {
@@ -288,7 +355,7 @@ describe("Careful work committed with no review open", () => {
     expect(b.wake()).toContain(
       `whose exact effect play-internal-020 waits at ${HEAD.slice(0, 7)} for a review at that version to clear it`,
     );
-    expect(b.wake()).toContain(START_NOW);
+    expect(b.wake()).toContain(START_NOW_EFFECT);
     expect(b.review()).toBe(effectStatus(HEAD));
   });
 
@@ -332,7 +399,7 @@ describe("Careful work committed with no review open", () => {
     expect(b.wake()).toContain(
       `whose exact effect effect-env-create-1 waits at ${HEAD.slice(0, 7)} for a review at that version to clear it`,
     );
-    expect(b.wake()).toContain(START_NOW);
+    expect(b.wake()).toContain(START_NOW_EFFECT);
     expect(b.review()).toBe(
       `waiting for its Careful review: exact effect effect-env-create-1 waiting at ${HEAD.slice(0, 7)}, which only a review at that version clears, and no review open`,
     );

@@ -38,7 +38,7 @@ import {
  * so each report reads a newer version. A report naming a check-back, one
  * naming a check-back beside an ask, and a turn's closing words while a
  * background job runs each start no review; the next plain report wakes the
- * first mate to start it at the newest commit, and the review it starts
+ * first mate, and the app starts the review at the newest commit, which
  * reads that version. The builder's crew status the first mate reads says
  * the same (INF-11989): never that the review waits until that plain report.
  *
@@ -47,9 +47,9 @@ import {
  * the builder never reaches since it pushes nothing.
  */
 
-/** The sort's rule that wakes the first mate to start a Careful review (report sort row 0e). */
+/** The sort's rule that wakes the first mate to a Careful review the app starts (report sort row 0e). */
 const CAREFUL_RULE = "rule:careful-unreviewed";
-/** The wake's line asking the first mate to start the review of `head` now. */
+/** The wake's line telling the first mate the app starts the review of `head` now. */
 const startNow = (head: string) => carefulUnreviewedText({ head });
 /** The wake's line telling it to start none while the builder is not done with `head`. */
 const holdBack = (head: string) => carefulUnreviewedText({ head, held: true });
@@ -229,8 +229,8 @@ test("a Careful builder's reports while its work runs start no review; its next 
     }
     expect(await reviewsOf(builder.id)).toEqual([]);
 
-    // 5. One more commit and a plain report: the first mate is woken to
-    //    start the review at the newest commit, and starts it there.
+    // 5. One more commit and a plain report: the app starts the review at
+    //    the newest commit itself, and the first mate is woken to know it.
     const last = commitOnBranch(branch, "fix: read the meter once the suite passes");
     await steer(READY_STEP.steer);
     const ready = await sortedReport(builder.id, READY_STEP.report, last);
@@ -246,9 +246,8 @@ test("a Careful builder's reports while its work runs start no review; its next 
       )
       .toBe(true);
 
-    // The first mate was asked to start the review at the newest commit and
-    // never at the three before it, by a wake or its crew status, and one
-    // review stands.
+    // The first mate was told of the review at the newest commit and never at
+    // the three before it, by a wake or its crew status, and one review stands.
     const served = servedToFirstmate();
     expect(served.some((segment) => segment.includes(startNow(last)))).toBe(true);
     expect(served.some((segment) => segment.includes(reviewWaits(last)))).toBe(true);

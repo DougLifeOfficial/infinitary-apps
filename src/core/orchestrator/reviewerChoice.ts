@@ -33,7 +33,7 @@ export type ReviewerChoiceModel = {
   miss?: string;
 };
 
-export type ReviewStart = "first-mate" | "click" | "repair" | "critique" | "advice";
+export type ReviewStart = "first-mate" | "host" | "click" | "repair" | "critique" | "advice";
 
 export type ReviewerChoiceInput = {
   builder: {
@@ -74,6 +74,7 @@ const IF_NOT_NOW = { wait: "wait" } as const;
 
 const STARTED: Record<ReviewStart, string> = {
   "first-mate": "the first mate started it; nobody pressed the Review carefully button",
+  host: "the app started it on its own when the Careful builder reported a committed version no review covered; nobody pressed the Review carefully button",
   click: "the person pressed the Review carefully button on the task's merge card",
   repair:
     "the app started it on its own, to check that bringing an approved change up to date kept it; nobody pressed the Review carefully button",

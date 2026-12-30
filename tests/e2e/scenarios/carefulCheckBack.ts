@@ -1,6 +1,4 @@
 import { REVIEW_BRIEF_OPENING } from "../../../src/core/orchestrator/intentBrief";
-import { carefulUnreviewedText } from "../../../src/core/orchestrator/reportWakes";
-import { PERSONAL_WORKSPACE_NAME } from "../../../src/core/paths";
 import type { ScriptedArgs, ScriptedCall } from "../../helpers/scriptedCalls";
 import {
   REVIEWED_TIER_PROMPT_MARKER,
@@ -8,16 +6,16 @@ import {
   type ScenarioAnswer,
   type ScenarioRequest,
 } from "../mockProvider";
-import { calledTool, contextRepos, sinceLastUser } from "../providerRequest";
+import { calledTool, sinceLastUser } from "../providerRequest";
 
 /**
  * A Careful builder that reports while its work still runs (INF-11936).
  * The journey commits on the builder's branch and steers it, and each
  * steer has it report one way: naming a check-back, naming one beside a
  * needs_firstmate ask, ending its turn in closing words while a background
- * job it started still runs, or plainly. The first mate starts the review
- * only when a report wake asks it to, and the reviewer then stays at work,
- * so the review the journey finds is the one that wake started.
+ * job it started still runs, or plainly. The app starts the review only on
+ * the plain report, and the reviewer then stays at work, so the review the
+ * journey finds is the one the app started.
  */
 
 /** The builder's task: the marker has the stand-in first mate ask for Careful care. */
@@ -53,42 +51,9 @@ const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
 
 export const carefulCheckBack: Scenario = () => (request) => {
   if (!request.wantsStream) return undefined;
-  return request.isFirstmate ? firstmateMove(request) : crewmateMove(request);
+  // The app starts the review itself, so the first mate's stand-in answers its wakes with nothing.
+  return request.isFirstmate ? undefined : crewmateMove(request);
 };
-
-/**
- * A report wake whose words ask for the review: start it, as the care guide
- * says. Held words name the version too, so only the plain line counts.
- */
-function firstmateMove({
-  body,
-  latestUserTail,
-  hasToolResults,
-}: ScenarioRequest): ScenarioAnswer | undefined {
-  if (hasToolResults) return undefined;
-  const asked = [...latestUserTail.matchAll(/committed at ([0-9a-f]{7})/g)].some(
-    ([, head]) => head !== undefined && latestUserTail.includes(carefulUnreviewedText({ head })),
-  );
-  if (!asked) return undefined;
-  const taskId = latestUserTail.match(/reported on task ([\w-]+)/)?.[1];
-  if (!taskId) return undefined;
-  // The captain's own project, never the personal workspace the app keeps beside it.
-  const repo = contextRepos(body).find(([name]) => name !== PERSONAL_WORKSPACE_NAME);
-  return {
-    calls: [
-      {
-        name: "spawn_crewmate",
-        args: {
-          title: "Review the meter fix",
-          goal: "The meter fix is reviewed.",
-          user_words: "review the meter fix",
-          ...(repo ? { repo_id: repo[1] } : {}),
-          shape: { review_of: taskId },
-        },
-      },
-    ],
-  };
-}
 
 function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   // Its brief carries the builder's title too, so the reviewer is read first.

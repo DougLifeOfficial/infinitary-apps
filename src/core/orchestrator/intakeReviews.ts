@@ -114,6 +114,8 @@ export class IntakeReviews {
       priority?: number;
       /** The first mate's spawn: answered once the review is recorded (INF-3060). */
       behind?: boolean;
+      /** The app's own start on a Careful builder's ready report (`ReportSorting.startCarefulReview`), no press and no first mate. */
+      host?: boolean;
       /** The model the first mate's words named, told beside the one that took it (FI3-444), or the one picked on the card's button. */
       named?: string;
       /** The Difficulty level picked on the card's button: the review routes at it (docs/delivery-rigor.md, "Choosing the model that reviews"). */
@@ -216,7 +218,7 @@ export class IntakeReviews {
           brief,
           shape: leveled,
           route,
-          started: input.behind ? "first-mate" : "click",
+          started: input.behind ? "first-mate" : input.host ? "host" : "click",
         });
     if (pick?.mode === "wait") {
       throw new Error(
