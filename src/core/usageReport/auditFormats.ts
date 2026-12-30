@@ -108,8 +108,10 @@ function eventAttributes(
         "integration.action": event.action,
         "integration.effect": event.effect,
         "integration.caller": event.caller,
+        ...(event.taskId ? { "integration.task_id": event.taskId } : {}),
         "integration.approval": event.approval,
         "integration.outcome": event.outcome,
+        ...(event.refusal ? { "integration.refusal": event.refusal } : {}),
         ...(content ? { "integration.input": auditInput(event.input) } : {}),
       };
     case "shell.command":

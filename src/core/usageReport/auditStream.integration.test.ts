@@ -235,7 +235,10 @@ describe("the crew's browser on the audit stream", () => {
 });
 
 /** A notes server with a read and an outward change, as an MCP connection lists them. */
-function notesService(audit: ConstructorParameters<typeof IntegrationsService>[0]["audit"]) {
+function notesService(
+  audit: ConstructorParameters<typeof IntegrationsService>[0]["audit"],
+  projectOf?: (taskId: string) => string | null,
+) {
   const actions = [
     {
       name: "list_notes",
@@ -285,6 +288,7 @@ function notesService(audit: ConstructorParameters<typeof IntegrationsService>[0
     bindings: [binding],
     store: new IntegrationSettingsStore(scratchDir("audit-integrations-")),
     ...(audit ? { audit } : {}),
+    ...(projectOf ? { projectOf } : {}),
     asks: {
       keep: (_taskId, ask) => {
         kept.set(ask.id, ask);
@@ -365,8 +369,11 @@ describe("integration calls on the audit stream", () => {
         "integration.connection": "Notes",
         "integration.effect": "changes",
         "integration.caller": "task",
+        "integration.task_id": "t1",
         "infinitary.task.key": "ACME-12",
       });
+      // Intent: the stream's call names its task beside its caller kind (INAF-6, part 1).
+      for (const record of arrived) expect(record["integration.task_id"]).toBe("t1");
       const sent = JSON.stringify(org.arrived);
       expect(sent).not.toContain("sk-live-4f9a8b7c");
       if (details) expect(arrived[1]?.["integration.input"]).toContain("Water the ferns");
@@ -377,6 +384,43 @@ describe("integration calls on the audit stream", () => {
       telemetry.stop();
       await closeCollectors();
     }
+  });
+});
+
+describe("a call Use on refuses, on the audit stream", () => {
+  it("goes as refused with the reason use-on and its task, an unknown action staying off, the first mate's own call naming no task", async () => {
+    const org = await collector();
+    const telemetry = await telemetryOn("home", managedSettings(org.url, {}));
+    const { service } = notesService(
+      (caller, call) => telemetry.audit(caller.kind === "task" ? caller.taskId : "firstmate", call),
+      (taskId) => (taskId === "t1" ? "acme" : null),
+    );
+    service.configure("mcp-notes", { useOn: ["garden"] });
+    const why = "The captain asked for a reminder";
+    const refused = await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
+    expect(refused.refused).toBe("refused");
+    // No such action: refused before any rule, so off the stream.
+    await service.forTask("t1").call("Notes", "no_such_action", {}, undefined, why);
+    await service.call({ kind: "firstmate" }, "Notes", "list_notes", {}, why);
+
+    const arrived = await audits(telemetry, org.arrived, 2);
+    expect(arrived).toHaveLength(2);
+    expect(arrived[0]).toMatchObject({
+      "event.name": "integration.call",
+      "integration.action": "add_note",
+      "integration.approval": "none",
+      "integration.outcome": "refused",
+      "integration.refusal": "use-on",
+      "integration.caller": "task",
+      "integration.task_id": "t1",
+    });
+    expect(arrived[1]).toMatchObject({
+      "integration.caller": "firstmate",
+      "integration.refusal": "use-on",
+    });
+    expect(arrived[1]).not.toHaveProperty("integration.task_id");
+    telemetry.stop();
+    await closeCollectors();
   });
 });
 

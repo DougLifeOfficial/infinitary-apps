@@ -626,6 +626,28 @@ export class IntegrationsService {
    * preparation, the action, Off, the input's schema and a file it would
    * save. A row asked ahead passes the same checks.
    */
+  /**
+   * Use on's refusal of a call, which goes on the audit stream as refused with
+   * its reason (docs/audit-stream.md). An action the connection does not have
+   * stays off it, as every refusal before a rule's decision does.
+   */
+  private useOnRefusal(
+    caller: IntegrationCaller,
+    row: Row,
+    action: string,
+    input: unknown,
+  ): IntegrationAnswer | undefined {
+    const outside = this.useOn.refused(caller, row);
+    if (!outside) return undefined;
+    const spec = row.connection.actions.find((entry) => entry.name === action);
+    if (spec)
+      this.options.audit?.(
+        caller,
+        callAudit(caller, { row, view: this.viewOf(row), spec }, input, "none", "refused", "use-on"),
+      );
+    return outside;
+  }
+
   private async checked(
     caller: IntegrationCaller,
     name: string,
@@ -648,7 +670,7 @@ export class IntegrationsService {
     if (this.consent.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
-    const outside = this.useOn.refused(caller, row);
+    const outside = this.useOnRefusal(caller, row, action, input);
     if (outside) return outside;
     if (row.settings.paused)
       return {
@@ -674,7 +696,7 @@ export class IntegrationsService {
     );
     if (!("connection" in row)) return row;
     if (row.ref !== ref) return { text: m.integrationsMcpEditChanged(), refused: "refused" };
-    const limited = this.useOn.refused(caller, row);
+    const limited = this.useOnRefusal(caller, row, action, input);
     if (limited) return limited;
     const view = this.viewOf(row);
     if (view.paused)

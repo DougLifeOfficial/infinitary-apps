@@ -10,11 +10,12 @@ export type CallAt = { row: IntegrationRow; view: { name: string }; spec: Integr
 
 /** One call as the audit stream records it (docs/audit-stream.md). */
 export function callAudit(
-  caller: { kind: IntegrationCallAudit["caller"] },
+  caller: { kind: IntegrationCallAudit["caller"]; taskId?: string },
   at: CallAt,
   input: unknown,
   approval: CallApproval,
   outcome: CallOutcome,
+  refusal?: IntegrationCallAudit["refusal"],
 ): IntegrationCallAudit {
   return {
     name: "integration.call",
@@ -23,8 +24,10 @@ export function callAudit(
     action: at.spec.name,
     effect: at.spec.effect,
     caller: caller.kind,
+    ...(caller.kind === "task" && caller.taskId ? { taskId: caller.taskId } : {}),
     approval,
     outcome,
+    ...(refusal ? { refusal } : {}),
     input,
   };
 }
