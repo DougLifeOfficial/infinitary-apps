@@ -568,7 +568,7 @@ export class TaskReachGate {
     const coveredBy = (given: TaskReachEntry) =>
       new Set(
         row.connection.actions
-          .filter((spec) => !this.off(row, spec) && covers(given, spec))
+          .filter((spec) => !this.off(row, spec) && !spec.unavailable && covers(given, spec))
           .map((spec) => spec.name),
       );
     const entry: TaskReachEntry = {
@@ -590,8 +590,14 @@ export class TaskReachGate {
       entry.returned = Object.fromEntries(Object.entries(returned).filter(([, id]) => id));
     }
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
-    // Narrowing is by what the entry covers now, not by how it is written: reads, or named reads, may cover alike.
-    const narrower = was !== undefined && now.size < was.size && [...now].every((n) => was.has(n));
+    // Narrowing is by what the entry covers now and then by how far it reaches: reads, or named reads, may cover alike today.
+    // An all or reads entry made a fixed list is narrower too, though today's actions match: the future ones are out.
+    const reach = (given: TaskReachEntry) => ({ all: 2, reads: 1, named: 0 })[given.actions.kind];
+    const narrower =
+      earlier !== undefined &&
+      was !== undefined &&
+      [...now].every((n) => was.has(n)) &&
+      (now.size < was.size || reach(entry) < reach(earlier));
     // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
     if (earlier) this.revokeBeyond(taskId, row, entry);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);

@@ -214,9 +214,18 @@ describe("what a grant may name", () => {
     give("t-docs", ["read_note", "send_note"]);
     give("t-docs", "reads");
     expect(held.audits.at(-1)).toMatchObject({ change: "narrowed", actions: "reads" });
-    // The reads and the one read it names cover the same, so naming it is no narrowing.
+    // The one read it names covers what reads covers today, but not a read added later: that is narrower.
     give("t-docs", ["read_note"]);
-    expect(held.audits.at(-1)).toMatchObject({ change: "given" });
+    expect(held.audits.at(-1)).toMatchObject({ change: "narrowed", actions: "read_note" });
+  });
+
+  it("calls an all grant made a named list narrowed when an unavailable action leaves today's reach alike", () => {
+    const { service, give, held, actions } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    actions.send = { ...actions.send, unavailable: "Needs the notes add-on." };
+    give("t-docs", "all");
+    give("t-docs", ["read_note"]);
+    expect(held.audits.at(-1)).toMatchObject({ change: "narrowed" });
   });
 });
 
