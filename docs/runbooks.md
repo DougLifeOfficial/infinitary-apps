@@ -347,8 +347,9 @@ limited to that repository by its `projects` list: a `runbook.json` with one cre
 A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
 so a file a review may be reading is never rewritten.
 The runbook's name is the repository's name and its description is empty;
-the Runbooks lists on the desktop, and the phone's layout of them on the desktop, word it in the reader's language
-(`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
+the Runbooks lists on the desktop,
+and the phone's layout of them on the desktop,
+word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
 and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
 The native iPhone, iPad and Android readers pass the shared page only that reply, so their row keeps the repository's name and an empty description; no phone editor exists.
 It is on from its first persona, since an absent switch reads as on.
