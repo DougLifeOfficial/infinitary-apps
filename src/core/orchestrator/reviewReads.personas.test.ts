@@ -18,6 +18,8 @@ function reads(options: {
   guidance?: boolean;
   /** The reads of the builder's files, each answered in turn: an error, or the files the change touches. */
   files: (string[] | null | Error)[];
+  /** The builder is closed and its computer out of reach. */
+  gone?: boolean;
 }) {
   const asked: string[][] = [];
   const answers = [...options.files];
@@ -31,7 +33,13 @@ function reads(options: {
     prompt: "Review the shelf.",
     createdAt: 1,
   };
-  const builder = { id: "builder", deviceId: null, delivery: {}, title: "Sort the shelf" };
+  const builder = {
+    id: "builder",
+    deviceId: null,
+    delivery: {},
+    title: "Sort the shelf",
+    status: options.gone ? "merged" : "active",
+  };
   const host = {
     options: {
       tasks: {
@@ -65,7 +73,7 @@ function reads(options: {
     }),
     claimRepair: () => {},
     taskDelivery: () => "direct-pr",
-    outOfReach: () => false,
+    outOfReach: () => options.gone === true,
   } as unknown as ReviewReadsHost;
   const owner = new ReviewReads(host);
   return { owner, asked, task: { id: "review" } as TaskRuntime, review };
@@ -103,5 +111,23 @@ describe("a review's assignment and the persona instructions its conversation ho
   it("serves the prepared assignment when the first read fails and no guidance depends on the files", async () => {
     const { owner, task } = reads({ guidance: false, files: [new Error("unreadable")] });
     await expect(owner.refreshReview(task)).resolves.toBeUndefined();
+  });
+
+  it("ends the wait after three sweeps and tells the reviewer the guidance chosen by file was not applied", async () => {
+    const failing = Array.from({ length: 4 }, () => new Error("The checkout lacks that commit."));
+    const { owner, task } = reads({ files: failing });
+    for (let sweep = 0; sweep < 3; sweep++) {
+      await expect(owner.refreshReview(task)).rejects.toBeInstanceOf(NotOpenThere);
+      owner.swept("review");
+    }
+    const served = await owner.refreshReview(task);
+    expect(served?.text).toContain("could not be read");
+    expect(served?.text).not.toContain(GUIDE);
+  });
+
+  it("does not wait on a builder that is closed and out of reach", async () => {
+    const { owner, task } = reads({ gone: true, files: [new Error("unreachable")] });
+    const served = await owner.refreshReview(task);
+    expect(served?.text).toContain("could not be read");
   });
 });

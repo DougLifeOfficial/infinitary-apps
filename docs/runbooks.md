@@ -374,8 +374,10 @@ The personas a conversation opened with are kept on the review's record (`delive
 so a refused open leaves the earlier association and the restart still owed,
 and a review resumed after a quit is compared the same way.
 One whose opened personas are unknown, such as a record from before they were kept, starts a new conversation when any persona applies.
-A first read of the change's files that fails, or lists no files, keeps the prepared assignment only while no guidance depends on those files;
+A read of the change's files that fails or is not made keeps the prepared assignment only while no guidance depends on those files;
 otherwise the turn goes back unspent and its lane reads again at the next sweep (`NotOpenThere`), never ending the review.
+That wait ends after three sweeps, or at once when the builder is closed and out of reach:
+the reviewer is then handed the prepared assignment with words saying the guidance chosen by file was not applied.
 The comparison and the text served are one read with no wait inside it (`CrewBrief.reviewAssignment`), under the review's own policy and facts, the ones its open named to the receiving computer,
 so a text is only ever the one the comparison accepted.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.

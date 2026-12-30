@@ -176,6 +176,8 @@ export class CrewSessions {
     movedTo?: string,
     /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
     beforeOpen?: (model: SessionSpec["model"]) => void,
+    /** True for an open its caller accepts later (`acceptOpened`); any other open is taken as it returns. */
+    acceptsLater = false,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -205,6 +207,7 @@ export class CrewSessions {
       factory,
       movedTo,
       beforeOpen,
+      acceptsLater,
     );
   }
 
@@ -215,6 +218,7 @@ export class CrewSessions {
     factory: SessionFactory,
     movedTo: string | undefined,
     beforeOpen: ((model: SessionSpec["model"]) => void) | undefined,
+    acceptsLater: boolean,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -378,14 +382,17 @@ export class CrewSessions {
         unopenable ? crewmate.resumeToken : undefined,
         movedTo,
       );
-    // A reopen writes what replaced the earlier conversation only once the
-    // task took this one (`acceptOpened`).
+    // A reopen writes what replaced the earlier conversation, and any open the
+    // personas it was served, only once the task took this one (`acceptOpened`).
     const accepted = () => {
       carry();
       keepOpened?.();
     };
     if (crewmate.resumeToken) this.carries.set(session, accepted);
-    else accepted();
+    else if (acceptsLater && keepOpened) {
+      carry();
+      this.carries.set(session, keepOpened);
+    } else accepted();
     return session;
   }
 
@@ -1164,6 +1171,7 @@ export class CrewSessions {
               if (wait) throw new ModelWaitError(wait.words, wait.said);
             }
           : undefined,
+        true,
       );
     } catch (caught) {
       if (this.core.tasks.get(record.id) === task) this.core.tasks.delete(record.id);

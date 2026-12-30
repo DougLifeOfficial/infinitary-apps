@@ -1218,16 +1218,6 @@ export class CrewBrief {
     );
   }
 
-  async reviewSections(
-    builderId: string,
-    changes: readonly string[],
-    reviewId?: string,
-  ): Promise<string[]> {
-    if (!this.options.runbooks) return [];
-    await this.readProjectFiles(builderId);
-    return this.sectionsNow(builderId, changes, reviewId);
-  }
-
   /**
    * What a review's assignment is served for the files its change touches, read once with no wait
    * inside: whether the personas those files apply differ from the ones its accepted conversation
