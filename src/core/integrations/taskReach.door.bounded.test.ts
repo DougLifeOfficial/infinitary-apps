@@ -25,7 +25,8 @@ import { IntegrationSettingsStore } from "./store";
  * reads, a task given nothing, an unsafe data reader given nothing, a panel
  * granted the connection); two states (unmarked, marked); five yeses held
  * before the mark (none, Always allow, Allow for this task, an ask kept and
- * still waiting, a task's ask-ahead row); both actions. Each case reaches the
+ * still waiting, a task's ask-ahead row); both actions; and, for a marked
+ * connection, a second project the task's work sits in. Each case reaches the
  * connection by every door its caller has: call, show, the list, the kept
  * ask's click and, for a task, asking ahead.
  */
@@ -82,7 +83,13 @@ const panel = {
   uses: [{ integration: "Work notes", actions: ["read_note", "send_note"], why: "Shows notes." }],
 };
 
-async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationActionSpec) {
+async function run(
+  caller: Caller,
+  marked: boolean,
+  yes: Yes,
+  spec: IntegrationActionSpec,
+  project = "home-site",
+) {
   const root = scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
   let prepared = 0;
@@ -115,7 +122,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
     bindings: [binding],
     store: new IntegrationSettingsStore(root),
     asks: asks.store,
-    projectOf: () => "home-site",
+    projectOf: () => project,
     reach: held.host,
     readers: { is: (taskId) => taskId === "t-reader", holds: () => {} },
   });
@@ -209,6 +216,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
       : undefined;
   rmSync(root, { recursive: true, force: true });
   return {
+    project,
     prepared: prepared - preparedBefore,
     ran: ran.length - ranBefore,
     keptAsks,
@@ -267,5 +275,22 @@ describe("only tasks given it over every case up to its bound", () => {
     expect(cases).toBe(120);
     // The bound holds real yeses behind refusals, not only empty ones.
     expect(refusedWithYes).toBeGreaterThan(10);
+  }, 300_000);
+
+  it("holds in a second project: a task's reach follows the task, not the project it works in", async () => {
+    for (const caller of ["task all", "task reads", "task none", "reader none"] as Caller[])
+      for (const yes of ["none", "always", "waiting"] as Yes[])
+        for (const spec of [READ, SEND]) {
+          const label = `${caller}, other-site, ${yes}, ${spec.name}`;
+          const result = await run(caller, true, yes, spec, "other-site");
+          if (reaches(caller, true, spec)) {
+            for (const answer of result.answers) expect(refusedByReach(answer), label).toBe(false);
+          } else {
+            expect(result.prepared, label).toBe(0);
+            expect(result.ran, label).toBe(0);
+            expect(result.keptAsks, label).toBe(0);
+            for (const answer of result.answers) expect(refusedByReach(answer), label).toBe(true);
+          }
+        }
   }, 300_000);
 });
