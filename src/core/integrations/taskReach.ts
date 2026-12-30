@@ -243,9 +243,12 @@ export class TaskReachGate {
   }
 
   /** What a row's view carries of only tasks given it. */
-  rowView(row: Row): { tasksGiven?: true | "unread" } {
+  rowView(row: Row): { takesTasksGiven?: true; tasksGiven?: true | "unread" } {
+    if (!integrationTakesUseOn(row.binding.kind)) return {};
     const marked = this.marked(row);
-    return marked === false ? {} : { tasksGiven: marked === "unread" ? "unread" : true };
+    return marked === false
+      ? { takesTasksGiven: true }
+      : { takesTasksGiven: true, tasksGiven: marked === "unread" ? "unread" : true };
   }
 
   private off(row: Row, spec: IntegrationActionSpec): boolean {

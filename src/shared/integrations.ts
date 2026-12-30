@@ -551,6 +551,8 @@ export const integrationViewSchema = z
      * than the `task-reach` change.
      */
     tasksGiven: z.union([z.literal(true), z.literal("unread")]).optional(),
+    /** The home can limit this row to tasks given it; absent from a home older than `task-reach`. */
+    takesTasksGiven: z.literal(true).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })

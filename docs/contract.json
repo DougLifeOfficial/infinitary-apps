@@ -72383,6 +72383,10 @@
                     }
                   ]
                 },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -73307,6 +73311,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -74273,6 +74281,10 @@
                     }
                   ]
                 },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -75139,6 +75151,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -76394,6 +76410,10 @@
                     }
                   ]
                 },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77244,6 +77264,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -78111,6 +78135,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -79009,6 +79037,10 @@
                     }
                   ]
                 },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79889,6 +79921,10 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "takesTasksGiven": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -80818,6 +80854,10 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "takesTasksGiven": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -81752,6 +81792,10 @@
                         }
                       ]
                     },
+                    "takesTasksGiven": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82608,6 +82652,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -83468,6 +83516,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -84380,6 +84432,10 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "takesTasksGiven": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -85297,6 +85353,10 @@
                     }
                   ]
                 },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -86140,6 +86200,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -225868,6 +225932,10 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",

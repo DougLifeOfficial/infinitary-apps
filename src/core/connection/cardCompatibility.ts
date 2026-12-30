@@ -135,7 +135,7 @@ export const INTEGRATION_USE_ON = contractChange("integration-use-on");
 /** A view that reads a row's `tasksGiven` (`task-reach.md`), which an older view reads strictly. */
 export const TASK_REACH = contractChange("task-reach");
 /** The integrations row field an older view without `task-reach` cannot read. */
-export const TASK_REACH_FIELDS = ["tasksGiven"] as const;
+export const TASK_REACH_FIELDS = ["tasksGiven", "takesTasksGiven"] as const;
 /** The integrations row fields an older view without `integration-use-on` cannot read. */
 export const INTEGRATION_USE_ON_FIELDS = ["takesUseOn", "useOn", "useOnUnread", "several"] as const;
 /**

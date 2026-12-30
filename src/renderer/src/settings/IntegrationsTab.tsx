@@ -129,6 +129,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    * had a connection.
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
+  const [limitTasks, setLimitTasks] = useState(false);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
   const useOnProjects = useUseOnProjects();
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
@@ -845,7 +846,10 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             integration.takesUseOn
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
-                  onOpen: () => setUseOnOpen(integration.id),
+                  onOpen: () => {
+                    setLimitTasks(integration.tasksGiven === true);
+                    setUseOnOpen(integration.id);
+                  },
                 }
               : undefined
           }
@@ -857,32 +861,44 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             offer={{
               projects: choicesForUseOn(useOnProjects, integration.useOn),
               // The write's own refusal rejects, so the picker stays open with its words.
+              // The task limit saves in the same write, so Cancel leaves both as they were.
               onSave: (projects) =>
                 window.infinitary.integrations
-                  .configure(integration.id, { useOn: projects })
+                  .configure(integration.id, {
+                    useOn: projects,
+                    ...(integration.takesTasksGiven &&
+                    (integration.tasksGiven === "unread" ||
+                      limitTasks !== (integration.tasksGiven === true))
+                      ? { tasksGiven: limitTasks }
+                      : {}),
+                  })
                   .then(setView),
             }}
             onClose={() => setUseOnOpen(null)}
           >
-            <label
-              data-tasks-given={integration.id}
-              title={m.settingsIntegrationsTasksGivenHint()}
-              style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
-            >
-              <input
-                type="checkbox"
-                checked={integration.tasksGiven !== undefined}
-                onChange={(event) =>
-                  void window.infinitary.integrations
-                    .configure(integration.id, { tasksGiven: event.currentTarget.checked })
-                    .then(setView)
-                    .catch((caught: unknown) =>
-                      setError(caught instanceof Error ? caught.message : String(caught)),
-                    )
-                }
-              />
-              {m.settingsIntegrationsTasksGiven()}
-            </label>
+            {integration.takesTasksGiven && (
+              <label
+                data-tasks-given={integration.id}
+                title={m.settingsIntegrationsTasksGivenHint()}
+                style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
+              >
+                <input
+                  type="checkbox"
+                  checked={limitTasks}
+                  onChange={(event) => setLimitTasks(event.currentTarget.checked)}
+                />
+                {m.settingsIntegrationsTasksGiven()}
+              </label>
+            )}
+            {integration.tasksGiven === "unread" && (
+              <p
+                data-tasks-given-unread={integration.id}
+                role="status"
+                style={{ margin: "6px 0 0" }}
+              >
+                {m.settingsIntegrationsTasksGivenUnread()}
+              </p>
+            )}
           </UseOnPanel>
         )}
         {forgeRemoving?.id === integration.id && forge && (

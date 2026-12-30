@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { taskReachService } from "../../../tests/helpers/taskReachService";
 
@@ -134,5 +136,27 @@ describe("the first mate's roster line", () => {
     expect(service.rosterLine()).not.toContain("only tasks given it");
     service.configure("mcp-work-notes", { tasksGiven: true });
     expect(service.rosterLine()).toContain("Work notes (only tasks given it)");
+  });
+});
+
+/** INAF-20 finding `picker-writes-outside-save-and-on-old-home`: the picker's one Save carries both choices and recovers an unread limit. */
+describe("the picker's one save", () => {
+  const row = (service: ReturnType<typeof taskReachService>["service"]) =>
+    service.view().integrations.find((entry) => entry.id === "mcp-work-notes");
+
+  it("offers the limit on a home that can keep it, whether or not it is on", () => {
+    const { service } = taskReachService();
+    expect(row(service)?.takesTasksGiven).toBe(true);
+    expect(row(service)?.tasksGiven).toBeUndefined();
+  });
+
+  it("recovers an unread limit with one write of the picker's choices", () => {
+    const { root, service } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    service.configure("mcp-work-notes", { useOn: null });
+    expect(row(service)?.tasksGiven).toBe("unread");
+    service.configure("mcp-work-notes", { useOn: null, tasksGiven: true });
+    expect(row(service)?.tasksGiven).toBe(true);
   });
 });
