@@ -12,7 +12,7 @@ import {
   allowIntegrationReads,
   askChanges,
 } from "../../../../../tests/helpers/integrationApprovals";
-import { capWithOverflow } from "../../../overflow";
+import { capWithOverflow, SET_ASIDE_TAG } from "../../../overflow";
 import { REDACTED } from "../../secrets";
 import { GOOGLE_SCOPES } from "./client";
 
@@ -662,12 +662,16 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       `${asked} ${told(REDACTED).slice(0, -5)}…`,
     );
     const whole = `${asked} ${told(key)}`;
-    const cut = capWithOverflow(whole, "escalate-guidance", {
+    const cut = capWithOverflow(whole, SET_ASIDE_TAG, {
       limit: whole.indexOf(key) + key.length,
       measure: true,
     });
     expect(cut).toContain("\n[truncated ");
     expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
+    // The same line once the app could not keep the whole quote's file names none.
+    const unkept = cut.replace(/; full text: [^\n]+\]$/, "]");
+    expect(unkept).toMatch(/\n\[truncated \d+ more characters\]$/);
+    expect(redactKept(unkept)).toBe(unkept.replace(key, REDACTED));
   });
 
   // Google names a file it made by an id of its own choosing, which the
