@@ -347,7 +347,8 @@ limited to that repository by its `projects` list: a `runbook.json` with one cre
 A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
 so a file a review may be reading is never rewritten.
 The runbook's name is the repository's name and its description is empty;
-the Runbooks lists on the desktop, and the phone's layout of them on the desktop, word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
+the Runbooks lists on the desktop, and the phone's layout of them on the desktop, word it in the reader's language
+(`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
 and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
 The native iPhone, iPad and Android readers pass the shared page only that reply, so their row keeps the repository's name and an empty description; no phone editor exists.
 It is on from its first persona, since an absent switch reads as on.
@@ -370,7 +371,8 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-A save is refused, touching nothing, while another personal runbook folder carries this project's persona runbook id, since the runbook list keeps the first it admits and the save would report guidance no review reads.
+A save is refused, touching nothing, while another personal runbook folder carries this project's persona runbook id,
+since the runbook list keeps the first it admits and the save would report guidance no review reads.
 A save refuses text naming a tool the app does not have.
 The last persona's delete moves the folder aside whole when it holds only the manifest and the texts it names, else removes just those and leaves the rest.
 
