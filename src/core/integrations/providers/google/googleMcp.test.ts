@@ -585,4 +585,46 @@ describe("a task's Gmail tool call whose reach ends while it waits", () => {
       "reach changed",
     );
   });
+
+  it("sends nothing on the retry after a renewal when the task's reach ended while the renewal waited", async () => {
+    const { google, integrations, binding } = await signedIn();
+    const id = google.deliver(ARRIVING);
+    const row = integrations.view().integrations[0]?.id ?? "";
+    const renewals = () =>
+      google.tokens.filter((form) => form.grant_type === "refresh_token").length;
+    const readWhile = (ends: boolean) => {
+      google.lapse();
+      const start = renewals();
+      const sent = toolCalls(google);
+      const answer = binding
+        .call(
+          row,
+          "read_message",
+          { id },
+          {
+            kind: "task",
+            taskId: "task-1",
+            holds: () =>
+              ends && renewals() > start ? "Not run: this task's reach changed." : undefined,
+          },
+        )
+        .catch((error: unknown) => error);
+      return { answer, renewed: () => renewals() - start, sent: () => toolCalls(google) - sent };
+    };
+
+    const control = readWhile(false);
+    expect(await control.answer).not.toBeInstanceOf(Error);
+    expect(((await control.answer) as { refused?: string }).refused).toBeUndefined();
+    expect(control.renewed()).toBeGreaterThan(0);
+    // The first attempt answers 401 and the retry is answered.
+    expect(control.sent()).toBeGreaterThanOrEqual(2);
+
+    const ended = readWhile(true);
+    const outcome = await ended.answer;
+    expect(ended.renewed()).toBeGreaterThan(0);
+    expect(ended.sent()).toBe(1);
+    expect(
+      outcome instanceof Error ? outcome.message : (outcome as { text: string }).text,
+    ).toContain("reach changed");
+  });
 });
