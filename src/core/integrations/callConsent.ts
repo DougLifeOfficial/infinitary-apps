@@ -46,14 +46,17 @@ export class CallConsent {
     spec: IntegrationActionSpec,
   ): string | undefined {
     if (spec.delivers !== "file") return undefined;
-    // i18n-exempt: refusals served to the first mate and the crew, which stay English
     if (this.isReader(caller)) return READER_WORDS.file(name, spec.name);
+    // i18n-exempt: words served to the first mate and the crew, which stay English
     if (caller.kind === "firstmate")
       return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it. Start a crewmate whose brief names the call and its reason.`;
+    // i18n-exempt: words served to the first mate and the crew, which stay English
     if (caller.kind === "panel")
       return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it.`;
+    // i18n-exempt: words served to the first mate and the crew, which stay English
     if (!this.options.files) return `Not run: ${name}'s ${spec.name} cannot save files here.`;
     const refusal = this.options.files.refusal(caller.taskId);
+    // i18n-exempt: words served to the first mate and the crew, which stay English
     return refusal ? `Not run: ${refusal}` : undefined;
   }
 
