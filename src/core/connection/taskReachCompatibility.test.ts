@@ -26,6 +26,7 @@ it("leaves a row's task limit out for a view without the change", async () => {
         takesUseOn: true,
         tasksGiven: true,
         takesTasksGiven: true,
+        ref: "mcp-notes-ref",
         actions: [],
       },
       {
@@ -38,6 +39,7 @@ it("leaves a row's task limit out for a view without the change", async () => {
         takesUseOn: true,
         tasksGiven: "unread",
         takesTasksGiven: true,
+        ref: "mcp-calendar-ref",
         actions: [],
       },
     ],
@@ -60,12 +62,14 @@ it("leaves a row's task limit out for a view without the change", async () => {
   const current = await connectClient(grant, { changes: [...changes, "task-reach"] });
   const olderView = integrationsViewSchema.extend({
     integrations: z.array(
-      integrationViewSchema.omit({ tasksGiven: true, takesTasksGiven: true }).strict(),
+      integrationViewSchema.omit({ tasksGiven: true, takesTasksGiven: true, ref: true }).strict(),
     ),
   });
   const asOlder = {
     ...listed,
-    integrations: listed.integrations.map(({ tasksGiven: _t, takesTasksGiven: _k, ...row }) => row),
+    integrations: listed.integrations.map(
+      ({ tasksGiven: _t, takesTasksGiven: _k, ref: _r, ...row }) => row,
+    ),
   };
   expect(olderView.parse(await older.invoke("inf:integrations:list", []))).toEqual(asOlder);
   expect(await current.invoke("inf:integrations:list", [])).toEqual(listed);
