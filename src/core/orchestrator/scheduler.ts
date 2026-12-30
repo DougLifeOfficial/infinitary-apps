@@ -720,13 +720,16 @@ export class Scheduler {
   ): Promise<void> {
     const events = this.options.events;
     if (!events || record.spec.kind !== "event") return;
+    const { integration, event } = record.spec;
     const unchanged = () => {
       if (signal.aborted) return;
       const current = this.options.store.get(record.id);
+      // A pin saved while the look or the screen ran drops its answer too: the live source is read again.
       return current &&
         current.state === "enabled" &&
         current.revision === record.revision &&
-        current.cursor === record.cursor
+        current.cursor === record.cursor &&
+        !events.find(integration, event)?.pinnedTo
         ? current
         : undefined;
     };
@@ -1190,6 +1193,7 @@ export class Scheduler {
       (record.state === "completed" && spec.kind === "once" && spec.at > now)
         ? "enabled"
         : record.state;
+    if (state === "enabled" && record.state !== "enabled") this.refusePinned(spec);
     const nextFire =
       record.state === "paused" && state === "enabled" && !rescheduled
         ? resumeFire(spec, record.nextFire, now)
@@ -1264,6 +1268,13 @@ export class Scheduler {
     return { next, recalled };
   }
 
+  /** Turning a rule on or resuming it arms its listener, so a pinned connection refuses it as a new rule would be. */
+  private refusePinned(spec: ScheduleSpec): void {
+    const found =
+      spec.kind === "event" ? this.options.events?.find(spec.integration, spec.event) : undefined;
+    if (found?.pinnedTo) throw new Error(ruleWordsUnderUseOn(found));
+  }
+
   /**
    * Back to enabled at the next FUTURE occurrence: the paused interval is
    * not replayed, and an interval keeps its anchor.
@@ -1278,6 +1289,7 @@ export class Scheduler {
     if (record.spec.kind === "once" && record.spec.at <= now) {
       throw new Error("That time has passed. Pick a new future date to run it again.");
     }
+    this.refusePinned(record.spec);
     // An event rule listens again from now, so the paused time is not replayed.
     const { cursor: _paused, ...kept } = record;
     const next: ScheduleRecord = {

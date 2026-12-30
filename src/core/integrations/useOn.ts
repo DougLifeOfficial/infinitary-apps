@@ -175,10 +175,18 @@ export class ConnectionUseOnGate {
   }
 
   /**
-   * What an await brought back, held back when a pin or Use on saved while it
-   * ran now refuses this caller, so no ask is kept from a route the pin refuses.
+   * The answer of an await, read only while this caller is still let through
+   * and held back when a pin or Use on saved while it ran now refuses it, so
+   * no ask is kept from a route the pin refuses.
    */
-  settled<T>(caller: IntegrationCaller, row: Row, answer: T): T | { refused: IntegrationAnswer } {
+  async settled<T>(
+    caller: IntegrationCaller,
+    row: Row,
+    work: () => Promise<T>,
+  ): Promise<T | { refused: IntegrationAnswer }> {
+    const early = this.refused(caller, row);
+    if (early) return { refused: early };
+    const answer = await work();
     const late = this.refused(caller, row);
     return late ? { refused: late } : answer;
   }

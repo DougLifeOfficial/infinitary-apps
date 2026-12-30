@@ -42,7 +42,6 @@ import {
   PLACE_TOO_LONG,
   scopeOf,
   signatureHolds,
-  type YesRow,
 } from "../yeses/integrationYeses";
 import { coverReviewed, MODE_WORDS, modeKeepOf } from "../yeses/outsideYeses";
 import { markShared, SEVERAL_WORDS, sharedServiceRefusal } from "./accounts";
@@ -60,7 +59,6 @@ import {
   IntegrationOutcomeUnknown,
   type PanelCaller,
   PlaceError,
-  requiredInputs,
   type TaskCaller,
 } from "./binding";
 import { BrowserSignInWait } from "./browserSignInWait";
@@ -111,6 +109,7 @@ import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
 import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
+import { listedAction, yesRow } from "./serviceRows";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -141,22 +140,12 @@ export {
   type TaskIntegrations,
 } from "./serviceTypes";
 
-function yesRow(row: Row): YesRow {
-  return { id: row.connection.id, ref: row.ref, actions: row.connection.actions };
-}
-
 /** A placed call (`IntegrationsService.insideJob`) with its connection and action as checked again. */
 type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationActionSpec };
 
 /** What a crewmate hears of an integration ask the captain answered Not now. */
 // i18n-exempt: words served to the crew, which stay English
 export const NOT_NOW_WHY = "The captain chose Not now. Nothing ran.";
-
-/** One action as a list names it: its rule, and the inputs it requires when it has any. */
-function listedAction(spec: IntegrationActionSpec, rule: string): Record<string, unknown> {
-  const required = requiredInputs(spec);
-  return { name: spec.name, rule, ...(required.length > 0 ? { required } : {}) };
-}
 
 export class IntegrationsService {
   private readonly browserSignIn = new BrowserSignInWait(() => this.changed());
@@ -502,8 +491,8 @@ export class IntegrationsService {
         ? await this.insideJob(caller, row, view.name, spec, parsed, reason)
         : undefined;
     if (!runs && !placed) {
-      const words = this.consent.scopeWords(caller, row, spec, parsed);
-      const named = this.useOn.settled(caller, row, await words);
+      const words = () => this.consent.scopeWords(caller, row, spec, parsed);
+      const named = await this.useOn.settled(caller, row, words);
       if ("refused" in named)
         return audit(this.redacted(named.refused), checked, "none", "refused");
       // The place answers in its own time, in which the action may have changed.
@@ -734,8 +723,8 @@ export class IntegrationsService {
         // Under Ask first no yes lets a change or send go, so none is kept ahead.
         if ("once" in covered)
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
-        const words = this.consent.scopeWords(caller, row, spec, parsed);
-        const named = this.useOn.settled(caller, row, await words);
+        const words = () => this.consent.scopeWords(caller, row, spec, parsed);
+        const named = await this.useOn.settled(caller, row, words);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
         return { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
       },
@@ -1021,6 +1010,9 @@ export class IntegrationsService {
         : row.binding.call(row.connection.id, action, input, caller));
       // The place's question: nothing ran, and its words go to the captain
       // alone, kept in the ask until an answer read now would go.
+      // A pin saved while the call ran refuses the question before any card can carry it.
+      const late = called.confirm && this.useOn.refused(caller, row);
+      if (late) return { answer: late };
       if (called.confirm) {
         const { message, question } = called.confirm;
         const kept = (words: string) =>

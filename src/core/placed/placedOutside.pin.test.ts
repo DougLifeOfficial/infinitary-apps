@@ -78,7 +78,7 @@ describe("a connection pinned to the computer that runs a task", () => {
     expect(google.calls().length).toBe(reached);
   });
 
-  it("runs a kept ask on the click only when it came through the pinned computer's link", async () => {
+  it("runs a kept ask on the click only when it came through the pinned computer's link, and keeps none from the home's channel once pinned", async () => {
     const google = await startGoogleStandIn();
     stops.push(() => google.close());
     const at = await world(undefined, {
@@ -95,6 +95,8 @@ describe("a connection pinned to the computer that runs a task", () => {
     // Asks you, so the read waits for the captain's click.
     integrations.setRule(row.id, "read_message", false, row.runsRevision);
     const id = google.deliver(LENA);
+    // The home's own channel asks for another message, so the stand-in tells the two clicks apart.
+    const homeId = google.deliver({ ...LENA, subject: "Invoice 2215 for the November shoot" });
     const call = `${INTEGRATIONS_COMMAND} call Google read_message '${JSON.stringify({ id })}' --reason '${REASON}'`;
     const asked = collectEach([call], INTEGRATIONS_KEPT, "The read waits for the captain.");
     await at.start("t-asked", "Read Lena's message.");
@@ -104,7 +106,7 @@ describe("a connection pinned to the computer that runs a task", () => {
     // The same task id through this computer's own channel keeps an ask too, before any pin.
     const homeAsk = await integrations
       .forTask("t-asked")
-      .call("Google", "read_message", { id }, undefined, REASON);
+      .call("Google", "read_message", { id: homeId }, undefined, REASON);
     expect(homeAsk.asking).toBeDefined();
     expect(asked[0]?.output).toContain("approval card");
     integrations.configure(row.id, { onlyOn: at.deviceId });
@@ -129,6 +131,23 @@ describe("a connection pinned to the computer that runs a task", () => {
     await expect.poll(() => Object.values(outcomes()).filter(Boolean).length).toBe(2);
     expect(outcomes()[homeAsk.asking as string]).toBe("refused");
     expect(Object.values(outcomes())).toContain("ran");
-    expect(google.calls().length).toBeGreaterThan(0);
+    const read = google.calls().map((entry) => JSON.stringify(entry.args));
+    expect(read.some((args) => args.includes(id))).toBe(true);
+    expect(read.some((args) => args.includes(homeId))).toBe(false);
+
+    // Pinned and still asking, the home's own channel keeps no ask, allowance or card and reaches no provider.
+    const record = () => ({
+      asks: home.tasks.get("t-asked")?.delivery?.writeAsks ?? [],
+      cards: home.supervisor.cards.snapshot().filter((card) => card.taskId === "t-asked"),
+      provider: google.calls().length,
+    });
+    const before = record();
+    const refused = await integrations
+      .forTask("t-asked")
+      .call("Google", "read_message", { id: homeId }, undefined, REASON);
+    expect(refused.refused).toBe("refused");
+    expect(refused.text).toContain("is pinned to tasks running on");
+    expect(refused.asking).toBeUndefined();
+    expect(record()).toEqual(before);
   });
 });

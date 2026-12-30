@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { IntegrationAsk } from "@shared/writeAsk";
+import type { IntegrationAllowance, IntegrationAsk } from "@shared/writeAsk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -43,6 +43,7 @@ const PLACED: Record<string, string | null> = {
 /** An approval store that keeps asks in memory, as the task record does. */
 function memoryAsks(): IntegrationAskStore & { kept: Map<string, IntegrationAsk> } {
   const asks = new Map<string, IntegrationAsk>();
+  const allowed = new Map<string, IntegrationAllowance[]>();
   return {
     kept: asks,
     keep: (_taskId, ask) => {
@@ -63,12 +64,14 @@ function memoryAsks(): IntegrationAskStore & { kept: Map<string, IntegrationAsk>
       return { ask };
     },
     record: () => {},
-    allow: () => {},
-    allowances: () => [],
+    allow: (taskId, allowance) => {
+      allowed.set(taskId, [...(allowed.get(taskId) ?? []), allowance]);
+    },
+    allowances: (taskId) => allowed.get(taskId) ?? [],
   };
 }
 
-function setup(whileNaming?: () => void) {
+function setup(whileNaming?: () => void, askingBack?: () => void) {
   const calls: string[] = [];
   const offline = new Set<string>([OFFLINE_PHONE]);
   const removed: string[] = [];
@@ -99,6 +102,17 @@ function setup(whileNaming?: () => void) {
     },
     call: async (_id, _action, input) => {
       calls.push(JSON.stringify(input));
+      if (askingBack) {
+        askingBack();
+        return {
+          text: "Not run: the place asks first.",
+          confirm: {
+            message: "Send this to the whole team?",
+            options: [{ value: "yes", label: "Yes" }],
+            state: "q-1",
+          },
+        };
+      }
       return { text: "Release checklist: three items left." };
     },
   };
@@ -336,5 +350,46 @@ describe("a pin and an ask the rule would raise", () => {
     expect(answer.text).toContain("pinned to tasks running on D_Laptop");
     expect(asks.kept.size).toBe(0);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("a pin saved while the place is answering", () => {
+  it("raises no card for the place's question once the pin refuses the route", async () => {
+    const later: { pin?: () => void } = {};
+    const { service, id, asks, calls } = setup(undefined, () => later.pin?.());
+    later.pin = () => service.configure(id("Notes"), { onlyOn: RACK });
+    const answer = await service.forTask("t-laptop", LAPTOP).call("Notes", "read_note", read);
+    expect(calls).toHaveLength(1);
+    expect(answer.refused).toBe("refused");
+    expect(answer.text).toContain("pinned to tasks running on Dinkcrew");
+    expect(asks.kept.size).toBe(0);
+  });
+
+  it("raises no new card when a click's own call is answered with another question under a pin saved meanwhile", async () => {
+    const later: { pin?: () => void } = {};
+    let asking = false;
+    const { service, id, asks, calls } = setup(undefined, () => asking && later.pin?.());
+    service.setRule(id("Notes"), "read_note", false);
+    const first = await service
+      .forTask("t-laptop", LAPTOP)
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    later.pin = () => service.configure(id("Notes"), { onlyOn: RACK });
+    asking = true;
+    const sent = await service.sendAsk("t-laptop", first.asking as string, "once");
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(sent.outcome)).toContain("pinned to tasks running on Dinkcrew");
+    expect(asks.kept.size).toBe(0);
+  });
+
+  it("keeps no allowance when the click on an ask the home's own channel made chooses Allow for this task", async () => {
+    const { service, id, asks } = setup();
+    service.setRule(id("Notes"), "read_note", false);
+    const homeAsk = await service
+      .forTask("t-laptop")
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    service.configure(id("Notes"), { onlyOn: LAPTOP });
+    const sent = await service.sendAsk("t-laptop", homeAsk.asking as string, "task");
+    expect(sent.ok).toBe(false);
+    expect(asks.allowances?.("t-laptop")).toEqual([]);
   });
 });
