@@ -720,7 +720,6 @@ export class Scheduler {
   ): Promise<void> {
     const events = this.options.events;
     if (!events || record.spec.kind !== "event") return;
-    const { integration, event } = record.spec;
     const unchanged = () => {
       if (signal.aborted) return;
       const current = this.options.store.get(record.id);

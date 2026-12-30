@@ -277,7 +277,7 @@ export class ConnectionUseOnGate {
       : { takesUseOn: true, ...pinned };
   }
 
-  /** A connection's Use on as a rule's save and look read it; nothing while every project may use it. */
+  /** A connection's Use on as a rule's save and look read it; no project list while every project may use it, and a connection that can be pinned carries its pin check even while all projects may use it. */
   listen(row: Row): Pick<IntegrationListen, "useOn" | "pinnedTo" | "pinnedNow"> {
     const useOn = this.of(row);
     const pin = this.pinOf(row);

@@ -236,7 +236,7 @@ export type IntegrationListen = {
   useOn?: readonly string[] | "unread";
   /** The computer the connection is pinned to, by name: a rule or a wait, which read as no task, is refused. */
   pinnedTo?: string;
-  /** Whether the connection is pinned now, read from the saved record alone, for a recheck after a look awaited. */
+  /** Whether the connection is pinned now, read from the saved record alone, for a recheck after a look awaited; a connection that can be pinned carries it even while unpinned. */
   pinnedNow?: () => boolean;
   /**
    * The event is a watch (docs/integrations.md, "A watch"): the sign-in its
