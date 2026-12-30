@@ -351,18 +351,21 @@ the Runbooks lists on the desktop and the phone word it in the reader's language
 and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
 It is on from its first persona, since an absent switch reads as on.
 Writes to one repository run one at a time, and a name is unique within a repository, case aside.
-A save stages the whole runbook in a scratch folder and admits it there first, writes the new text under a name no manifest names yet,
+A save stages the whole runbook in a scratch folder and admits it there first, then puts the new text where no file is yet (a name already taken is a refusal, never a replacement),
 then publishes the manifest by one rename: a refused or failed save removes only what it wrote and leaves the earlier personas serving.
-Once the manifest is renamed the save has happened; removing the replaced text, and telling `Runbooks` to read the folder again, are tidying that never turns it into a refusal.
+Once the manifest is renamed the save has happened; telling `Runbooks` to read the folder again is tidying that never turns it into a refusal.
+A text the manifest no longer names stays until the next write to the repository sweeps it, so a reader holding the earlier manifest still finds its text; a last delete removes them all.
+Reading a repository's personas waits behind its writes.
 An edit serves from the next review: a reused review's later round carries it,
-except that a persona runbook which first appeared after the review's conversation opened waits for the next conversation,
-since the computer running a conversation checks its own policy against the runbooks the conversation opened with.
-The place is the writer's only when nothing is there, the folder is empty or holds only persona text files an interrupted last delete left,
-or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest has exactly the shape the writer makes:
-this repository's id and project, no description, the writer's author, and one persona section per distinct text file with the writer's selectors.
-Any other folder, an unreadable one included, is refused as it is and never written, and a read of it fails rather than reading as none.
+except that a persona runbook which first appeared after that review conversation opened waits for the next review conversation,
+since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
+The place is the writer's only when nothing is there, or the folder is empty or holds only plain files the writer names (what an interrupted last delete leaves),
+or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
+this repository's id as the only project, no description, the writer's author and version, a crew list with one section per distinct text file,
+and each section holding only its file, persona name and the review selector with optional file patterns.
+Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 A save refuses text naming a tool the app does not have.
-The last persona's delete removes the manifest, then its text file, then the folder when it is empty.
+The last persona's delete removes the manifest, then the writer's text files, then the folder when it is empty.
 
 ## Built-ins
 

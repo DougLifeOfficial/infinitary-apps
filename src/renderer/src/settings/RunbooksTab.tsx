@@ -79,6 +79,14 @@ export function RunbooksTab() {
   // A policy that locks a runbook, or lets one go, changes what each row
   // serves, so the list is read again whenever the policy changes.
   useEffect(() => followPolicyChanges(() => void saved.refresh()), [saved.refresh]);
+  // A persona saved in Settings → Projects or by the first mate adds, changes or removes a row here.
+  useEffect(
+    () =>
+      window.infinitary.events.on((event) => {
+        if (event.type === "runbooks_changed") void saved.refresh();
+      }),
+    [saved.refresh],
+  );
   useEffect(
     () => window.infinitary.settings.onAddedChange(() => void saved.refresh()),
     [saved.refresh],

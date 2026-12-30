@@ -151,7 +151,11 @@ export type ReviewsHost = {
   /** The captain's model for a computer and level a spent allowance stopped, while it holds (`SpentStarts.held`). */
   heldModel(deviceId: string, bucket: Slot): string | undefined;
   /** The runbook sections for the files the builder's change touches (`CrewBrief.reviewSections`). */
-  reviewSections(builderId: string, changes: readonly string[]): Promise<string[]>;
+  reviewSections(
+    builderId: string,
+    changes: readonly string[],
+    reviewId?: string,
+  ): Promise<string[]>;
   /** Whether the decision model's merge question is on now (`changedWorkDecider`); absent, off. */
   mergeQuestionOn?(): boolean;
 };
@@ -187,6 +191,8 @@ export class Reviews {
     builder: TaskRecord,
     /** The version a reviewer conversation last read: the facts name the commits and paths since. */
     since?: string,
+    /** The review conversation reading them: the runbooks it opened with bound which personas its rounds may carry. */
+    reviewId?: string,
   ): Promise<ReviewBriefFacts> {
     // Only a pull request's page: a batched branch's compare page (INF-4196)
     // is no pull request, and the brief calls this one.
@@ -357,7 +363,7 @@ export class Reviews {
     );
     const validation = builder.delivery?.liveValidation;
     const repair = await this.repairForReview(builder, headSha);
-    const changeSections = await this.host.reviewSections(builder.id, changedFiles ?? []);
+    const changeSections = await this.host.reviewSections(builder.id, changedFiles ?? [], reviewId);
     return {
       ...(repair ? { repair } : {}),
       builderTitle: builder.title,

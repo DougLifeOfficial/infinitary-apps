@@ -9,13 +9,17 @@ export function useReviewPersonaRunbookIds(): string[] {
   const [ids, setIds] = useState<string[]>([]);
   useEffect(() => {
     let stopped = false;
-    const read = () =>
-      window.infinitary.settings.reviewPersonas().then(
+    let newest = 0;
+    // An answer to an older read is dropped, so a slow one never undoes what a newer one showed.
+    const read = () => {
+      const mine = ++newest;
+      return window.infinitary.settings.reviewPersonas().then(
         (all) => {
-          if (!stopped) setIds(all.map((entry) => entry.runbookId));
+          if (!stopped && mine === newest) setIds(all.map((entry) => entry.runbookId));
         },
         () => {},
       );
+    };
     void read();
     const off = window.infinitary.events.on((event) => {
       if (event.type === "runbooks_changed") void read();

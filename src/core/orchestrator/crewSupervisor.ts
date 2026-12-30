@@ -251,7 +251,7 @@ export class CrewSupervisor {
     this.now = now ? () => now() : () => Date.now();
     this.reviewReads = new ReviewReads({
       options,
-      reviewFacts: (builder, since) => this.reviews.reviewFacts(builder, since),
+      reviewFacts: (builder, since, reviewId) => this.reviews.reviewFacts(builder, since, reviewId),
       claimRepair: (builderId, reviewId, head) =>
         this.reviews.claimRepair(builderId, reviewId, head),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
@@ -804,7 +804,8 @@ export class CrewSupervisor {
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
-      reviewSections: (builderId, changes) => this.briefs.reviewSections(builderId, changes),
+      reviewSections: (builderId, changes, reviewId) =>
+        this.briefs.reviewSections(builderId, changes, reviewId),
       mergeQuestionOn: () => this.mergeDirections?.enabled() === true,
     });
     this.crewmateCards = new CrewmateCards(options, {

@@ -193,7 +193,7 @@ export class CrewBrief {
   /** Each repository's tracked file names as last read, for the runbooks that name `files`. */
   private readonly projectFiles = new Map<string, readonly string[]>();
   /**
-   * The runbook ids each builder's review conversation was opened with. The
+   * The runbook ids each review conversation was opened with, by review. The
    * computer running it checked its own policy against that list alone, so a
    * persona runbook that came after is held back from the rounds that follow
    * and serves from the next conversation.
@@ -1123,11 +1123,15 @@ export class CrewBrief {
    * every review has, so the brief made before the review's row exists and
    * each later round read the same; its backend is not known then either.
    */
-  noteReviewOpened(builderId: string, runbookIds: readonly string[]): void {
-    this.reviewOpened.set(builderId, new Set(runbookIds));
+  noteReviewOpened(reviewId: string, runbookIds: readonly string[]): void {
+    this.reviewOpened.set(reviewId, new Set(runbookIds));
   }
 
-  async reviewSections(builderId: string, changes: readonly string[]): Promise<string[]> {
+  async reviewSections(
+    builderId: string,
+    changes: readonly string[],
+    reviewId?: string,
+  ): Promise<string[]> {
     if (!this.options.runbooks) return [];
     await this.readProjectFiles(builderId);
     return this.options.runbooks.reviewSections(
@@ -1139,7 +1143,7 @@ export class CrewBrief {
         changes,
       },
       this.runbookServing(builderId),
-      this.reviewOpened.get(builderId),
+      reviewId ? this.reviewOpened.get(reviewId) : undefined,
     );
   }
 

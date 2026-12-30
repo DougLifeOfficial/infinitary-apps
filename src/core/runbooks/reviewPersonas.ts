@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
+  link,
   lstat,
   mkdir,
   mkdtemp,
@@ -36,7 +37,8 @@ export interface PersonaRunbooks {
 }
 
 /** The manifest keys the writer makes; any other key means the folder carries something it did not write. */
-const OWN_KEYS = new Set(["id", "name", "description", "author", "version", "projects", "crew"]);
+const OWN_KEYS = ["author", "crew", "description", "id", "name", "projects", "version"];
+const SECTION_KEYS = ["file", "persona", "when"];
 /** A persona's text file: its id, then a revision tail that every save renews, so a save never rewrites a file a review may be reading. */
 const PERSONA_FILE = /^[a-z0-9-]+\.[0-9a-f]{6}\.md$/;
 const personaId = (file: string): string => file.slice(0, file.indexOf("."));
@@ -88,17 +90,22 @@ export class ReviewPersonas {
       manifest.id === ReviewPersonas.runbookId(repoId) &&
       manifest.description === "" &&
       manifest.author === "You" &&
-      Object.keys(manifest).every((key) => OWN_KEYS.has(key)) &&
+      manifest.version === "1.0.0" &&
+      Array.isArray(manifest.crew) &&
+      Object.keys(manifest).sort().join() === OWN_KEYS.join() &&
       sections.length > 0 &&
       files.size === sections.length &&
       ids.size === sections.length &&
       sections.every(
-        ({ file, persona, when }) =>
-          persona !== undefined &&
-          PERSONA_FILE.test(file) &&
-          Object.keys(when ?? {}).every((key) => key === "kind" || key === "changes") &&
-          when?.kind?.length === 1 &&
-          when.kind[0] === "review",
+        (section) =>
+          Object.keys(section)
+            .sort()
+            .every((key) => SECTION_KEYS.includes(key)) &&
+          section.persona !== undefined &&
+          PERSONA_FILE.test(section.file) &&
+          Object.keys(section.when ?? {}).every((key) => key === "kind" || key === "changes") &&
+          section.when?.kind?.length === 1 &&
+          section.when.kind[0] === "review",
       )
     );
   }
@@ -119,10 +126,13 @@ export class ReviewPersonas {
   }
 
   /** One project's personas; throws when the folder at its place is not this writer's, so an unreadable one never reads as none. */
-  async list(repoId: string): Promise<ReviewPersona[]> {
-    this.open(repoId);
-    const manifest = await this.owned(this.dir(repoId), repoId);
-    return manifest ? this.read(this.dir(repoId), manifest) : [];
+  list(repoId: string): Promise<ReviewPersona[]> {
+    // Behind this project's writes, so a read never holds a manifest whose text a write then removes.
+    return this.serial(repoId, async () => {
+      this.open(repoId);
+      const manifest = await this.owned(this.dir(repoId), repoId);
+      return manifest ? this.read(this.dir(repoId), manifest) : [];
+    });
   }
 
   /** Creates a persona (no id) or replaces the one the id names; serves from the next review. */
@@ -134,7 +144,9 @@ export class ReviewPersonas {
       if (unknown.length > 0)
         throw new Error(m.settingsProjectsPersonasTextRefused({ tool: unknown[0] ?? "" }));
       const dir = this.dir(repoId);
-      const manifest = (await this.owned(dir, repoId)) ?? this.fresh(repoId, project);
+      const owned = await this.owned(dir, repoId);
+      if (owned) await this.sweep(dir, owned);
+      const manifest = owned ?? this.fresh(repoId, project);
       const sections = [...crewSectionsOf(manifest)];
       const named = (name: string) => name.trim().toLowerCase();
       const at = parsed.id
@@ -164,8 +176,6 @@ export class ReviewPersonas {
       texts.set(section.file, `${parsed.text}\n`);
       await this.check(next, texts);
       await this.publish(dir, next, section.file, texts.get(section.file) as string);
-      // Committed: the replaced text is no longer named, and a failure to remove it never turns the save into a refusal.
-      if (earlierFile) await rm(join(dir, earlierFile), { force: true }).catch(() => {});
       this.heard();
       return {
         repoId,
@@ -190,8 +200,11 @@ export class ReviewPersonas {
       if (kept.length > 0) await this.writeManifest(dir, next);
       else await unlink(join(dir, "runbook.json"));
       // Published: what follows only tidies, and a failure of it never turns the change into a refusal.
-      await rm(join(dir, removed.file), { force: true }).catch(() => {});
-      if (kept.length === 0) await rmdir(dir).catch(() => {});
+      // A removed text stays until the next write, so a reader of the manifest before this one finds it.
+      if (kept.length === 0) {
+        await this.sweep(dir, next);
+        await rmdir(dir).catch(() => {});
+      }
       this.heard();
       return {
         repoId,
@@ -260,8 +273,8 @@ export class ReviewPersonas {
     if (!found.isDirectory()) throw refuse();
     const entries = await readdir(dir);
     // A last delete that removed the manifest but not a text file leaves only
-    // such files: nothing to serve and nothing foreign, so the place stays usable.
-    if (entries.every((entry) => PERSONA_FILE.test(entry))) return undefined;
+    // plain files this writer names: nothing to serve and nothing foreign, so the place stays usable.
+    if (await this.leftovers(dir, entries)) return undefined;
     let manifest: RunbookManifest;
     try {
       manifest = checkRunbookFiles(dir);
@@ -270,6 +283,18 @@ export class ReviewPersonas {
     }
     if (manifest.projects?.[0] !== repoId || !ReviewPersonas.owns(manifest)) throw refuse();
     return manifest;
+  }
+  private async leftovers(dir: string, entries: string[]): Promise<boolean> {
+    if (!entries.every((entry) => PERSONA_FILE.test(entry))) return false;
+    for (const entry of entries) if (!(await lstat(join(dir, entry))).isFile()) return false;
+    return true;
+  }
+  /** Removes the revisions the manifest no longer names, which the write before kept for readers still on the earlier manifest. */
+  private async sweep(dir: string, manifest: RunbookManifest): Promise<void> {
+    const named = new Set(crewSectionsOf(manifest).map((section) => section.file));
+    for (const entry of await readdir(dir).catch(() => [] as string[]))
+      if (PERSONA_FILE.test(entry) && !named.has(entry))
+        await rm(join(dir, entry), { force: true }).catch(() => {});
   }
   private async texts(
     dir: string,
@@ -326,11 +351,13 @@ export class ReviewPersonas {
     text: string,
   ): Promise<void> {
     const made = await mkdir(dir, { recursive: true });
+    let wrote = false;
     try {
-      await this.place(dir, join(dir, file), text);
+      await this.place(dir, join(dir, file), text, false);
+      wrote = true;
       await this.writeManifest(dir, manifest);
     } catch (error) {
-      await rm(join(dir, file), { force: true }).catch(() => {});
+      if (wrote) await rm(join(dir, file), { force: true }).catch(() => {});
       if (made !== undefined) await rmdir(dir).catch(() => {});
       throw error;
     }
@@ -338,18 +365,20 @@ export class ReviewPersonas {
   private async writeManifest(dir: string, manifest: RunbookManifest): Promise<void> {
     await this.place(dir, join(dir, "runbook.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   }
-  /** Writes `text` to a name no one else has, then renames it over `path`. */
-  private async place(dir: string, path: string, text: string): Promise<void> {
+  /** Writes `text` to a name no one else has, then puts it at `path`: over what is there, or, when `replace` is false, only where nothing is. */
+  private async place(dir: string, path: string, text: string, replace = true): Promise<void> {
     const temp = join(dir, `.${randomBytes(6).toString("hex")}.md`);
     let created = false;
     try {
       await writeFile(temp, text, { flag: "wx" });
       created = true;
-      await rename(temp, path);
+      if (replace) await rename(temp, path);
+      else await link(temp, path);
     } catch (error) {
       if (created) await rm(temp, { force: true }).catch(() => {});
       throw error;
     }
+    if (!replace) await rm(temp, { force: true }).catch(() => {});
   }
   /** A name's slug and a random tail: an id is never given twice, so a stale window's edit finds no replacement under it. */
   private freshId(name: string, ids: string[]): string {

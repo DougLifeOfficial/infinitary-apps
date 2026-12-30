@@ -109,13 +109,18 @@ describe("the built-in runbooks' words", () => {
   });
 
   it("marks a personal runbook only when the home's persona read names its id", () => {
-    const owned = { id: "review-personas-shop-1a2b3c", source: "personal" as const };
+    const owned = {
+      id: "review-personas-shop-1a2b3c",
+      source: "personal" as const,
+      path: "/home/me/runbooks/review-personas-shop-1a2b3c",
+    };
+    const elsewhere = { ...owned, path: "/home/me/other/folder" };
     const lookalike = { id: "review-personas-mine", source: "personal" as const };
     const builtin = { id: "review-personas-shop-1a2b3c", source: "builtin" as const };
     expect(
-      markReviewPersonaRunbooks([owned, lookalike, builtin], [owned.id]).map(
+      markReviewPersonaRunbooks([owned, lookalike, builtin, elsewhere], [owned.id]).map(
         (b) => b.reviewPersonas,
       ),
-    ).toEqual([true, undefined, undefined]);
+    ).toEqual([true, undefined, undefined, undefined]);
   });
 });

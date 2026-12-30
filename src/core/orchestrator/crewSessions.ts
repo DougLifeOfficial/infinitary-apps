@@ -261,7 +261,7 @@ export class CrewSessions {
       const opened = this.core.options.tasks.get(task.id);
       if (readsBuilder(opened) && opened?.parentId)
         this.core.briefs.noteReviewOpened(
-          opened.parentId,
+          task.id,
           servedRunbooks.map(({ id }) => id),
         );
       Object.assign(briefed, {

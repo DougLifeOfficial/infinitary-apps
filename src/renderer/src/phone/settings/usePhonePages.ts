@@ -89,14 +89,18 @@ export function usePhonePages(mac: ViewMac) {
 
   const { refresh: readRepos } = repos;
   const { refresh: readPersonaRunbooks } = personaRunbooks;
+  const { refresh: readBooks } = books;
   useEffect(
     () =>
       api.events.on((event) => {
         if (/^repo_(setup|unregistered|configured|runs_on|batch)$/.test(event.type))
           void readRepos();
-        if (event.type === "runbooks_changed") void readPersonaRunbooks();
+        if (event.type === "runbooks_changed") {
+          void readBooks();
+          void readPersonaRunbooks();
+        }
       }),
-    [readRepos, readPersonaRunbooks],
+    [readRepos, readPersonaRunbooks, readBooks],
   );
 
   return {

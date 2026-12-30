@@ -1,4 +1,7 @@
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { ReviewPersonas } from "../../src/core/runbooks/reviewPersonas";
 import { ACTIONS } from "../../src/shared/actions";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { leaveSettings } from "./handoverCards";
@@ -21,6 +24,7 @@ const ADDED = " and refunds";
 const TEXT = "Every charge must be idempotent.";
 const ELSEWHERE = "Elsewhere";
 const ELSEWHERE_TEXT = "Saved from another surface.";
+const NOTES = "The person's own notes.";
 
 test("a project's review personas are created, edited and deleted by keys alone", async () => {
   const launched = await launchApp({ withMockProvider: true });
@@ -146,6 +150,33 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(editor).toHaveCount(0);
     await expect(row).toHaveCount(0);
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
+
+    // A folder at a project's place that the writer did not make is refused and kept: the page says it could not read, offers no Create, and recovers once the folder is gone.
+    const { repo: other } = await page.evaluate(() =>
+      window.infinitary.repos.setup({ kind: "init", name: "lost", key: "LST" }),
+    );
+    const foreign = join(
+      launched.userDataDir,
+      "fleet/personal/runbooks",
+      ReviewPersonas.runbookId(other.id),
+    );
+    mkdirSync(foreign, { recursive: true });
+    writeFileSync(join(foreign, "notes.md"), NOTES);
+    await page.locator("[data-project-back]").click();
+    const lost = await openProject(page, other.id);
+    const unreadable = lost.locator(
+      `[data-review-personas="${other.id}"] [data-review-personas-unreadable]`,
+    );
+    await expect(unreadable).toHaveText(m.settingsProjectsPersonasLoadFailed());
+    await expect(
+      lost.getByRole("button", { name: m.settingsProjectsPersonasCreate() }),
+    ).toHaveCount(0);
+    expect(existsSync(join(foreign, "notes.md"))).toBe(true);
+    rmSync(foreign, { recursive: true });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(
+      lost.getByRole("button", { name: m.settingsProjectsPersonasCreate() }),
+    ).toBeVisible();
 
     await leaveSettings(page);
     // The first mate does the same through the asked catalog action, and its line reads in Activity.

@@ -44,6 +44,8 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
   const restingNow = useRef(true);
   /** A change or read that arrived while an editor or question was open, caught up with on return to rest. */
   const behind = useRef(false);
+  /** Whether focus was inside this page's list when a read replaced it, so that focus lost with a removed row goes to Create. */
+  const focusWas = useRef(false);
   const load = useCallback(() => {
     if (!restingNow.current) {
       behind.current = true;
@@ -58,6 +60,8 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
           return;
         }
         setUnreadable(false);
+        // A row the focus is on may be gone in the list that comes: noticed after it is drawn.
+        focusWas.current = box.current?.contains(document.activeElement) ?? false;
         setPersonas(all.find((entry) => entry.repoId === repoId)?.personas ?? []);
       },
       () => {
@@ -90,6 +94,14 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
       window.removeEventListener("focus", load);
     };
   }, [load]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each new list, and only that
+  useEffect(() => {
+    if (!focusWas.current) return;
+    focusWas.current = false;
+    const there = box.current?.contains(document.activeElement);
+    const create = box.current?.querySelector<HTMLElement>('[data-persona-control="create"]');
+    if (!there && create) focusWithRing(create);
+  }, [personas]);
   useEffect(() => {
     if (resting && behind.current) {
       behind.current = false;
