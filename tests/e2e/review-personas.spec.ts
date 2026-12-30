@@ -110,6 +110,8 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
 
+    // Settings closes with the same key that opened it, leaving the first mate's prompt.
+    await pressWindowKey(app, ",", ["meta"]);
     // The first mate does the same through the asked catalog action, and its line reads in Activity.
     const ask = (action: string, value: Record<string, unknown>) =>
       askFirstmate(page, APP_CATALOG_PROMPT_MARKER + JSON.stringify({ action, value }));
