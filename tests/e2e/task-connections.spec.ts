@@ -32,6 +32,7 @@ import { pressKey, runFromSearch } from "./windowKeys";
  * - Shared resources: none.
  */
 
+const SECOND_NAME = "Second notes";
 const STAND_IN = join(process.cwd(), "tests", "helpers", "mcpStandIn.ts");
 
 let launched: LaunchedApp | undefined;
@@ -69,10 +70,10 @@ test("a connection limited to given tasks lists on the task it was given to and 
   const evidenceDir = process.env.INFINITARY_TASK_EVIDENCE_DIR;
   await resizeWindow(app, page, { width: 1280, height: 860 });
   await page.evaluate(
-    async ({ name, runs }) => {
-      await window.infinitary.integrations.addMcp({ name, runs });
+    async ({ names, runs }) => {
+      for (const name of names) await window.infinitary.integrations.addMcp({ name, runs });
     },
-    { name: MCP_NOTES_NAME, runs },
+    { names: [MCP_NOTES_NAME, SECOND_NAME], runs },
   );
 
   await test.step("the captain ticks Only tasks given it in Use on and saves, by keys", async () => {
@@ -105,23 +106,36 @@ test("a connection limited to given tasks lists on the task it was given to and 
     await page.keyboard.press("Escape");
   });
 
-  const gaveBack = await page.evaluate(
-    async ({ task, name }) => {
-      const row = (await window.infinitary.integrations.list()).integrations.find(
-        (entry) => entry.name === name,
-      );
-      const gave = await window.infinitary.integrations.reach(
-        task,
-        row?.ref ?? name,
-        "reads",
-        "Its brief only reads the notes.",
-      );
-      return gave;
+  // The second connection is limited through the home's own settings write; the keyboard path above is the first's.
+  const gave = await page.evaluate(
+    async ({ task, names }) => {
+      const given: number[] = [];
+      for (const name of names) {
+        const row = (await window.infinitary.integrations.list()).integrations.find(
+          (entry) => entry.name === name,
+        );
+        if (name !== names[0])
+          await window.infinitary.integrations.configure(row?.id ?? name, { tasksGiven: true });
+        const fresh = (await window.infinitary.integrations.list()).integrations.find(
+          (entry) => entry.name === name,
+        );
+        given.push(
+          (
+            await window.infinitary.integrations.reach(
+              task,
+              fresh?.ref ?? name,
+              "reads",
+              "Its brief only reads the notes.",
+            )
+          ).length,
+        );
+      }
+      return given;
     },
-    { task: given.id, name: MCP_NOTES_NAME },
+    { task: given.id, names: [MCP_NOTES_NAME, SECOND_NAME] },
   );
 
-  expect(gaveBack).toHaveLength(1);
+  expect(gave[1]).toBe(2);
   const connections = () =>
     recordCard(page).locator('[data-record-cell="connections"] [data-record-connection]');
   const detailEntries = (id: string) =>
@@ -142,17 +156,20 @@ test("a connection limited to given tasks lists on the task it was given to and 
     await pressRow(page, given.key);
     await expect(recordCard(page)).toHaveAttribute("data-task-record", given.id);
     await expectRecordBody(page);
-    await expect(connections()).toHaveCount(1);
+    await expect(connections()).toHaveCount(2);
     await expect(connections().first()).toContainText(MCP_NOTES_NAME);
     if (evidenceDir)
       await regionShot(recordCard(page), join(evidenceDir, "task-connections-after.png"));
   });
 
-  await test.step("Remove by keys takes it back and leaves focus on a control that exists", async () => {
-    const remove = recordCard(page).getByRole("button", {
-      name: m.cardRecordConnectionRemove({ name: MCP_NOTES_NAME }),
-    });
-    await pressKey(remove, "Enter");
+  await test.step("Remove by keys moves focus to the remaining Remove, then to the strip after the last", async () => {
+    const removeOf = (name: string) =>
+      recordCard(page).getByRole("button", { name: m.cardRecordConnectionRemove({ name }) });
+    await pressKey(removeOf(MCP_NOTES_NAME), "Enter");
+    await expect(connections()).toHaveCount(1);
+    await expect.poll(() => detailEntries(given.id)).toBe(1);
+    await expect(removeOf(SECOND_NAME)).toBeFocused();
+    await pressKey(removeOf(SECOND_NAME), "Enter");
     await expect(connections()).toHaveCount(0);
     await expect.poll(() => detailEntries(given.id)).toBe(0);
     // The last row's removal unmounts its list, so focus must have gone to the strip around it, never to the page body.

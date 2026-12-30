@@ -2,6 +2,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { type IntegrationsView, type IntegrationView, PICKER_STALE } from "@shared/integrations";
 import { useState } from "react";
 import { UseOnPanel, type UseOnProject } from "../accounts/UseOnPanel";
+import { InfoMark } from "./InfoMark";
 import { baseOf, limitStartsOn, mustChoose, pickerPatch } from "./taskLimitDraft";
 
 /**
@@ -75,21 +76,23 @@ export function IntegrationUseOnPicker({
     >
       {integration.takesTasksGiven && (
         <>
-          <label
-            data-tasks-given={integration.id}
-            title={m.settingsIntegrationsTasksGivenHint()}
-            style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
-          >
-            <input
-              type="checkbox"
-              checked={limit}
-              onChange={(event) => {
-                setLimit(event.currentTarget.checked);
-                setLimitTouched(true);
-              }}
-            />
-            {m.settingsIntegrationsTasksGiven()}
-          </label>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+            <label
+              data-tasks-given={integration.id}
+              style={{ display: "flex", gap: 8, alignItems: "center" }}
+            >
+              <input
+                type="checkbox"
+                checked={limit}
+                onChange={(event) => {
+                  setLimit(event.currentTarget.checked);
+                  setLimitTouched(true);
+                }}
+              />
+              {m.settingsIntegrationsTasksGiven()}
+            </label>
+            <InfoMark words={m.settingsIntegrationsTasksGivenHint()} />
+          </div>
           {base.tasksGiven === "unread" && (
             <p data-tasks-given-unread={integration.id} role="status" style={{ margin: "6px 0 0" }}>
               {m.settingsIntegrationsTasksGivenUnread()}

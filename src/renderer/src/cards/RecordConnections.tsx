@@ -2,6 +2,7 @@ import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { TaskDetail } from "@shared/tasks";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "../design";
 
 type Entry = NonNullable<TaskDetail["connections"]>[number];
 
@@ -67,6 +68,13 @@ export function RecordConnections({
         around.tabIndex = -1;
         around.focus({ preventScroll: true });
       }
+    } else {
+      // Disabling the pressed button drops focus to the window's own landing (the message box) before the row goes, so a pressed button that holds focus hands it on now.
+      const buttons = [
+        ...(list.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? []),
+      ];
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (at >= 0) (buttons[at + 1] ?? buttons[at - 1])?.focus();
     }
     const settled = () =>
       setBusy((now) => new Set([...now].filter((connection) => connection !== entry.connection)));
@@ -89,14 +97,15 @@ export function RecordConnections({
       {entries.map((entry) => (
         <li key={entry.connection} data-record-connection={entry.connection}>
           <span>{connectionWords(entry)}</span>{" "}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             aria-label={m.cardRecordConnectionRemove({ name: entry.name })}
             disabled={busy.has(entry.connection)}
             onClick={() => remove(entry)}
           >
             {m.cardRecordConnectionRemoveShort()}
-          </button>
+          </Button>
           {failed === entry.connection && (
             <span role="alert"> {m.cardRecordConnectionRemoveFailed()}</span>
           )}
