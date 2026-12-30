@@ -1,9 +1,14 @@
 import type { IntegrationView } from "@shared/integrations";
 
-type Row = Pick<IntegrationView, "takesTasksGiven" | "tasksGiven" | "useOn" | "useOnUnread">;
+type Row = Pick<
+  IntegrationView,
+  "takesTasksGiven" | "tasksGiven" | "useOn" | "useOnUnread" | "ref"
+>;
 
 /** The two settings as the row held them when the picker opened. */
 export type PickerBase = {
+  /** The connection as it was when the picker opened, which a replacement under the same id is not. */
+  ref: string | undefined;
   useOn: readonly string[] | undefined;
   useOnUnread: boolean;
   takesTasksGiven: boolean;
@@ -12,6 +17,7 @@ export type PickerBase = {
 
 export function baseOf(row: Row): PickerBase {
   return {
+    ref: row.ref,
     useOn: row.useOn,
     useOnUnread: row.useOnUnread === true,
     takesTasksGiven: row.takesTasksGiven === true,
@@ -59,6 +65,8 @@ export function pickerPatch(
   live: Row,
   choice: PickerChoice,
 ): { patch: { useOn?: string[] | null; tasksGiven?: boolean } } | { stale: true } {
+  // A connection replaced under the same id is another one, whatever its settings read.
+  if (base.ref !== live.ref) return { stale: true };
   const patch: { useOn?: string[] | null; tasksGiven?: boolean } = {};
   if (base.useOnUnread ? choice.useOnChosen : !sameProjects(base.useOn, choice.projects)) {
     if ((live.useOnUnread === true) !== base.useOnUnread || !sameProjects(live.useOn, base.useOn))

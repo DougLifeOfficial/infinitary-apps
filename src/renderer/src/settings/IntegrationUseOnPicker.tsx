@@ -51,7 +51,7 @@ export function IntegrationUseOnPicker({
           if (Object.keys(sent.patch).length === 0) return;
           // The home compares this with what it holds before it writes, so a change this window has not heard of is never overwritten.
           const opened = {
-            ref: integration.ref ?? "",
+            ref: base.ref ?? "",
             ...(base.useOn ? { useOn: [...base.useOn] } : {}),
             ...(base.useOnUnread ? { useOnUnread: true as const } : {}),
             ...(base.tasksGiven ? { tasksGiven: base.tasksGiven } : {}),
@@ -60,7 +60,7 @@ export function IntegrationUseOnPicker({
             onSaved(
               await window.infinitary.integrations.configure(integration.id, {
                 ...sent.patch,
-                ...(integration.ref ? { opened } : {}),
+                ...(base.ref ? { opened } : {}),
               }),
             );
           } catch (error) {

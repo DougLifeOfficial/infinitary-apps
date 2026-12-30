@@ -100,4 +100,12 @@ describe("what the picker's Save sends", () => {
       }),
     ).toEqual({ patch: {} });
   });
+
+  it("refuses a save once the row was replaced under the same id, though its settings read alike", () => {
+    const opened = { takesTasksGiven: true as const, useOn: ["home-site"], ref: "notes-1" };
+    const replaced = { ...opened, ref: "notes-2" };
+    expect(
+      pickerPatch(baseOf(opened), replaced, { ...keep, projects: ["docs"], useOnChosen: true }),
+    ).toEqual({ stale: true });
+  });
 });
