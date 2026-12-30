@@ -9,7 +9,6 @@ import {
   rename,
   rm,
   rmdir,
-  unlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -93,7 +92,6 @@ export class ReviewPersonas {
       manifest.version === "1.0.0" &&
       Array.isArray(manifest.crew) &&
       Object.keys(manifest).sort().join() === OWN_KEYS.join() &&
-      sections.length > 0 &&
       files.size === sections.length &&
       ids.size === sections.length &&
       sections.every(
@@ -210,6 +208,7 @@ export class ReviewPersonas {
       } else
         await this.remove(
           dir,
+          next,
           sections.map((section) => section.file),
         );
       this.heard();
@@ -296,20 +295,23 @@ export class ReviewPersonas {
     return manifest;
   }
   /**
-   * Refuses while another personal runbook folder names this id: the runbook
-   * list keeps the first it admits, so a save here would report success for
-   * guidance no review reads. Neither folder is touched.
+   * Refuses while another personal runbook folder that the runbook list would
+   * admit holds this project's persona runbook id: the list keeps the first it
+   * admits, so a save here would report guidance no review reads. A folder it
+   * would not admit cannot win and is left out; neither is touched.
    */
   private async unclaimed(dir: string, repoId: string): Promise<void> {
     const id = ReviewPersonas.runbookId(repoId);
     for (const entry of await readdir(this.root).catch(() => [] as string[])) {
       const other = join(this.root, entry);
       if (other === dir) continue;
-      const claimed = await readFile(join(other, "runbook.json"), "utf8").then(
-        (text) => (JSON.parse(text) as { id?: unknown }).id === id,
-        () => false,
-      );
-      if (claimed) throw new Error(m.settingsProjectsPersonasFolderTaken());
+      let admitted: string | undefined;
+      try {
+        admitted = checkRunbookFiles(other).id;
+      } catch {
+        // Not admitted by the runbook list, so it holds no identity.
+      }
+      if (admitted === id) throw new Error(m.settingsProjectsPersonasFolderTaken());
     }
   }
   /**
@@ -320,18 +322,24 @@ export class ReviewPersonas {
   private async retire(dir: string, files: string[]): Promise<void> {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
   }
-  /** Removes the folder of a last persona: whole when it holds only the manifest and the texts it names, else only those, so a file that is not this writer's stays. */
-  private async remove(dir: string, files: string[]): Promise<void> {
+  /**
+   * Removes a last persona. A folder holding only the manifest and the texts it
+   * names is moved aside whole, then those files and the folder are removed by
+   * name. Any other file in it stays where it is, and the manifest is left
+   * with no sections, still this writer's shape, so the place reads as empty
+   * and a persona can be created again with nothing moved by hand.
+   */
+  private async remove(dir: string, manifest: RunbookManifest, files: string[]): Promise<void> {
     const entries = await readdir(dir);
     if (entries.every((entry) => entry === "runbook.json" || files.includes(entry))) {
       const gone = this.sibling("retired");
       await rename(dir, gone);
-      await rm(gone, { recursive: true, force: true }).catch(() => {});
+      await this.retire(gone, [...files, "runbook.json"]);
+      await rmdir(gone).catch(() => {});
       return;
     }
-    await unlink(join(dir, "runbook.json"));
+    await this.writeManifest(dir, manifest);
     await this.retire(dir, files);
-    await rmdir(dir).catch(() => {});
   }
   /** A name beside the runbooks folder, which the runbook list never reads, for what is staged or retired whole. */
   private sibling(kind: string): string {
@@ -394,16 +402,18 @@ export class ReviewPersonas {
     text: string,
   ): Promise<void> {
     if (!earlier) {
+      await mkdir(this.root, { recursive: true });
       const stage = this.sibling("staging");
+      // Exclusive: a name another run holds refuses here, before this call has anything to clean up.
+      await mkdir(stage);
       try {
-        await mkdir(this.root, { recursive: true });
-        await mkdir(stage);
         await writeFile(join(stage, file), text);
         await writeFile(join(stage, "runbook.json"), `${JSON.stringify(manifest, null, 2)}\n`);
         await rmdir(dir).catch(() => {});
         await rename(stage, dir);
       } catch (error) {
-        await rm(stage, { recursive: true, force: true }).catch(() => {});
+        await this.retire(stage, [file, "runbook.json"]);
+        await rmdir(stage).catch(() => {});
         throw error;
       }
       return;

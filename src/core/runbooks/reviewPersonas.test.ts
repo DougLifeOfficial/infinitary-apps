@@ -4,7 +4,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { runbookViewSchema } from "@shared/runbooks";
 import { describe, expect, it, vi } from "vitest";
 
-const injected = vi.hoisted(() => ({ manifest: false, tail: false, stage: false }));
+const injected = vi.hoisted(() => ({ manifest: false, tail: false, stage: false, fixed: false }));
 vi.mock("node:crypto", async (original) => {
   const real = await original<typeof import("node:crypto")>();
   return {
@@ -12,7 +12,9 @@ vi.mock("node:crypto", async (original) => {
     randomBytes: ((size: number) =>
       injected.tail && size === 3
         ? Buffer.from("aaaaaa", "hex")
-        : real.randomBytes(size)) as typeof real.randomBytes,
+        : injected.fixed && size === 6
+          ? Buffer.from("bbbbbbbbbbbb", "hex")
+          : real.randomBytes(size)) as typeof real.randomBytes,
   };
 });
 vi.mock("node:fs/promises", async (original) => {
@@ -251,7 +253,9 @@ describe("review personas", () => {
     const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
     writeFileSync(join(folder, "notes.md"), "The person's own notes.");
     await personas.delete("shop-repo", only.id);
-    expect(readdirSync(folder)).toEqual(["notes.md"]);
+    expect(readdirSync(folder).sort()).toEqual(["notes.md", "runbook.json"]);
+    expect(await personas.list("shop-repo")).toEqual([]);
+    expect((await personas.save("shop-repo", payments)).personas).toHaveLength(1);
   });
 
   it("keeps every write of two overlapping saves to one project, and refuses the second of one name", async () => {
@@ -386,7 +390,6 @@ describe("review personas", () => {
     const cases = {
       "an authored description": { ...authored, description: "My own review notes", crew: [one] },
       "two sections on one file": { ...authored, description: "" },
-      "no crew sections": { ...authored, description: "", crew: [] },
     };
     for (const [, manifest] of Object.entries(cases)) {
       writeFileSync(join(folder, "runbook.json"), JSON.stringify(manifest));
@@ -439,10 +442,15 @@ describe("review personas", () => {
     const saved = await personas.save("shop-repo", { ...payments, id, text: "Replaced." });
     expect(readFileSync(join(folder, "notes.abcdef.md"), "utf8")).toBe("Someone's own notes.");
     await personas.delete("shop-repo", saved.personas[0]?.id as string);
-    expect(readdirSync(folder)).toEqual(["notes.abcdef.md"]);
+    // The last persona is gone and the person's file stays: the place reads as empty, and a new persona can be made without moving anything by hand.
+    expect(readdirSync(folder).sort()).toEqual(["notes.abcdef.md", "runbook.json"]);
+    expect(await personas.list("shop-repo")).toEqual([]);
+    const again = await personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." });
+    expect(again.personas.map((p) => p.name)).toEqual(["Secrets"]);
+    expect(readFileSync(join(folder, "notes.abcdef.md"), "utf8")).toBe("Someone's own notes.");
   });
 
-  it("builds a first persona beside the runbooks, so an interrupted write leaves nothing at its place", async () => {
+  it("leaves nothing at the place or beside the runbooks after a first move fails, and a crash leftover blocks nothing", async () => {
     const { personal, personas } = setup();
     const staging = join(personal, "..");
     const staged = () => readdirSync(staging).filter((f) => f.startsWith(".review-personas-"));
@@ -461,6 +469,33 @@ describe("review personas", () => {
     mkdirSync(join(staging, ".review-personas-staging-aaaaaaaaaaaa"));
     expect((await personas.save("site-repo", payments)).personas).toHaveLength(1);
     rmSync(join(staging, ".review-personas-staging-aaaaaaaaaaaa"), { recursive: true });
+  });
+
+  it("never removes what another run already holds at its staging name", async () => {
+    const { personal, personas } = setup();
+    const held = join(personal, "..", ".review-personas-staging-bbbbbbbbbbbb");
+    mkdirSync(held);
+    writeFileSync(join(held, "keep.txt"), "Another run's file.");
+    injected.fixed = true;
+    try {
+      await expect(personas.save("shop-repo", payments)).rejects.toThrow();
+    } finally {
+      injected.fixed = false;
+    }
+    expect(readFileSync(join(held, "keep.txt"), "utf8")).toBe("Another run's file.");
+    rmSync(held, { recursive: true });
+  });
+
+  it("is not stopped by an unrelated malformed runbook, and a folder the list would not admit holds no identity", async () => {
+    const { personal, personas } = setup();
+    const broken = join(personal, "a-partial");
+    mkdirSync(broken);
+    writeFileSync(
+      join(broken, "runbook.json"),
+      `{"id": "${ReviewPersonas.runbookId("shop-repo")}"`,
+    );
+    expect((await personas.save("shop-repo", payments)).personas).toHaveLength(1);
+    expect((await personas.list("site-repo")).length).toBe(0);
   });
 
   it("refuses a save while another personal folder names the project's runbook id, and touches neither", async () => {
@@ -513,7 +548,7 @@ describe("review personas", () => {
     expect(readdirSync(folder).filter((f) => f.endsWith(".aaaaaa.md"))).toHaveLength(1);
   });
 
-  it("refuses a manifest with an authored ask, another version or a single crew section", async () => {
+  it("refuses to write over a manifest that admission or the writer's shape rejects: an authored ask, another version, a single crew section", async () => {
     const { personal, personas } = setup();
     await personas.save("shop-repo", payments);
     const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
