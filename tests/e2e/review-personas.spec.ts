@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { ReviewPersonas } from "../../src/core/runbooks/reviewPersonas";
-import { ACTIONS } from "../../src/shared/actions";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { leaveSettings } from "./handoverCards";
 import { askFirstmate } from "./lastTurn";
@@ -197,9 +196,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
       when: [],
       text: "No keys in the change.",
     });
-    await expect(
-      feedLine(page, ACTIONS["review-persona"].done({ change: "saved", name: "Secrets" })),
-    ).toBeVisible();
+    await expect(feedLine(page, "saved the review persona Secrets")).toBeVisible();
     const [asked] = await page.evaluate(() => window.infinitary.settings.reviewPersonas());
     expect(asked?.personas).toEqual([
       {
@@ -210,9 +207,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
       },
     ]);
     await ask("review-persona-delete", { repoId: repo.id, id: asked?.personas[0]?.id });
-    await expect(
-      feedLine(page, ACTIONS["review-persona-delete"].done({ change: "deleted", name: "Secrets" })),
-    ).toBeVisible();
+    await expect(feedLine(page, "deleted the review persona Secrets")).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
   } finally {
     await launched.close();

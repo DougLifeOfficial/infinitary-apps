@@ -321,33 +321,17 @@ export class ReviewPersonas {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
   }
   /**
-   * Removes a last persona without moving a file it did not write. The manifest
-   * is left with no sections first, which the runbook list hides, then the texts
-   * it named go by name. When nothing else is in the folder, the folder is
-   * moved aside whole by one rename, so no reader meets a folder without its
-   * manifest, and removed there; a file that arrived meanwhile puts the folder
-   * back as it was. Any other file stays where it is beside the empty manifest,
-   * which keeps the place this writer's so a persona can be created again.
+   * Removes a last persona without moving or deleting a file it did not write.
+   * The manifest is left with no sections, which the runbook list hides, then
+   * the texts it named go by name. The empty manifest stays in its folder, so
+   * the place remains this writer's and a persona can be created again, and no
+   * step after the commit can strand a person's file elsewhere.
    */
   private async remove(dir: string, manifest: RunbookManifest, files: string[]): Promise<void> {
     await this.writeManifest(dir, manifest);
     await this.retire(dir, files);
-    const entries = await readdir(dir).catch(() => [] as string[]);
-    if (entries.length !== 1 || entries[0] !== "runbook.json") return;
-    // Tidying only: the persona is already gone, so a failure here leaves the empty manifest and never fails the delete.
-    const aside = this.sibling("retired");
-    try {
-      await rename(dir, aside);
-    } catch {
-      return;
-    }
-    await rm(join(aside, "runbook.json"), { force: true }).catch(() => {});
-    await rmdir(aside).catch(async () => {
-      await this.writeManifest(aside, manifest).catch(() => {});
-      await rename(aside, dir).catch(() => {});
-    });
   }
-  /** A name beside the runbooks folder, which the runbook list never reads, for what is staged or retired whole. */
+  /** A name beside the runbooks folder, which the runbook list never reads, for what is staged whole. */
   private sibling(kind: string): string {
     return join(dirname(this.root), `.review-personas-${kind}-${randomBytes(6).toString("hex")}`);
   }

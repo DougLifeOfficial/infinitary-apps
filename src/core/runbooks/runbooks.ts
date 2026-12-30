@@ -23,7 +23,7 @@ import {
   PolicyLocked,
   type PolicyLocks,
 } from "@shared/managedPolicy";
-import { REVIEW_PERSONA_RUNBOOK_PREFIX } from "@shared/reviewPersonas";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { type RunbookRule, runbookRuleId } from "@shared/runbookRules";
 import { runbookName } from "@shared/runbookWords";
 import {
@@ -463,9 +463,9 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        // The ids of a project's review personas belong to their writer's folder, so no other runbook can win one before or after a save.
+        // The ids shaped like a project's review persona runbook belong to their writer's folder, so no other runbook can win one before or after a save.
         if (
-          manifest.id.startsWith(REVIEW_PERSONA_RUNBOOK_PREFIX) &&
+          isReviewPersonaRunbookId(manifest.id) &&
           !(source === "personal" && manifest.id === basename(dir))
         )
           throw new Error(

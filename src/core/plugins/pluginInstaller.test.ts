@@ -1040,6 +1040,35 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
+  it("refuses to stage an added runbook whose id is shaped like a project's persona runbook, and still adds one that only starts alike", async () => {
+    // Intent: INAF-14 keeps a project's persona runbook id for its writer, so an add cannot win it before or after a first save.
+    const h = await harness();
+    try {
+      const body = (id: string) => ({
+        "runbook.json": JSON.stringify({
+          id,
+          version: "1.0.0",
+          name: "Guidance",
+          description: "Some guidance.",
+          author: "Studio",
+          firstmate: "firstmate.json",
+        }),
+        "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
+      });
+      const taken = h.plugin(
+        "review-personas-shop-repo-1a2b3c",
+        body("review-personas-shop-repo-1a2b3c"),
+      );
+      expect(await h.installer.install({ source: "path", spec: taken })).toContain("already taken");
+      expect(h.records.installed()).toEqual([]);
+      const alike = h.plugin("review-personas-notes", body("review-personas-notes"));
+      expect(await h.installer.install({ source: "path", spec: alike })).not.toContain(
+        "already taken",
+      );
+    } finally {
+      h.personal.dispose();
+    }
+  });
   // The runbooks key (docs/managed-policy.md, "The runbooks key"): a runbook
   // the home's policy locks serves as locked, so adding it leaves its switch
   // as the policy sets it rather than turning it on.

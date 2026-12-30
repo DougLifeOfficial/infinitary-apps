@@ -16,6 +16,7 @@ import {
 import type { ManagedPolicy } from "@shared/managedPolicy";
 import { type OffPanel, sameOffPanel } from "@shared/personal/panelRemoval";
 import { canonicalCapabilities, consentSummary } from "@shared/plugins/manifest";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { runbookPanelSlice } from "@shared/runbooks";
 import { errorText } from "../personal/errorText";
 import { panelAddedLine, panelUpdatedLine } from "../personal/panelLines";
@@ -751,7 +752,11 @@ export class PluginInstaller {
     }
     if (staged.kind === "runbook") {
       try {
-        checkRunbookFiles(stagedDir);
+        // The writer's ids stay its own through the click, whatever was staged before the first persona.
+        if (isReviewPersonaRunbookId(checkRunbookFiles(stagedDir).id))
+          throw new Error(
+            "This runbook's id is kept for a project's review personas. Choose another.",
+          );
       } catch (error) {
         await this.runDecline(id);
         this.options.broadcast({

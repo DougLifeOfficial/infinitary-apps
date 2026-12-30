@@ -4,6 +4,11 @@ import { fileNamePatternSchema } from "./fileNamePatterns";
 /** The start of the id of a project's persona runbook, which Settings words itself (`runbookWords.ts`). */
 export const REVIEW_PERSONA_RUNBOOK_PREFIX = "review-personas-";
 
+/** Whether an id has the exact shape the persona writer gives a project's runbook: the prefix, an optional slug and six hex digits of a hash. */
+export function isReviewPersonaRunbookId(id: string): boolean {
+  return /^review-personas-(?:[a-z0-9-]{1,41})?[0-9a-f]{6}$/.test(id);
+}
+
 /**
  * One review persona as Settings -> Projects and the first mate's `review-persona`
  * action carry it: a crew section of the project's personal runbook that a

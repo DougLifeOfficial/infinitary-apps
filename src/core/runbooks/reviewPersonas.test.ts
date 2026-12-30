@@ -9,7 +9,6 @@ const injected = vi.hoisted(() => ({
   tail: false,
   stage: false,
   fixed: false,
-  retire: false,
 }));
 vi.mock("node:crypto", async (original) => {
   const real = await original<typeof import("node:crypto")>();
@@ -29,8 +28,6 @@ vi.mock("node:fs/promises", async (original) => {
     ...real,
     rename: async (from: string, to: string) => {
       if (injected.manifest && String(to).endsWith("runbook.json")) throw new Error("injected");
-      if (injected.retire && String(to).includes("review-personas-retired"))
-        throw new Error("injected");
       if (injected.stage && String(from).includes("review-personas-staging"))
         throw new Error("injected");
       return real.rename(from, to);
@@ -157,7 +154,7 @@ describe("review personas", () => {
     );
     const left = (await personas.list("shop-repo"))[0] as ReviewPersona;
     await personas.delete("shop-repo", left.id);
-    expect(existsSync(folder)).toBe(false);
+    expect(readdirSync(folder)).toEqual(["runbook.json"]);
     expect(books.reviewSections(review("shop-repo", ["a.sql"]))).toEqual([]);
   });
 
@@ -543,22 +540,16 @@ describe("review personas", () => {
     expect(await personas.all()).toEqual([]);
   });
 
-  it("reports a last delete as made when only its tidying fails, and leaves a place that reads as empty and takes a new persona", async () => {
+  it("leaves a late-arriving file where the person put it after a last delete, and the place takes a new persona", async () => {
     const { personal, books, personas } = setup();
     const only = (await personas.save("shop-repo", payments)).personas[0] as ReviewPersona;
     const id = ReviewPersonas.runbookId("shop-repo");
-    injected.retire = true;
-    try {
-      await expect(personas.delete("shop-repo", only.id)).resolves.toMatchObject({
-        change: "deleted",
-      });
-    } finally {
-      injected.retire = false;
-    }
+    await personas.delete("shop-repo", only.id);
+    writeFileSync(join(personal, id, "late.md"), "Arrived after the delete.");
     expect(books.list().filter((book) => book.id === id || book.path?.endsWith(id))).toEqual([]);
     expect(await personas.list("shop-repo")).toEqual([]);
     expect((await personas.save("shop-repo", payments)).personas).toHaveLength(1);
-    expect(existsSync(join(personal, id))).toBe(true);
+    expect(readFileSync(join(personal, id, "late.md"), "utf8")).toBe("Arrived after the delete.");
   });
 
   it("is not stopped by an unrelated malformed runbook, and a folder the list would not admit holds no identity", async () => {
