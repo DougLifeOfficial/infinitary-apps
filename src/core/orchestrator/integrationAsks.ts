@@ -67,8 +67,8 @@ export class IntegrationAsks {
   ) {
     const { inbox } = options;
     // A row a turn still holds is never rewritten: the first mate's excerpt
-    // of it reads it redacted (`waitingGuidance`), as does a reminder's quote
-    // of it read again below.
+    // of it reads it redacted (`waitingGuidance`). Set before the start pass
+    // below, which reads a reminder's quote of such a row again through it.
     inbox.tellFactsAs((facts) => this.redactedFacts(facts));
     // The supervisor makes this once at start, before either lane serves a
     // row. Every waiting row is read, since no one kind names where an
