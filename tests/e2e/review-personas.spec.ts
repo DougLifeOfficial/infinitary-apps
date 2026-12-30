@@ -160,7 +160,9 @@ test("a project's review personas are created, edited and deleted by keys alone"
       "fleet/personal/runbooks",
       ReviewPersonas.runbookId(other.id),
     );
+    // e2e-fixture: input -- a folder at the persona runbook's id that the app did not write, which it must refuse to serve or touch.
     mkdirSync(foreign, { recursive: true });
+    // e2e-fixture: input -- the foreign folder's own file, which must survive.
     writeFileSync(join(foreign, "notes.md"), NOTES);
     await page.locator("[data-project-back]").click();
     const lost = await openProject(page, other.id);
@@ -172,6 +174,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
       lost.getByRole("button", { name: m.settingsProjectsPersonasCreate() }),
     ).toHaveCount(0);
     expect(existsSync(join(foreign, "notes.md"))).toBe(true);
+    // e2e-fixture: mutation -- removes the foreign folder so the next read can recover.
     rmSync(foreign, { recursive: true });
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(
