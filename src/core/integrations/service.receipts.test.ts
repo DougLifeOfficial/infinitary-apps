@@ -10,10 +10,10 @@ import { IntegrationOutcomeUnknown } from "./binding";
  * A place that asks the captain partway through an action hands the crew a
  * receipt: words naming what already ran, which no answer undoes. Those
  * words are the place's, so a key the connection holds can be among them.
- * Intent, from a review finding: the receipt passes the connection's
- * redactor at its source and wherever a saved one is reused - in a new
- * question, a recorded outcome and the outcome the task hears. The receipts
- * here are synthetic; the stand-in place's redactor replaces its one kept key.
+ * These cases hold the receipt to the connection's redactor at its source
+ * and wherever the service reuses a saved one: a new question, a recorded
+ * outcome and the outcome the task hears. The receipts are synthetic; the
+ * stand-in place's redactor replaces its one kept key.
  */
 
 const KEY = "ya29.synthetic-kept-key";

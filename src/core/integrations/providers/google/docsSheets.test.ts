@@ -591,11 +591,10 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     expect(titled(world, "Lens rental")).toHaveLength(1);
   });
 
-  // From a review finding: a question an earlier build kept holds Google's
-  // words verbatim, so the live access key can sit in its receipt, and what
-  // the host tells of it passes the binding's redactor. The receipt here is
-  // synthetic.
-  it("names the made spreadsheet with the access key replaced when Not now answers a question an earlier build kept", async () => {
+  // A question an earlier version kept holds Google's words as they came, so
+  // the access key of a sign-in since renewed can sit in its receipt. After a
+  // restart the binding holds no such key in memory. The receipt is synthetic.
+  it("names the made spreadsheet with an earlier run's access key replaced when Not now answers a question kept before a restart", async () => {
     const world = await signedIn();
     const { question, file } = await askedAfterTheFile(world);
     const key = world.google.seen.findLast((seen) => seen.authorization)?.authorization;
@@ -612,6 +611,7 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       },
     };
     world.tasks.delivery.keepWriteAsk("task-1", older);
+    await world.restart();
 
     const declined = await world.integrations.sendAsk("task-1", older.id, "deny");
 

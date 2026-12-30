@@ -255,11 +255,13 @@ export class CardWriteAsks {
 
   /**
    * At start, what a stop left untold (`WriteAsk.untold`): the first mate or
-   * crewmate whose rows a press took hears once of every one, a kept outcome
-   * as it is and any other unknown, since its call may have gone out. A
-   * panel's rows get only their timeline lines: it hears as the click lands.
-   * Nothing runs. A message already sent before the stop, or a task closed
-   * since, is told nothing. `cut` is the tasks an earlier run left marked.
+   * crewmate whose rows a press took hears once of every one: a kept outcome
+   * as it is, save any key in an integration's refusal or unknown outcome,
+   * replaced again (`keptWithRan`), and any other unknown, since its call may
+   * have gone out. A panel's rows get only their timeline lines: it hears as
+   * the click lands. Nothing runs. A message already sent before the stop, or
+   * a task closed since, is told nothing. `cut` is the tasks an earlier run
+   * left marked.
    */
   tellCutPresses(cut: readonly TaskRecord[]): void {
     const { tasks, inbox } = this.core.options;

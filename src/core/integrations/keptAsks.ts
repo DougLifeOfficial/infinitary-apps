@@ -281,16 +281,18 @@ export function withRan(
 }
 
 /**
- * An outcome kept for such a question, told again after a stop: one a build
- * before receipts were redacted recorded holds the receipt as the place
- * wrote it, so its words are redacted once more.
+ * An integration ask's refusal or unknown outcome kept before a stop, told
+ * again at start. One an earlier version recorded can hold a receipt as the
+ * place wrote it, from the ask's own question or from the place's next one
+ * (`confirmAgain`), so its words are redacted again whatever the ask holds.
  */
 export function keptWithRan(
   ask: WriteAsk,
   outcome: WriteAskOutcome,
   redact: (text: string) => string,
 ): WriteAskOutcome {
-  if (ask.kind !== "integration" || !ask.confirm?.ran || !("why" in outcome)) return outcome;
+  if (ask.kind !== "integration" || (outcome.kind !== "refused" && outcome.kind !== "unknown"))
+    return outcome;
   return { ...outcome, why: redact(outcome.why) };
 }
 

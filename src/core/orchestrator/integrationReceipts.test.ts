@@ -17,12 +17,12 @@ fakeCrewTimersEachTest();
 /**
  * A question a place asked partway through an action keeps a receipt
  * naming what already ran, in the place's own words, so a key its
- * connection holds can be among them. Intent, from a review finding: the
- * host's own joins - a card's Not now, a send that throws after the click,
- * a connection replaced while the question waited and a click a stop left
- * untold - tell a saved receipt redacted in the recorded outcome and the
- * wake. The receipts here are synthetic; the integrations' redactor
- * stand-in replaces their one kept key, as the service's does.
+ * connection holds can be among them. These cases hold the host's own joins
+ * of a saved receipt to the integrations' redactor - a card's Not now, a
+ * send that throws after the click, a connection replaced while the
+ * question waited and a click a stop left untold - in the recorded outcome
+ * and the wake. The receipts are synthetic; the redactor stand-in replaces
+ * their one kept key, as the service's does.
  */
 
 const KEY = "ya29.synthetic-kept-key";
@@ -183,31 +183,43 @@ describe("a saved receipt the host tells again keeps no key", () => {
 
   it("names what ran, redacted, when the connection was replaced while the question waited", async () => {
     const standing = new Set(["google#1"]);
-    const { h, outcome } = await waitingTask(vi.fn(), standing);
+    const { h, heard, outcome } = await waitingTask(vi.fn(), standing);
 
     standing.delete("google#1");
     standing.add("google#2");
     h.supervisor.integrationAsks.withdrawReplaced();
+    await tick();
     await tick();
 
     expect(outcome()).toEqual({
       kind: "refused",
       why: `Google was removed or replaced since it was asked; ask again. ${RAN_REDACTED}`,
     });
+    expect(heard()).toContain(`ask again. ${RAN_REDACTED}`);
+    expect(heard()).not.toContain(KEY);
   });
 
-  it("names what ran, redacted, for a click a stop left untold, and in an outcome an earlier build recorded", async () => {
+  it("names what ran, redacted, for a click a stop left untold, and in outcomes an earlier build recorded", async () => {
     const { h, taskId, ask } = await waitingTask();
     const earlier: IntegrationAsk = { ...tabs("ia-earlier"), at: 3 };
+    // An approval the place answered with a question carrying the receipt.
+    const { confirm: _asked, ...plain } = tabs("ia-plain");
     h.tasks.delivery.keepWriteAsk(taskId, earlier);
-    // The click took both, then the app stopped before anyone heard; an earlier
-    // build had recorded one outcome with the receipt as the place wrote it.
+    h.tasks.delivery.keepWriteAsk(taskId, { ...plain, at: 4 });
+    // The click took all three, then the app stopped before anyone heard; an
+    // earlier build had recorded two outcomes with the receipt as the place wrote it.
     h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
     h.tasks.delivery.takeWriteAsk(taskId, earlier.id, ask.id);
+    h.tasks.delivery.takeWriteAsk(taskId, plain.id, ask.id);
     h.tasks.delivery.recordWriteAskOutcome(taskId, earlier.id, {
       kind: "refused",
       why: `The captain chose Not now. Nothing ran. ${RAN}`,
       declined: true,
+    });
+    h.tasks.delivery.recordWriteAskOutcome(taskId, plain.id, {
+      kind: "refused",
+      why: `Google asked the captain to confirm it first, on a new card (ask ia-again). ${RAN} The rest has not run; you hear that ask's outcome once through write-answered.`,
+      confirming: "ia-again",
     });
 
     const crewmate = fakeCrewmate();
@@ -235,6 +247,7 @@ describe("a saved receipt the host tells again keeps no key", () => {
     ].join("\n");
     expect(told).toContain(`may or may not have run. ${RAN_REDACTED}`);
     expect(told).toContain(`Nothing ran. ${RAN_REDACTED}`);
+    expect(told).toContain(`(ask ia-again). ${RAN_REDACTED} The rest has not run`);
     expect(told).not.toContain(KEY);
     await restarted.disposeAll();
   });

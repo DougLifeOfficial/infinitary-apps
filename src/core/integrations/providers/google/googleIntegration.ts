@@ -98,6 +98,14 @@ export { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 /** How long a sign-in held as another account waits for the person's answer before it is let go. */
 export const GOOGLE_OTHER_ACCOUNT_WAIT_MS = 10 * 60_000;
 
+/**
+ * Google's access keys, which begin `ya29.`. Words an earlier run kept, such
+ * as a place's receipt, can hold a key no longer in memory, renewed since or
+ * from before a restart, so a key of this shape is replaced as well as the
+ * keys in memory. A period after the key is left: it ends the sentence.
+ */
+const ACCESS_KEY = /ya29\.[\w-]+(?:\.[\w-]+)*/g;
+
 export type GoogleIntegrationOptions = {
   /** The integrations folder, where the first account's `google.json` lives. */
   root: string;
@@ -551,7 +559,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       let out = text;
       for (const account of accounts.values()) out = account.redact(out);
       const token = held?.other.issued.accessToken;
-      return token ? out.split(token).join(REDACTED) : out;
+      return (token ? out.split(token).join(REDACTED) : out).replace(ACCESS_KEY, REDACTED);
     },
     call: (id, action, input, caller, confirmed) => byId(id).call(action, input, caller, confirmed),
     look: (id, event, cursor, filter) => byId(id).look(event, cursor, filter),

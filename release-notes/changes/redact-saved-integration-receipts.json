@@ -1,9 +1,19 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "redact-saved-integration-receipts",
-      "reason": "A key a connection holds is now replaced in a place's words on what already ran each time they are told again to the crew or kept in an outcome; those words name what ran, not keys, so nothing a person sees changes in ordinary use."
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A Google access key in what already ran stays hidden",
+      "body": "When Google asks you partway through an action, Infinitary tells the crewmate what already ran. If those words held one of Google's access keys, the key could show in the task's Activity and reach the crewmate, even after Infinitary restarted or the sign-in renewed. The key now reads [a kept key] there, and the rest of what ran is still told.",
+      "picture": {
+        "dark": "redact-saved-integration-receipts-dark.webp",
+        "light": "redact-saved-integration-receipts-light.webp",
+        "alt": "A task's Activity line saying what came of sending create_spreadsheet to Google is unknown, with the key in what already ran shown as [a kept key]"
+      },
+      "noDocsSite": "The docs site's pages do not quote these Activity lines; only a key inside them changes.",
+      "provenance": { "origin": "change" }
     }
-  ]
+  ],
+  "exclusions": []
 }
