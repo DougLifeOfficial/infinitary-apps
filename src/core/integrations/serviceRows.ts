@@ -42,3 +42,13 @@ export function partlyRefused<T extends { text: string }>(
   const answer = { ...partly, text: redact(partly.text) };
   return partly === late ? { answer } : { answer, unknown: true };
 }
+
+/** An outcome's words after an earlier receipt joined them: a saved question's receipt is redacted again, since asks kept before receipts were redacted hold it verbatim. */
+export function redactedWhy<T extends { kind: string }>(
+  outcome: T,
+  redact: (text: string) => string,
+): T {
+  return "why" in outcome && typeof outcome.why === "string"
+    ? { ...outcome, why: redact(outcome.why) }
+    : outcome;
+}

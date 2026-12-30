@@ -448,6 +448,34 @@ describe("a pin saved while the place is answering", () => {
     expect(asks.kept.size).toBe(0);
   });
 
+  it("redacts a receipt kept before receipts were redacted, beside a new receipt, when a pin stops the continuation", async () => {
+    const later: { pin?: () => void } = {};
+    let landing = false;
+    const { service, id, asks, receipt } = setup(undefined, () => landing && later.pin?.());
+    await service
+      .forTask("t-laptop", LAPTOP)
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    const [question] = [...asks.kept.values()];
+    // An ask kept by an earlier build holds its receipt as the place gave it.
+    if (question?.confirm) question.confirm.ran = `${COMPLETED} (${SENTINEL}).`;
+    later.pin = () => service.configure(id("Notes"), { onlyOn: RACK });
+    receipt.ran = "The tabs were added (tab-77).";
+    landing = true;
+    const sent = await service.sendAsk("t-laptop", question?.id as string, "once", "yes");
+    expect(sent.outcome).toMatchObject({ kind: "unknown" });
+    const heard = DELIVERY_WORDS["write-answered"](
+      writeAnsweredFacts(question?.id as string, sent),
+      {},
+    );
+    for (const words of [JSON.stringify(sent.outcome), heard]) {
+      expect(words).toContain(COMPLETED);
+      expect(words).toContain("The tabs were added");
+      expect(words).not.toContain(SENTINEL);
+    }
+    expect(heard).not.toMatch(/sent nothing|ask again|call it again/);
+    expect(asks.kept.size).toBe(0);
+  });
+
   it("keeps no allowance when the click on an ask the home's own channel made chooses Allow for this task", async () => {
     const { service, id, asks } = setup();
     service.setRule(id("Notes"), "read_note", false);

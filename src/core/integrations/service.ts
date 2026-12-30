@@ -109,7 +109,7 @@ import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
 import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
-import { listedAction, partlyRefused, partlyStopped, yesRow } from "./serviceRows";
+import { listedAction, partlyRefused, partlyStopped, redactedWhy, yesRow } from "./serviceRows";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -777,6 +777,7 @@ export class IntegrationsService {
     const ask = taken.ask;
     const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
       if (!told) outcome = withRan(ask, outcome);
+      if (ask.confirm?.ran) outcome = redactedWhy(outcome, (text) => this.redact(text));
       asks?.record(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
