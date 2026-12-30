@@ -4,7 +4,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { runbookViewSchema } from "@shared/runbooks";
 import { describe, expect, it, vi } from "vitest";
 
-const injected = vi.hoisted(() => ({ manifest: false, tail: false }));
+const injected = vi.hoisted(() => ({ manifest: false, tail: false, stage: false }));
 vi.mock("node:crypto", async (original) => {
   const real = await original<typeof import("node:crypto")>();
   return {
@@ -21,6 +21,8 @@ vi.mock("node:fs/promises", async (original) => {
     ...real,
     rename: async (from: string, to: string) => {
       if (injected.manifest && String(to).endsWith("runbook.json")) throw new Error("injected");
+      if (injected.stage && String(from).includes("review-personas-staging"))
+        throw new Error("injected");
       return real.rename(from, to);
     },
   };
@@ -446,6 +448,15 @@ describe("review personas", () => {
     const staged = () => readdirSync(staging).filter((f) => f.startsWith(".review-personas-"));
     await personas.save("shop-repo", payments);
     expect(staged()).toEqual([]);
+    // A move that fails leaves neither a folder at the place nor a staged one beside the runbooks.
+    injected.stage = true;
+    try {
+      await expect(personas.save("site-repo", payments)).rejects.toThrow("injected");
+    } finally {
+      injected.stage = false;
+    }
+    expect(staged()).toEqual([]);
+    expect(existsSync(join(personal, ReviewPersonas.runbookId("site-repo")))).toBe(false);
     // A staging folder an earlier crash left beside the runbooks is not a runbook and blocks nothing.
     mkdirSync(join(staging, ".review-personas-staging-aaaaaaaaaaaa"));
     expect((await personas.save("site-repo", payments)).personas).toHaveLength(1);
