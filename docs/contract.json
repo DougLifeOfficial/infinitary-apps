@@ -72383,6 +72383,9 @@
                     }
                   ]
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
@@ -72739,6 +72742,44 @@
                   },
                   "tasksGiven": {
                     "type": "boolean"
+                  },
+                  "opened": {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "type": "string"
+                      },
+                      "useOn": {
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      },
+                      "useOnUnread": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "tasksGiven": {
+                        "anyOf": [
+                          {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          {
+                            "type": "string",
+                            "const": "unread"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -73311,6 +73352,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -74281,6 +74325,9 @@
                     }
                   ]
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
@@ -75151,6 +75198,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -76410,6 +76460,9 @@
                     }
                   ]
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
@@ -77264,6 +77317,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -78135,6 +78191,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -79037,6 +79096,9 @@
                     }
                   ]
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
@@ -79921,6 +79983,9 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "ref": {
+                      "type": "string"
                     },
                     "takesTasksGiven": {
                       "type": "boolean",
@@ -80854,6 +80919,9 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "ref": {
+                      "type": "string"
                     },
                     "takesTasksGiven": {
                       "type": "boolean",
@@ -81792,6 +81860,9 @@
                         }
                       ]
                     },
+                    "ref": {
+                      "type": "string"
+                    },
                     "takesTasksGiven": {
                       "type": "boolean",
                       "const": true
@@ -82652,6 +82723,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -83516,6 +83590,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -84432,6 +84509,9 @@
                           "const": "unread"
                         }
                       ]
+                    },
+                    "ref": {
+                      "type": "string"
                     },
                     "takesTasksGiven": {
                       "type": "boolean",
@@ -85353,6 +85433,9 @@
                     }
                   ]
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
@@ -86200,6 +86283,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",
@@ -226010,6 +226096,9 @@
                       "const": "unread"
                     }
                   ]
+                },
+                "ref": {
+                  "type": "string"
                 },
                 "takesTasksGiven": {
                   "type": "boolean",

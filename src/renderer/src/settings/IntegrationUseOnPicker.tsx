@@ -1,5 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
-import type { IntegrationsView, IntegrationView } from "@shared/integrations";
+import { type IntegrationsView, type IntegrationView, PICKER_STALE } from "@shared/integrations";
 import { useState } from "react";
 import { UseOnPanel, type UseOnProject } from "../accounts/UseOnPanel";
 import { baseOf, limitStartsOn, mustChoose, pickerPatch } from "./taskLimitDraft";
@@ -49,7 +49,26 @@ export function IntegrationUseOnPicker({
           });
           if ("stale" in sent) throw new Error(m.settingsIntegrationsPickerStale());
           if (Object.keys(sent.patch).length === 0) return;
-          onSaved(await window.infinitary.integrations.configure(integration.id, sent.patch));
+          // The home compares this with what it holds before it writes, so a change this window has not heard of is never overwritten.
+          const opened = {
+            ref: integration.ref ?? "",
+            ...(base.useOn ? { useOn: [...base.useOn] } : {}),
+            ...(base.useOnUnread ? { useOnUnread: true as const } : {}),
+            ...(base.tasksGiven ? { tasksGiven: base.tasksGiven } : {}),
+          };
+          try {
+            onSaved(
+              await window.infinitary.integrations.configure(integration.id, {
+                ...sent.patch,
+                ...(integration.ref ? { opened } : {}),
+              }),
+            );
+          } catch (error) {
+            // The home refused a save made against settings that changed meanwhile.
+            if (String(error).includes(PICKER_STALE))
+              throw new Error(m.settingsIntegrationsPickerStale());
+            throw error;
+          }
         },
       }}
       onClose={onClose}

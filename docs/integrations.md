@@ -123,8 +123,9 @@ The first mate gives one with `integration-give` (`inf:integrations:reach`) from
 the host sets who gave it.
 The captain takes one back with Remove beside it on the task's page, a keyboard button that sends the same channel's `captain` value, so the timeline and the audit event name the captain.
 The tick sits inside the picker before Save and Cancel, so Escape and the keyboard order cover it (`IntegrationUseOnPicker.tsx`).
-Save sends only what the person changed, read against the row as it was when the picker opened,
-and a setting that changed meanwhile refuses the save instead of being written over (`taskLimitDraft.ts`).
+Save sends only what the person changed, read against the row as it was when the picker opened (`taskLimitDraft.ts`).
+It also sends that row as it was, with the connection's reference (`opened`), and the home compares it with what it holds, in `TaskReachGate.assertOpened`, before it writes:
+any difference, a replaced connection included, refuses the save, and a picker-only change writes only Use on's file, never the settings file.
 A Use on or a limit the app could not read is shown as unread, never as All projects, and is written only once the person chooses it.
 When both settings are sent they go into the file in one write (`TaskReachGate.saveTogether`), so a save cut short leaves both as they were.
 A home that cannot keep the mark does not offer the tick (`takesTasksGiven` on its view).

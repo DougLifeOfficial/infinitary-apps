@@ -95,6 +95,7 @@ import {
   keepConfirm,
   offered,
   panelRead,
+  unreferencedWhy,
   withRan,
 } from "./keptAsks";
 import { KeyHandOver } from "./keyHandOver";
@@ -517,7 +518,6 @@ export class IntegrationsService {
         ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason, rests)
         : undefined;
     if (!runs && !placed) {
-      // The reach is read again before the place is asked its scope.
       const early = this.reach.stands(caller, rests);
       if (early) return audit(early, checked, "none", "refused");
       const named = await this.consent.scopeWords(caller, row, spec, parsed);
@@ -750,10 +750,10 @@ export class IntegrationsService {
         const checked = await this.checked(caller, one.name, one.action, one.input);
         if (!("spec" in checked)) return { refused: checked };
         const { row, view, spec, parsed, standing: rests } = checked;
-        const instead = await this.consent.insteadOfAsking(caller, row, spec, parsed);
-        if (instead) return { refused: instead };
-        const early = this.reach.stands(caller, rests);
-        if (early) return { refused: early };
+        const stopped =
+          (await this.consent.insteadOfAsking(caller, row, spec, parsed)) ??
+          this.reach.stands(caller, rests);
+        if (stopped) return { refused: stopped };
         const covered = this.consent.ahead(caller, row, spec, parsed);
         if ("goes" in covered) return { covered: scopeOf(spec, parsed).words };
         // Under Ask first no yes lets a change or send go, so none is kept ahead.
@@ -866,10 +866,7 @@ export class IntegrationsService {
       this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant);
     if (early) return done({ kind: "refused", why: early.text });
     if (ask.connection === undefined)
-      return done({
-        kind: "refused",
-        why: `it was kept before the app could tell one ${ask.place} connection from another; ask again`,
-      });
+      return done({ kind: "refused", why: unreferencedWhy(ask.place) });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     // The keys took their time: read the row and the task's reach again before the place starts.
     const waited = this.reach.stands(caller, was);
@@ -1559,6 +1556,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   configure(id: string, patch: IntegrationSettingsPatch): IntegrationsView {
     const row = this.byId(id);
+    if (patch.opened) this.reach.assertOpened(row, patch.opened);
     const all = this.options.store.read();
     const next: IntegrationSettings = { ...(all[id] ?? {}) };
     if (patch.name !== undefined) {
@@ -1597,9 +1595,11 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
       else if (patch.tasksGiven !== undefined) this.reach.setMarked(row, patch.tasksGiven);
     }
-    if (Object.keys(next).length > 0) all[id] = next;
-    else delete all[id];
-    this.options.store.write(all);
+    if (patch.name !== undefined || patch.paused !== undefined || patch.actions) {
+      if (Object.keys(next).length > 0) all[id] = next;
+      else delete all[id];
+      this.options.store.write(all);
+    }
     const view = this.changed();
     // Only once the switch is saved, since a redrawn question reads it (`actionRule`).
     if (patch.actions) this.options.ruleChanged?.();

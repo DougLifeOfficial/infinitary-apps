@@ -336,6 +336,12 @@ export function offered(
   };
 }
 
+/** Why an ask kept before connections had references is refused, before its place starts. */
+export function unreferencedWhy(place: string): string {
+  // i18n-exempt: words served to the crew, which stay English
+  return `it was kept before the app could tell one ${place} connection from another; ask again`;
+}
+
 /** What a kept ask rests on, to be read again once it is taken (`TaskReachGate.stands`). */
 export function askStanding(ask: IntegrationAsk): Standing {
   return {

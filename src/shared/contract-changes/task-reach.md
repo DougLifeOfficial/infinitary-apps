@@ -11,3 +11,5 @@ A task's entries gain `grant`, and an integration ask and a task's allowance may
 The request `inf:integrations:reach` honors `captain` only for taking a connection back; a give is always the first mate's.
 
 `PlanConnection` gains an optional `approved` the app writes when a plan card goes up (the connection's reference and the covered actions by signature); the planner's own is replaced.
+
+`IntegrationView` gains an optional `ref` beside `takesTasksGiven`, and `IntegrationSettingsPatch` an optional `opened` (the reference, Use on and the limit as the picker showed them) that the home compares before it writes; a home without it writes as before.

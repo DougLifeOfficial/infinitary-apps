@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { savedUseOn } from "@shared/accountUseOn";
 import { type Said, type SaidPart, said } from "@shared/i18n/said";
-import { integrationTakesUseOn } from "@shared/integrations";
+import {
+  type IntegrationSettingsPatch,
+  integrationTakesUseOn,
+  PICKER_STALE,
+} from "@shared/integrations";
 import {
   TASK_REACH_MAX_ENTRIES,
   type TaskReachBy,
@@ -83,6 +87,7 @@ const WHY = {
 } as const satisfies Record<string, SaidPart>;
 
 /** What `give` asks for: every action, the reads, or actions by name. */
+export type PickerOpened = NonNullable<IntegrationSettingsPatch["opened"]>;
 export type GivenActions = "all" | "reads" | readonly string[];
 
 const WHO = {
@@ -383,12 +388,29 @@ export class TaskReachGate {
   }
 
   /** What a row's view carries of only tasks given it. */
-  rowView(row: Row): { takesTasksGiven?: true; tasksGiven?: true | "unread" } {
+  rowView(row: Row): { takesTasksGiven?: true; tasksGiven?: true | "unread"; ref?: string } {
     if (!integrationTakesUseOn(row.binding.kind)) return {};
     const marked = this.marked(row);
     return marked === false
-      ? { takesTasksGiven: true }
-      : { takesTasksGiven: true, tasksGiven: marked === "unread" ? "unread" : true };
+      ? { takesTasksGiven: true, ref: row.ref }
+      : { takesTasksGiven: true, ref: row.ref, tasksGiven: marked === "unread" ? "unread" : true };
+  }
+
+  /**
+   * Whether the picker's save was made against what is saved now: the
+   * connection, Use on and the limit as the picker opened them. Read here,
+   * where the settings are written, so a change another window made and this
+   * one has not heard of is never written over.
+   */
+  assertOpened(row: Row, opened: PickerOpened): void {
+    const now = { ...this.options.useOn.view(row), ...this.rowView(row) };
+    const projects = (ids?: readonly string[]) => (ids ? [...ids].sort().join("\n") : undefined);
+    const same =
+      opened.ref === row.ref &&
+      (opened.useOnUnread === true) === (now.useOnUnread === true) &&
+      opened.tasksGiven === now.tasksGiven &&
+      projects(opened.useOn) === projects(now.useOn);
+    if (!same) throw new IntegrationRefusal(PICKER_STALE);
   }
 
   /** Ends the asks and yeses for the actions a narrower entry no longer covers; the ones it still covers stand. */

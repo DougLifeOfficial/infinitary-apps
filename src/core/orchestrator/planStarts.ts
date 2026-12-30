@@ -350,8 +350,9 @@ export function startApprovedPlan(
         ]
       : [],
   );
-  host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
+  // Given before the part is announced and before the sweep can start it, so no part is seen or started without what the captain approved for it.
   const reachRefused = giveDeclared(host, planId, started.filed, origin !== undefined);
+  host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
   // A plan of steps alone still needs its saved build, so only parts take its place.
   const replaced = parts.length
     ? open.filter((task) => host.pendingStarts.has(task.id) && giveWay(host, task, parts))
