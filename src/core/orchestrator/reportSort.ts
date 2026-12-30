@@ -553,7 +553,9 @@ function sortRows(facts: ReportSortFacts): ReportSortResult {
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason: facts.carefulUnreviewed.effects?.length
         ? "its Careful work asks an exact effect no review at its version cleared, and no review of it is open; the first mate starts its review."
-        : "its Careful work is committed with no review open and no pass covering it; the app starts its review and wakes the first mate with the outcome.",
+        : facts.unstartedReview
+          ? "its Careful work is committed and its review's start was refused; the first mate starts that review when it can."
+          : "its Careful work is committed with no review open and no pass covering it; the app starts its review and wakes the first mate with the outcome.",
     };
   }
   // A finished answer still waits on the captain, but its first mate reads

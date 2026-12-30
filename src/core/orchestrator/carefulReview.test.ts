@@ -150,7 +150,7 @@ describe("Careful work committed with no review open", () => {
       h.tasks.starts.returnStart("review-of-meter", { kind: "failed", reason: SPENT });
       return h.tasks.get("review-of-meter")?.key || "review-of-meter";
     };
-    return { h, taskId, commit, report, reports, lastSort, wake, review, refusedReview };
+    return { h, crewmate, taskId, commit, report, reports, lastSort, wake, review, refusedReview };
   }
 
   it("wakes the first mate with the committed version and names the wait in crew status", async () => {
@@ -204,7 +204,7 @@ describe("Careful work committed with no review open", () => {
       await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
     });
 
-    // Review finding failed-review-start-is-not-handed-off: one note, and the first mate handed the start.
+    // one note, and the first mate handed the start.
     it("notes a refused start once and hands the first mate the review", async () => {
       const b = await builder();
       vi.spyOn(b.h.supervisor.intake, "commissionReview").mockRejectedValue(
@@ -249,6 +249,85 @@ describe("Careful work committed with no review open", () => {
       await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
     });
 
+    /** An exact effect asked at HEAD, which no pass covers: the app starts no review for it. */
+    const askEffect = (b: Awaited<ReturnType<typeof builder>>) =>
+      seedDelivery(b.h.tasks, b.taskId, {
+        reviewVerdict: "pass",
+        reviewSha: NEWER,
+        reviewCarrySha: HEAD,
+        reviewedAt: Date.now() - HOUR,
+        validationHead: HEAD,
+        liveValidation: internalUploadAsked(HEAD, Date.now()),
+      });
+
+    it("hands the first mate a relayed exact effect's review and files no child", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      askEffect(b);
+      const ops = b.h.ops.length;
+      await b.reports("call", "The upload is asked. Please steer the flush owner.", {
+        needsFirstmate: "Steer the flush owner.",
+      });
+      await tick();
+      const asked = b.h.ops
+        .slice(ops)
+        .filter((line) => line.includes("Please steer the flush owner"));
+      expect(asked.length).toBeGreaterThan(0);
+      for (const line of asked) {
+        expect(line).toContain(START_NOW_EFFECT);
+        expect(line).not.toContain(START_NOW);
+      }
+      expect(reviewsOf(b)).toHaveLength(0);
+    });
+
+    it("names the first mate as the owner of a held exact effect's review, and the app's start of a plain one", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      askEffect(b);
+      await b.reports("checkBackAsk", "The upload is asked; the suite still runs.");
+      await tick();
+      expect(b.wake()).toContain(
+        "the app starts none for an exact effect, so you start its review with review_of at that version once its work no longer runs",
+      );
+      expect(reviewsOf(b)).toHaveLength(0);
+    });
+
+    it("leaves a review whose start was refused to the first mate and files no second child", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      b.refusedReview();
+      vi.advanceTimersByTime(32 * HOUR);
+      await b.report();
+      await tick();
+      expect(reviewsOf(b)).toHaveLength(1);
+      expect(b.lastSort()).toMatchObject({ rule: "careful-unreviewed" });
+      expect(b.wake()).toContain("could not start");
+    });
+
+    // A check-back counts the moment its call is made, and is recorded only when its turn ends.
+    it("files no review when a counted check-back's turn is still open, then one on the next ready report", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const routing = holdRouting(1);
+      await b.report();
+      await vi.waitFor(() => expect(routing.reached()).toBe(1));
+      const turns = b.crewmate.promptCalls.length;
+      await b.h.supervisor.steer.steerCrewmate(b.taskId, "Say where the fix stands.");
+      await vi.waitFor(() => expect(b.crewmate.promptCalls).toHaveLength(turns + 1));
+      const onReport = b.h.specs.at(-1)?.onReport;
+      if (!onReport) throw new Error("Missing production report callback");
+      await onReport("Still running the meter suite.", undefined, {
+        checkBack: { minutes: 20, waitingFor: "the meter suite" },
+      });
+      routing.release();
+      await tick();
+      expect(reviewsOf(b)).toHaveLength(0);
+      await endTurn(b.crewmate, b.taskId);
+      expect(reviewsOf(b)).toHaveLength(0);
+      await b.reports("call", REPORT);
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
+    });
+
     it("reviews only the version its report named, never a commit made after it", async () => {
       const b = await builder({ hostStarts: true });
       b.commit();
@@ -271,7 +350,7 @@ describe("Careful work committed with no review open", () => {
       await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
     });
 
-    // Review finding parallel-review-test-is-serial: both asks pass the open check, then meet at
+    // both asks pass the open check, then meet at
     // the routing boundary, where only the guard after routing keeps the second out.
     it("files one review when the app's start and the first mate's ask overlap at routing", async () => {
       const b = await builder({ hostStarts: true });
@@ -337,7 +416,7 @@ describe("Careful work committed with no review open", () => {
         .timeline(b.taskId)
         .filter((event) => event.text.includes("could not start the Careful review"));
 
-    // Review finding review-start-not-bound-to-ready-head: a later report at the same commit supersedes the offer.
+    // a later report at the same commit supersedes the offer.
     it("files no review when a check-back at the same commit arrives while the start is routing", async () => {
       const b = await builder({ hostStarts: true });
       b.commit();
@@ -369,7 +448,7 @@ describe("Careful work committed with no review open", () => {
       );
     });
 
-    // Review finding failed-review-start-is-not-handed-off: a refusal of an offer a stop replaced hands nobody the start.
+    // a refusal of an offer a stop replaced hands nobody the start.
     it("says nothing of a refusal that arrives after a stop took the offer away", async () => {
       const b = await builder({ hostStarts: true });
       b.commit();
@@ -747,7 +826,7 @@ describe("Careful work committed with no review open", () => {
     await b.reports("checkBack", "The meter suite still runs; I look again in 20 minutes.");
     expect(b.lastSort()?.rule).not.toBe("careful-unreviewed");
     expect(b.review()).toBe(
-      `not ready for its Careful review yet: committed at ${HEAD.slice(0, 7)}, no pass covering it, and its review ${key} could not start (${SPENT}), but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; the app starts no review now: you start ${key}, whose start was refused, rather than filing another review`,
+      `not ready for its Careful review yet: committed at ${HEAD.slice(0, 7)}, no pass covering it, and its review ${key} could not start (${SPENT}), but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; the app starts no review now: once its work no longer runs, you start ${key}, whose start was refused, rather than filing another review`,
     );
   });
 });

@@ -28,7 +28,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] the app could not start the Careful review of task INF-2604 "Restructure the wakes file" at 9c2e4b1, which its report wake said it would: A standing direction calls for GPT-6.2 Sol to review and says to wait for it. The review is yours to start: spawn_crewmate with review_of naming that task and the user\'s words, once the reason no longer holds.',
+        '[fm-op] the app could not start the Careful review of task INF-2604 "Restructure the wakes file" at 9c2e4b1: A standing direction calls for GPT-6.2 Sol to review and says to wait for it. The review is yours to start: spawn_crewmate with review_of naming that task and the user\'s words, once the reason no longer holds.',
     },
   ],
   "program-bound": [

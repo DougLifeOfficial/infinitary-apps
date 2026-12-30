@@ -141,7 +141,7 @@ export function carefulReviewStatus(
 export function heldNext(owed: CarefulReviewOwed, unstarted?: UnstartedReview): string {
   // i18n-exempt: served to the first mate, stays English
   if (unstarted)
-    return `you start ${unstarted.key}, whose start was refused, rather than filing another review`;
+    return `once its work no longer runs, you start ${unstarted.key}, whose start was refused, rather than filing another review`;
   // i18n-exempt: served to the first mate, stays English
   return owed.effects?.length
     ? "the app starts none for an exact effect, so you start its review with review_of at that version once its work no longer runs"

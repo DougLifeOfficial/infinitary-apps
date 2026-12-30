@@ -248,8 +248,13 @@ test("a Careful builder's reports while its work runs start no review; its next 
 
     // The first mate was told of the review at the newest commit and never at
     // the three before it, by a wake or its crew status, and one review stands.
+    // The first mate reads its wake on its own turn, independent of the reviewer's start.
+    await expect
+      .poll(() => servedToFirstmate().some((segment) => segment.includes(startNow(last))), {
+        timeout: 60_000,
+      })
+      .toBe(true);
     const served = servedToFirstmate();
-    expect(served.some((segment) => segment.includes(startNow(last)))).toBe(true);
     for (const earlier of [first, second, third]) {
       expect(served.filter((segment) => segment.includes(startNow(earlier)))).toEqual([]);
       expect(served.filter((segment) => segment.includes(reviewWaits(earlier)))).toEqual([]);

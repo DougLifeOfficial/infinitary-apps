@@ -537,14 +537,14 @@ export class ReportSorting {
       const parts = this.reportWake(task, report, turn, declared, true);
       const { stall, recoveryWays } = parts;
       // The version this report names is read only at the turn's end, so the
-      // relay promises no review: the start is the host's, made on a ready
-      // offer it checks then, and its outcome wakes the first mate itself.
+      // relay promises no start the app has not read a version for. A review
+      // owed for an exact effect is the first mate's whatever the version, so
+      // its instruction still rides the relay.
+      const owed =
+        parts.wake.facts.kind === "report" ? parts.wake.facts.carefulUnreviewed : undefined;
       const wake: TypedWake =
-        parts.wake.facts.kind === "report"
-          ? {
-              ...parts.wake,
-              facts: { ...parts.wake.facts, carefulUnreviewed: undefined },
-            }
+        parts.wake.facts.kind === "report" && owed && owed.effects === undefined
+          ? { ...parts.wake, facts: { ...parts.wake.facts, carefulUnreviewed: undefined } }
           : parts.wake;
       if (this.core.bypassesSupervision(task.id)) {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
@@ -641,7 +641,15 @@ export class ReportSorting {
 
   /** Whether the ready report's version still owes its review to a task that is open and not stopped. */
   private offerStands(taskId: string, head: string, reportAt: number | undefined): boolean {
+    // A check-back sets `workRuns` when its call counts, before its report is
+    // recorded at the turn's end, so the live flag closes that gap.
+    if (this.core.tasks.get(taskId)?.workRuns) return false;
     if (this.core.options.tasks.lastReportEntries(taskId).at(-1)?.at !== reportAt) return false;
+    // Any live review child, a refused one included, is already the review's owner.
+    const reviewed = this.core.options.tasks.graph
+      .children(taskId)
+      .some((child) => child.shape?.kind === "review" && !TaskService.isClosed(child));
+    if (reviewed) return false;
     const record = this.core.options.tasks.get(taskId);
     if (!record || TaskService.isClosed(record) || record.backlogSince != null) return false;
     const owed = this.core.ladder.carefulUnreviewed(record);

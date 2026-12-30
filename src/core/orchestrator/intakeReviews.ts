@@ -251,6 +251,12 @@ export class IntakeReviews {
           route,
           started: input.behind ? "first-mate" : input.host ? "host" : "click",
         });
+    // The decision model took time: a stop, a later report or a review filed
+    // meanwhile leaves the app's own start silent, wait or not.
+    if (input.host && !input.host.stands()) {
+      // i18n-exempt: caught by the app's own start, never shown
+      throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
+    }
     if (pick?.mode === "wait") {
       throw new Error(
         `${NOTHING_SPAWNED} A standing direction calls for ${pick.name} to review ${handle} and says to wait for it, and it cannot review now: ${pick.why}. Ask the captain whether to wait, such as until its allowance comes back, or to review on another model: the same call with override_model_id naming a model by its key, such as ${pick.usual ?? "one they choose"}, starts it on that model.`,
