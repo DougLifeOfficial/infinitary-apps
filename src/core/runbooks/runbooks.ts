@@ -394,25 +394,14 @@ export class Runbooks {
    * Their ids are kept, so a runbook added or made by hand never takes one.
    */
   private personaFolders(): string[] {
-    const root = this.personaRoot;
-    if (!root) return [];
-    let names: string[];
-    try {
-      names = readdirSync(root);
-    } catch {
-      return [];
-    }
-    return names
-      .sort()
-      .map((name) => join(root, name))
-      .filter((dir) => {
-        try {
-          const manifest = checkRunbookFiles(dir);
-          return ReviewPersonas.owns(manifest) && manifest.id === basename(dir);
-        } catch {
-          return false;
-        }
-      });
+    return this.foldersIn(this.personaRoot).filter((dir) => {
+      try {
+        const manifest = checkRunbookFiles(dir);
+        return ReviewPersonas.owns(manifest) && manifest.id === basename(dir);
+      } catch {
+        return false;
+      }
+    });
   }
   /** The ids the persona folders hold, empty state included. */
   personaStoreIds(): string[] {
@@ -607,7 +596,9 @@ export class Runbooks {
     this.reread();
   }
   private personalFolders(strict = false): string[] {
-    const root = this.personalRoot;
+    return this.foldersIn(this.personalRoot, strict);
+  }
+  private foldersIn(root: string | undefined, strict = false): string[] {
     if (!root || !existsSync(root)) return [];
     if (!lstatSync(root).isDirectory()) {
       if (strict) throw new Error("Your runbooks folder must be a plain folder.");
