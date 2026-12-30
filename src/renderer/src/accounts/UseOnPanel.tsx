@@ -17,7 +17,7 @@ export type UseOnProject = PickerProject;
 /** What a row needs to offer Use on; `off` dims the item, saying why. */
 export type UseOnOffer = {
   projects: readonly UseOnProject[];
-  onSave: (projects: string[] | null) => Promise<unknown>;
+  onSave: (projects: string[] | null, chosen: boolean) => Promise<unknown>;
   off?: string;
 };
 
@@ -96,6 +96,8 @@ export function UseOnPanel({
   offer,
   onClose,
   framed = false,
+  unread = false,
+  blocked,
   children,
 }: {
   account: string;
@@ -104,13 +106,20 @@ export function UseOnPanel({
   onClose: () => void;
   /** Its row's frame draws its box and indent (`.fm-subs-panel`), so it draws none of its own. */
   framed?: boolean;
-  /** What a surface adds under the picker, such as a connection's task limit. */
+  /** The saved list could not be read (`ProjectsPicker`'s `unread`). */
+  unread?: boolean;
+  /** Why Save waits on what the surface adds. */
+  blocked?: string;
+  /** What a surface adds inside the picker before Save, such as a connection's task limit. */
   children?: React.ReactNode;
 }) {
-  const save = (projects: string[] | null) => {
-    if (projects === null) return offer.onSave(null);
+  const save = (projects: string[] | null, chosen: boolean) => {
+    if (projects === null) return offer.onSave(null, chosen);
     const offered = new Set(offer.projects.map((project) => project.id));
-    return offer.onSave(projects.filter((id) => offered.has(id)));
+    return offer.onSave(
+      projects.filter((id) => offered.has(id)),
+      chosen,
+    );
   };
   return (
     <div
@@ -122,10 +131,12 @@ export function UseOnPanel({
         legend={m.settingsSubscriptionsUseOnLegend({ account })}
         projects={offer.projects}
         saved={useOn}
+        unread={unread}
+        blocked={blocked}
+        extra={children}
         onSave={save}
         onClose={onClose}
       />
-      {children}
     </div>
   );
 }

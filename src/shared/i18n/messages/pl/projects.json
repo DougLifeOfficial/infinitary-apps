@@ -104,6 +104,7 @@
   "projectsMoveTitleOwn": "Przenieść {repositories} do własnego projektu?",
   "projectsPickerAll": "Wszystkie projekty",
   "projectsPickerCancel": "Anuluj",
+  "projectsPickerChoose": "Najpierw wybierz, gdzie ma działać",
   "projectsPickerClear": "Wyczyść",
   "projectsPickerCount": {
     "plural": "count",

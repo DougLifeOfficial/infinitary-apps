@@ -126,6 +126,7 @@
   "projectsMoveTitleOwn": "هل تنقل {repositories} إلى مشروع مستقل؟",
   "projectsPickerAll": "كل المشاريع",
   "projectsPickerCancel": "إلغاء",
+  "projectsPickerChoose": "اختر أولاً أين يُستخدم",
   "projectsPickerClear": "مسح",
   "projectsPickerCount": {
     "plural": "count",

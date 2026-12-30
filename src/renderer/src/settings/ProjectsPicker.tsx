@@ -76,6 +76,9 @@ export function ProjectsPicker({
   legend,
   projects,
   saved,
+  unread = false,
+  extra,
+  blocked,
   onSave,
   onClose,
 }: {
@@ -90,11 +93,21 @@ export function ProjectsPicker({
   projects: readonly PickerProject[];
   /** The saved list, or undefined for All projects. */
   saved: readonly string[] | undefined;
-  /** Saves null for All projects or the list; a rejection keeps it open with its words. */
-  onSave: (projects: string[] | null) => Promise<unknown> | undefined;
+  /**
+   * The saved list could not be read: neither choice is on until the person
+   * makes one, and Save waits for it, since an unread list serves nobody.
+   */
+  unread?: boolean;
+  /** What a surface sets beside the projects, inside the picker so Escape and the tab order cover it. */
+  extra?: React.ReactNode;
+  /** Why Save waits on something in `extra`, said beside it. */
+  blocked?: string;
+  /** Saves null for All projects or the list, and whether the person chose; a rejection keeps it open with its words. */
+  onSave: (projects: string[] | null, chosen: boolean) => Promise<unknown> | undefined;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState(saved !== undefined);
+  const [chosenOne, setChosenOne] = useState(!unread);
   const [chosen, setChosen] = useState<string[]>(() => [...(saved ?? [])]);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
@@ -117,16 +130,17 @@ export function ProjectsPicker({
   const listed = new Set(projects.map((project) => project.id));
   const count = chosen.filter((id) => listed.has(id)).length;
   const empty = selected && count === 0;
+  const waiting = !chosenOne || blocked !== undefined;
   const close = () => {
     onClose();
     const back = opener.current;
     if (back instanceof HTMLElement && back.isConnected) focusWithRing(back);
   };
   const save = () => {
-    if (empty || saving) return;
+    if (empty || waiting || saving) return;
     setSaving(true);
     setError(null);
-    Promise.resolve(onSave(pickedProjects(selected, chosen, projects, saved))).then(
+    Promise.resolve(onSave(pickedProjects(selected, chosen, projects, saved), chosenOne)).then(
       close,
       (caught: unknown) => {
         setSaving(false);
@@ -171,8 +185,11 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-all=""
-            checked={!selected}
-            onChange={() => setSelected(false)}
+            checked={chosenOne && !selected}
+            onChange={() => {
+              setChosenOne(true);
+              setSelected(false);
+            }}
           />
           {m.projectsPickerAll()}
         </label>
@@ -182,8 +199,11 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-selected=""
-            checked={selected}
-            onChange={() => setSelected(true)}
+            checked={chosenOne && selected}
+            onChange={() => {
+              setChosenOne(true);
+              setSelected(true);
+            }}
           />
           {m.projectsPickerSelected()}
         </label>
@@ -310,14 +330,15 @@ export function ProjectsPicker({
           </fieldset>
         </div>
       )}
+      {extra}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Button
           variant="primary"
           size="sm"
           data-projects-picker-save=""
           onClick={save}
-          off={empty}
-          note={empty ? m.projectsPickerNone() : undefined}
+          off={empty || waiting}
+          note={empty ? m.projectsPickerNone() : !chosenOne ? m.projectsPickerChoose() : blocked}
           pending={saving}
         >
           {m.projectsPickerSave()}

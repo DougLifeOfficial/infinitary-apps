@@ -45,8 +45,8 @@ import { InboxDeleteRow, InboxSection } from "./IntegrationInbox";
 import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
+import { IntegrationUseOnPicker } from "./IntegrationUseOnPicker";
 import { splitIntegrations } from "./integrationSplit";
-import { limitPatch, limitStartsOn } from "./taskLimitDraft";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -130,7 +130,6 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    * had a connection.
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
-  const [limitTasks, setLimitTasks] = useState(false);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
   const useOnProjects = useUseOnProjects();
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
@@ -847,56 +846,18 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             integration.takesUseOn
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
-                  onOpen: () => {
-                    setLimitTasks(limitStartsOn(integration));
-                    setUseOnOpen(integration.id);
-                  },
+                  onOpen: () => setUseOnOpen(integration.id),
                 }
               : undefined
           }
         />
         {useOnOpen === integration.id && integration.takesUseOn && (
-          <UseOnPanel
-            account={integration.name}
-            useOn={integration.useOn}
-            offer={{
-              projects: choicesForUseOn(useOnProjects, integration.useOn),
-              // The write's own refusal rejects, so the picker stays open with its words.
-              // The task limit saves in the same write, so Cancel leaves both as they were.
-              onSave: (projects) =>
-                window.infinitary.integrations
-                  .configure(integration.id, {
-                    useOn: projects,
-                    ...limitPatch(integration, limitTasks),
-                  })
-                  .then(setView),
-            }}
+          <IntegrationUseOnPicker
+            integration={integration}
+            projects={choicesForUseOn(useOnProjects, integration.useOn)}
+            onSaved={setView}
             onClose={() => setUseOnOpen(null)}
-          >
-            {integration.takesTasksGiven && (
-              <label
-                data-tasks-given={integration.id}
-                title={m.settingsIntegrationsTasksGivenHint()}
-                style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
-              >
-                <input
-                  type="checkbox"
-                  checked={limitTasks}
-                  onChange={(event) => setLimitTasks(event.currentTarget.checked)}
-                />
-                {m.settingsIntegrationsTasksGiven()}
-              </label>
-            )}
-            {integration.tasksGiven === "unread" && (
-              <p
-                data-tasks-given-unread={integration.id}
-                role="status"
-                style={{ margin: "6px 0 0" }}
-              >
-                {m.settingsIntegrationsTasksGivenUnread()}
-              </p>
-            )}
-          </UseOnPanel>
+          />
         )}
         {forgeRemoving?.id === integration.id && forge && (
           <AccountRemoval

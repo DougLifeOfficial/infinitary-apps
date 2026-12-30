@@ -1,20 +1,78 @@
 import type { IntegrationView } from "@shared/integrations";
 
-type Row = Pick<IntegrationView, "takesTasksGiven" | "tasksGiven">;
+type Row = Pick<IntegrationView, "takesTasksGiven" | "tasksGiven" | "useOn" | "useOnUnread">;
+
+/** The two settings as the row held them when the picker opened. */
+export type PickerBase = {
+  useOn: readonly string[] | undefined;
+  useOnUnread: boolean;
+  takesTasksGiven: boolean;
+  tasksGiven: Row["tasksGiven"];
+};
+
+export function baseOf(row: Row): PickerBase {
+  return {
+    useOn: row.useOn,
+    useOnUnread: row.useOnUnread === true,
+    takesTasksGiven: row.takesTasksGiven === true,
+    tasksGiven: row.tasksGiven,
+  };
+}
+
+/** What the person decided in the picker. */
+export type PickerChoice = {
+  projects: string[] | null;
+  /** The person picked All projects or Selected projects, which an unread Use on needs. */
+  useOnChosen: boolean;
+  limit: boolean;
+  /** The person ticked or unticked the limit, which an unread one needs. */
+  limitTouched: boolean;
+};
 
 /**
- * Where the picker's task-limit box starts. A limit that could not be read
- * (`unread`) serves no task, so the box opens ticked: saving without touching
- * it keeps the connection closed instead of opening it to every task.
+ * Where the limit box starts. An unread limit serves no task, so its box
+ * opens ticked, but it is written only once the person touched it.
  */
-export function limitStartsOn(row: Row): boolean {
+export function limitStartsOn(row: Pick<Row, "tasksGiven">): boolean {
   return row.tasksGiven !== undefined;
 }
 
-/** What the picker's one Save writes beside Use on: the limit only where it changed or was unread. */
-export function limitPatch(row: Row, limitTasks: boolean): { tasksGiven?: boolean } {
-  if (!row.takesTasksGiven) return {};
-  return row.tasksGiven === "unread" || limitTasks !== (row.tasksGiven === true)
-    ? { tasksGiven: limitTasks }
-    : {};
+/** The setting the person must still decide before Save, if the app could not read it. */
+export function mustChoose(base: PickerBase, choice: PickerChoice): "useOn" | "limit" | null {
+  if (base.useOnUnread && !choice.useOnChosen) return "useOn";
+  if (base.tasksGiven === "unread" && !choice.limitTouched) return "limit";
+  return null;
+}
+
+function sameProjects(a: readonly string[] | undefined, b: readonly string[] | null | undefined) {
+  if (!a || !b) return !a && !b;
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+/**
+ * What Save writes: a setting only where the person changed it, or where the
+ * app could not read it and they chose. A setting that changed since the
+ * picker opened is never written over, so a stale edit is refused instead.
+ */
+export function pickerPatch(
+  base: PickerBase,
+  live: Row,
+  choice: PickerChoice,
+): { patch: { useOn?: string[] | null; tasksGiven?: boolean } } | { stale: true } {
+  const patch: { useOn?: string[] | null; tasksGiven?: boolean } = {};
+  if (base.useOnUnread ? choice.useOnChosen : !sameProjects(base.useOn, choice.projects)) {
+    if ((live.useOnUnread === true) !== base.useOnUnread || !sameProjects(live.useOn, base.useOn))
+      return { stale: true };
+    patch.useOn = choice.projects;
+  }
+  if (
+    base.takesTasksGiven &&
+    (base.tasksGiven === "unread"
+      ? choice.limitTouched
+      : choice.limit !== (base.tasksGiven === true))
+  ) {
+    if (live.tasksGiven !== base.tasksGiven) return { stale: true };
+    patch.tasksGiven = choice.limit;
+  }
+  return { patch };
 }
