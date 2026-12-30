@@ -119,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, limitedByUseOn, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, limitedByUseOn, reserveNewRow, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -1284,7 +1284,7 @@ Do not repeat this call; read ${name} to check what happened first.`
           if (this.names.holder(candidate) || !integrationIdSchema.safeParse(candidate).success)
             return false;
           this.names.claim(candidate, kind, by);
-          return true;
+          return reserveNewRow(kind, candidate);
         },
         waiting && app ? { ...waiting.handle, app } : waiting?.handle,
         key,

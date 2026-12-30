@@ -47,7 +47,9 @@ function notesBinding(names: string[], address?: string): IntegrationBinding & {
         };
       }),
     check: async () => {},
-    add: async (input: unknown) => {
+    add: async (input: unknown, claim?: (id: string) => boolean) => {
+      // As the real providers do: the id is claimed before anything is saved.
+      claim?.(`mcp-notes-${binding.names.length + 1}`);
       binding.names.push((input as { name: string }).name);
       return `mcp-notes-${binding.names.length}`;
     },
@@ -392,7 +394,7 @@ describe("Use on for a connection", () => {
     });
   });
 
-  it("takes a connection back out when its first Use on cannot be saved, so no restart reads it as All projects", async () => {
+  it("saves nothing when the denial cannot be saved before the provider saves the row, so no restart reads it as All projects", async () => {
     const { root, notes, service, row, addNew } = setup();
     service.configure(row("Work notes").id, { useOn: ["acme-api"] });
     const write = vi
@@ -400,8 +402,9 @@ describe("Use on for a connection", () => {
       .mockImplementationOnce(() => {
         throw new Error("disk full");
       });
-    await expect(addNew("Fresh notes")).rejects.toThrow("Fresh notes was not added");
+    await expect(addNew("Fresh notes")).rejects.toThrow("Nothing was added");
     write.mockRestore();
+    expect(notes.names).toEqual(["Notes", "Work notes"]);
     expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Fresh notes");
     // A fresh service over the same folder and place finds no such connection, and the old limit kept.
     const again = new IntegrationsService({
@@ -426,21 +429,14 @@ describe("Use on for a connection", () => {
   const unchosenIn = (service: IntegrationsService, name: string) =>
     service.view().integrations.find((entry) => entry.name === name)?.useOnUnchosen;
 
-  it("keeps a connection refused as unchosen, through a restart, when neither its scope nor its removal can be saved", async () => {
-    const { root, notes, service, row } = setup();
+  it("holds the denial on a row whose removal fails, through a restart", async () => {
+    const { root, notes, service, row, addNew } = setup();
+    await addNew("Fresh notes");
     const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
       throw new Error("not removable");
     });
-    const write = vi
-      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
-      .mockImplementationOnce(() => {
-        throw new Error("disk full");
-      });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(
-      service.useOn.addingDoor(() => service.add("mcp", { name: "Fresh notes" })),
-    ).rejects.toThrow("Fresh notes could not be taken back out");
-    write.mockRestore();
+    await service.remove(row("Fresh notes").id);
     removal.mockRestore();
     warn.mockRestore();
     expect(row("Fresh notes").useOnUnchosen).toBe(true);
@@ -452,35 +448,57 @@ describe("Use on for a connection", () => {
     expect(unchosenIn(restarted(root, notes.names), "Fresh notes")).toBe(true);
   });
 
-  it("takes back only the failing add's own row when adds overlap, and keeps the other add's unfinished row for it", async () => {
-    const { service, row, addNew } = setup();
+  it("holds only the failing add when adds overlap, and leaves the other add's reserved row alone", async () => {
+    const { root, service, row, addNew } = setup();
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const write = vi
-      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
-      .mockImplementationOnce(() => {
-        throw new Error("disk full");
-      });
     const slow = service.useOn.addingDoor(async () => {
       const added = await service.add("mcp", { name: "Second notes" });
       await gate;
       return added;
     });
-    const settled = expect(slow).rejects.toThrow("Second notes");
     await vi.waitFor(() =>
       expect(service.view().integrations.map((entry) => entry.name)).toContain("Second notes"),
     );
-    expect(write).toHaveBeenCalledTimes(1);
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
+      .mockImplementationOnce(() => {
+        throw new Error("disk full");
+      });
+    await expect(addNew("Fresh notes")).rejects.toThrow("Nothing was added");
     write.mockRestore();
-    // The other door finishes while the first add's row has no entry: it is not that door's to take back.
-    await addNew("Fresh notes");
-    expect(row("Second notes").useOnUnchosen).toBe(true);
-    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    const second = row("Second notes");
+    expect(second.useOnUnchosen).toBe(true);
     release();
-    await settled;
-    expect(service.view().integrations.map((entry) => entry.name)).toContain("Fresh notes");
+    await slow;
+    expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Fresh notes");
+    expect(new IntegrationSettingsStore(root).readUseOn()?.[second.id]).toBe("unchosen");
+  });
+
+  it("saves the row's denial, readable by the prior reader, before the provider saves the row, and leaves none for an add that fails", async () => {
+    const { root, notes, service, addNew } = setup();
+    const add = notes.add;
+    let seen: unknown;
+    notes.add = async (input, claim) => {
+      // The moment before the provider saves: the entry for the id it claimed is already on disk.
+      const claimed = (id: string) => {
+        const held = claim?.(id) ?? true;
+        seen = JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"));
+        return held;
+      };
+      return add(input, claimed);
+    };
+    await addNew("Fresh notes");
+    expect(seen).toEqual({ "mcp-notes-3": [UNCHOSEN_PROJECT] });
+    notes.add = async (_input, claim) => {
+      claim?.("mcp-notes-4");
+      throw new Error("the server did not answer");
+    };
+    await expect(addNew("Failed notes")).rejects.toThrow("the server did not answer");
+    expect(new IntegrationSettingsStore(root).readUseOn()?.["mcp-notes-4"]).toBeUndefined();
+    expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Failed notes");
   });
 
   it("keeps the denial of a row that survived its removal", async () => {
@@ -512,7 +530,7 @@ describe("Use on for a connection", () => {
   it("takes a connection back out when the scope file cannot be read, since no denial can be recorded for it", async () => {
     const { root, service, row, addNew } = setup();
     writeFileSync(join(root, "use-on.json"), "{ not json");
-    await expect(addNew("Fresh notes")).rejects.toThrow("Fresh notes was not added");
+    await expect(addNew("Fresh notes")).rejects.toThrow("Nothing was added");
     expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Fresh notes");
     expect(readFileSync(join(root, "use-on.json"), "utf8")).toBe("{ not json");
     expect(row("Notes").useOnUnread).toBe(true);
@@ -542,15 +560,9 @@ describe("Use on for a connection", () => {
   it("keeps the captain the first to choose through a recovered scope file, and writes the row unchosen when the file is rebuilt", async () => {
     const { root, notes, service, row } = setup();
     writeFileSync(join(root, "use-on.json"), "{ not json");
-    const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
-      throw new Error("not removable");
-    });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(
-      service.useOn.addingDoor(() => service.add("mcp", { name: "Fresh notes" })),
-    ).rejects.toThrow("Fresh notes could not be taken back out");
-    removal.mockRestore();
-    warn.mockRestore();
+    // An add the provider saved a row for, interrupted before its entry could be written.
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    notes.names.push("Fresh notes");
     const id = row("Fresh notes").id;
     // Through a restart with the file still unreadable, and with a restored file that never named it.
     const again = restarted(root, notes.names);
@@ -662,15 +674,9 @@ describe("Use on for a connection", () => {
     const { root, notes, service, row } = setup();
     // The record cannot be read, so only the list saved before the add keeps the surviving row unchosen.
     writeFileSync(join(root, "use-on.json"), "{ not json");
-    const removal = vi.spyOn(notes, "remove").mockImplementation(() => {
-      throw new Error("not removable");
-    });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(
-      service.useOn.addingDoor(() => service.add("mcp", { name: "Fresh notes" })),
-    ).rejects.toThrow("could not be taken back out");
-    removal.mockRestore();
-    warn.mockRestore();
+    // An add the provider saved a row for, interrupted before its entry could be written.
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    notes.names.push("Fresh notes");
     const id = row("Fresh notes").id;
     for (const step of ["writeUseOn", "writeUseOnPending"] as const) {
       const write = vi.spyOn(IntegrationSettingsStore.prototype, step).mockImplementation(() => {

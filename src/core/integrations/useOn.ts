@@ -2,6 +2,10 @@ import { savedUseOn, usedOn } from "@shared/accountUseOn";
 import { unchosenSettingsWords } from "@shared/integrationActions";
 import type { IntegrationKind, IntegrationView } from "@shared/integrations";
 import { integrationTakesUseOn } from "@shared/integrations";
+import { reservingRows } from "./addReservation";
+
+export { reserveNewRow } from "./addReservation";
+
 import type { IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow as Row } from "./connectionNames";
 import { isPanelConnectionId } from "./providers/panelOffers";
@@ -115,22 +119,21 @@ export class ConnectionUseOnGate {
   ) {}
 
   /**
-   * Each running add door: its connections from before it began, and the ids
-   * removed while it ran. A row is that door's when its id was missing at the
-   * start or was removed and came back, so a replacement that reuses an id is
-   * a new row and another door's row is never taken back by this one.
+   * Each running add door and the ids of the rows it reserved: a provider
+   * names a new row's id before it saves it (`reserve`), so a row belongs to
+   * exactly the door that reserved it, whatever other doors overlap or reuse.
    */
-  private readonly doors = new Set<{ before: ReadonlySet<string>; reused: Set<string> }>();
+  private readonly doors = new Set<{ before: ReadonlySet<string>; ids: Set<string> }>();
   /** Rows already marked, so a later look never marks one again after the captain chose. */
   private readonly marked = new Set<string>();
 
   /**
    * Whether the connection came in under an add that has not finished
    * recording its first choice (a saved list still wins over this): it is not among the connections written to
-   * `use-on-pending.json` before that add saved anything. The provider saves
-   * its row before the entry below can be written, so this list, which was
-   * saved first, is what keeps the row unchosen through an interrupted add, a
-   * failed write and a failed removal, and through a restart.
+   * `use-on-pending.json` before that add saved anything. A row has its
+   * `unchosen` entry before its provider saves it (`reserve`); this list is
+   * what keeps a row unchosen when it has none, such as one an older build or
+   * an interruption saved, and where the entry is later lost or unreadable.
    */
   private awaiting(id: string): boolean {
     const before = this.options.store.readUseOnPending();
@@ -150,19 +153,48 @@ export class ConnectionUseOnGate {
   async addingDoor<R>(door: () => Promise<R>): Promise<R> {
     const own = {
       before: new Set(this.options.rows().map((row) => row.connection.id)) as ReadonlySet<string>,
-      reused: new Set<string>(),
+      ids: new Set<string>(),
     };
     this.begin(own.before);
     this.doors.add(own);
     try {
-      const done = await door();
+      const done = await reservingRows((kind, id) => this.reserve(own, kind, id), door);
       this.markNew();
       await this.discardUnwritten(own);
       return done;
     } finally {
       this.doors.delete(own);
+      this.dropReserved(own);
       if (this.doors.size === 0) this.settle(false);
     }
+  }
+
+  /**
+   * Saves the row's `unchosen` entry before its provider saves the row, where
+   * the prior reader honors it, so a row never exists without it. Where the
+   * entry cannot be saved the add stops here, with nothing saved, and can be
+   * tried again.
+   */
+  private reserve(own: { ids: Set<string> }, kind: IntegrationKind, id: string): void {
+    if (!integrationTakesUseOn(kind) || isPanelConnectionId(id)) return;
+    const all = this.options.store.readUseOn();
+    try {
+      if (!all) throw new Error("use-on.json cannot be read");
+      all[id] = "unchosen";
+      this.options.store.writeUseOn(all);
+    } catch {
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        "Nothing was added: the app could not save where a new connection may be used, so it did not start.",
+      );
+    }
+    own.ids.add(id);
+  }
+
+  /** A reserved id whose provider never saved its row leaves no entry behind. */
+  private dropReserved(own: { ids: ReadonlySet<string> }): void {
+    const present = new Set(this.options.rows().map((row) => row.connection.id));
+    for (const id of own.ids) if (!present.has(id)) this.forget(id);
   }
 
   private begin(before: ReadonlySet<string>): void {
@@ -217,18 +249,14 @@ export class ConnectionUseOnGate {
    * out stays saved, and stays refused as unchosen through a restart only
    * while the saved list (`awaiting`) can still be read, until the captain chooses.
    */
-  private async discardUnwritten(own: {
-    before: ReadonlySet<string>;
-    reused: ReadonlySet<string>;
-  }): Promise<void> {
+  private async discardUnwritten(own: { ids: ReadonlySet<string> }): Promise<void> {
     const all = this.options.store.readUseOn();
     const lost = this.options
       .rows()
       .filter(
         (row) =>
           integrationTakesUseOn(row.binding.kind) &&
-          (!own.before.has(row.connection.id) || own.reused.has(row.connection.id)) &&
-          (this.awaiting(row.connection.id) || own.reused.has(row.connection.id)) &&
+          own.ids.has(row.connection.id) &&
           all?.[row.connection.id] === undefined,
       );
     if (lost.length === 0) return;
@@ -266,7 +294,7 @@ export class ConnectionUseOnGate {
     for (const row of rows) {
       const id = row.connection.id;
       if (isPanelConnectionId(id)) continue;
-      const owned = [...this.doors].some((d) => !d.before.has(id) || d.reused.has(id));
+      const owned = [...this.doors].some((d) => d.ids.has(id));
       if (this.marked.has(id) || !owned) continue;
       this.marked.add(id);
       this.markUnchosen(row);
@@ -434,7 +462,6 @@ export class ConnectionUseOnGate {
     // A row that survived its removal keeps its entry, and the denial with it.
     if (this.options.rows().some((row) => row.connection.id === id)) return;
     this.marked.delete(id);
-    for (const door of this.doors) if (door.before.has(id)) door.reused.add(id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
     delete useOn[id];

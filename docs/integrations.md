@@ -125,9 +125,12 @@ and drops the list once no row is owed an entry:
 a row that has its entry,
 has a saved choice or has gone needs none.
 A panel's offer is never marked.
-If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
-A row whose removal also fails stays saved and unchosen: the list is kept, and the refusal says so.
-Doors that overlap share the list, and each door takes back only the rows it brought in, among them a row that reuses an id removed while it ran, so a door never removes another door's unfinished row.
+A provider names a new row's id before it first saves the row (MCP and Discord through the add's `claim`, a Google sign-in or alternate-account Add as it begins),
+and the door saves that row's `unchosen` entry then, before the row exists.
+If the entry cannot be written, because the saved record cannot be read or the write fails, the add stops there with nothing saved and can be tried again.
+Each door owns the ids it reserved, so overlapping doors share only the list:
+a door never takes back, marks or settles another door's row, and a replacement that reuses an id gets its own entry.
+An id reserved for an add that then failed leaves no entry behind.
 A row that survives its removal keeps its entry, and with it the denial.
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
@@ -149,12 +152,9 @@ this is a case where a new row can read as All projects on this build.
 The list names connection ids, not row instances, so a readable list protects only the exact row it left out: a replacement that reuses a listed id reads as established.
 A version with Use on but without this part ignores the list and reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`),
 so it serves nothing on that row while the entry stands.
-The provider saves a connection before its entry is written,
-so until the entry is written,
-and for good if it never can be,
-that version reads the row as All projects;
-this build refuses the row only while its `unchosen` entry is written, or while a readable list omits its id and no saved choice says otherwise;
-a record that is readable but holds neither protects nothing.
+The entry is written before the provider saves the row, so that version reads a new row as limited from the moment it exists.
+Only a row an older build or an interruption left without an entry can read as All projects there;
+this build refuses such a row while a readable list omits its id and no saved choice says otherwise.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),

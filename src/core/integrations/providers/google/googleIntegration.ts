@@ -8,6 +8,7 @@ import {
 import type { McpPolicy } from "@shared/mcpPolicy";
 import { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
+import { reserveNewRow } from "../../addReservation";
 import type {
   IntegrationBinding,
   IntegrationCaller,
@@ -516,6 +517,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     signIn: async (signal, settle, over, target) => {
       await letHeldGo();
       const account = targetOf(target);
+      // A sign-in into a place with none is a new row; one into a signed-in account is not.
+      if (!account.store.present()) reserveNewRow("google", account.id);
       const result = await account.signIn(signal, settle, over, (said, earlier) => {
         const holder = holderOf(said, account);
         if (holder)
@@ -542,9 +545,11 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         if (add) throw new Error(m.integrationsGoogleAccountTaken({ account: was.other.account }));
         return undefined;
       }
+      const account = accountAt(freshPlace());
+      // Before the offer is let go, so a refusal here leaves it to answer again.
+      reserveNewRow("google", account.id);
       held = undefined;
       was.stop();
-      const account = accountAt(freshPlace());
       account.adopt(was.other);
       options.changed();
       return account.id;
