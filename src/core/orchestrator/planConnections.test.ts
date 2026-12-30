@@ -18,6 +18,7 @@ function hostOf(
     },
   } as unknown as PlanStartHost;
 }
+const APPROVED = { connection: "ref", actions: [] };
 const filed = ["docs", "database"].map((id) => ({
   id,
   kind: "part" as const,
@@ -34,7 +35,12 @@ describe("a plan part's declared connections", () => {
           {
             id: "docs",
             connections: [
-              { connection: "Work notes", actions: "reads", why: "It reads the style guide." },
+              {
+                connection: "Work notes",
+                actions: "reads",
+                why: "It reads the style guide.",
+                approved: APPROVED,
+              },
             ],
           },
           { id: "database" },
@@ -53,6 +59,7 @@ describe("a plan part's declared connections", () => {
         actions: "reads",
         by: "plan",
         why: "It reads the style guide.",
+        approved: APPROVED,
       },
     ]);
   });
@@ -65,8 +72,8 @@ describe("a plan part's declared connections", () => {
           {
             id: "docs",
             connections: [
-              { connection: "Calendar", actions: "all", why: "It books." },
-              { connection: "Work notes", actions: "reads", why: "It reads." },
+              { connection: "Calendar", actions: "all", why: "It books.", approved: APPROVED },
+              { connection: "Work notes", actions: "reads", why: "It reads.", approved: APPROVED },
             ],
           },
         ],
@@ -82,5 +89,25 @@ describe("a plan part's declared connections", () => {
     );
     expect(refused).toEqual(["docs: Calendar is not limited to tasks given it."]);
     expect(gave).toEqual(["Work notes"]);
+  });
+
+  it("gives nothing for a declaration the card never recorded facts for, and names it", () => {
+    const gave: string[] = [];
+    const refused = giveDeclared(
+      hostOf(
+        [
+          {
+            id: "docs",
+            connections: [{ connection: "Work notes", actions: "reads", why: "It reads." }],
+          },
+        ],
+        (input) => gave.push(input.connection),
+      ),
+      "plan-1",
+      filed,
+      true,
+    );
+    expect(gave).toEqual([]);
+    expect(refused).toEqual([expect.stringContaining("could not be verified")]);
   });
 });

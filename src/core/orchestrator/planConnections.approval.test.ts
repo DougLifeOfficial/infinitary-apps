@@ -20,8 +20,10 @@ const DOCS = {
 };
 const DATABASE = { ...GUARD, id: "database", title: "Migrate the database" };
 
-async function plan(wired = true) {
-  const gave: { taskId: string; connection: string; by: string }[] = [];
+const FACTS = { connection: "mcp-work-notes", actions: [{ name: "read_note", signature: "sig" }] };
+
+async function plan(wired = true, facts: typeof FACTS | null = FACTS) {
+  const gave: { taskId: string; connection: string; by: string; approved?: unknown }[] = [];
   const h = await plannerWithPlanCard(
     {
       parts: [DOCS, DATABASE],
@@ -36,6 +38,7 @@ async function plan(wired = true) {
       ? {
           integrations: {
             reach: {
+              approvalFacts: () => facts ?? undefined,
               give: (input: { taskId: string; connection: string; by: string }) => {
                 gave.push(input);
                 return undefined as never;
@@ -57,6 +60,18 @@ describe("a plan part's declared connections under the plan card's answer", () =
     if ("refused" in started) throw new Error(started.refused);
     const docs = started.filed.find((entry) => entry.id === "docs");
     expect(gave).toMatchObject([{ taskId: docs?.task.id, connection: "Work notes", by: "plan" }]);
+    // What the app saw when the card went up travels with the give, for the gate to compare.
+    expect(gave[0]?.approved).toEqual(FACTS);
+  });
+
+  it("gives nothing, and names it, when what the card showed could not be read", async () => {
+    const { h, gave } = await plan(true, null);
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome");
+    await tick();
+    const started = h.supervisor.startPlan(h.taskId);
+    if ("refused" in started) throw new Error(started.refused);
+    expect(gave).toEqual([]);
+    expect(started.reachRefused).toEqual([expect.stringContaining("could not be verified")]);
   });
 
   it("gives nothing when the captain chose to abandon the plan", async () => {
