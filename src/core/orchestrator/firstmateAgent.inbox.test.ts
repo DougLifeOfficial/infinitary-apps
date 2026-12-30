@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
@@ -15,12 +15,13 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { sourceInstall } from "../../../tests/helpers/sourceInstall";
-import { capWithOverflow, initOverflowDir } from "../overflow";
+import { capWithOverflow, initOverflowDir, SET_ASIDE_TAG } from "../overflow";
 import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { ModelSession } from "../session/session";
-import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
+import { FIRSTMATE_RECIPIENT, INBOX_GRACE_MS, InboxStore } from "../storage/inboxStore";
 import { seedTask } from "../tasks/seedTask";
 import { excerptOf } from "./answerDelivery";
+import { recoverHomeInbox } from "./homeInbox";
 import { finishedOpenOnce } from "./idleWakes";
 import { renderWake } from "./wakes";
 
@@ -434,14 +435,16 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
       },
     });
     const guidance = "Name the sheet Lens rentals 2027.";
-    // A lane set aside whose quote passed its length: the receipt is only in the file it names.
-    const long = `${Array.from({ length: 400 }, (_, n) => `Add row ${n + 1} to Lens rentals 2027.`).join(" ")} ${answer}`;
-    let file = "";
-    const cut = capWithOverflow(long, "escalate-guidance", {
-      onFile: (path) => {
-        file = path;
-      },
-    });
+    // Lanes set aside whose quote passed its length: the receipt is only in the file each names.
+    const rows = (words: string) =>
+      `${Array.from({ length: 400 }, (_, n) => `${words} ${n + 1}.`).join(" ")} ${answer}`;
+    const long = rows("Add to Lens rentals 2027 the row");
+    const cut = capWithOverflow(long, SET_ASIDE_TAG);
+    const unread = capWithOverflow(rows("Add to Lens repairs the row"), SET_ASIDE_TAG);
+    const fileOf = (excerpt: string) => /full text: (.+)\]$/.exec(excerpt)?.[1] ?? "";
+    chmodSync(fileOf(unread), 0o000);
+    onTestFinished(() => chmodSync(fileOf(unread), 0o600));
+    let handed = -1;
     const task = { id: "lens", title: "Track lens rentals" };
     const finishedAt = Date.now() - 2 * 3_600_000;
     const f = setup({
@@ -452,8 +455,18 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
         },
         redactKept: (text) => text.split(key).join("[stand-in key]"),
       },
-      beforeBoot: ({ db }) => {
-        const inbox = new InboxStore(db);
+      beforeBoot: ({ db, tasks }) => {
+        // Handed to the first mate's turn a grace before the stop: that turn was served its line.
+        const inbox = new InboxStore(db, { now: () => Date.now() - INBOX_GRACE_MS });
+        handed =
+          inbox.enqueueWake(
+            FIRSTMATE_RECIPIENT,
+            { facts: { kind: "guidance-set-aside", task, attempts: 5, excerpt: cut } },
+            "agent",
+            task.id,
+          ) ?? -1;
+        inbox.markDelivered([handed]);
+        recoverHomeInbox(inbox, tasks, { endedUnexpectedly: false });
         inbox.enqueueWake(
           FIRSTMATE_RECIPIENT,
           {
@@ -493,12 +506,14 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
         );
         inbox.enqueueWake(
           FIRSTMATE_RECIPIENT,
-          { facts: { kind: "guidance-set-aside", task, attempts: 5, excerpt: cut } },
+          { facts: { kind: "guidance-set-aside", task, attempts: 5, excerpt: unread } },
           "agent",
           task.id,
         );
       },
     });
+    const returned = new InboxStore(f.db).get(handed)?.facts;
+    const again = returned?.kind === "guidance-set-aside" ? fileOf(returned.excerpt) : "";
 
     f.agent.pokeInbox();
     await drained(f.session, 1);
@@ -511,8 +526,12 @@ describe("an earlier build's quote of a saved receipt on the first mate's lane",
     );
     expect(served).toContain(`message 42, queued 10m ago and not delivered yet: "${guidance}"`);
     expect(served).toContain(`${guidance} [fm-op] the captain's click on ask ia-tabs`);
-    expect(served).toContain(`full text: ${file}]`);
-    expect(readFileSync(file, "utf8")).toBe(long.split(key).join("[stand-in key]"));
+    expect(served.split("full text: ")).toHaveLength(2);
+    expect(served).toContain(`full text: ${again}]`);
+    expect(served).not.toContain(fileOf(cut));
+    expect(readFileSync(again, "utf8")).toBe(long.split(key).join("[stand-in key]"));
+    expect(readFileSync(fileOf(cut), "utf8")).toBe(long);
+    expect(served).toContain(`${unread.slice(0, unread.lastIndexOf("; full text: "))}].`);
     f.session.emitTurnEnd("Asked the crewmate about the lens sheet.");
     f.session.resolveNextPrompt();
     await tick();

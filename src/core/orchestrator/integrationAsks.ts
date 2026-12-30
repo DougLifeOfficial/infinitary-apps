@@ -21,7 +21,7 @@ import {
   replacedWhy,
   withRan,
 } from "../integrations";
-import { reviseCutFile } from "../overflow";
+import { recut, SET_ASIDE_TAG } from "../overflow";
 import type { InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveGates } from "../tasks/taskHolds";
@@ -445,22 +445,31 @@ export class IntegrationAsks {
   }
 
   /**
+   * `facts` with a set-aside notice whose quote passed its length cut again
+   * from a copy of its whole quote passed through `redactKept` (`recut`), as
+   * that quote can hold a receipt past the cut; the same object otherwise.
+   * Its quote is cut again before anything edits it, as `recut` matches the
+   * cut against the whole quote.
+   */
+  private recutFacts(facts: WakeFacts): WakeFacts {
+    if (facts.kind !== "guidance-set-aside") return facts;
+    const excerpt = recut(facts.excerpt, SET_ASIDE_TAG, this.redactKept);
+    return excerpt === facts.excerpt ? facts : { ...facts, excerpt };
+  }
+
+  /**
    * Waiting rows an earlier version queued are written again as
-   * `redactedFacts` reads them, in place (`InboxStore.revise`): each keeps
+   * `recutFacts` and `redactedFacts` read them, in place (`InboxStore.revise`): each keeps
    * its id, its place in the lane and its once-name, and nothing is sent or
    * told again. Rows in flight are left as they are, as their turn was
    * handed them: each is passed here again as it comes back to its lane
    * (`InboxStore.onReturned`), whether its computer caught up or its turn
-   * ended without it, before the lane can serve it again. A set-aside
-   * notice's quote cut at its length names the file with the whole quote,
-   * which only that notice names, so that file is written again too.
+   * ended without it, before the lane can serve it again.
    */
   private redactQueued(rows: readonly InboxRow[]): void {
     const { inbox } = this.options;
     for (const row of rows) {
-      if (row.facts?.kind === "guidance-set-aside")
-        reviseCutFile(row.facts.excerpt, this.redactKept);
-      const facts = row.facts && this.redactedFacts(row.facts);
+      const facts = row.facts && this.redactedFacts(this.recutFacts(row.facts));
       if (facts && facts !== row.facts)
         inbox.revise(row.id, { facts, ...(row.ways ? { ways: row.ways } : {}) });
     }

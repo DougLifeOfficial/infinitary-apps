@@ -670,6 +670,24 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     expect(redactKept(cut)).toBe(cut.replace(key, REDACTED));
   });
 
+  // Google names a file it made by an id of its own choosing, which the
+  // receipt quotes whole: one holding parentheses and a key's shape is still
+  // read as one receipt, as the question keeps it and cut short in a quote of
+  // it. The key is synthetic.
+  it("replaces an access key in a receipt the binding wrote around a made file's id holding parentheses, whole or cut short", async () => {
+    const world = await signedIn();
+    const key = "ya29.a0-earlier-run";
+    world.google.knobs.madeIds.push(`1nEw(${key})`);
+    const { question } = await askedAfterTheFile(world);
+    const kept = world.tasks.get("task-1")?.delivery?.writeAsks?.find((ask) => ask.id === question);
+
+    expect(kept?.kind === "integration" && kept.confirm?.ran).toBe(
+      `Before Google asked, this action already ran Google Drive create_file (id 1nEw(${REDACTED})), which no answer undoes.`,
+    );
+    const quoted = `Before Google asked, this action already ran Google Drive create_file (id 1nEw(${key}…`;
+    expect(world.integrations.redactKept(quoted)).toBe(quoted.replace(key, REDACTED));
+  });
+
   // The app quits or the sign-in goes between Google's question and the click:
   // the made file's answer is gone, so the retry makes no second sheet.
   it("makes no second spreadsheet when the app let go of the made one before the click", async () => {

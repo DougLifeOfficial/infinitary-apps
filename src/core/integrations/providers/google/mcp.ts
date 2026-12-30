@@ -298,22 +298,30 @@ function ranWords(changes: readonly KeptCall[]): string {
   return `${RAN_LEAD}${named.join(", ")}${RAN_END}`;
 }
 
-/** One change a receipt names (`ranWords`): its service and tool, then the id of what it made when Google gave one. */
-const RAN_ITEM = String.raw`[A-Z][\w ]*(?: \(id [^()]*\))?`;
-
 /** `words` as a pattern that matches them alone. */
 function literally(words: string): string {
   return words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * One change a receipt names (`ranWords`): its service and tool, then the
+ * id Google gave what it made, when it gave one, whatever that id holds.
+ * The id runs to the first ")" that the next change or the closing words
+ * follow, and is never read again shorter (a lookahead read by its
+ * backreference, `group`): a list cut short then costs one read, not one per
+ * way to split it.
+ */
+const ranItem = (group: number) =>
+  `[A-Z][\\w ]*(?: \\(id (?=([\\s\\S]*?\\)(?=, [A-Z]|${literally(RAN_END)})))\\${group})?`;
+
 const RECEIPT = new RegExp(
-  `${literally(RAN_LEAD)}${RAN_ITEM}(?:, ${RAN_ITEM})*${literally(RAN_END)}`,
+  `${literally(RAN_LEAD)}${ranItem(1)}(?:, ${ranItem(2)})*${literally(RAN_END)}`,
   "g",
 );
 
 /** What a receipt cut short holds after its lead: whole changes, then the start of one or of the words that end it. */
 const RECEIPT_CUT = new RegExp(
-  String.raw`^(?:${RAN_ITEM}, )*(?:[A-Z][\w ]*(?: \(id [^()]*\)?)?(?:,[\w ]*)?)?$`,
+  String.raw`^(?:${ranItem(1)}, )*(?:[A-Z][\w ]*(?: \(id [\s\S]*|,[\w ]*)?)?$`,
 );
 
 /**

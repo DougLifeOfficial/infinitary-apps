@@ -1,4 +1,12 @@
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,10 +18,16 @@ import {
   initOverflowDir,
   type MessageFile,
   overflowFilePath,
+  recut,
   removeOverflowFiles,
-  reviseCutFile,
+  SET_ASIDE_TAG,
   withPastedFiles,
 } from "./overflow";
+
+/** The file the line under a cut text names. */
+function fileOf(excerpt: string): string {
+  return /full text: (.+)\]$/.exec(excerpt)?.[1] ?? "";
+}
 
 // INF-1767: a shared worker may already have run taskService.test.ts and wired
 // its overflow directory. Load an unconfigured module for this pre-boot case;
@@ -101,22 +115,68 @@ describe("capWithOverflow", () => {
     expect(kept[0]?.bytes).toBe(Buffer.byteLength(text));
   });
 
-  // The whole text a cut names is app-owned. Anyone's words can end in a
-  // line like the one under a cut text, naming any file.
-  it("writes again the whole text of a cut it made, never a file words merely name", () => {
+  // A notice whose quote was cut names the file with the whole quote. A turn
+  // may have been handed that line already, so the edited quote goes to a new
+  // file and the one named stays as it was.
+  it("cuts its own cut again from an edited copy of the whole text, leaving the file it named as it was", () => {
     const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
-    const cut = capWithOverflow(text, "escalate-guidance", { limit: 40 });
-    const elsewhere = join(scratchDir("fm-overflow-elsewhere-"), "notes.txt");
-    writeFileSync(elsewhere, text);
-    const named = `${text}\n[truncated 3 more characters; full text: ${elsewhere}]`;
+    const cut = capWithOverflow(text, SET_ASIDE_TAG, { limit: 40 });
+
+    const again = recut(cut, SET_ASIDE_TAG, (whole) => whole.toUpperCase());
+
+    expect(again.startsWith("NAME THE SHEET LENS RENTALS 2027. ADD A")).toBe(true);
+    expect(fileOf(again)).not.toBe(fileOf(cut));
+    expect(readFileSync(fileOf(again), "utf8")).toBe(text.toUpperCase());
+    expect(readFileSync(fileOf(cut), "utf8")).toBe(text);
+    expect(recut(again, SET_ASIDE_TAG, (whole) => whole.toUpperCase())).toBe(again);
+  });
+
+  // Anyone's words can end in a line like the one under a cut text. Only a
+  // plain file this folder holds under the kind's name, whose text gives
+  // the cut, is the whole of it.
+  it("leaves a line it did not write as it is, and names no file for a link", () => {
+    const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
     const upper = (whole: string) => whole.toUpperCase();
+    const elsewhere = join(scratchDir("fm-overflow-elsewhere-"), `${SET_ASIDE_TAG}-notes.txt`);
+    writeFileSync(elsewhere, text);
+    const report = capWithOverflow(text, "task-report", { limit: 40 });
+    const other = capWithOverflow(`Track lens repairs. ${text}`, SET_ASIDE_TAG, { limit: 40 });
+    const link = join(dir, `${SET_ASIDE_TAG}-linked.txt`);
+    symlinkSync(fileOf(other), link);
+    const head = text.slice(0, 40).trimEnd();
+    const omitted = text.length - 40;
+    const named = (file: string) =>
+      `${head}\n[truncated ${omitted} more characters; full text: ${file}]`;
+    const before = readdirSync(dir).sort();
 
-    reviseCutFile(cut, upper);
-    reviseCutFile(named, upper);
-
-    const file = /full text: (.+)\]$/.exec(cut)?.[1] ?? "";
-    expect(readFileSync(file, "utf8")).toBe(text.toUpperCase());
+    expect(recut(named(elsewhere), SET_ASIDE_TAG, upper)).toBe(named(elsewhere));
+    expect(recut(report, SET_ASIDE_TAG, upper)).toBe(report);
+    expect(recut(named(fileOf(other)), SET_ASIDE_TAG, upper)).toBe(named(fileOf(other)));
+    expect(recut(named(link), SET_ASIDE_TAG, upper)).toBe(
+      `${head}\n[truncated ${omitted} more characters]`,
+    );
+    expect(readdirSync(dir).sort()).toEqual(before);
     expect(readFileSync(elsewhere, "utf8")).toBe(text);
+  });
+
+  it("names no file when the whole text cannot be read, or its edited copy cannot be written", () => {
+    const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
+    const upper = (whole: string) => whole.toUpperCase();
+    const unread = capWithOverflow(text, SET_ASIDE_TAG, { limit: 40 });
+    const unwritten = capWithOverflow(`Track lens repairs. ${text}`, SET_ASIDE_TAG, { limit: 40 });
+    const unkept = (excerpt: string) => excerpt.replace(/; full text: [^\n]+\]$/, "]");
+    chmodSync(fileOf(unread), 0o000);
+    try {
+      expect(recut(unread, SET_ASIDE_TAG, upper)).toBe(unkept(unread));
+    } finally {
+      chmodSync(fileOf(unread), 0o600);
+    }
+    chmodSync(dir, 0o500);
+    try {
+      expect(recut(unwritten, SET_ASIDE_TAG, upper)).toBe(unkept(unwritten));
+    } finally {
+      chmodSync(dir, 0o700);
+    }
   });
 
   it("keeps the tail instead of the head when asked, still pointing at the full text", () => {

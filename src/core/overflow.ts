@@ -1,8 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import {
   fileSizeWords,
   PASTED_TEXT_NAME,
@@ -86,32 +96,72 @@ export function capWithOverflow(
     : `${cutText(text, limit).trimEnd()}\n[truncated ${omitted} more characters; full text: ${file}]`;
 }
 
-/** The line `capWithOverflow` puts under the start of a text it keeps, with the file it names. */
-const CUT_LINE = /\n\[truncated \d+ more characters; full text: ([^\n]+)\]$/;
+/**
+ * The line `capWithOverflow` puts under the start of a text it keeps: how
+ * much it cut, then the file with the whole text, which `recut` leaves out
+ * when it could not keep one.
+ */
+const CUT_LINE = /\n\[truncated (\d+) more characters(?:; full text: ([^\n]+))?\]$/;
 
 /** Where `capWithOverflow` cut `text`, keeping its start: the index of the line it put under it. */
 export function cutLineAt(text: string): number | undefined {
   return CUT_LINE.exec(text)?.index;
 }
 
+/** How a whole text is opened to be read again: never through a link, and never waiting on a pipe. */
+const OPEN_PLAIN = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+
 /**
- * The whole text `capWithOverflow` kept for `excerpt`, cut keeping its start,
- * written again as `edit` reads it; nothing when the excerpt was not cut so
- * or its file is gone. Anyone's words can end in a line like the one it puts
- * under the start, so only a file in the overflow folder is read.
+ * The text of `file`, refused when it is not a plain file. Windows has no
+ * O_NOFOLLOW, so the opened file's identity is checked against the one at
+ * its name.
  */
-export function reviseCutFile(excerpt: string, edit: (text: string) => string): void {
-  const file = CUT_LINE.exec(excerpt)?.[1];
-  if (file === undefined || dirname(file) !== dirFor()) return;
+function plainText(file: string): string {
+  const fd = openSync(file, OPEN_PLAIN);
+  try {
+    const held = fstatSync(fd);
+    const named = lstatSync(file);
+    if (!held.isFile() || !named.isFile() || held.ino !== named.ino || held.dev !== named.dev)
+      throw new Error(`${file} is not a plain file`);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * `excerpt`, which `capWithOverflow` cut under `tag` keeping its start, cut
+ * again from its whole text as `edit` reads it, so its line names a new
+ * file. The file it named stays as it was, since a turn may have been handed
+ * that line already. Anyone's words can end in such a line, so the excerpt
+ * stays as it is unless the line names a plain file in this folder under
+ * `tag` whose text, cut where the line says, gives this excerpt; it stays
+ * too when that file is gone, or when the edit changes nothing. When the
+ * file cannot be read or the new one cannot be written, the line names no
+ * file, so nothing points at a whole text left unedited.
+ */
+export function recut(excerpt: string, tag: string, edit: (text: string) => string): string {
+  const line = CUT_LINE.exec(excerpt);
+  const file = line?.[2];
+  if (!line || file === undefined || dirname(file) !== dirFor()) return excerpt;
+  if (!basename(file).startsWith(`${tag}-`) || extname(file) !== ".txt") return excerpt;
+  const head = excerpt.slice(0, line.index);
+  const unkept = `${head}\n[truncated ${line[1]} more characters]`;
   let text: string;
   try {
-    text = readFileSync(file, "utf8");
+    text = plainText(file);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw error;
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? excerpt : unkept;
   }
-  const next = edit(text);
-  if (next !== text) writeFileSync(file, next, { encoding: "utf8", mode: 0o600 });
+  const limit = text.length - Number(line[1]);
+  if (limit < 0 || cutText(text, limit).trimEnd() !== head) return excerpt;
+  const edited = edit(text);
+  if (edited === text) return excerpt;
+  try {
+    return capWithOverflow(edited, tag, { limit });
+  } catch {
+    return unkept;
+  }
 }
 
 /**
@@ -134,6 +184,9 @@ export const PASTED_TEXT_TAG = "pasted-text";
 
 /** What a long command output's file is named by, before its job's id. */
 export const JOB_OUTPUT_TAG = "job-output";
+
+/** What the whole text of guidance set aside unsent is named by, before its own id. */
+export const SET_ASIDE_TAG = "escalate-guidance";
 
 /**
  * Removes the command output that earlier versions wrote to the system's

@@ -64,6 +64,8 @@ export type DriveWorld = {
   granted: () => string[];
   /** Google's question before the tools it names, as Gmail's stand-in asks it. */
   asks?: ApprovalWorld;
+  /** The id Google gives the next file create_file makes; undefined, a random one. */
+  nextId?: () => string | undefined;
 };
 
 /** What Google's own types export as, by Drive's export type: the stand-in's bytes for each. */
@@ -328,7 +330,7 @@ export function driveMcpServer(world: DriveWorld): McpServer {
       if (parentId && world.files.get(parentId)?.mimeType !== FOLDER)
         return refused(`File not found: ${parentId}.`);
       const made = (mimeType: string, more: Partial<StandInDriveFile>): StandInDriveFile => ({
-        id: `1nEw${randomBytes(9).toString("base64url")}`,
+        id: world.nextId?.() ?? `1nEw${randomBytes(9).toString("base64url")}`,
         title,
         mimeType,
         owner: world.owner(),
