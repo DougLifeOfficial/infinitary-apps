@@ -150,6 +150,8 @@ describe("a repeat question that finds the reach ended after work was sent", () 
     const direct = await w.callAs("t-docs", "read_note", { title: "A" });
     expect(direct.text).toContain("Moved the note to the trash.");
     expect(w.asks.asks.size).toBe(0);
+    // The follow-on question was never kept, so the audit holds what ran and no question asked.
+    expect(w.audits.map((event) => event.outcome)).toEqual(["ran"]);
 
     w.give("t-docs", "all");
     w.service.setRule("mcp-work-notes", "read_note", false);
@@ -159,6 +161,8 @@ describe("a repeat question that finds the reach ended after work was sent", () 
     expect(clicked.outcome).toMatchObject({ kind: "refused" });
     expect(JSON.stringify(clicked.outcome)).toContain("Moved the note to the trash.");
     expect(w.asks.asks.size).toBe(0);
+    // The one "asked" is the ask the second call legitimately raised; the click that was refused its follow-on audits as ran.
+    expect(w.audits.map((event) => event.outcome)).toEqual(["ran", "asked", "ran"]);
   });
 });
 

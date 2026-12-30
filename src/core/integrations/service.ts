@@ -538,7 +538,9 @@ export class IntegrationsService {
       this.reach.guarded(caller, rests, parsed),
     );
     const { heldBack, ...answer } = ended;
-    audit(answer, at, yes ?? "job", callOutcome(answer, unknown));
+    const gone = answer.confirm ? this.reach.stands(caller, rests, parsed) : undefined;
+    const seen = gone ? { ...answer, confirm: undefined } : answer;
+    audit(answer, at, yes ?? "job", callOutcome(seen, unknown));
     if (placed && caller.kind === "task")
       this.options.jobs?.note(caller.taskId, placedLine(placed, answer, unknown));
     if (heldBack && caller.kind === "task")
@@ -550,7 +552,6 @@ export class IntegrationsService {
           why: spansLeftOut(answer.text),
         }),
       );
-    const gone = answer.confirm ? this.reach.stands(caller, rests, parsed) : undefined;
     if (gone) return { ...gone, text: reported(gone.text, answer.confirm?.ran) };
     if (answer.confirm)
       return keepConfirm(
@@ -950,14 +951,13 @@ export class IntegrationsService {
       ),
       confirmed,
     );
-    const outcome = callOutcome(answer, unknown);
+    const lost = answer.confirm ? this.reach.stands(caller, was, parsed.data) : undefined;
+    const outcome = callOutcome(lost ? { ...answer, confirm: undefined } : answer, unknown);
     this.options.audit?.(
       caller,
       callAudit(caller, { row, view, spec }, parsed.data, takenApproval(choice), outcome),
     );
     if (answer.confirm) {
-      // Work already sent finishes; a repeat question for a task that lost its reach keeps no new card.
-      const lost = this.reach.stands(caller, was);
       if (lost) return done({ kind: "refused", why: reported(lost.text, answer.confirm.ran) });
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.

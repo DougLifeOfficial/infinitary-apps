@@ -86,6 +86,8 @@ export function taskReachService(
     /** What the place answers a call with, in place of Done. */
     run?: () => IntegrationAnswer | undefined;
   } = {};
+  /** What the audit stream was told, in order. */
+  const audits: { outcome: string }[] = [];
   const asks = memoryAsks();
   const held = memoryReach(asks.revoke, asks.revokeAll);
   const build = () =>
@@ -96,6 +98,9 @@ export function taskReachService(
       reach: record?.reach ?? held.host,
       asks: record?.asks ?? asks.store,
       now: () => clock.t,
+      audit: (_caller, event) => {
+        audits.push(event);
+      },
     });
   let service = build();
   /** The home started again: a new service over the same saved files, asks and entries. */
@@ -124,6 +129,7 @@ export function taskReachService(
     restart,
     held,
     asks,
+    audits,
     give,
     callAs,
     clock,
