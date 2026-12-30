@@ -8,4 +8,6 @@ Each entry also keeps its `grant`, an id that stays while the entry only changes
 A task's kept ask and allowance for a connection limited to tasks given it may carry that `grant`; one without it, or under another grant, covers no call, so an older record asks again.
 An older build ignores the field.
 
-A plan part's declared connection (`planParts[].connections[]`, inside the plan card's saved chain) may carry `approved: {connection, actions: [{name, signature}]}`, written by the app when the card goes up. A chain saved without it is read as unverifiable: the start gives nothing for that declaration and names it.
+A plan part's declared connection (`planParts[].connections[]`, inside the plan card's saved chain) may carry `approved`, which is `{connection, actions: [{name, signature}]}`.
+The app writes it when the card goes up.
+A chain saved without it is read as unverifiable: the start gives nothing for that declaration and names it.
