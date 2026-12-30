@@ -372,10 +372,10 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-The runbook list keeps a project's persona runbook id for that folder alone:
-a runbook anywhere else, installed or personal, whose id has the shape the writer gives (`review-personas-`, a slug, a dash and six hex digits) is not admitted and shows as not available,
-and an add refuses such an id before it stages and again at the click,
-so no later add or folder can win the id before or after a save, while a runbook whose id only starts alike keeps working,
+The runbook list keeps a project's persona runbook id for the writer's folder of that name, while that folder is there with the writer's own manifest and no rules:
+a runbook anywhere else, installed or personal, that carries the id is then not admitted and shows as not available,
+and an add refuses the id once the folder exists, at staging and again at the click, which also checks that the staged manifest names the id its consent record keys.
+A runbook that only looks like a persona runbook, with no such folder, is an ordinary runbook, and the writer refuses a first save while another runbook holds the id.
 and a saved persona is the row and guidance the list and reviews read.
 The writer also asks the list (`Runbooks.holderOf`) before a save and refuses, touching nothing, if another runbook holds the id.
 A save refuses text naming a tool the app does not have.

@@ -494,7 +494,7 @@ describe("review personas", () => {
     }
   });
 
-  it("keeps a project's persona id for its own folder: an installed runbook named like it is not admitted, before or after a save", async () => {
+  it("keeps a project's persona id for its own folder once it exists: an installed runbook added after a save is not admitted, and a first save is refused while one holds the id", async () => {
     const personal = join(scratchDir("personas-"), "runbooks");
     mkdirSync(personal);
     const installed = scratchDir("installed-");
@@ -505,10 +505,11 @@ describe("review personas", () => {
       join(held, "runbook.json"),
       JSON.stringify({ id, name: "Added", description: "Added.", author: "Me", version: "1.0.0" }),
     );
+    const installedNow: string[] = [held];
     const books = new Runbooks(
       bundle,
       { getRunbookStates: () => ({}), setRunbookStates: () => {} },
-      () => [held],
+      () => installedNow,
       personal,
       undefined,
       () => true,
@@ -522,8 +523,12 @@ describe("review personas", () => {
       },
       () => [{ id: "shop-repo", name: "Shop" }],
     );
-    expect(books.holderOf(id)).toBeUndefined();
+    expect(books.holderOf(id)).toBe(held);
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow();
+    expect(existsSync(join(personal, id))).toBe(false);
+    installedNow.length = 0;
     await personas.save("shop-repo", payments);
+    installedNow.push(held);
     expect(books.holderOf(id)).toBe(join(personal, id));
     expect(readdirSync(held)).toEqual(["runbook.json"]);
   });
@@ -570,24 +575,25 @@ describe("review personas", () => {
     expect((await personas.list("site-repo")).length).toBe(0);
   });
 
-  it("is the one reviews read after a save even when another personal folder carries the id", async () => {
+  it("is the one reviews read even when another personal folder carries the id after a save, and a first save is refused while one holds it", async () => {
     const { personal, books, personas, review } = setup();
     const other = join(personal, "a-earlier-folder");
+    const claim = {
+      id: ReviewPersonas.runbookId("shop-repo"),
+      name: "Mine",
+      description: "Authored",
+      author: "Me",
+      version: "1.0.0",
+    };
     mkdirSync(other);
-    writeFileSync(
-      join(other, "runbook.json"),
-      JSON.stringify({
-        id: ReviewPersonas.runbookId("shop-repo"),
-        name: "Mine",
-        description: "Authored",
-        author: "Me",
-        version: "1.0.0",
-      }),
-    );
+    writeFileSync(join(other, "runbook.json"), JSON.stringify(claim));
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow();
+    expect(existsSync(join(personal, claim.id))).toBe(false);
+    rmSync(other, { recursive: true });
     await personas.save("shop-repo", payments);
-    expect(books.holderOf(ReviewPersonas.runbookId("shop-repo"))).toBe(
-      join(personal, ReviewPersonas.runbookId("shop-repo")),
-    );
+    mkdirSync(other);
+    writeFileSync(join(other, "runbook.json"), JSON.stringify(claim));
+    expect(books.holderOf(claim.id)).toBe(join(personal, claim.id));
     expect(books.reviewSections(review("shop-repo", ["src/payments/a.ts"])).join()).toContain(
       payments.text,
     );
