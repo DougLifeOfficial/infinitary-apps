@@ -588,8 +588,9 @@ Claude Code는 `http/protobuf`와 `http/json`에서만 명령의 헤더를 쓰�
   `url.domain`, `file.size`, `download.outcome`(`completed`, `cancelled`, `interrupted` 또는 `not-saved`), 완료된 다운로드의 끝에는 `file.hash.sha256`으로 파일의 SHA-256이 붙어요.
   이 스위치는 `url.full`과 `file.name`으로 파일 이름을 더해요.
 - `infinitary.integration.call`: 연동 호출마다.
-  `integration.kind`, `integration.connection`, `integration.action`, `integration.effect`(`reads`, `changes` 또는 `sends`), `integration.caller`, `integration.approval`로 실행을 허락한 승인, `integration.outcome`(`ran`, `refused`, `unknown` 또는 `asked`)이 붙어요.
+  `integration.kind`, `integration.connection`, `integration.action`, `integration.effect`(`reads`, `changes` 또는 `sends`), `integration.caller`, `integration.task_id`, `integration.approval`로 실행을 허락한 승인, `integration.outcome`(`ran`, `refused`, `unknown` 또는 `asked`)이 붙어요.
   이 스위치는 `integration.input`으로 2,000자에서 자른 호출의 입력을 더해요.
+  「사용 범위」가 거절한 호출은 `refused`로, `integration.refusal`에 `use-on`이 붙고 입력 없이 기록돼요.
 - `tool_name`이 `Bash`인 `claude_code.tool_result`: 일등항해사나 선원이 요청한 셸 명령마다, Claude Code가 자기 것을 보내는 방식 그대로.
   `tool_use_id`, `success`, `duration_ms`, 프로그램 이름을 `bash_command`로 담은 `tool_parameters`, 알 수 있으면 `infinitary.shell.exit_code`로 종료 코드가 붙어요.
   이 스위치는 전체 명령과 그 설명을 `tool_parameters`에 `full_command`와 `description`으로 더하고(`tool_input`에도 똑같이), 프로젝트 기준 상대 폴더를 `infinitary.shell.folder`로 더해요. 명령은 2,000자에서 잘라요.

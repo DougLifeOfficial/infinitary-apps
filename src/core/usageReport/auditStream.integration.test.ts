@@ -238,6 +238,7 @@ describe("the crew's browser on the audit stream", () => {
 function notesService(
   audit: ConstructorParameters<typeof IntegrationsService>[0]["audit"],
   projectOf?: (taskId: string) => string | null,
+  extra: { prepare?: () => Promise<void>; ruleChanged?: () => void } = {},
 ) {
   const actions = [
     {
@@ -280,6 +281,7 @@ function notesService(
     check: async () => {},
     remove: () => {},
     call: async () => ({ text: "1. Water the ferns" }),
+    ...(extra.prepare ? { prepare: extra.prepare } : {}),
     asksItself: { name: "Notes", effects: ["sends"] },
   };
   const kept = new Map<string, IntegrationAsk>();
@@ -289,6 +291,7 @@ function notesService(
     store: new IntegrationSettingsStore(scratchDir("audit-integrations-")),
     ...(audit ? { audit } : {}),
     ...(projectOf ? { projectOf } : {}),
+    ...(extra.ruleChanged ? { ruleChanged: extra.ruleChanged } : {}),
     asks: {
       keep: (_taskId, ask) => {
         kept.set(ask.id, ask);
@@ -388,21 +391,38 @@ describe("integration calls on the audit stream", () => {
 });
 
 describe("a call Use on refuses, on the audit stream", () => {
-  it("goes as refused with the reason use-on and its task, an unknown action staying off, the first mate's own call naming no task", async () => {
+  const why = "The captain asked for a reminder";
+  const secret = "sk-live-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c";
+  const acme = (taskId: string) => (taskId === "t1" ? "acme" : null);
+  const route =
+    (telemetry: OrgTelemetry) => (caller: { kind: string; taskId?: string }, call: never) =>
+      telemetry.audit(caller.kind === "task" ? (caller.taskId as string) : "firstmate", call);
+
+  /** A service on a real collector with the details switch on, Notes limited to a project t1 is not in. */
+  async function limited(extra: Parameters<typeof notesService>[2] = {}) {
     const org = await collector();
-    const telemetry = await telemetryOn("home", managedSettings(org.url, {}));
-    const { service } = notesService(
-      (caller, call) => telemetry.audit(caller.kind === "task" ? caller.taskId : "firstmate", call),
-      (taskId) => (taskId === "t1" ? "acme" : null),
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
     );
-    service.configure("mcp-notes", { useOn: ["garden"] });
-    const why = "The captain asked for a reminder";
+    const made = notesService(route(telemetry), acme, extra);
+    made.service.configure("mcp-notes", { useOn: ["garden"] });
+    return { org, telemetry, ...made };
+  }
+
+  it("goes as refused with the reason use-on and the task's id, never the call's input, the place left unstarted, an unknown action and connection staying off, the first mate's call naming no task", async () => {
+    let started = 0;
+    const { org, telemetry, service } = await limited({
+      prepare: async () => {
+        started += 1;
+      },
+    });
     const refused = await service
       .forTask("t1")
-      .call("Notes", "add_note", { text: "x" }, undefined, why);
+      .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     expect(refused.refused).toBe("refused");
-    // No such action: refused before any rule, so off the stream.
     await service.forTask("t1").call("Notes", "no_such_action", {}, undefined, why);
+    await service.forTask("t1").call("No such place", "add_note", {}, undefined, why);
     await service.call({ kind: "firstmate" }, "Notes", "list_notes", {}, why);
 
     const arrived = await audits(telemetry, org.arrived, 2);
@@ -421,6 +441,80 @@ describe("a call Use on refuses, on the audit stream", () => {
       "integration.refusal": "use-on",
     });
     expect(arrived[1]).not.toHaveProperty("integration.task_id");
+    for (const record of arrived) expect(record).not.toHaveProperty("integration.input");
+    expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
+    expect(started).toBe(0);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("keeps an ask-ahead preview off the stream", async () => {
+    const { org, telemetry, service } = await limited();
+    const answer = await service
+      .forTask("t1")
+      .ahead([{ name: "Notes", action: "add_note", input: { text: "x" }, reason: why }]);
+    expect(answer.text).toBeTruthy();
+    await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
+    const arrived = await audits(telemetry, org.arrived, 1);
+    expect(arrived).toHaveLength(1);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("records the refusal once when the limit is saved while the captain's card waits", async () => {
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    const { service, latest } = notesService(route(telemetry), acme);
+    await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
+    service.configure("mcp-notes", { useOn: ["garden"] });
+    const sent = await service.sendAsk("t1", latest().id, "once");
+    expect(sent.outcome.kind).toBe("refused");
+    const arrived = await audits(telemetry, org.arrived, 2);
+    expect(
+      arrived.map((r) => [
+        r["integration.approval"],
+        r["integration.outcome"],
+        r["integration.refusal"],
+      ]),
+    ).toEqual([
+      ["none", "asked", undefined],
+      ["none", "refused", "use-on"],
+    ]);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("records the refusal once, with approval none, when the limit is saved after the card's yes was kept", async () => {
+    let limit = () => {};
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    const { service, latest } = notesService(route(telemetry), acme, {
+      ruleChanged: () => limit(),
+    });
+    let armed = false;
+    limit = () => armed && service.configure("mcp-notes", { useOn: ["garden"] });
+    service.setRule("mcp-notes", "list_notes", false);
+    await service.forTask("t1").call("Notes", "list_notes", {}, undefined, why);
+    armed = true;
+    // Always allow keeps the rule, which saves the limit before the place is called.
+    await service.sendAsk("t1", latest().id, "always");
+    const arrived = await audits(telemetry, org.arrived, 2);
+    expect(
+      arrived.map((r) => [
+        r["integration.approval"],
+        r["integration.outcome"],
+        r["integration.refusal"],
+      ]),
+    ).toEqual([
+      ["none", "asked", undefined],
+      ["none", "refused", "use-on"],
+    ]);
     telemetry.stop();
     await closeCollectors();
   });

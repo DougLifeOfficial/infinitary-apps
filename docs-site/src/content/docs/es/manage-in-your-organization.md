@@ -584,8 +584,9 @@ Los eventos, sus campos propios y lo que `OTEL_LOG_TOOL_DETAILS` agrega a cada u
   Lleva `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` o `not-saved`) y, al final de una que se completó, el SHA-256 del archivo como `file.hash.sha256`.
   La opción agrega `url.full` y el nombre del archivo como `file.name`.
 - `infinitary.integration.call`: cada llamada a una integración.
-  Lleva `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` o `sends`), `integration.caller`, el sí que la dejó ejecutarse como `integration.approval` e `integration.outcome` (`ran`, `refused`, `unknown` o `asked`).
+  Lleva `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` o `sends`), `integration.caller`, `integration.task_id`, el sí que la dejó ejecutarse como `integration.approval` e `integration.outcome` (`ran`, `refused`, `unknown` o `asked`).
   La opción agrega la entrada de la llamada como `integration.input`, cortada a los 2000 caracteres.
+  Una llamada que rechaza «Usar en» queda como `refused`, con `use-on` en `integration.refusal` y sin entrada.
 - `claude_code.tool_result` con `tool_name` `Bash`: cada comando de shell que pidió el primer oficial o un tripulante, como Claude Code envía los suyos.
   Lleva `tool_use_id`, `success`, `duration_ms`, `tool_parameters` con el nombre del programa como `bash_command` y, cuando se conoce, el código de salida como `infinitary.shell.exit_code`.
   La opción agrega a `tool_parameters` el comando completo y su descripción como `full_command` y `description`, lo mismo como `tool_input`, y la carpeta relativa al proyecto como `infinitary.shell.folder`; el comando se corta a los 2000 caracteres.

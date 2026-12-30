@@ -108,11 +108,14 @@ function eventAttributes(
         "integration.action": event.action,
         "integration.effect": event.effect,
         "integration.caller": event.caller,
-        ...(event.taskId ? { "integration.task_id": event.taskId } : {}),
+        // The envelope already names the task; a first mate's or a panel's id is no task's.
+        ...(event.caller === "task" ? { "integration.task_id": event.task.id } : {}),
         "integration.approval": event.approval,
         "integration.outcome": event.outcome,
         ...(event.refusal ? { "integration.refusal": event.refusal } : {}),
-        ...(content ? { "integration.input": auditInput(event.input) } : {}),
+        ...(content && event.input !== undefined
+          ? { "integration.input": auditInput(event.input) }
+          : {}),
       };
     case "shell.command":
       return {

@@ -584,8 +584,9 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
   يحمل `url.domain`، و`file.size`، و`download.outcome` (`completed` أو `cancelled` أو `interrupted` أو `not-saved`)، وعند انتهاء تنزيل اكتمل، بصمة SHA-256 للملف بوصفها `file.hash.sha256`.
   يضيف المفتاح `url.full` واسم الملف بوصفه `file.name`.
 - `infinitary.integration.call`: كل استدعاء لتكامل.
-  يحمل `integration.kind`، و`integration.connection`، و`integration.action`، و`integration.effect` (`reads` أو `changes` أو `sends`)، و`integration.caller`، والموافقة التي سمحت بتشغيله بوصفها `integration.approval`، و`integration.outcome` (`ran` أو `refused` أو `unknown` أو `asked`).
+  يحمل `integration.kind`، و`integration.connection`، و`integration.action`، و`integration.effect` (`reads` أو `changes` أو `sends`)، و`integration.caller`، و`integration.task_id`، والموافقة التي سمحت بتشغيله بوصفها `integration.approval`، و`integration.outcome` (`ran` أو `refused` أو `unknown` أو `asked`).
   يضيف المفتاح مدخلات الاستدعاء بوصفها `integration.input`، مقطوعة عند 2,000 حرف.
+  يسجَّل الاستدعاء الذي يرفضه «الاستخدام في» بنتيجة `refused` والقيمة `use-on` في `integration.refusal` ومن دون مدخلات.
 - `claude_code.tool_result` مع `tool_name` `Bash`: كل أمر طرفية طلبه نائب القبطان أو فرد من الطاقم، كما يرسل Claude Code أوامره.
   يحمل `tool_use_id`، و`success`، و`duration_ms`، و`tool_parameters` مع اسم البرنامج بوصفه `bash_command`، ورمز الخروج بوصفه `infinitary.shell.exit_code` حيث يُعرف.
   يضيف المفتاح إلى `tool_parameters` الأمر كاملًا ووصفه بوصفهما `full_command` و`description`، والشيء نفسه بوصفه `tool_input`، والمجلد نسبةً إلى المشروع بوصفه `infinitary.shell.folder`؛ ويُقطع الأمر عند 2,000 حرف.

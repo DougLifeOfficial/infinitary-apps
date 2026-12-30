@@ -26,7 +26,7 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
 - `infinitary.browser.download`: each download, once at its start and once at its end (`download.phase`), with its size (`file.size`) and, at the end of one that completed, the saved file's SHA-256 (`file.hash.sha256`), read from the evidence folder after the file is whole, so the end may arrive after later pages.
   `download.outcome` is `completed`, `cancelled`, `interrupted`, or `not-saved` where the evidence folder could not take it.
 - `infinitary.integration.call`: each call that reached a rule's decision, with the integration's kind, the connection's name, the action and its effect (`reads`, `changes` or `sends`),
-  the caller (`task`, `firstmate` or `panel`) and, for a task, its id (`integration.task_id`),
+  the caller (`task`, `firstmate` or `panel`) and, for a task, its id (`integration.task_id`, the envelope's task id named again beside the caller),
   the yes that let it run (`integration.approval`) and how it ended (`integration.outcome`: `ran`, `refused`, `unknown` or `asked`).
   The approval is `always` (Always allowed),
   `group` (a tool the place added after its group was set to Always allowed, `docs/integrations.md`, "Group rules"),
@@ -38,9 +38,10 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   A crewmate's `github_write` that asks outside its own project goes through its sign-in's connection write, so it is on the stream as that connection's call whichever tool sent it.
   A call refused before any rule, for an unknown connection, a paused one, an action turned off or an input that does not parse, is not on the stream.
   The one exception is a call Use on refuses (`docs/integrations.md`, "Use on"):
-  it goes on the stream as `refused` with approval `none` and `integration.refusal` `use-on`, once, for an action the connection has.
+  it goes on the stream once as `refused` with approval `none` and `integration.refusal` `use-on`, for an action the connection has, and carries no input, since the refusal comes before the input is checked.
+  It is heard at the call's first two checks, at the captain's click on a kept ask (before the place starts and again after), and at the door to the place that a limit saved after the yes was kept still stops, which also records approval `none`, never the yes it reached the door under.
+  An ask-ahead row (`askAhead`) is a preview, never a call, so it is never on the stream.
   A refusal a later gate adds names its own reason there.
-  A refusal at the kept-ask click and at the place's own door is not given a reason yet.
 - `claude_code.tool_result` with `tool_name` `Bash`: each shell command the agent asked for, shaped as Claude's own client sends its own ("Shell commands" below).
 - `infinitary.shell.job_end`: a background job's exit, after its command.
 

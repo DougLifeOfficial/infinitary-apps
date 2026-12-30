@@ -584,8 +584,9 @@ Claude Code 只在 `http/protobuf` 和 `http/json` 下使用这个命令的请�
   它带有 `url.domain`、`file.size`、`download.outcome`（`completed`、`cancelled`、`interrupted` 或 `not-saved`），已完成的下载在结束时还有作为 `file.hash.sha256` 的文件 SHA-256。
   这个开关会加入 `url.full`，以及作为 `file.name` 的文件名。
 - `infinitary.integration.call`：每次集成调用。
-  它带有 `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes` 或 `sends`）、`integration.caller`、作为 `integration.approval` 的允许它运行的那次同意，以及 `integration.outcome`（`ran`、`refused`、`unknown` 或 `asked`）。
+  它带有 `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes` 或 `sends`）、`integration.caller`、`integration.task_id`、作为 `integration.approval` 的允许它运行的那次同意，以及 `integration.outcome`（`ran`、`refused`、`unknown` 或 `asked`）。
   这个开关会加入作为 `integration.input` 的调用输入，截断到 2,000 个字符。
+  被“用于”拒绝的调用会记为 `refused`，`integration.refusal` 为 `use-on`，且不带输入。
 - `tool_name` 为 `Bash` 的 `claude_code.tool_result`：大副或船员要求运行的每个 shell 命令，与 Claude Code 发送它自己的命令时相同。
   它带有 `tool_use_id`、`success`、`duration_ms`、以 `bash_command` 记录程序名称的 `tool_parameters`，以及在已知时作为 `infinitary.shell.exit_code` 的退出码。
   这个开关会把完整命令及其说明作为 `full_command` 和 `description` 加入 `tool_parameters`，`tool_input` 中也是如此，并加入作为 `infinitary.shell.folder` 的相对于项目的文件夹；命令截断到 2,000 个字符。

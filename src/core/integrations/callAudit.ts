@@ -10,7 +10,7 @@ export type CallAt = { row: IntegrationRow; view: { name: string }; spec: Integr
 
 /** One call as the audit stream records it (docs/audit-stream.md). */
 export function callAudit(
-  caller: { kind: IntegrationCallAudit["caller"]; taskId?: string },
+  caller: { kind: IntegrationCallAudit["caller"] },
   at: CallAt,
   input: unknown,
   approval: CallApproval,
@@ -24,8 +24,8 @@ export function callAudit(
     action: at.spec.name,
     effect: at.spec.effect,
     caller: caller.kind,
-    ...(caller.kind === "task" && caller.taskId ? { taskId: caller.taskId } : {}),
-    approval,
+    // A refused call was let by nothing, whatever yes it reached the refusal under.
+    approval: refusal ? "none" : approval,
     outcome,
     ...(refusal ? { refusal } : {}),
     input,
@@ -50,8 +50,9 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
 
 /**
  * Use on's refusal of a call, which goes on the stream as refused with its
- * reason (docs/audit-stream.md). An action the connection does not have stays
- * off it, as every refusal before a rule's decision does.
+ * reason (docs/audit-stream.md). It records no input, since the refusal comes
+ * before the input is checked, and no action the connection does not have,
+ * as every refusal before a rule's decision stays off the stream.
  */
 export function refusedByUseOn(
   gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
@@ -61,14 +62,13 @@ export function refusedByUseOn(
   caller: IntegrationCaller,
   row: IntegrationRow,
   action: string,
-  input: unknown,
 ) => IntegrationAnswer | undefined {
-  return (caller, row, action, input) => {
+  return (caller, row, action) => {
     const outside = gate.refused(caller, row);
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (outside && spec) {
       const at = { row, view: { name: names.rowName(row) }, spec };
-      audit?.(caller, callAudit(caller, at, input, "none", "refused", "use-on"));
+      audit?.(caller, callAudit(caller, at, undefined, "none", "refused", "use-on"));
     }
     return outside;
   };

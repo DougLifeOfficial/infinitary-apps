@@ -584,8 +584,9 @@ Claude Code использует заголовки команды только 
   Событие содержит `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` или `not-saved`) и, в конце завершённой загрузки, SHA-256 файла как `file.hash.sha256`.
   Переключатель добавляет `url.full` и имя файла как `file.name`.
 - `infinitary.integration.call`: каждый вызов интеграции.
-  Событие содержит `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` или `sends`), `integration.caller`, согласие, которое позволило его выполнить, как `integration.approval`, и `integration.outcome` (`ran`, `refused`, `unknown` или `asked`).
+  Событие содержит `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` или `sends`), `integration.caller`, `integration.task_id`, согласие, которое позволило его выполнить, как `integration.approval`, и `integration.outcome` (`ran`, `refused`, `unknown` или `asked`).
   Переключатель добавляет входные данные вызова как `integration.input`, обрезанные до 2000 символов.
+  Вызов, который отклонила настройка «Использовать в», записывается как `refused` со значением `use-on` в `integration.refusal` и без входных данных.
 - `claude_code.tool_result` с `tool_name` `Bash`: каждая команда оболочки, которую запросил старпом или член экипажа, — так же, как Claude Code отправляет свои.
   Событие содержит `tool_use_id`, `success`, `duration_ms`, `tool_parameters` с именем программы как `bash_command` и код выхода как `infinitary.shell.exit_code`, если он известен.
   Переключатель добавляет полную команду и её описание в `tool_parameters` как `full_command` и `description`, то же самое как `tool_input`, и папку относительно проекта как `infinitary.shell.folder`; команда обрезается до 2000 символов.
