@@ -117,9 +117,18 @@ While the record cannot be read, such a row is also noted in a file of its own (
 which holds it unchosen through a restart and through a restored record that does not name it,
 and keeps the first mate from making its first choice.
 When the record is rebuilt by the next save, the noted rows are written as unchosen rather than unread,
-and the captain's choice for a noted row lifts its note, All projects first, since a missing entry is All projects.
+and the captain's choice for a noted row is saved in one of two ways.
+Selected projects writes its list first, and the list wins over a note that cannot be removed afterwards.
+All projects removes the note first,
+since a missing entry is All projects,
+and stops with an error if it cannot;
+the entry is then written,
+and only a failed write that also cannot restore the note leaves the row refused from memory until a restart.
+An interruption between those two writes is not covered.
 Where the record can be read, a row that could not be taken out has no such note, so a restart forgets that it was unchosen.
-A version without this part reads every other connection's limit and serves nothing on that row, since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
+A version with Use on but without this part refuses every connection while `use-on.json` cannot be read,
+and otherwise reads every other connection's limit and serves nothing on a row the list names,
+since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),

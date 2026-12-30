@@ -327,8 +327,9 @@ export class ConnectionUseOnGate {
       this.releaseHeld(held, (other) => other === id || all[other] === "unchosen");
       return;
     }
-    // All projects is an absent entry, which a note would read as no choice: lift the note first, so an
-    // interruption or a failed write between the two leaves the row on the choice made or still refused.
+    // All projects is an absent entry, which a note would read as no choice: lift the note first, so a
+    // completed save leaves no note beside it. The note's removal failing stops the save before the entry is
+    // written. An interruption between the two writes is not covered: the note is gone and the entry absent.
     const rest = [...held].filter((other) => other !== id);
     this.options.store.writeUseOnHeld(rest);
     try {
@@ -337,7 +338,7 @@ export class ConnectionUseOnGate {
       try {
         this.options.store.writeUseOnHeld([...held]);
       } catch {
-        // Both writes failed: the save throws, and the row is refused from memory until it is saved.
+        // The entry's write and the note's restore both failed: the save throws and only memory refuses the row, until a restart.
         this.unwritten.add(id);
       }
       throw error;
