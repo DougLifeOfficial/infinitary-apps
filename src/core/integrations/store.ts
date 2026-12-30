@@ -452,7 +452,7 @@ export class IntegrationSettingsStore {
   readUseOn(): Record<string, SavedUseOn> | undefined {
     let text: string;
     try {
-      text = readFileSync(join(this.root, USE_ON_FILE), "utf8");
+      text = this.readText(USE_ON_FILE);
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "ENOENT") return {};
       return undefined;
@@ -483,9 +483,7 @@ export class IntegrationSettingsStore {
    */
   readUseOnHeld(): string[] {
     try {
-      return z
-        .array(z.string().min(1).max(64))
-        .parse(JSON.parse(readFileSync(join(this.root, USE_ON_HELD_FILE), "utf8")));
+      return z.array(z.string().min(1).max(64)).parse(JSON.parse(this.readText(USE_ON_HELD_FILE)));
     } catch {
       return [];
     }
@@ -505,6 +503,10 @@ export class IntegrationSettingsStore {
         ]),
       ),
     );
+  }
+
+  private readText(name: string): string {
+    return readFileSync(join(this.root, name), "utf8");
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

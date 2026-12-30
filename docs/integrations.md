@@ -111,7 +111,8 @@ A row cannot be told apart by which overlapping door brought it, so a later choi
 If a mark cannot be written, the rows that door brought are taken back out and the add is refused, saying they were taken back out, so no restart reads a missing entry as All projects;
 doors that overlap share that outcome.
 A row that cannot be taken out stays saved and refused as unchosen from memory, and the refusal says so and that a restart may forget it.
-A row added while the file cannot be read is noted in a file of its own (`use-on-held.json`), so it stays unchosen through the file's recovery and a restart, and the first mate cannot make its first choice meanwhile.
+A row added while the file cannot be read is noted in a file of its own (`use-on-held.json`).
+It stays unchosen through the file's recovery and a restart, and the first mate cannot make its first choice meanwhile.
 When the file is rebuilt by the next save, the noted rows are written as unchosen rather than unread.
 A version without this part reads every other connection's limit and serves nothing on that row, since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
