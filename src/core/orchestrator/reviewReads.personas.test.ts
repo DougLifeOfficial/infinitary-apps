@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { UseOnRefusal } from "../placed/crewMachines";
-import type { TaskRuntime } from "./crewTypes";
+import type { TaskRuntime } from "./crewRuntime";
 import { ReviewReads, type ReviewReadsHost } from "./reviewReads";
 
 const HEAD = "a".repeat(40);
