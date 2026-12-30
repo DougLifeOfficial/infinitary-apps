@@ -1,3 +1,4 @@
+// Integration budget (docs/test-cohorts.md): real git, one review reopened for an edited persona.
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

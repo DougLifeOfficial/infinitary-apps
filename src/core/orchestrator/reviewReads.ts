@@ -220,13 +220,11 @@ export class ReviewReads {
       throw new NotOpenThere(review.id);
     };
     let told: ReviewServed | undefined;
-    const refreshed = await this.host
-      .reviewFacts(builder, read?.head)
-      .catch((caught: unknown) => {
-        if (!firstAssignment) throw caught;
-        if (this.host.briefs().servesReviewGuidance(review.id)) told = unread();
-        return undefined;
-      });
+    const refreshed = await this.host.reviewFacts(builder, read?.head).catch((caught: unknown) => {
+      if (!firstAssignment) throw caught;
+      if (this.host.briefs().servesReviewGuidance(review.id)) told = unread();
+      return undefined;
+    });
     if (told) return told;
     if (!refreshed) {
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
