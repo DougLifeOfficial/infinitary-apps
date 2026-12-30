@@ -408,6 +408,28 @@ export function googleMcp(options: GoogleMcpOptions): {
   let connecting: Promise<Client> | undefined;
   let current: Client | undefined;
   let listed: Promise<ReadonlySet<string>> | undefined;
+  /** A task's tool calls on their way out, by tool and arguments, each with its last read of the task's reach. */
+  const leaving = new Map<string, Array<() => string | undefined>>();
+  const leavingKey = (tool: unknown, args: unknown) =>
+    `${String(tool)}\u0000${canonical(args ?? {})}`;
+
+  /**
+   * The last read before a tool call leaves, after the access key was had or renewed: one waiting call
+   * of the same tool and arguments that still holds goes with it, and with none left nothing is sent.
+   */
+  const mayLeave = (body: string | undefined): string | undefined => {
+    const params = (
+      body !== undefined
+        ? (jsonOf(body) as { params?: { name?: unknown; arguments?: unknown } } | undefined)
+        : undefined
+    )?.params;
+    const waiting = leaving.get(leavingKey(params?.name, params?.arguments));
+    if (!waiting?.length) return undefined;
+    const at = waiting.findIndex((one) => one() === undefined);
+    if (at < 0) return waiting[0]?.();
+    waiting.splice(at, 1);
+    return undefined;
+  };
 
   const send: typeof fetch = async (input, init) => {
     const body = typeof init?.body === "string" ? init.body : undefined;
@@ -439,6 +461,8 @@ export function googleMcp(options: GoogleMcpOptions): {
       }
     };
     const token = await before(options.key);
+    const held = call ? mayLeave(body) : undefined;
+    if (held) throw new GoogleStopped(held, false);
     let response = await attempt(token);
     if (response.status === 401) {
       const again = await before(() => options.renewed(token));
@@ -618,6 +642,9 @@ export function googleMcp(options: GoogleMcpOptions): {
       if (stopped) throw new Error(stopped);
       if (answering) delete run.answer;
       let result: unknown;
+      const key = run.holds ? leavingKey(tool, args) : undefined;
+      const entry = () => run.holds?.();
+      if (key) leaving.set(key, [...(leaving.get(key) ?? []), entry]);
       try {
         result = await client.callTool(
           {
@@ -641,6 +668,12 @@ export function googleMcp(options: GoogleMcpOptions): {
         );
       } catch (error) {
         return failed(error, change);
+      } finally {
+        if (key) {
+          const rest = (leaving.get(key) ?? []).filter((one) => one !== entry);
+          if (rest.length) leaving.set(key, rest);
+          else leaving.delete(key);
+        }
       }
       if (isInputRequiredResult(result))
         throw new GoogleAsksToConfirm(
