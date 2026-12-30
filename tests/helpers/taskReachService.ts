@@ -1,0 +1,74 @@
+import { z } from "zod";
+import type {
+  IntegrationActionSpec,
+  IntegrationBinding,
+} from "../../src/core/integrations/binding";
+import { mcpService } from "../../src/core/integrations/providers/mcp/runs";
+import { IntegrationsService } from "../../src/core/integrations/service";
+import { IntegrationSettingsStore } from "../../src/core/integrations/store";
+import { memoryAsks } from "./memoryIntegrationAsks";
+import { memoryReach } from "./memoryTaskReach";
+import { scratchDir } from "./scratchDirs";
+
+export const READ: IntegrationActionSpec = {
+  name: "read_note",
+  label: "Read a note",
+  effect: "reads",
+  description: "Reads one note.",
+  input: z.strictObject({ title: z.string() }),
+};
+export const SEND: IntegrationActionSpec = {
+  name: "send_note",
+  label: "Send a note",
+  effect: "sends",
+  description: "Sends one note to a person.",
+  input: z.strictObject({ to: z.string(), body: z.string() }),
+};
+export const ADDRESS = "https://notes.work.example/mcp";
+
+/** A marked-capable MCP connection, "Work notes", with a service whose tasks sit in the given projects. */
+export function taskReachService(projects: Record<string, string | null> = {}) {
+  const root = scratchDir("infinitary-task-reach-");
+  const ran: string[] = [];
+  const actions = { read: { ...READ }, send: { ...SEND } };
+  const binding: IntegrationBinding = {
+    kind: "mcp",
+    connections: () => [
+      {
+        id: "mcp-work-notes",
+        name: "Work notes",
+        runs: ADDRESS,
+        service: mcpService(ADDRESS),
+        account: null,
+        health: "ok" as const,
+        actions: [actions.read, actions.send],
+      },
+    ],
+    check: async () => {},
+    remove: () => {},
+    call: async (_id, action) => {
+      ran.push(action);
+      return { text: "Done." };
+    },
+  };
+  const held = memoryReach();
+  const asks = memoryAsks();
+  const service = new IntegrationsService({
+    bindings: [binding],
+    store: new IntegrationSettingsStore(root),
+    projectOf: (taskId) => projects[taskId] ?? "home-site",
+    reach: held.host,
+    asks: asks.store,
+  });
+  const give = (taskId: string, given: "all" | "reads" | string[]) =>
+    service.giveReach({
+      taskId,
+      connection: "Work notes",
+      actions: given,
+      by: "firstmate",
+      why: "Its brief needs the notes.",
+    });
+  const callAs = (taskId: string, action: string, input: unknown) =>
+    service.forTask(taskId).call("Work notes", action, input, undefined, "Sam asked");
+  return { root, ran, actions, service, held, asks, give, callAs };
+}
