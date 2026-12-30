@@ -222,6 +222,12 @@ export type IntegrationAsk = {
   by?: "firstmate" | "panel";
   /** The panel that asked it (`by: "panel"`): its key and what the card calls it. */
   panel?: { key: string; title: string };
+  /**
+   * The computer whose work link carried the crewmate's request, kept so the
+   * captain's click runs on the same route a pinned connection checked
+   * (docs/integrations.md, "Use on"); absent for a request through the home's own channel.
+   */
+  via?: string;
   /** The integration's id, such as `google`. */
   integration: string;
   /**

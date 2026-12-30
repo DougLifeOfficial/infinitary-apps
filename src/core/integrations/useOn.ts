@@ -75,24 +75,11 @@ export function refusalUnderUseOn(
 }
 
 /**
- * A task's `via` once its route was checked at the door that let its call in,
- * for the steps that run the same call later (a decision model's placing, the
- * captain's click on a kept ask), which the home itself takes, so the pin then
- * reads only where the task runs.
- */
-export const ROUTE_CHECKED = "routed";
-
-/**
  * A task as a caller. `via` is the computer whose work link carries its calls;
  * absent is the home's own channel, which a pinned connection refuses.
  */
 export function taskCaller(taskId: string, via?: string): TaskCaller {
   return via ? { kind: "task", taskId, via } : { kind: "task", taskId };
-}
-
-/** A task whose call already passed its route at the door that let it in. */
-export function routedTask(taskId: string): TaskCaller {
-  return taskCaller(taskId, ROUTE_CHECKED);
 }
 
 /**
@@ -103,6 +90,8 @@ export function routedTask(taskId: string): TaskCaller {
 export type PinPlacement = {
   of: (taskId: string) => string | null;
   name: (computer: string) => string | undefined;
+  /** Whether that computer runs work now; absent where every named computer does. */
+  takesWork?: (computer: string) => boolean;
 };
 
 /**
@@ -202,12 +191,7 @@ export class ConnectionUseOnGate {
     const pin = this.pinOf(row);
     if (pin === undefined || caller.kind === "panel") return undefined;
     const placedOn = caller.kind === "task" ? this.options.placement?.of(caller.taskId) : undefined;
-    if (
-      caller.kind === "task" &&
-      placedOn === pin &&
-      (caller.via === pin || caller.via === ROUTE_CHECKED)
-    )
-      return undefined;
+    if (caller.kind === "task" && placedOn === pin && caller.via === pin) return undefined;
     return refusalUnderPin(
       this.options.rowName(row),
       this.options.placement?.name(pin) ?? pin,
@@ -248,16 +232,20 @@ export class ConnectionUseOnGate {
 
   /** The settings patch's Use on and pin, saved by the one writer. */
   apply(row: Row, patch: { useOn?: readonly string[] | null; onlyOn?: string | null }): void {
+    // Checked before either is written, so a refused pin leaves project access as it was.
+    if (patch.onlyOn !== undefined) this.checkPin(row, patch.onlyOn);
     if (patch.useOn !== undefined) this.save(row, patch.useOn);
     if (patch.onlyOn !== undefined) this.savePin(row, patch.onlyOn);
   }
 
   /** What a row's view carries of its Use on. */
-  view(row: Row): Pick<IntegrationView, "takesUseOn" | "useOn" | "useOnUnread" | "onlyOn"> {
+  view(
+    row: Row,
+  ): Pick<IntegrationView, "takesUseOn" | "useOn" | "useOnUnread" | "onlyOn" | "canPin"> {
     if (!integrationTakesUseOn(row.binding.kind)) return {};
     const useOn = this.of(row);
     const onlyOn = this.pinOf(row);
-    const pinned = onlyOn ? { onlyOn } : {};
+    const pinned = { canPin: true as const, ...(onlyOn ? { onlyOn } : {}) };
     if (useOn === "unread") return { takesUseOn: true, useOnUnread: true, ...pinned };
     return useOn
       ? { takesUseOn: true, useOn: [...useOn], ...pinned }
@@ -265,9 +253,13 @@ export class ConnectionUseOnGate {
   }
 
   /** A connection's Use on as a rule's save and look read it; nothing while every project may use it. */
-  listen(row: Row): Pick<IntegrationListen, "useOn"> {
+  listen(row: Row): Pick<IntegrationListen, "useOn" | "pinnedTo"> {
     const useOn = this.of(row);
-    return useOn === undefined || !integrationTakesUseOn(row.binding.kind) ? {} : { useOn };
+    const pin = this.pinOf(row);
+    return {
+      ...(useOn === undefined || !integrationTakesUseOn(row.binding.kind) ? {} : { useOn }),
+      ...(pin ? { pinnedTo: this.pinName(pin) } : {}),
+    };
   }
 
   /**
@@ -304,16 +296,29 @@ export class ConnectionUseOnGate {
    * as `save` does, so the connection stays refused until its Use on is saved.
    */
   savePin(row: Row, computer: string | null): void {
+    this.checkPin(row, computer);
+    this.writePin(row, computer);
+  }
+
+  /** Refuses a pin the connection or the computer cannot take; clearing one is always allowed on a kind that takes it. */
+  private checkPin(row: Row, computer: string | null): void {
     if (!integrationTakesUseOn(row.binding.kind))
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
         `${this.options.rowName(row)} takes no Use on, so it takes no pin to a computer.`,
       );
-    if (computer !== null && this.options.placement?.name(computer) === undefined)
+    if (
+      computer !== null &&
+      (this.options.placement?.name(computer) === undefined ||
+        this.options.placement.takesWork?.(computer) === false)
+    )
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
         `${computer} is not a paired computer that runs work, so ${this.options.rowName(row)} cannot be pinned to it.`,
       );
+  }
+
+  private writePin(row: Row, computer: string | null): void {
     const all: Record<string, SavedUseOn> =
       this.options.store.readUseOn() ??
       Object.fromEntries(

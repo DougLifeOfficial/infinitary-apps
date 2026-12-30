@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { deviceTakesWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
@@ -740,6 +741,10 @@ async function buildServices(
     placement: {
       of: (taskId) => tasks.get(taskId)?.deviceId ?? null,
       name: (deviceId) => devices.list().find((each) => each.id === deviceId)?.name,
+      takesWork: (deviceId) => {
+        const device = devices.list().find((each) => each.id === deviceId);
+        return device !== undefined && deviceTakesWork(device);
+      },
     },
     directionYeses: () => directionYeses(knowledge.directions, (repoId) => repos.get(repoId)?.name),
     audit: (owner, call) => org.telemetry.audit(owner, call),

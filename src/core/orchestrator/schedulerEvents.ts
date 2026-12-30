@@ -37,6 +37,12 @@ export type ListenedEvent = {
    * it, `unread` while the app cannot read it.
    */
   useOn?: readonly string[] | "unread";
+  /**
+   * The computer the connection is pinned to (docs/integrations.md, "Use on"):
+   * a rule and a task's wait read events as no task, so a pinned connection
+   * answers neither.
+   */
+  pinnedTo?: string;
   /** The event watches a read's answer: the sign-in it reads through and the read's rule (`watchRules.ts`). */
   watch?: ListenedWatch;
 };

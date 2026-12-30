@@ -72376,6 +72376,10 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -73303,6 +73307,10 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -74158,6 +74166,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -75018,6 +75030,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -76266,6 +76282,10 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77109,6 +77129,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -77969,6 +77993,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -78860,6 +78888,10 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79733,6 +79765,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 128
+                    },
+                    "canPin": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -80655,6 +80691,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 128
+                    },
+                    "canPin": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -81582,6 +81622,10 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
+                    "canPin": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82431,6 +82475,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -83284,6 +83332,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -84189,6 +84241,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 128
+                    },
+                    "canPin": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "several": {
                       "type": "boolean",
@@ -85099,6 +85155,10 @@
                   "minLength": 1,
                   "maxLength": 128
                 },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -85935,6 +85995,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",
@@ -225509,6 +225573,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "several": {
                   "type": "boolean",

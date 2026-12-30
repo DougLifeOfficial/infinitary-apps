@@ -114,10 +114,13 @@ before any rule,
 yes or start of the place,
 on every door;
 a connection's list and a reader's list leave it out for them.
-The captain's click on a kept ask and a decision model's placing of a call inside a job run what a call already admitted through its route (`ROUTE_CHECKED`),
-so they still require the task to be placed on the pinned computer.
-An Automation rule and a task's wait read events as no task, so they are refused on a pinned connection and the rule says so as it does for a Use on that leaves it out.
-Only a connection that takes Use on takes a pin, a pin names a paired computer, and the pin goes with the connection when it is removed.
+A kept ask records the computer whose link carried the request (`IntegrationAsk.via`),
+and the captain's click and a decision model's placing of a call inside a job run with that same route,
+so the pin is read again with both the task's placement and the original work link;
+an ask made through the home's own channel, or before the pin, is refused at the click.
+An Automation rule and a task's wait read events as no task, so a pinned connection is refused at the listening they arm (`ListenedEvent.pinnedTo`) and at each look, and the refusal says so as it does for a Use on that leaves it out.
+Only a connection that takes Use on takes a pin, a pin names a paired computer that runs work (`PinPlacement.takesWork`), a lift is always allowed, and the pin goes with the connection when it is removed.
+A save that carries a pin and a project list checks the pin first, so a refused pin leaves the projects as they were.
 An unreadable `use-on.json` refuses everyone but a panel, pin or not, and the save that starts it again drops the pins with it.
 The roster names the computer a pinned connection is pinned to, and its line says what a pin refuses.
 Unpinned connections behave as before.
@@ -129,6 +132,8 @@ and the row's line shows how many projects it serves while it is limited;
 under that picker,
 once the first mate offers computers that run work,
 "Only tasks running on" chooses one of them or Any computer,
+held until the picker's Save and dropped by its Cancel,
+shown only when the home sets `canPin` on the row and still shown, to lift the pin, after the last computer that runs work is gone,
 and a pinned row shows a quiet tag naming it.
 When a second connection of one service is added ("Several accounts"), the tab opens the new row's picker once, so the person chooses where each account serves.
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.

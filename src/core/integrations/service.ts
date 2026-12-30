@@ -119,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, routedTask, taskCaller, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, taskCaller } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -499,7 +499,7 @@ export class IntegrationsService {
     const runs = yes !== undefined;
     const placed =
       replaces === undefined && "screen" in covered && covered.screen && caller.kind === "task"
-        ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason)
+        ? await this.insideJob(caller.taskId, caller.via, row, view.name, spec, parsed, reason)
         : undefined;
     if (!runs && !placed) {
       const named = await this.consent.scopeWords(caller, row, spec, parsed);
@@ -590,6 +590,7 @@ export class IntegrationsService {
    */
   private async insideJob(
     taskId: string,
+    via: string | undefined,
     row: Row,
     name: string,
     spec: IntegrationActionSpec,
@@ -603,7 +604,7 @@ export class IntegrationsService {
     const now = sameAction(this.rows(), { row, spec }, input);
     if (!placed || !now) return undefined;
     const view = this.viewOf(now.row);
-    const caller = routedTask(taskId);
+    const caller = taskCaller(taskId, via);
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
     return !barred && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
@@ -833,7 +834,7 @@ export class IntegrationsService {
         : ask.by === "panel" && ask.panel
           ? // The captain's click runs exactly what was kept, as the panel that asked it.
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
-          : routedTask(taskId);
+          : taskCaller(taskId, ask.via);
     // Before the place starts, and again after, so a limit saved meanwhile holds.
     const early = this.useOn.refused(caller, row);
     if (early) return done({ kind: "refused", why: early.text });

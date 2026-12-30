@@ -1396,7 +1396,7 @@ export class Scheduler {
         `${refused ?? `Nothing connected tells "${spec.event}" from "${spec.integration}".`} ${inSeatCommands("The integrations tool")} lists each one's events.`,
       );
     }
-    if (project !== undefined && !letsUnderUseOn(found, project))
+    if (found.pinnedTo || (project !== undefined && !letsUnderUseOn(found, project)))
       throw new Error(ruleWordsUnderUseOn(found));
     if (
       Object.keys(spec.filter ?? {}).some(

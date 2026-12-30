@@ -8,3 +8,6 @@ a save here drops a pin whose connection is removed,
 and the first save after an unreadable file drops every pin with the rest.
 
 The pin and Use on share `integrations/use-on.json` (`docs/saved-data-compatibility.md`, "A connection's Use on"; `docs/integrations.md`, "Use on").
+
+A kept ask records `via`, the computer whose work link carried the request, so the click reads the same route;
+an ask kept by a build without it has none and is refused at the click on a pinned connection.

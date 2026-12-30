@@ -27,7 +27,12 @@ const READ: IntegrationActionSpec = {
 
 const LAPTOP = "dev-laptop";
 const RACK = "dev-rack";
-const NAMES: Record<string, string> = { [LAPTOP]: "D_Laptop", [RACK]: "Dinkcrew" };
+const OFFLINE_PHONE = "dev-phone";
+const NAMES: Record<string, string> = {
+  [LAPTOP]: "D_Laptop",
+  [RACK]: "Dinkcrew",
+  [OFFLINE_PHONE]: "Pocket",
+};
 /** The home's own record of where each task runs: a computer id, or null for the home itself. */
 const PLACED: Record<string, string | null> = {
   "t-laptop": LAPTOP,
@@ -92,7 +97,11 @@ function setup() {
     store: new IntegrationSettingsStore(root),
     asks: memoryAsks(),
     projectOf: () => "acme-api",
-    placement: { of: (taskId) => PLACED[taskId] ?? null, name: (id) => NAMES[id] },
+    placement: {
+      of: (taskId) => PLACED[taskId] ?? null,
+      name: (id) => NAMES[id],
+      takesWork: (id) => id !== OFFLINE_PHONE,
+    },
   });
   const id = (name: string) =>
     service.view().integrations.find((entry) => entry.name === name)?.id as string;
@@ -207,5 +216,57 @@ describe("a connection pinned to one computer", () => {
     service.configure(id("Notes"), { onlyOn: LAPTOP });
     const line = service.rosterLine();
     expect(line).toContain("pinned to D_Laptop");
+  });
+});
+
+describe("a pin and what was kept before it", () => {
+  async function asked(via?: string) {
+    const made = setup();
+    made.service.setRule(made.id("Notes"), "read_note", false);
+    const answer = await made.service
+      .forTask("t-laptop", via)
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    return { ...made, askId: answer.asking as string };
+  }
+
+  it("runs a kept ask on the click when it came through the pinned computer's link", async () => {
+    const { service, id, askId, calls } = await asked(LAPTOP);
+    service.configure(id("Notes"), { onlyOn: LAPTOP });
+    const sent = await service.sendAsk("t-laptop", askId, "once");
+    expect(sent.ok).toBe(true);
+    expect(calls).toEqual([JSON.stringify(read)]);
+  });
+
+  it("refuses the click on an ask the home's own channel made, though the home places the task on the pinned computer", async () => {
+    const { service, id, askId, calls } = await asked();
+    service.configure(id("Notes"), { onlyOn: LAPTOP });
+    const sent = await service.sendAsk("t-laptop", askId, "once");
+    expect(sent.ok).toBe(false);
+    expect(JSON.stringify(sent.outcome)).toContain("pinned to tasks running on D_Laptop");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("saving a pin from the picker", () => {
+  it("leaves project access as it was when the pin is refused", () => {
+    const { root, service, id } = setup();
+    expect(() =>
+      service.configure(id("Notes"), { useOn: ["acme-api"], onlyOn: "dev-unknown" }),
+    ).toThrow("not a paired computer");
+    expect(() => readFileSync(join(root, "use-on.json"), "utf8")).toThrow();
+  });
+
+  it("refuses a computer that no longer runs work, and lifts a pin to one", () => {
+    const { service, id } = setup();
+    expect(() => service.configure(id("Notes"), { onlyOn: OFFLINE_PHONE })).toThrow(
+      "not a paired computer that runs work",
+    );
+    service.configure(id("Notes"), { onlyOn: LAPTOP });
+    expect(() => service.configure(id("Notes"), { onlyOn: null })).not.toThrow();
+  });
+
+  it("marks every row that takes Use on as able to pin", () => {
+    const { service } = setup();
+    expect(service.view().integrations.every((entry) => entry.canPin === true)).toBe(true);
   });
 });

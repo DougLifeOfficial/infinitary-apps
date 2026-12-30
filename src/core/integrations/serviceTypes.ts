@@ -234,6 +234,8 @@ export type IntegrationListen = {
    * code host's connection, `unread` while the app cannot read it.
    */
   useOn?: readonly string[] | "unread";
+  /** The computer the connection is pinned to, by name: a rule or a wait, which read as no task, is refused. */
+  pinnedTo?: string;
   /**
    * The event is a watch (docs/integrations.md, "A watch"): the sign-in its
    * reads go through, whose waits every watch on it keeps, and whether a

@@ -552,6 +552,11 @@ export const integrationViewSchema = z
      * `integration-only-on` change.
      */
     onlyOn: z.string().min(1).max(128).optional(),
+    /**
+     * This home can pin the row: set on every row that takes Use on, so a view
+     * with an older home, which never sets it, offers no pin to save.
+     */
+    canPin: z.literal(true).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })

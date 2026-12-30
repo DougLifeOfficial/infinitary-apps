@@ -137,7 +137,7 @@ export const INTEGRATION_USE_ON_FIELDS = ["takesUseOn", "useOn", "useOnUnread", 
 /** A view that reads a row's pin to one computer (`integration-only-on.md`), which an older view reads strictly. */
 export const INTEGRATION_ONLY_ON = contractChange("integration-only-on");
 /** The integrations row field an older view without `integration-only-on` cannot read. */
-export const INTEGRATION_ONLY_ON_FIELDS = ["onlyOn"] as const;
+export const INTEGRATION_ONLY_ON_FIELDS = ["onlyOn", "canPin"] as const;
 /**
  * Several Google accounts (`google-accounts.md`): a view without the change
  * reads one Google row, so it gets the first account's alone.

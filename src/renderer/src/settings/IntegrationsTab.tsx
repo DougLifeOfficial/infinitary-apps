@@ -136,6 +136,8 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
+  // The computer picked in the open picker, held until its Save; undefined is no change.
+  const [pendingPin, setPendingPin] = useState<string | null | undefined>(undefined);
   const useOnProjects = useUseOnProjects();
   // The computers a connection can be pinned to; none until the first mate offers devices.
   const pinComputers = (useWorkComputers() ?? []).map((each) => ({
@@ -856,7 +858,10 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             integration.takesUseOn
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
-                  onOpen: () => setUseOnOpen(integration.id),
+                  onOpen: () => {
+                    setPendingPin(undefined);
+                    setUseOnOpen(integration.id);
+                  },
                   onlyOnName: pinComputers.find((each) => each.id === integration.onlyOn)?.name,
                 }
               : undefined
@@ -871,24 +876,31 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               // The write's own refusal rejects, so the picker stays open with its words.
               onSave: (projects) =>
                 window.infinitary.integrations
-                  .configure(integration.id, { useOn: projects })
+                  .configure(integration.id, {
+                    useOn: projects,
+                    ...(pendingPin !== undefined && integration.canPin
+                      ? { onlyOn: pendingPin }
+                      : {}),
+                  })
                   .then(setView),
             }}
-            onClose={() => setUseOnOpen(null)}
+            onClose={() => {
+              setPendingPin(undefined);
+              setUseOnOpen(null);
+            }}
           />
         )}
-        {useOnOpen === integration.id && integration.takesUseOn && pinComputers.length > 0 && (
-          <OnlyOnSelect
-            id={`only-on-${integration.id}`}
-            computers={pinComputers}
-            value={integration.onlyOn}
-            onSave={(computer) =>
-              window.infinitary.integrations
-                .configure(integration.id, { onlyOn: computer })
-                .then(setView)
-            }
-          />
-        )}
+        {useOnOpen === integration.id &&
+          integration.takesUseOn &&
+          integration.canPin &&
+          (pinComputers.length > 0 || integration.onlyOn) && (
+            <OnlyOnSelect
+              id={`only-on-${integration.id}`}
+              computers={pinComputers}
+              value={pendingPin === undefined ? integration.onlyOn : (pendingPin ?? undefined)}
+              onChange={setPendingPin}
+            />
+          )}
         {forgeRemoving?.id === integration.id && forge && (
           <AccountRemoval
             account={forgeRemoving.account}

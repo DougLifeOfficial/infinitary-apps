@@ -95,23 +95,18 @@ export function OnlyOnTag({ computer }: { computer: string }) {
   );
 }
 
-/**
- * Use on's optional "Only tasks running on" one paired computer, under the
- * projects picker: the connection answers a task only through that
- * computer's work link. Any computer is the default.
- */
 export function OnlyOnSelect({
   id,
   computers,
   value,
-  onSave,
+  onChange,
 }: {
   id: string;
   computers: readonly { id: string; name: string }[];
   value: string | undefined;
-  onSave: (computer: string | null) => Promise<unknown>;
+  /** The pick is held by the picker's Save, never written here. */
+  onChange: (computer: string | null) => void;
 }) {
-  const [refused, setRefused] = useState<string | null>(null);
   // A saved computer no longer paired stays listed by its id so it can be lifted.
   const listed =
     value && !computers.some((each) => each.id === value)
@@ -123,12 +118,7 @@ export function OnlyOnSelect({
       <select
         id={id}
         value={value ?? ""}
-        onChange={(event) => {
-          setRefused(null);
-          onSave(event.target.value === "" ? null : event.target.value).catch((error: unknown) =>
-            setRefused(error instanceof Error ? error.message : String(error)),
-          );
-        }}
+        onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
         style={{ fontFamily: "var(--font-ui)" }}
       >
         <option value="">{m.settingsIntegrationsOnlyOnAny()}</option>
@@ -138,7 +128,6 @@ export function OnlyOnSelect({
           </option>
         ))}
       </select>
-      {refused && <span role="alert"> {refused}</span>}
     </p>
   );
 }
