@@ -1,5 +1,4 @@
 import { type ReportSecretPlace, reportSecretPlaceSchema } from "@shared/hiddenSecrets";
-import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { isSafeCardHref } from "@shared/linkify";
 import type { FrameTheme } from "@shared/plugins/frameDocument";
@@ -46,6 +45,7 @@ import { closeCardFindFrom } from "./cardFind";
 import { recordOpenSections, recordReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import type { HtmlCardBody } from "./PrototypeBody";
 import { privateSitesNow } from "./privateSitesView";
+import { RecordConnections } from "./RecordConnections";
 import { RecordCost } from "./RecordCost";
 import { RecordAttention, RecordDelivered, RecordGoal, RecordRelations } from "./RecordHead";
 import { RecordModelValue, RecordTierValue } from "./RecordModelMenu";
@@ -126,16 +126,6 @@ const DELIVERY_WORDS: Record<string, string> = {
  * or what its delivery recorded where it has none. Where each came from is
  * the More row's.
  */
-/** One connection a task was given, with how much of it. */
-function connectionWords(entry: NonNullable<TaskDetail["connections"]>[number]): string {
-  if (entry.actions === "all") return m.cardRecordConnectionAll({ name: entry.name });
-  if (entry.actions === "reads") return m.cardRecordConnectionReads({ name: entry.name });
-  return m.cardRecordConnectionNamed({
-    name: entry.name,
-    actions: formatList(entry.named ?? []),
-  });
-}
-
 function deliveryWordsOf(detail: TaskDetail): string {
   const mode = detail.policies?.delivery.value ?? detail.delivery?.mode;
   const care = detail.policies?.rigor.value ?? detail.rigor;
@@ -666,7 +656,7 @@ export function RecordCard({
                     )}
                     {!quiet && shown.connections && shown.connections.length > 0 && (
                       <RecordCell label={m.cardRecordConnections()} data-record-cell="connections">
-                        {shown.connections.map(connectionWords).join("; ")}
+                        <RecordConnections taskId={taskId} entries={shown.connections} />
                       </RecordCell>
                     )}
                     {!quiet && <TaskResourceUse taskId={taskId} />}

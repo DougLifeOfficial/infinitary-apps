@@ -1593,6 +1593,7 @@
   "settingsIntegrationsTaskYesesNote": "Cada una dura mientras su tarea está abierta y pasa a una tarea que retome su trabajo.",
   "settingsIntegrationsTasksGiven": "Solo tareas a las que se da",
   "settingsIntegrationsTasksGivenHint": "Una tarea usa esta conexión solo cuando el primer oficial se la da.",
+  "settingsIntegrationsTasksGivenUnread": "No se pudo leer el límite. Guarda de nuevo «Usar en» de esta conexión para restaurarlo.",
   "settingsIntegrationsThroughCli": "a través de GitHub CLI",
   "settingsIntegrationsTitle": "Integraciones",
   "settingsIntegrationsUnreachable": "no se pudo contactar",

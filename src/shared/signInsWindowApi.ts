@@ -278,6 +278,7 @@ export type SignInsApi = {
       connection: string,
       actions: "all" | "reads" | "none" | string[],
       why: string,
+      by?: "captain",
     ) => Promise<TaskReachView[]>;
     /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
     places: () => Promise<IntegrationPlacesView>;

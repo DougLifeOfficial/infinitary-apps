@@ -68,6 +68,23 @@ describe("a grant taken back while the connection prepares", () => {
   });
 });
 
+describe("the captain taking a connection back", () => {
+  it("names the captain on the timeline and in the audit event", () => {
+    const { service, give, held } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    service.reach.withdraw(
+      "t-docs",
+      "Work notes",
+      "captain",
+      "The captain removed it on the task's page.",
+    );
+    expect(held.entries.get("t-docs")).toEqual([]);
+    expect(held.notes.at(-1)).toMatch(/^The captain took Work notes back/);
+    expect(held.audits.at(-1)).toMatchObject({ change: "withdrawn", by: "captain" });
+  });
+});
+
 describe("what a grant may name", () => {
   it("takes nothing back without a reason for the timeline", () => {
     const { service, give, held } = taskReachService();

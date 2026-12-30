@@ -73641,11 +73641,15 @@
           {
             "type": "string",
             "maxLength": 1000
+          },
+          {
+            "type": "string",
+            "const": "captain"
           }
         ],
         "items": false,
         "minItems": 4,
-        "maxItems": 4
+        "maxItems": 5
       },
       "response": {
         "type": "array",

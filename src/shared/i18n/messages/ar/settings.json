@@ -1704,6 +1704,7 @@
   "settingsIntegrationsTaskYesesNote": "يبقى كلٌّ منها ما دامت مهمته مفتوحة، وينتقل إلى مهمة تتولى عملها.",
   "settingsIntegrationsTasksGiven": "للمهام التي مُنحت إياه فقط",
   "settingsIntegrationsTasksGivenHint": "لا تستخدم المهمة هذا الاتصال إلا إذا منحها إياه الضابط الأول.",
+  "settingsIntegrationsTasksGivenUnread": "تعذرت قراءة الحد. احفظ «الاستخدام على» لهذا الاتصال مرة أخرى لاستعادته.",
   "settingsIntegrationsThroughCli": "عبر GitHub CLI",
   "settingsIntegrationsTitle": "التكاملات",
   "settingsIntegrationsUnreachable": "تعذّر الوصول إليه",

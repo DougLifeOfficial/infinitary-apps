@@ -1519,6 +1519,7 @@
   "settingsIntegrationsTaskYesesNote": "每一项在其任务打开期间有效，并延续到接手其工作的任务。",
   "settingsIntegrationsTasksGiven": "仅限获得授权的任务",
   "settingsIntegrationsTasksGivenHint": "只有大副把此连接交给某个任务时，该任务才会使用它。",
+  "settingsIntegrationsTasksGivenUnread": "无法读取该限制。请重新保存此连接的“使用范围”以恢复。",
   "settingsIntegrationsThroughCli": "通过 GitHub CLI",
   "settingsIntegrationsTitle": "集成",
   "settingsIntegrationsUnreachable": "无法连接到它",

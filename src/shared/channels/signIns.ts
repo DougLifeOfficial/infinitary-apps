@@ -533,6 +533,8 @@ export const signInChannels = {
         z.array(integrationActionNameSchema).min(1).max(TASK_REACH_MAX_NAMED),
       ]),
       z.string().max(1000),
+      // The captain's own press on the task's page; absent for the first mate's action.
+      z.literal("captain").optional(),
     ]),
     response: z.array(taskReachViewSchema),
   },

@@ -1519,6 +1519,7 @@
   "settingsIntegrationsTaskYesesNote": "それぞれ、そのタスクが開いている間有効で、その作業を引き継ぐタスクにも引き継がれます。",
   "settingsIntegrationsTasksGiven": "付与されたタスクのみ",
   "settingsIntegrationsTasksGivenHint": "タスクは、一等航海士が付与した場合にだけこの接続を使います。",
+  "settingsIntegrationsTasksGivenUnread": "制限を読み取れませんでした。この接続の「使用先」をもう一度保存すると復元されます。",
   "settingsIntegrationsThroughCli": "GitHub CLI 経由",
   "settingsIntegrationsTitle": "連携",
   "settingsIntegrationsUnreachable": "接続できませんでした",

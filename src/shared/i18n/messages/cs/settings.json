@@ -1630,6 +1630,7 @@
   "settingsIntegrationsTaskYesesNote": "Každé povolení platí, dokud je jeho úkol otevřený, a přechází na úkol, který převezme jeho práci.",
   "settingsIntegrationsTasksGiven": "Jen úkoly, kterým je přidělené",
   "settingsIntegrationsTasksGivenHint": "Úkol toto připojení použije jen tehdy, když mu ho první důstojník přidělí.",
+  "settingsIntegrationsTasksGivenUnread": "Omezení se nepodařilo přečíst. Uložte „Použít na“ tohoto připojení znovu, aby se obnovilo.",
   "settingsIntegrationsThroughCli": "přes GitHub CLI",
   "settingsIntegrationsTitle": "Integrace",
   "settingsIntegrationsUnreachable": "nepodařilo se spojit",

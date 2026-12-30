@@ -1630,6 +1630,7 @@
   "settingsIntegrationsTaskYesesNote": "Каждое действует, пока его задача открыта, и переходит к задаче, которая продолжит её работу.",
   "settingsIntegrationsTasksGiven": "Только задачам, которым она выдана",
   "settingsIntegrationsTasksGivenHint": "Задача использует это подключение, только если первый помощник выдал его этой задаче.",
+  "settingsIntegrationsTasksGivenUnread": "Не удалось прочитать ограничение. Сохраните «Использовать в» этого подключения ещё раз, чтобы восстановить его.",
   "settingsIntegrationsThroughCli": "через GitHub CLI",
   "settingsIntegrationsTitle": "Интеграции",
   "settingsIntegrationsUnreachable": "не удалось связаться",

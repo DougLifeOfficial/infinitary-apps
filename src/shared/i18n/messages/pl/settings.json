@@ -1630,6 +1630,7 @@
   "settingsIntegrationsTaskYesesNote": "Każda trwa, dopóki jej zadanie jest otwarte, i przechodzi na zadanie, które przejmuje jego pracę.",
   "settingsIntegrationsTasksGiven": "Tylko zadania, którym ją nadano",
   "settingsIntegrationsTasksGivenHint": "Zadanie używa tego połączenia tylko wtedy, gdy pierwszy oficer mu je nada.",
+  "settingsIntegrationsTasksGivenUnread": "Nie udało się odczytać ograniczenia. Zapisz ponownie „Użyj w” tego połączenia, aby je przywrócić.",
   "settingsIntegrationsThroughCli": "przez GitHub CLI",
   "settingsIntegrationsTitle": "Integracje",
   "settingsIntegrationsUnreachable": "poza zasięgiem",

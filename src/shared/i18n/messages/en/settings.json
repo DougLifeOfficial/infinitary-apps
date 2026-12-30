@@ -1556,6 +1556,7 @@
   "settingsIntegrationsTaskYesesNote": "Each lasts while its task is open, and carries to a task that takes over its work.",
   "settingsIntegrationsTasksGiven": "Only tasks given it",
   "settingsIntegrationsTasksGivenHint": "A task uses this connection only when the first mate gives it to that task.",
+  "settingsIntegrationsTasksGivenUnread": "The limit could not be read. Save this connection's Use on again to restore it.",
   "settingsIntegrationsThroughCli": "through GitHub CLI",
   "settingsIntegrationsTitle": "Integrations",
   "settingsIntegrationsUnreachable": "could not reach it",

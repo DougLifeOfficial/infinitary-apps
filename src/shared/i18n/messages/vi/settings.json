@@ -1519,6 +1519,7 @@
   "settingsIntegrationsTaskYesesNote": "Mỗi quyền có hiệu lực khi tác vụ đó còn mở, và chuyển sang tác vụ tiếp nhận công việc của nó.",
   "settingsIntegrationsTasksGiven": "Chỉ các tác vụ được cấp",
   "settingsIntegrationsTasksGivenHint": "Một tác vụ chỉ dùng kết nối này khi thuyền phó thứ nhất cấp nó cho tác vụ đó.",
+  "settingsIntegrationsTasksGivenUnread": "Không đọc được giới hạn. Hãy lưu lại \"Dùng trên\" của kết nối này để khôi phục.",
   "settingsIntegrationsThroughCli": "qua GitHub CLI",
   "settingsIntegrationsTitle": "Tích hợp",
   "settingsIntegrationsUnreachable": "không thể liên lạc",

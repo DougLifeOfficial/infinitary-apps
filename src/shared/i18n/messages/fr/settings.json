@@ -1593,6 +1593,7 @@
   "settingsIntegrationsTaskYesesNote": "Chacune dure tant que sa tâche est ouverte, et passe à une tâche qui reprend son travail.",
   "settingsIntegrationsTasksGiven": "Seulement les tâches à qui elle est donnée",
   "settingsIntegrationsTasksGivenHint": "Une tâche n'utilise cette connexion que si le second la lui donne.",
+  "settingsIntegrationsTasksGivenUnread": "La limite n'a pas pu être lue. Enregistrez à nouveau « Utiliser sur » de cette connexion pour la rétablir.",
   "settingsIntegrationsThroughCli": "via GitHub CLI",
   "settingsIntegrationsTitle": "Intégrations",
   "settingsIntegrationsUnreachable": "injoignable",

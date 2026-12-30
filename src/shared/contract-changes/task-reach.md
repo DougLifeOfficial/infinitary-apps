@@ -5,3 +5,4 @@ Adds the `integration.reach` audit event.
 A newer home omits the row and detail fields for views that do not list this change, so such a view shows no limit and offers none.
 A newer view with an older home gets no `tasksGiven`, so it offers no control and never sends the patch field.
 An older home never limits a connection to tasks given it: Use on still holds.
+The request `inf:integrations:reach` takes an optional fifth value, `captain`, which the task page sends when the captain removes a connection, so the timeline and the audit event name them.
