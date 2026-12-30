@@ -152,7 +152,8 @@ The provider saves a connection before its entry is written,
 so until the entry is written,
 and for good if it never can be,
 that version reads the row as All projects;
-this build does not while the list or the entry is readable.
+this build refuses the row only while its `unchosen` entry is written, or while a readable list omits its id and no saved choice says otherwise;
+a record that is readable but holds neither protects nothing.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),

@@ -479,8 +479,8 @@ export class IntegrationSettingsStore {
    * written before it saves anything: a connection that takes Use on and is
    * not named here came in under an add, and is unchosen unless a saved list
    * says otherwise, whether the record has no entry for it, an `unread` one or
-   * cannot be read. Undefined when no add is running, or when the file cannot
-   * be read, which protects no connection. It names ids, so a replacement that
+   * cannot be read. Undefined when the file holds no list or cannot be read,
+   * which protects no connection. It names ids, so a replacement that
    * reuses a listed id reads as established. An add that did not succeed can leave
    * the file after its door ends; it is dropped once no entry is owed, not
    * once every first choice is saved.
