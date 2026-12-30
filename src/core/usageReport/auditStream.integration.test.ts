@@ -449,7 +449,9 @@ describe("a call Use on refuses, on the audit stream", () => {
       .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     expect(refused.refused).toBe("refused");
     await service.forTask("t1").call("Notes", "no_such_action", {}, undefined, why);
-    await service.forTask("t1").call("No such place", "add_note", {}, undefined, why);
+    await service
+      .forTask("t1")
+      .call("No such place", "add_note", { text: "x", api_key: secret }, undefined, why);
     await service.call({ kind: "firstmate" }, "Notes", "list_notes", {}, why);
 
     const arrived = await audits(telemetry, org.arrived, 2);
@@ -520,17 +522,18 @@ describe("a call Use on refuses, on the audit stream", () => {
     await closeCollectors();
   });
 
-  /** Each record as [outcome, approval, refusal, task id, whether it carries input], in arrival order. */
+  /** Each record as [caller, outcome, approval, refusal, task id, whether it carries input], in arrival order. */
   const sequence = (arrived: Record<string, unknown>[]) =>
     arrived.map((r) => [
+      r["integration.caller"],
       r["integration.outcome"],
       r["integration.approval"],
       r["integration.refusal"],
       r["integration.task_id"],
       "integration.input" in r,
     ]);
-  const refusedRow = ["refused", "none", "use-on", "t1", false];
-  const askedRow = ["asked", "none", undefined, "t1", true];
+  const refusedRow = ["task", "refused", "none", "use-on", "t1", false];
+  const askedRow = ["task", "asked", "none", undefined, "t1", true];
 
   it("records one refusal, started once and never called, when the limit is saved as the place prepares a direct call", async () => {
     let limit = () => {};
@@ -608,14 +611,19 @@ describe("a call Use on refuses, on the audit stream", () => {
         },
       });
       limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
-      const call = { name: "Notes", action: "add_note", input: { text: "x" }, reason: why };
+      const call = {
+        name: "Notes",
+        action: "add_note",
+        input: { text: "x", api_key: secret },
+        reason: why,
+      };
       if (preview) await service.forTask("t1").ahead?.([call]);
       else await service.forTask("t1").call(call.name, call.action, call.input, undefined, why);
       armed = true;
       const before = place.counts();
       const sent = await service.sendAsk("t1", latest().id, "task");
       expect(sent.outcome.kind).toBe("refused");
-      // The click prepared the place once, as the limit was saved, and never called it.
+      // Armed only after the ask is kept, so the limit changes in the click's own preparation.
       expect(place.counts()).toEqual([before[0] + 1, before[1]]);
       if (preview) {
         // A real call afterwards shows the collector was reachable, and the click added nothing.
@@ -658,7 +666,9 @@ describe("a call Use on refuses, on the audit stream", () => {
     );
     const place = counted();
     const { service, latest } = notesService(route(telemetry), acme, place.hooks);
-    await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
+    await service
+      .forTask("t1")
+      .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     service.configure("mcp-notes", { useOn: ["garden"] });
     const before = place.counts();
     const sent = await service.sendAsk("t1", latest().id, "once");
