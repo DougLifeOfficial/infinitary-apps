@@ -33,7 +33,7 @@ export const TAKE_BACK_MARKER = "share-ask:take-back";
 
 type ShareParts = {
   items: ShareHost["items"];
-  runbooks: Pick<Runbooks, "list">;
+  runbooks: Pick<Runbooks, "list" | "personaStoreIds">;
   tasks: Pick<TaskService, "listLive" | "markersFinding" | "replaceMarkers" | "markersOf" | "get">;
   intake: Pick<TaskIntake, "commission">;
 };
