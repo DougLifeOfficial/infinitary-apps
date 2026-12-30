@@ -333,7 +333,15 @@ A Careful builder's report call reads the version its branch holds commits of it
 Row 0e also owes a review for an exact effect asked at the builder's version, even where a pass carried from an earlier version covers it or the branch holds no commits of its own, as a release's does (INF-15068): only a review at that version clears the effect, so the captain's card, their click and its start stay refused until one does (`docs/delivery-rigor.md`, "Visible validation effects").
 A review started or a verdict recorded since the newest such effect was asked has read it, so it owes nothing more until the builder asks again; an open review gets the builder's report returned with the effect to clear instead (`Reviews.returnToReview`).
 The crew status names the same wait on the builder's row: `waiting for its Careful review: committed at <sha>, no review open and no pass covering it`, or `waiting for its Careful review: exact effect <id> asked at <sha>, which only a review at that version clears, and no review open` (`IdleLadder.carefulUnreviewed`).
-While the builder's newest report said its work still runs, as row 0e reads it, the line says `not ready for its Careful review yet` instead, that the builder is not done with that version, and that the app starts none now: its next report without a check-back starts a plain version's, and the first mate starts one for an exact effect or a refused start (`carefulReviewStatus`, `heldNext`, INF-11989).
+While the builder's newest report said its work still runs,
+as row 0e reads it,
+the line says `not ready for its Careful review yet` instead,
+that the builder is not done with that version,
+and that the app starts none now:
+its next report without a check-back starts a plain version's,
+and the first mate starts one for an exact effect or a refused start (`carefulReviewStatus`,
+`heldNext`,
+INF-11989).
 The crewmate's runtime keeps that reading (`workRuns`): set when a report call counts, before any relay wakes the first mate, and again at the turn's end, where closing text while a row 3 witness moves counts; in memory only, as the committed version is.
 Unread proof keeps the plain line, as its wake keeps the plain words.
 Row 0e sits below row 0d, which asks for the same review with the proof named, and above an open card, as row 0d does.
