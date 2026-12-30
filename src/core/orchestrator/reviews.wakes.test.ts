@@ -632,7 +632,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     }
   });
 
-  it.each(["returns", "fails"] as const)(
+  it.each(["returns", "fails", "is cut"] as const)(
     "steers and recovers nothing when a newer report call counts before the held read of the old one %s",
     async (outcome) => {
       const repo = gitRepo();
@@ -682,7 +682,13 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
               git.release = () =>
                 outcome === "returns"
                   ? resolve(FIXED)
-                  : reject(new Error("The read of the branch failed."));
+                  : reject(
+                      outcome === "is cut"
+                        ? new DeviceOutOfReachError("The connection went mid-request.", {
+                            deviceId: "875ece86-3e09-4c54-a108-15fafad9b31b",
+                          })
+                        : new Error("The read of the branch failed."),
+                    );
             }),
         );
         await supervisor.steer.steerCrewmate(builderId, "Repair F1.");
@@ -698,13 +704,23 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         git.release();
         await sorted;
         for (let i = 0; i < 6; i++) await tick();
-        // The old report's handoff resolves without steering; the newer call owns the reviewer.
+        // The newer call owns the reviewer's handoff: the old one steers nothing, and
+        // whether its read ends or fails it leaves no wait, retry or recovery behind.
         if (outcome === "returns")
           await expect(handoff.mock.results[0]?.value).resolves.toBe("none");
-        else await expect(handoff.mock.results[0]?.value).rejects.toThrow("failed");
+        else await expect(handoff.mock.results[0]?.value).rejects.toBeInstanceOf(Error);
         expect(returns()).toHaveLength(before);
-        // A failed old read asks the first mate to recover nothing a newer call owns.
         expect(ops.slice(opsBefore).join("\n")).not.toContain("could not return the fix");
+        expect(
+          tasks
+            .timeline(builderId)
+            .filter((event) => event.text.includes("went out of reach while the fix was read")),
+        ).toEqual([]);
+        const reads = vi.mocked(workspace.branchHead).mock.calls.length;
+        supervisor.placedCaughtUp([builderId, reviewId]);
+        for (let i = 0; i < 4; i++) await tick();
+        expect(vi.mocked(workspace.branchHead).mock.calls).toHaveLength(reads);
+        expect(returns()).toHaveLength(before);
         expect(ops.slice(opsBefore).join("\n")).not.toContain("steer");
       } finally {
         vi.restoreAllMocks();
