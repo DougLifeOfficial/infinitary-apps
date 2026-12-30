@@ -324,7 +324,7 @@ Une revue lit une persona quand le changement qu'elle examine touche un fichier 
 Appuyez sur **Modifier** pour changer une persona, ou sur **Supprimer** pour la retirer ; Supprimer demande une fois, et le focus est sur Annuler, si bien qu'Entrée ne supprime jamais.
 Tout se fait au clavier : Tab passe d'une commande à l'autre, Entrée appuie sur un bouton et Échap quitte l'éditeur sans enregistrer.
 Vous pouvez aussi demander à votre second de créer, modifier ou supprimer une persona.
-Les personas sont gardées dans votre espace de travail personnel ; elles apparaissent donc aussi sous **Réglages → Procédures**, où leur interrupteur les désactive.
+Les personas sont gardées dans le dossier propre de l'app, à part des procédures que vous ajoutez ou créez ; elles apparaissent sous **Réglages → Procédures**, où leur interrupteur les désactive.
 
 ## Retirer un projet {#remove-a-project}
 

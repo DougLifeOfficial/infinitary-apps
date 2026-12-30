@@ -108,3 +108,14 @@ reviewed zh-hant/projects.md #an-organization-that-blocks-infinitary read=036857
 reviewed zh-hant/projects.md #several-accounts-on-one-host read=84ac770fc26786cb lines=c1e9e60f,aa9bea56,c0443965,89bdbee5,d0ebc463,4f15b6ae,a23951e4,31c160fb,f97f135a,f2c284af,ae6155de
 reviewed zh-hant/projects.md #move-a-projects-folder read=fa829c469d91b188 lines=2f1729fb,d0fef5ed,cbd03106,aeea4f24,7d4b0bd5,420556e4,e70e16ca,1ccef1b6
 reviewed zh-hant/projects.md #review-personas read=3c9a9175bfe3a42b lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,6b1a2f29
+reviewed ar/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed de/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed es/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed fr/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed ja/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed ko/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed pt-br/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed ru/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed vi/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed zh-hans/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc
+reviewed zh-hant/projects.md #review-personas read=249377831e1d8402 lines=f037569d,e282c08e,bdd31a6e,82468283,356a3122,39a28b3f,2ae2077d,2e08f568,2b6aa75b,c1c78786,5534fee1,23997fcc

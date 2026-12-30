@@ -324,7 +324,7 @@ Một lần rà soát đọc persona khi thay đổi nó đang xem chạm vào m
 Nhấn **Sửa** để đổi persona, hoặc **Xóa** để gỡ nó; Xóa hỏi một lần, và tiêu điểm nằm ở Hủy nên Enter không bao giờ xóa.
 Mọi thứ đều dùng được bằng bàn phím: Tab di chuyển giữa các điều khiển, Enter nhấn nút, và Esc rời trình soạn mà không lưu.
 Bạn cũng có thể nhờ thuyền phó tạo, đổi hoặc xóa persona.
-Persona được giữ trong không gian làm việc cá nhân của bạn, nên cũng hiện trong **Cài đặt → Quy trình**, nơi công tắc của chúng tắt được chúng.
+Persona được giữ trong thư mục riêng của ứng dụng, tách khỏi các quy trình bạn thêm hoặc tự tạo, và hiện trong **Cài đặt → Quy trình**, nơi công tắc của chúng tắt được chúng.
 
 ## Gỡ bỏ một dự án {#remove-a-project}
 

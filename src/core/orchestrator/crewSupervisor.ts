@@ -253,8 +253,7 @@ export class CrewSupervisor {
       options,
       reviewFacts: (builder, since, reviewId) => this.reviews.reviewFacts(builder, since, reviewId),
       reviewSections: (...read) => this.briefs.reviewSections(...read),
-      claimRepair: (builderId, reviewId, head) =>
-        this.reviews.claimRepair(builderId, reviewId, head),
+      claimRepair: (builder, review, head) => this.reviews.claimRepair(builder, review, head),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
       outOfReach: (taskId) => this.facts.outOfReach(taskId),
     });

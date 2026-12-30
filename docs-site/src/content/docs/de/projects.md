@@ -324,7 +324,7 @@ Ein Review liest eine Persona, wenn die Änderung, die es prüft, eine Datei ber
 Mit **Bearbeiten** änderst du eine Persona, mit **Löschen** entfernst du sie; Löschen fragt einmal nach, und der Fokus liegt auf Abbrechen, sodass die Eingabetaste nie löscht.
 Alles geht per Tastatur: Tab wechselt zwischen den Bedienelementen, die Eingabetaste drückt eine Schaltfläche, und Esc verlässt den Editor ohne zu speichern.
 Du kannst auch deinen ersten Offizier bitten, eine Persona zu erstellen, zu ändern oder zu löschen.
-Personas liegen in deinem persönlichen Arbeitsbereich und erscheinen deshalb auch unter **Einstellungen → Leitfäden**, wo ihr Schalter sie ausschaltet.
+Personas liegen im eigenen Ordner der App, getrennt von den Leitfäden, die du hinzufügst oder selbst erstellst, und erscheinen unter **Einstellungen → Leitfäden**, wo ihr Schalter sie ausschaltet.
 
 ## Ein Projekt entfernen {#remove-a-project}
 

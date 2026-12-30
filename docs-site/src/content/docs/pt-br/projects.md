@@ -324,7 +324,7 @@ Uma revisão lê uma persona quando a mudança que ela revisa toca um arquivo qu
 Pressione **Editar** para mudar uma persona ou **Excluir** para removê-la; Excluir pergunta uma vez, e o foco fica em Cancelar, então Enter nunca exclui.
 Tudo funciona pelo teclado: Tab move entre os controles, Enter pressiona um botão e Esc sai do editor sem salvar.
 Você também pode pedir ao seu imediato para criar, mudar ou excluir uma persona.
-As personas ficam no seu espaço de trabalho pessoal, então também aparecem em **Ajustes → Manuais**, onde o interruptor delas as desliga.
+As personas ficam na pasta própria do app, separadas dos manuais que você adiciona ou cria, e aparecem em **Ajustes → Manuais**, onde o interruptor delas as desliga.
 
 ## Remover um projeto {#remove-a-project}
 

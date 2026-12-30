@@ -324,7 +324,7 @@ Una revisión lee una persona cuando el cambio que revisa toca un archivo que la
 Presiona **Editar** para cambiar una persona o **Eliminar** para quitarla; Eliminar pregunta una vez, y el foco queda en Cancelar, así que Intro nunca elimina.
 Todo funciona con el teclado: Tab se mueve entre los controles, Intro presiona un botón y Escape sale del editor sin guardar.
 También puedes pedirle a tu primer oficial que cree, cambie o elimine una persona.
-Las personas se guardan en tu espacio de trabajo personal, así que también aparecen en **Configuración → Manuales**, donde su interruptor las desactiva.
+Las personas se guardan en la carpeta propia de la app, aparte de los manuales que añades o creas, y aparecen en **Configuración → Manuales**, donde su interruptor las desactiva.
 
 ## Quitar un proyecto {#remove-a-project}
 
