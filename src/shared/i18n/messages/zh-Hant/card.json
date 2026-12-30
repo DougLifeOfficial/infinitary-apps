@@ -711,6 +711,7 @@
   "cardRecordConnectionReads": "{name}，僅讀取",
   "cardRecordConnectionRemove": "從此任務中移除{name}",
   "cardRecordConnectionRemoveFailed": "無法移除，請再試一次。",
+  "cardRecordConnectionRemoveReason": "船長在任務頁面上移除了它。",
   "cardRecordConnectionRemoveShort": "移除",
   "cardRecordConnections": "連線",
   "cardRecordCouldNotStart": "無法開始。{reason}",

@@ -711,6 +711,7 @@
   "cardRecordConnectionReads": "{name}, chỉ đọc",
   "cardRecordConnectionRemove": "Gỡ {name} khỏi tác vụ này",
   "cardRecordConnectionRemoveFailed": "Không gỡ được. Hãy thử lại.",
+  "cardRecordConnectionRemoveReason": "Thuyền trưởng đã gỡ nó trên trang tác vụ.",
   "cardRecordConnectionRemoveShort": "Gỡ",
   "cardRecordConnections": "Kết nối",
   "cardRecordCouldNotStart": "Không thể khởi chạy. {reason}",

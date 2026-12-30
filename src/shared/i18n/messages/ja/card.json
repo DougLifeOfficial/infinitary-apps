@@ -711,6 +711,7 @@
   "cardRecordConnectionReads": "{name}、読み取りのみ",
   "cardRecordConnectionRemove": "このタスクから{name}を外す",
   "cardRecordConnectionRemoveFailed": "外せませんでした。もう一度お試しください。",
+  "cardRecordConnectionRemoveReason": "キャプテンがタスクのページで外しました。",
   "cardRecordConnectionRemoveShort": "外す",
   "cardRecordConnections": "接続",
   "cardRecordCouldNotStart": "開始できませんでした。{reason}",

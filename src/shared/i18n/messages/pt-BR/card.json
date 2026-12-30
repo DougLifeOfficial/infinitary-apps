@@ -777,6 +777,7 @@
   "cardRecordConnectionReads": "{name}, somente leitura",
   "cardRecordConnectionRemove": "Remover {name} desta tarefa",
   "cardRecordConnectionRemoveFailed": "Não foi possível remover. Tente de novo.",
+  "cardRecordConnectionRemoveReason": "O capitão removeu na página da tarefa.",
   "cardRecordConnectionRemoveShort": "Remover",
   "cardRecordConnections": "Conexões",
   "cardRecordCouldNotStart": "Não foi possível iniciar. {reason}",

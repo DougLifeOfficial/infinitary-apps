@@ -744,6 +744,7 @@
   "cardRecordConnectionReads": "{name}, nur Lesen",
   "cardRecordConnectionRemove": "{name} von dieser Aufgabe entfernen",
   "cardRecordConnectionRemoveFailed": "Entfernen fehlgeschlagen. Versuch es noch einmal.",
+  "cardRecordConnectionRemoveReason": "Der Kapitän hat es auf der Aufgabenseite entfernt.",
   "cardRecordConnectionRemoveShort": "Entfernen",
   "cardRecordConnections": "Verbindungen",
   "cardRecordCouldNotStart": "Konnte nicht starten. {reason}",

@@ -810,6 +810,7 @@
   "cardRecordConnectionReads": "{name}, только чтение",
   "cardRecordConnectionRemove": "Убрать {name} из этой задачи",
   "cardRecordConnectionRemoveFailed": "Не удалось убрать. Попробуйте ещё раз.",
+  "cardRecordConnectionRemoveReason": "Капитан убрал это на странице задачи.",
   "cardRecordConnectionRemoveShort": "Убрать",
   "cardRecordConnections": "Подключения",
   "cardRecordCouldNotStart": "Не удалось запустить. {reason}",

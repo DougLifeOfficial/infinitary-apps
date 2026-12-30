@@ -744,6 +744,7 @@
   "cardRecordConnectionReads": "{name}, reads only",
   "cardRecordConnectionRemove": "Remove {name} from this task",
   "cardRecordConnectionRemoveFailed": "Could not remove it. Try again.",
+  "cardRecordConnectionRemoveReason": "The captain removed it on the task's page.",
   "cardRecordConnectionRemoveShort": "Remove",
   "cardRecordConnections": "Connections",
   "cardRecordCouldNotStart": "Could not start. {reason}",

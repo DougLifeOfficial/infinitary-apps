@@ -8,7 +8,7 @@ describe("giving a task a connection", () => {
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", "reads");
     expect(held.notes).toEqual([
-      "The first mate gave this task Work notes (reads): Its brief needs the notes.",
+      "The first mate gave this task Work notes (reads only): Its brief needs the notes.",
     ]);
     expect(held.audits).toEqual([
       { kind: "mcp", connection: "Work notes", change: "given", actions: "reads", by: "firstmate" },

@@ -810,6 +810,7 @@
   "cardRecordConnectionReads": "{name}, jen čtení",
   "cardRecordConnectionRemove": "Odebrat {name} z tohoto úkolu",
   "cardRecordConnectionRemoveFailed": "Nepodařilo se odebrat. Zkuste to znovu.",
+  "cardRecordConnectionRemoveReason": "Kapitán ho odebral na stránce úkolu.",
   "cardRecordConnectionRemoveShort": "Odebrat",
   "cardRecordConnections": "Připojení",
   "cardRecordCouldNotStart": "Nepodařilo se spustit. {reason}",

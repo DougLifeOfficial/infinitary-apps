@@ -117,6 +117,23 @@ describe("the captain taking a connection back", () => {
   });
 });
 
+describe("the timeline's words about a connection given", () => {
+  it("are catalog messages, so each reader sees them in their own language", () => {
+    const { service, give, held } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "reads");
+    service.configure("mcp-work-notes", { tasksGiven: false });
+    expect(held.lines[0]).toMatchObject({
+      m: "timelineReachGave",
+      a: { who: { m: "timelineReachWhoFirstmate" }, actions: { m: "timelineReachReads" } },
+    });
+    expect(held.lines.at(-1)).toMatchObject({
+      m: "timelineReachEnded",
+      a: { name: "Work notes", why: { m: "timelineReachWhyUnmarked" } },
+    });
+  });
+});
+
 describe("a task closing with a connection given", () => {
   it("leaves one timeline line and one audit event for each entry the close ended", () => {
     const { service, give, held } = taskReachService();

@@ -876,6 +876,7 @@
   "cardRecordConnectionReads": "{name}، للقراءة فقط",
   "cardRecordConnectionRemove": "إزالة {name} من هذه المهمة",
   "cardRecordConnectionRemoveFailed": "تعذرت الإزالة. حاول مرة أخرى.",
+  "cardRecordConnectionRemoveReason": "أزال القبطان الاتصال من صفحة المهمة.",
   "cardRecordConnectionRemoveShort": "إزالة",
   "cardRecordConnections": "الاتصالات",
   "cardRecordCouldNotStart": "تعذّر البدء. {reason}",

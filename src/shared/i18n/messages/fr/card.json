@@ -777,6 +777,7 @@
   "cardRecordConnectionReads": "{name}, lecture seule",
   "cardRecordConnectionRemove": "Retirer {name} de cette tâche",
   "cardRecordConnectionRemoveFailed": "Impossible de le retirer. Réessayez.",
+  "cardRecordConnectionRemoveReason": "Le capitaine l'a retirée sur la page de la tâche.",
   "cardRecordConnectionRemoveShort": "Retirer",
   "cardRecordConnections": "Connexions",
   "cardRecordCouldNotStart": "Démarrage impossible. {reason}",

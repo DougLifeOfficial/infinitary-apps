@@ -777,6 +777,7 @@
   "cardRecordConnectionReads": "{name}, solo lectura",
   "cardRecordConnectionRemove": "Quitar {name} de esta tarea",
   "cardRecordConnectionRemoveFailed": "No se pudo quitar. Inténtalo de nuevo.",
+  "cardRecordConnectionRemoveReason": "El capitán la quitó en la página de la tarea.",
   "cardRecordConnectionRemoveShort": "Quitar",
   "cardRecordConnections": "Conexiones",
   "cardRecordCouldNotStart": "No se pudo iniciar. {reason}",

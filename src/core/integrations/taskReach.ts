@@ -1,3 +1,4 @@
+import { type Said, type SaidPart, said } from "@shared/i18n/said";
 import { integrationTakesUseOn } from "@shared/integrations";
 import {
   TASK_REACH_MAX_ENTRIES,
@@ -53,7 +54,7 @@ export interface TaskReachHost {
    */
   revoke(taskId: string, connection: string, keep: (action: string) => boolean): void;
   /** One line on the task's timeline naming who changed it and why. */
-  note(taskId: string, text: string): void;
+  note(taskId: string, line: Said): void;
   /** The change on the organization's audit stream (`integration.reach`). */
   audit(
     taskId: string,
@@ -67,8 +68,34 @@ export interface TaskReachHost {
   ): void;
 }
 
+/** A reason on the timeline: words a person or agent wrote, or the app's own, worded where they are shown. */
+type Why = string | SaidPart;
+const WHY = {
+  unmarked: { m: "timelineReachWhyUnmarked" },
+  notMarked: { m: "timelineReachWhyNotMarked" },
+  project: { m: "timelineReachWhyProject" },
+  removed: { m: "timelineReachWhyRemoved" },
+  allChanged: { m: "timelineReachWhyAllChanged" },
+  someChanged: { m: "timelineReachWhySomeChanged" },
+} as const satisfies Record<string, SaidPart>;
+
 /** What `give` asks for: every action, the reads, or actions by name. */
 export type GivenActions = "all" | "reads" | readonly string[];
+
+const WHO = {
+  firstmate: { m: "timelineReachWhoFirstmate" },
+  captain: { m: "timelineReachWhoCaptain" },
+  plan: { m: "timelineReachWhoPlan" },
+  rule: { m: "timelineReachWhoRule" },
+  host: { m: "timelineReachWhoApp" },
+} as const satisfies Record<TaskReachBy | "host", SaidPart>;
+
+/** An entry's actions as the timeline words them: all, the reads, or the names. */
+function actionsPart(entry: TaskReachEntry): SaidPart | string {
+  if (entry.actions.kind === "all") return { m: "timelineReachAll" };
+  if (entry.actions.kind === "reads") return { m: "timelineReachReads" };
+  return entry.actions.actions.map((action) => action.name).join(", ");
+}
 
 function actionsWords(entry: TaskReachEntry): string {
   return entry.actions.kind === "named"
@@ -135,8 +162,7 @@ export class TaskReachGate {
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
     this.options.store.writeUseOn(all);
-    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-    if (!on) this.end(row.ref, "its Use on no longer limits it to tasks given it", () => true);
+    if (!on) this.end(row.ref, WHY.unmarked, () => true);
   }
 
   /**
@@ -401,20 +427,21 @@ export class TaskReachGate {
       const next: TaskReachEntry[] = [];
       for (const entry of kept) {
         const row = rows.find((other) => other.ref === entry.connection);
-        // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-        const why = row ? this.stale(taskId, row, entry) : "its connection was removed or replaced";
+        const why = row ? this.stale(taskId, row, entry) : WHY.removed;
         if (!why) {
           next.push(entry);
           continue;
         }
-        if (row && typeof why === "object") {
+        if ("rest" in why) {
           next.push(why.rest);
-          this.revokeBeyond(taskId, row, why.rest);
-          this.said(taskId, row, "narrowed", why.rest, "host", why.words);
+          if (row) {
+            this.revokeBeyond(taskId, row, why.rest);
+            this.said(taskId, row, "narrowed", why.rest, "host", why.words);
+          }
           continue;
         }
         host.revoke(taskId, entry.connection, () => false);
-        this.ended(taskId, entry, row?.binding.kind ?? "unknown", String(why));
+        this.ended(taskId, entry, row?.binding.kind ?? "unknown", why);
       }
       if (next.length !== kept.length || next.some((entry, index) => entry !== kept[index]))
         host.set(taskId, next);
@@ -426,12 +453,9 @@ export class TaskReachGate {
     taskId: string,
     row: Row,
     entry: TaskReachEntry,
-  ): string | { rest: TaskReachEntry; words: string } | undefined {
-    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-    if (this.marked(row) !== true) return "its connection is no longer limited to tasks given it";
-    if (this.options.useOn.refused({ kind: "task", taskId }, row))
-      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-      return "its Use on no longer includes this task's project";
+  ): SaidPart | { rest: TaskReachEntry; words: SaidPart } | undefined {
+    if (this.marked(row) !== true) return WHY.notMarked;
+    if (this.options.useOn.refused({ kind: "task", taskId }, row)) return WHY.project;
     if (entry.actions.kind !== "named") return undefined;
     const holds = entry.actions.actions.filter((action) => {
       const spec = row.connection.actions.find((at) => at.name === action.name);
@@ -440,16 +464,14 @@ export class TaskReachGate {
       );
     });
     if (holds.length === entry.actions.actions.length) return undefined;
-    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-    if (holds.length === 0) return "every action it named changed or was turned off";
+    if (holds.length === 0) return WHY.allChanged;
     return {
       rest: { ...entry, actions: { kind: "named", actions: holds } },
-      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-      words: "an action it named changed or was turned off",
+      words: WHY.someChanged,
     };
   }
 
-  private end(ref: string, why: string, only: (taskId: string) => boolean): void {
+  private end(ref: string, why: SaidPart, only: (taskId: string) => boolean): void {
     const host = this.options.host;
     if (!host) return;
     for (const taskId of host.holders()) {
@@ -476,15 +498,13 @@ export class TaskReachGate {
   closed(taskId: string, entries: readonly TaskReachEntry[], reason: string): void {
     for (const entry of entries) {
       const kind = this.options.rows().find((r) => r.ref === entry.connection)?.binding.kind;
-      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-      this.ended(taskId, entry, kind ?? "unknown", `the task closed (${reason})`);
+      this.ended(taskId, entry, kind ?? "unknown", { m: "timelineReachWhyClosed", a: { reason } });
     }
   }
 
-  private ended(taskId: string, entry: TaskReachEntry, kind: string, why: string): void {
+  private ended(taskId: string, entry: TaskReachEntry, kind: string, why: SaidPart): void {
     const host = this.options.host;
-    // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-    host?.note(taskId, `${entry.name} was taken back from this task: ${why}.`);
+    host?.note(taskId, said("timelineReachEnded", { name: entry.name, why }));
     host?.audit(taskId, {
       kind,
       connection: entry.name,
@@ -500,31 +520,20 @@ export class TaskReachGate {
     change: "given" | "narrowed" | "withdrawn",
     entry: TaskReachEntry,
     by: TaskReachBy | "host",
-    why: string,
+    why: Why,
   ): void {
     const host = this.options.host;
-    const who =
-      by === "firstmate"
-        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-          "The first mate"
-        : by === "captain"
-          ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-            "The captain"
-          : by === "plan"
-            ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-              "An approved plan"
-            : by === "rule"
-              ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-                "The rule"
-              : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-                "The app";
-    const did =
+    const who = WHO[by];
+    const how: Said =
       change === "withdrawn"
-        ? // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-          `took ${entry.name} back from this task`
-        : // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
-          `${change === "given" ? "gave" : "narrowed"} this task ${entry.name} (${actionsWords(entry)})`;
-    host?.note(taskId, `${who} ${did}: ${why}`);
+        ? said("timelineReachWithdrew", { who, name: entry.name, why })
+        : said(change === "given" ? "timelineReachGave" : "timelineReachNarrowed", {
+            who,
+            name: entry.name,
+            actions: actionsPart(entry),
+            why,
+          });
+    host?.note(taskId, how);
     host?.audit(taskId, {
       kind: row.binding.kind,
       connection: entry.name,

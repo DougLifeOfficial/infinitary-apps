@@ -37,14 +37,7 @@ export function RecordConnections({
   const remove = (entry: Entry) => {
     setFailed(null);
     window.infinitary.integrations
-      .reach(
-        taskId,
-        entry.connection,
-        "none",
-        // i18n-exempt: the reason is kept on the task's timeline as written, in English, like the host's other lines
-        "The captain removed it on the task's page.",
-        "captain",
-      )
+      .reach(taskId, entry.connection, "none", m.cardRecordConnectionRemoveReason(), "captain")
       .then(setAnswered)
       .catch(() => setFailed(entry.connection));
   };
