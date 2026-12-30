@@ -329,7 +329,7 @@ export class ConnectionUseOnGate {
     }
     // All projects is an absent entry, which a note would read as no choice: lift the note first, so a
     // completed save leaves no note beside it. The note's removal failing stops the save before the entry is
-    // written. An interruption between the two writes is not covered: the note is gone and the entry absent.
+    // written. An interruption between the two writes is not covered: the note is gone, and a readable record that omits the row, or an entry saved earlier, decides its reach.
     const rest = [...held].filter((other) => other !== id);
     this.options.store.writeUseOnHeld(rest);
     try {

@@ -124,9 +124,9 @@ since a missing entry is All projects,
 and stops with an error if it cannot;
 the entry is then written,
 and only a failed write that also cannot restore the note leaves the row refused from memory until a restart.
-An interruption between those two writes is not covered.
+An interruption between those two writes is not covered: the note is gone, so a readable record that omits the row, or a saved entry from before, decides the row's reach.
 Where the record can be read, a row that could not be taken out has no such note, so a restart forgets that it was unchosen.
-A version with Use on but without this part refuses every connection while `use-on.json` cannot be read,
+A version with Use on but without this part refuses every call that Use on gates (code hosts, the inbox and a panel's own calls stay outside it) while `use-on.json` cannot be read,
 and otherwise reads every other connection's limit and serves nothing on a row the list names,
 since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,

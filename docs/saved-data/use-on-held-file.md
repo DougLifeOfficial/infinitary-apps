@@ -14,7 +14,7 @@ so an add whose connection cannot be taken out and whose list cannot be written 
 and a restart forgets it.
 A list that is missing or cannot be read names none, and a build with Use on but not this part ignores it.
 Such a build reads `use-on.json` alone,
-so it keeps any denial recorded there and refuses every connection while that file cannot be read,
+so it keeps any denial recorded there and refuses every call that Use on gates (code hosts, the inbox and a panel's own calls stay outside it) while that file cannot be read,
 and it serves a row noted only in the list,
 beside a readable file that does not name it,
 the way a connection without a limit is served.
