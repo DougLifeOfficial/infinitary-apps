@@ -367,6 +367,8 @@ A persona that came on or changed after a review conversation opened is not carr
 since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
 A review assignment instead opens a new conversation (`CrewRenewals.reopenForPersonas`), whose open names the personas to the same check and serves them.
 Only the personas decide it: a change to other guidance, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
+A review resumed from its saved conversation, in this process or after a quit, is compared the same way at its assignment, and one whose opened personas are unknown starts a new conversation when any persona serves it.
+The selection the first turn serves is read under the review's own policy and facts, the same one its open named to the receiving computer.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
@@ -374,12 +376,12 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-The runbook list reads the persona folders first (`Runbooks.personaStoreIds` names them).
+The runbook list reads the persona folders first.
 A folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
-An added or personal runbook that carries one of those ids is not admitted and shows as not available.
-So the persona folder wins whichever of an add and a save lands first, and neither writer waits on the other.
-An add also refuses the id at staging and at the click, which checks that the staged manifest names the id its consent record keys.
-The persona folders are outside the personal runbooks, so Share never offers them, and a runbook that only looks like a persona runbook is an ordinary one.
+A persona runbook's id has an exact shape (`isReviewPersonaRunbookId`, `src/shared/reviewPersonas.ts`) that only the writer gives, and no other runbook may carry it.
+An added or personal runbook that does is never admitted, before or after a first save, and shows as not available with its reason, so no runbook is hidden by a later save.
+An add refuses the shape at staging and at the click, which checks that the staged manifest names the id its consent record keys.
+Share, Settings and the inventory tell a persona runbook by that shape alone, so none of them reads the folders; a runbook that only looks like one is an ordinary one.
 A saved persona is the row and guidance the list and reviews read.
 A save refuses text naming a tool the app does not have.
 The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.

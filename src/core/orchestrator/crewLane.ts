@@ -100,7 +100,7 @@ export class CrewLane {
     // the computer it runs on, so an assignment continues in a new conversation. A turn that
     // leaves the task as it was takes no assignment, so it never restarts one.
     if (rows.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.personaArrived(task.id)) {
-      void this.renewals.reopenForPersonas(task);
+      void this.renewals.reopenForPersonas(task.id);
       return;
     }
     // Every turn sent into a conversation over the model's context limit

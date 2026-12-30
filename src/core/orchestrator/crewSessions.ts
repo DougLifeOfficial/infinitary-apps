@@ -267,6 +267,7 @@ export class CrewSessions {
             task.id,
             this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
           ),
+          Boolean(crewmate.resumeToken) && !crewmate.fresh,
         );
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),

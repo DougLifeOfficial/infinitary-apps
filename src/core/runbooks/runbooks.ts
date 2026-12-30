@@ -23,6 +23,7 @@ import {
   PolicyLocked,
   type PolicyLocks,
 } from "@shared/managedPolicy";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { type RunbookRule, runbookRuleId } from "@shared/runbookRules";
 import { runbookName } from "@shared/runbookWords";
 import {
@@ -192,6 +193,9 @@ export type RunbookCrewPart = {
 };
 
 /** Bundled, installed and personal folders supply procedure. SettingsStore alone owns their switches. */
+/** The persona digest of a review no persona serves. */
+export const NO_PERSONAS_DIGEST = createHash("sha256").update("[]").digest("hex");
+
 export class Runbooks {
   private readonly bundled: Entry[];
   /** Who hears that a switch, a copy or a turned-on built-in may have changed what is on. */
@@ -403,10 +407,6 @@ export class Runbooks {
       }
     });
   }
-  /** The ids the persona folders hold, empty state included. */
-  personaStoreIds(): string[] {
-    return this.personaFolders().map((dir) => basename(dir));
-  }
   private scan(kept = false): Scan {
     const installed = this.installed();
     const key = installed.join("\0");
@@ -467,7 +467,6 @@ export class Runbooks {
     const entries = [...this.bundled];
     const unreadable: RunbookView[] = [];
     const personas = this.personaFolders();
-    const kept = new Set(personas.map((dir) => basename(dir)));
     const folders = [
       ...personas.map((dir) => ({ dir, source: "personal" as const, persona: true })),
       ...installed.map((dir) => ({ dir, source: "installed" as const, persona: false })),
@@ -488,8 +487,8 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        // A project's persona folder holds its id, so no other runbook wins it before or after a save.
-        if (!persona && kept.has(manifest.id))
+        // A persona runbook's identity is the app's own, so no other runbook claims it before or after a save.
+        if (!persona && isReviewPersonaRunbookId(manifest.id))
           throw new Error(
             "This runbook's id is kept for a project's review personas. Choose another.",
           );
@@ -1020,7 +1019,12 @@ export class Runbooks {
             const { changes: _changes, ...rest } = section.when ?? {};
             return runbookMatches(rest, facts);
           })
-          .map((section) => [entry.manifest.id, section.persona, this.read(entry, section.file)]),
+          .map((section) => [
+            entry.manifest.id,
+            section.persona,
+            section.when ?? {},
+            this.read(entry, section.file),
+          ]),
       );
     return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
   }

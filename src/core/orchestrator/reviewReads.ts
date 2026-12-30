@@ -9,6 +9,7 @@ import { NotOpenThere } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { currentCarefulApproval, routineRepairReviewDeferred } from "./carefulRepair";
+import type { CrewBrief } from "./crewBrief";
 import type { CrewFacts } from "./crewFacts";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -31,6 +32,7 @@ export type ReviewServed = { text?: string; read?: ReviewRead };
 export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
+  reviewSections: CrewBrief["reviewSections"];
   claimRepair: Reviews["claimRepair"];
   taskDelivery: CrewFacts["taskDelivery"];
   outOfReach: CrewFacts["outOfReach"];
@@ -195,8 +197,11 @@ export class ReviewReads {
         throw caught;
       });
     if (!facts) {
+      // The files the change touches are unread, so only the personas that name none are served.
+      const personas = await this.host.reviewSections(builder.id, [], review.id).catch(() => []);
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
-      return kept ? { text: kept } : undefined;
+      const text = [kept, ...personas].filter(Boolean).join("\n\n");
+      return text ? { text } : undefined;
     }
     // A later turn whose prompt came back unread has moved the record's head already, so the brief
     // told this one only when it names it.
@@ -315,12 +320,14 @@ export class ReviewReads {
       .filter((part) => part.key !== "changeSections")
       .flatMap((part) => part.lines)
       .join("\n");
-    if (joined !== renderSavedAppToolMentions(review.prompt)) return undefined;
-    // The brief holds no runbook sections: the first turn carries those the conversation was opened with.
+    // The brief holds no runbook sections: the first turn carries those the conversation was opened with,
+    // whether or not the builder's report changed at this head since the brief was made.
     const sections = built.parts.find((part) => part.key === "changeSections")?.lines ?? [];
+    const sameBrief = joined === renderSavedAppToolMentions(review.prompt);
+    if (!sameBrief && sections.length === 0) return undefined;
     return {
       ...(sections.length > 0 ? { text: sections.join("\n") } : {}),
-      read: reviewRead(built, this.scoped(review, facts)),
+      ...(sameBrief ? { read: reviewRead(built, this.scoped(review, facts)) } : {}),
     };
   }
 }

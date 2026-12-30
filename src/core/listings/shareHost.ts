@@ -1,4 +1,5 @@
 import { GITHUB_COM } from "@shared/forge";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import type { HomeForges } from "../forge/homeForges";
 import type { GithubGatewayService } from "../orchestrator/githubGateway";
 import { type AppPaths, crewmateCardPicturesDir, crewmateShareDir } from "../paths";
@@ -16,7 +17,7 @@ export function homeShareHost(parts: {
   /** The person's panels' workspace. */
   workspaceDir: string;
   builtinRunbooksDir: string;
-  runbooks: Pick<Runbooks, "list" | "personaStoreIds">;
+  runbooks: Pick<Runbooks, "list">;
   forgeSignIns: Pick<HomeForges["signIns"], "isSignedIn" | "loginOf">;
   accountForge: HomeForges["accountForge"];
   githubGateway: Pick<GithubGatewayService, "keepShare" | "shareOf" | "finishShare">;
@@ -39,8 +40,6 @@ export function homeShareHost(parts: {
     },
     login: () => parts.forgeSignIns.loginOf(GITHUB_COM) ?? undefined,
     items: async () => {
-      // The persona folders are the app's own storage, never a runbook the person wrote.
-      const personaStores = parts.runbooks.personaStoreIds();
       return [
         ...(await personalPanelFolders(parts.workspaceDir)).map(({ id, title, folder }) => ({
           kind: "panel" as const,
@@ -51,7 +50,8 @@ export function homeShareHost(parts: {
         ...parts.runbooks
           .list()
           .filter(
-            (book) => book.source === "personal" && !book.error && !personaStores.includes(book.id),
+            (book) =>
+              book.source === "personal" && !book.error && !isReviewPersonaRunbookId(book.id),
           )
           .flatMap(({ id, name, path }) =>
             path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],

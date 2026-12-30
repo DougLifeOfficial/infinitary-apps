@@ -24,7 +24,7 @@ import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
 import { runbooksUnder } from "../policy/sessionPolicy";
 import { startDirectionCrewWords } from "../prompts/startDirection";
-import { type CrewServing, crewServing } from "../runbooks/runbooks";
+import { type CrewServing, crewServing, NO_PERSONAS_DIGEST } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -190,6 +190,9 @@ export type CrewBriefHost = {
  * work it is built on, and the project's knowledge; and the runbook facts
  * its instructions are selected by.
  */
+/** What a resumed review conversation was opened with, once a restart of the app forgot it. */
+const UNKNOWN_OPEN = "unknown";
+
 export class CrewBrief {
   /** Each repository's tracked file names as last read, for the runbooks that name `files`. */
   private readonly projectFiles = new Map<string, readonly string[]>();
@@ -1124,7 +1127,17 @@ export class CrewBrief {
    * Keeps what a review's conversation was opened with: the runbook ids it
    * serves, whose personas a round may hand it, and the digest of the personas.
    */
-  noteReviewOpened(reviewId: string, runbookIds: readonly string[], personas: string): void {
+  noteReviewOpened(
+    reviewId: string,
+    runbookIds: readonly string[],
+    personas: string,
+    resumed = false,
+  ): void {
+    // A resumed conversation holds what it was opened with, which a quit may have made unknown here.
+    if (resumed) {
+      if (!this.reviewPersonas.has(reviewId)) this.reviewPersonas.set(reviewId, UNKNOWN_OPEN);
+      return;
+    }
     this.reviewOpened.set(reviewId, new Set(runbookIds));
     this.reviewPersonas.set(reviewId, personas);
   }
@@ -1157,7 +1170,8 @@ export class CrewBrief {
       crewmateProcedureFor(this.options.tasks.policiesOf(this.options.tasks.get(reviewId))),
       this.host.backendOf(reviewId) ?? "",
     );
-    return this.personaDigestOf(reviewId, facts) !== opened;
+    const now = this.personaDigestOf(reviewId, facts);
+    return opened === UNKNOWN_OPEN ? now !== NO_PERSONAS_DIGEST : now !== opened;
   }
 
   async reviewSections(
@@ -1167,15 +1181,24 @@ export class CrewBrief {
   ): Promise<string[]> {
     if (!this.options.runbooks) return [];
     await this.readProjectFiles(builderId);
+    // A review is served under its own policy and facts, as its open serves it, so what
+    // a persona's text says and what the receiving computer checks are the same selection.
+    const own = reviewId ?? builderId;
     return this.options.runbooks.reviewSections(
       {
-        ...this.runbookFacts(builderId, crewmateProcedureFor(null), ""),
+        ...this.runbookFacts(
+          own,
+          crewmateProcedureFor(
+            reviewId ? this.options.tasks.policiesOf(this.options.tasks.get(reviewId)) : null,
+          ),
+          reviewId ? (this.host.backendOf(reviewId) ?? "") : "",
+        ),
         kind: "review",
         sideEffect: false,
         reader: false,
         changes,
       },
-      this.runbookServing(builderId),
+      this.runbookServing(own),
       reviewId ? this.reviewOpened.get(reviewId) : undefined,
     );
   }

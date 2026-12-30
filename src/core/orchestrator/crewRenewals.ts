@@ -428,14 +428,17 @@ export class CrewRenewals {
    * its personas. A failed or waiting open leaves the restart on the lane like
    * `recoverContext`'s.
    */
-  async reopenForPersonas(task: TaskRuntime): Promise<void> {
-    if (this.core.tasks.get(task.id) !== task) return;
-    const from = this.core.options.tasks.get(task.id)?.sessionFile;
+  async reopenForPersonas(taskId: string): Promise<void> {
+    const from = this.core.options.tasks.get(taskId)?.sessionFile;
     if (!from) return;
-    this.core.sessions.releaseSession(task);
-    this.core.tasks.delete(task.id);
+    // A review resumed from its saved conversation has no runtime to let go yet.
+    const task = this.core.tasks.get(taskId);
+    if (task) {
+      this.core.sessions.releaseSession(task);
+      this.core.tasks.delete(taskId);
+    }
     try {
-      const resumed = await this.core.sessions.resumeTask(task.id, "renewal", undefined, {
+      const resumed = await this.core.sessions.resumeTask(taskId, "renewal", undefined, {
         from,
         changed: "personas",
       });
@@ -448,7 +451,7 @@ export class CrewRenewals {
         return;
       const message = caught instanceof Error ? caught.message : String(caught);
       this.core.options.tasks.note(
-        task.id,
+        taskId,
         said("recordNoteCrewNewConversationFailed", { message }),
         { news: true },
       );

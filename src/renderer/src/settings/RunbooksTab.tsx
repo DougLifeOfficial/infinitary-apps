@@ -1,6 +1,7 @@
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { lockSetBy } from "@shared/managedPolicy";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import type { RunbookView } from "@shared/runbooks";
 import {
   markReviewPersonaRunbooks,
@@ -36,12 +37,10 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
-import { useReviewPersonaRunbookIds } from "./useReviewPersonaRunbookIds";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
   const saved = useSettingSave(() => window.infinitary.settings.getRunbooks());
-  const personaRunbooks = useReviewPersonaRunbookIds();
   const thisMac = useShellStore((s) => s.thisMac);
   const policy = useManagedPolicy();
   const sharing = useShare();
@@ -155,7 +154,7 @@ export function RunbooksTab() {
             {expanded(book.id) ? m.settingsRunbooksFilesClose() : m.settingsRunbooksView()}
           </Button>
         )}
-        {book.source === "personal" && sharing.offered && !personaRunbooks.includes(book.id) && (
+        {book.source === "personal" && sharing.offered && !isReviewPersonaRunbookId(book.id) && (
           <ShareButton item={mine} name={name} sharing={sharing} />
         )}
         {locked || replacedBy ? (
@@ -295,7 +294,7 @@ export function RunbooksTab() {
   // A project's runbook carries no source, so a view from before lists it with yours.
   const yours = markReviewPersonaRunbooks(
     (saved.value ?? []).filter((book) => book.source !== "builtin" && book.project === undefined),
-    personaRunbooks,
+    (saved.value ?? []).map(({ id }) => id).filter(isReviewPersonaRunbookId),
   );
   return (
     <div data-runbooks ref={rowsRef}>

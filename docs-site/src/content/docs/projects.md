@@ -324,7 +324,7 @@ A review reads a persona when the change it reviews touches a file the persona n
 Press **Edit** to change a persona, or **Delete** to remove it; Delete asks once, and Cancel is focused so Enter never deletes.
 Everything works from the keyboard: Tab moves between the controls, Enter presses a button, and Escape leaves the editor without saving.
 You can also ask your first mate to create, change or delete a persona.
-Personas are kept in your personal workspace, so they also appear under **Settings → Runbooks**, where their switch turns them off.
+Personas are kept in the app's own folder, apart from the runbooks you add or make, and they appear under **Settings → Runbooks**, where their switch turns them off.
 
 ## Remove a project
 
