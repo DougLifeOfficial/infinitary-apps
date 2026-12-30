@@ -29,13 +29,13 @@ import { focusOn } from "./windowKeys";
 /**
  * A Careful builder's committed version owes a review for an exact effect it
  * asked (seeded, as the retry journey seeds its refused review). The builder
- * is stopped on the board while its ready report is still being closed out,
- * which hands the first mate no review. After the captain's Start, the next
+ * declares its own stop in its ready report, which hands the first mate no
+ * review. After the captain's Start, the next
  * ready report hands the first mate that review once, at the committed
  * version, and the app files no review of its own for an exact effect.
  *
- * Stand-ins: the models (the mock provider) and GitHub. The stop and the
- * Start go through the board's own channel, `task.run`.
+ * Stand-ins: the models (the mock provider) and GitHub. The Start is the
+ * Tasks panel's own button.
  */
 
 const USUAL = `${MOCK_PROVIDER_ID}/${MOCK_MODEL_ID}`;
@@ -156,7 +156,7 @@ test("a stopped ready report hands the first mate no review, and after the capta
     const { page } = launched;
     await resizeWindow(launched.app, page, { width: 1280, height: 900 });
 
-    // 3. The first ready report is closed out, and the builder is stopped inside that turn.
+    // 3. The first ready report declares the builder's stop and carries an ask for the first mate.
     await say(`${STEER_PROMPT_MARKER}${START_TITLE}: ${FIRST_READY.steer}`);
     await expect
       .poll(
@@ -167,11 +167,6 @@ test("a stopped ready report hands the first mate no review, and after the capta
         { timeout: 60_000 },
       )
       .toBe(true);
-    const stopped = await page.evaluate(
-      (id) => window.infinitary.task.run(id, "unqueue-task"),
-      builderId,
-    );
-    expect(stopped).toMatchObject({ ok: true });
     await expandDock(page, "now");
     await openGroup(page, "backlog");
     await expect.poll(() => nowRowGroup(page, builderKey), { timeout: 30_000 }).toBe("backlog");
