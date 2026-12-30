@@ -503,7 +503,8 @@ A key renewed since or kept before a restart is no longer in memory, so only its
 At start, an integration's refused or unknown outcome told again (`keptWithRan`) is replaced again, whatever its ask holds.
 So is the why in a `write-answered` wake an earlier version queued and no lane served yet, in place: the wake keeps its place, its once-name and what ran.
 Its outcome is known as an integration's by its ask's id (`isIntegrationAskId`), since the task's list may have let that ask go.
-One an earlier version left in flight is left as its turn was handed it, and redacted as it comes back to its lane, before the lane can serve it again: its computer caught up, or its turn ended without it, a failed turn included (`InboxStore.onReturned`).
+One an earlier version left in flight is left as its turn was handed it.
+It is redacted as it comes back to its lane, before the lane can serve it again: its computer caught up, or its turn ended without it, a failed one included (`InboxStore.onReturned`).
 Removing an integration forgets its key in Secrets.
 No kind takes a key typed into its row except a signed-out Discord row, which takes its bot's new token in a field under it through `inf:integrations:discord` ("Discord"); the older request that set a key, `inf:integrations:secret`, refuses every slot.
 An MCP server's keys move into Secrets too, and its Runs line keeps only references to them ("MCP servers").
