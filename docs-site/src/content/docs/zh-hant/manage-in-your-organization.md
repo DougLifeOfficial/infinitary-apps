@@ -584,7 +584,7 @@ Claude Code 只在 `http/protobuf` 和 `http/json` 下使用這個指令的標�
   它帶有 `url.domain`、`file.size`、`download.outcome`（`completed`、`cancelled`、`interrupted` 或 `not-saved`），已完成的下載在結束時還有作為 `file.hash.sha256` 的檔案 SHA-256。
   這個開關會加入 `url.full`，以及作為 `file.name` 的檔案名稱。
 - `infinitary.integration.call`：每次整合呼叫。
-  它帶有 `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes` 或 `sends`）、`integration.caller`、`integration.task_id`、作為 `integration.approval` 的讓它執行的那次同意，以及 `integration.outcome`（`ran`、`refused`、`unknown` 或 `asked`）。
+  它帶有 `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes` 或 `sends`）、`integration.caller`、`integration.task_id`（僅限任務發起的呼叫）、作為 `integration.approval` 的讓它執行的那次同意，以及 `integration.outcome`（`ran`、`refused`、`unknown` 或 `asked`）。
   這個開關會加入作為 `integration.input` 的呼叫輸入，截斷到 2,000 個字元。
   被「用於」拒絕的呼叫會記為 `refused`，`integration.refusal` 為 `use-on`，且不帶輸入。
 - `tool_name` 為 `Bash` 的 `claude_code.tool_result`：大副或船員要求執行的每個 shell 指令，和 Claude Code 傳送它自己的指令時相同。

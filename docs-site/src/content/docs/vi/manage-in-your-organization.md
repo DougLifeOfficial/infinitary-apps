@@ -584,7 +584,7 @@ Các sự kiện, trường riêng của chúng, và những gì `OTEL_LOG_TOOL_
   Sự kiện mang `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` hoặc `not-saved`) và, khi kết thúc một lượt đã hoàn tất, mã SHA-256 của tệp dưới dạng `file.hash.sha256`.
   Công tắc thêm `url.full` và tên tệp dưới dạng `file.name`.
 - `infinitary.integration.call`: mỗi lần gọi tích hợp.
-  Sự kiện mang `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` hoặc `sends`), `integration.caller`, `integration.task_id`, sự đồng ý đã cho phép nó chạy dưới dạng `integration.approval`, và `integration.outcome` (`ran`, `refused`, `unknown` hoặc `asked`).
+  Sự kiện mang `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` hoặc `sends`), `integration.caller`, `integration.task_id` (chỉ với lần gọi của một tác vụ), sự đồng ý đã cho phép nó chạy dưới dạng `integration.approval`, và `integration.outcome` (`ran`, `refused`, `unknown` hoặc `asked`).
   Công tắc thêm dữ liệu đầu vào của lần gọi dưới dạng `integration.input`, cắt ở 2.000 ký tự.
   Lần gọi mà «Dùng cho» từ chối được ghi là `refused`, với `use-on` trong `integration.refusal` và không có dữ liệu đầu vào.
 - `claude_code.tool_result` với `tool_name` `Bash`: mỗi lệnh shell mà thuyền phó hoặc một thủy thủ yêu cầu, giống cách Claude Code gửi lệnh của chính nó.

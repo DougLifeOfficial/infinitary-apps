@@ -27,8 +27,9 @@ export function callAudit(
     // A refused call was let by nothing, whatever yes it reached the refusal under.
     approval: refusal ? "none" : approval,
     outcome,
+    // A Use on refusal names its gate, never the arguments: they are unchecked, or went unused.
     ...(refusal ? { refusal } : {}),
-    input,
+    input: refusal ? undefined : input,
   };
 }
 
@@ -50,9 +51,9 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
 
 /**
  * Use on's refusal of a call, which goes on the stream as refused with its
- * reason (docs/audit-stream.md). It records no input, since the refusal comes
- * before the input is checked, and no action the connection does not have,
- * as every refusal before a rule's decision stays off the stream.
+ * reason (docs/audit-stream.md). It records no input, and no action the
+ * connection does not have, as every refusal before a rule's decision stays
+ * off the stream.
  */
 export function refusedByUseOn(
   gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },

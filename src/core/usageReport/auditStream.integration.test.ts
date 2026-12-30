@@ -239,7 +239,7 @@ describe("the crew's browser on the audit stream", () => {
 function notesService(
   audit: ConstructorParameters<typeof IntegrationsService>[0]["audit"],
   projectOf?: (taskId: string) => string | null,
-  extra: { prepare?: () => Promise<void>; ruleChanged?: () => void } = {},
+  extra: { prepare?: () => Promise<void>; called?: () => void; ruleChanged?: () => void } = {},
 ) {
   const actions = [
     {
@@ -281,7 +281,10 @@ function notesService(
     connections: () => [{ id: "mcp-notes", name: "Notes", account: "sam", health: "ok", actions }],
     check: async () => {},
     remove: () => {},
-    call: async () => ({ text: "1. Water the ferns" }),
+    call: async () => {
+      extra.called?.();
+      return { text: "1. Water the ferns" };
+    },
     ...(extra.prepare ? { prepare: extra.prepare } : {}),
     asksItself: { name: "Notes", effects: ["sends"] },
   };
@@ -373,7 +376,6 @@ describe("integration calls on the audit stream", () => {
         "integration.connection": "Notes",
         "integration.effect": "changes",
         "integration.caller": "task",
-        "integration.task_id": "t1",
         "infinitary.task.key": "ACME-12",
       });
       // Intent: the stream's call names its task beside its caller kind (INAF-6, part 1).
@@ -413,9 +415,13 @@ describe("a call Use on refuses, on the audit stream", () => {
 
   it("goes as refused with the reason use-on and the task's id, never the call's input, the place left unstarted, an unknown action and connection staying off, the first mate's call naming no task", async () => {
     let started = 0;
+    let called = 0;
     const { org, telemetry, service } = await limited({
       prepare: async () => {
         started += 1;
+      },
+      called: () => {
+        called += 1;
       },
     });
     const refused = await service
@@ -445,6 +451,51 @@ describe("a call Use on refuses, on the audit stream", () => {
     for (const record of arrived) expect(record).not.toHaveProperty("integration.input");
     expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
     expect(started).toBe(0);
+    expect(called).toBe(0);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("sees a place start and run when Use on allows the call, so no place activity in a refusal is no blind spot", async () => {
+    let started = 0;
+    let called = 0;
+    const org = await collector();
+    const telemetry = await telemetryOn("home", managedSettings(org.url, {}));
+    const { service } = notesService(route(telemetry), acme, {
+      prepare: async () => {
+        started += 1;
+      },
+      called: () => {
+        called += 1;
+      },
+    });
+    service.setRule("mcp-notes", "list_notes", true);
+    await service.forTask("t1").call("Notes", "list_notes", {}, undefined, why);
+    expect([started, called]).toEqual([1, 1]);
+    const [ran] = await audits(telemetry, org.arrived, 1);
+    expect(ran?.["integration.outcome"]).toBe("ran");
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("keeps the captain's click on a kept ask-ahead row off the stream after the limit tightens", async () => {
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    const { service, latest } = notesService(route(telemetry), acme);
+    await service
+      .forTask("t1")
+      .ahead?.([{ name: "Notes", action: "add_note", input: { text: "x" }, reason: why }]);
+    service.configure("mcp-notes", { useOn: ["garden"] });
+    const sent = await service.sendAsk("t1", latest().id, "task");
+    expect(sent.outcome.kind).toBe("refused");
+    // The one record that does arrive is the real call below, so the empty click is no early flush.
+    service.configure("mcp-notes", { useOn: null });
+    await service.forTask("t1").call("Notes", "add_note", { text: "y" }, undefined, why);
+    const arrived = await audits(telemetry, org.arrived, 1);
+    expect(arrived.map((r) => r["integration.outcome"])).toEqual(["asked"]);
     telemetry.stop();
     await closeCollectors();
   });
@@ -516,6 +567,8 @@ describe("a call Use on refuses, on the audit stream", () => {
       ["none", "asked", undefined],
       ["none", "refused", "use-on"],
     ]);
+    // The refused call's arguments are no part of its record, though the final door had them parsed.
+    expect(arrived[1]).not.toHaveProperty("integration.input");
     telemetry.stop();
     await closeCollectors();
   });

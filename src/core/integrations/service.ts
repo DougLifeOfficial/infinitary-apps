@@ -846,7 +846,12 @@ export class IntegrationsService {
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
           : { kind: "task", taskId };
     // Before the place starts, and again after, so a limit saved meanwhile holds.
-    const refuse = refusedByUseOn(this.useOn, this.options.audit, this.names);
+    // A kept ask-ahead row runs nothing, so a click on it is no call and stays off the stream.
+    const refuse = refusedByUseOn(
+      this.useOn,
+      ask.ahead ? undefined : this.options.audit,
+      this.names,
+    );
     const early = refuse(caller, row, ask.action);
     if (early) return done({ kind: "refused", why: early.text });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
