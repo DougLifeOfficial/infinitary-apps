@@ -1,5 +1,5 @@
 import type { IntegrationApprovalChoice } from "@shared/integrations";
-import type { IntegrationActionSpec, IntegrationAnswer } from "./binding";
+import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow } from "./connectionNames";
 import type { IntegrationCallAudit } from "./serviceTypes";
 
@@ -46,4 +46,28 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
     : choice === "task"
       ? "captain-task"
       : "captain-once";
+}
+
+/**
+ * Use on's refusal of a call, which goes on the stream as refused with its
+ * reason (docs/audit-stream.md). An action the connection does not have stays
+ * off it, as every refusal before a rule's decision does.
+ */
+export function useOnRefusal(
+  gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
+  audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
+  names: { rowName(row: IntegrationRow): string },
+  caller: IntegrationCaller,
+  action: string,
+  input: unknown,
+): (row: IntegrationRow) => IntegrationAnswer | undefined {
+  return (row) => {
+    const outside = gate.refused(caller, row);
+    const spec = row.connection.actions.find((entry) => entry.name === action);
+    if (outside && spec) {
+      const at = { row, view: { name: names.rowName(row) }, spec };
+      audit?.(caller, callAudit(caller, at, input, "none", "refused", "use-on"));
+    }
+    return outside;
+  };
 }

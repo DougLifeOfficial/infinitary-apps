@@ -397,7 +397,9 @@ describe("a call Use on refuses, on the audit stream", () => {
     );
     service.configure("mcp-notes", { useOn: ["garden"] });
     const why = "The captain asked for a reminder";
-    const refused = await service.forTask("t1").call("Notes", "add_note", { text: "x" }, undefined, why);
+    const refused = await service
+      .forTask("t1")
+      .call("Notes", "add_note", { text: "x" }, undefined, why);
     expect(refused.refused).toBe("refused");
     // No such action: refused before any rule, so off the stream.
     await service.forTask("t1").call("Notes", "no_such_action", {}, undefined, why);
