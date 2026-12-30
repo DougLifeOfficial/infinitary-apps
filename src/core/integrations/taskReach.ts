@@ -486,8 +486,14 @@ export class TaskReachGate {
       at: this.options.now(),
     };
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
-    const narrower =
-      earlier !== undefined && within(entry, earlier) && !sameActions(entry, earlier);
+    // Narrowing is by what the entry covers now, not by how it is written: reads, or named reads, may cover alike.
+    const coveredBy = (given: TaskReachEntry) =>
+      new Set(
+        row.connection.actions.filter((spec) => covers(given, spec)).map((spec) => spec.name),
+      );
+    const was = earlier ? coveredBy(earlier) : undefined;
+    const now = coveredBy(entry);
+    const narrower = was !== undefined && now.size < was.size && [...now].every((n) => was.has(n));
     // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
     if (earlier) this.revokeBeyond(taskId, row, entry);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
