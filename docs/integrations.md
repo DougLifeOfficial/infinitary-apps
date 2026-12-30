@@ -135,7 +135,9 @@ When the first mate starts the plan, the host gives them with `by: plan`, only t
 and only where the captain's own non-declining choice on the plan card is kept (`choiceOrigin`);
 otherwise, or where the home has no way to give, each is named in the start's answer as not given and the part starts without it.
 Whether a choice means "build" is the first mate's judgment, as for every plan; the host holds only that the captain chose.
-A connection is looked up by name when the plan starts, so one removed or replaced since the card went up is refused or given as it is then.
+When the plan card goes up the app records, beside each declared connection, its reference and each action the declaration covered by signature (`approved`; the planner's own is dropped).
+The start gives the connection only while its reference and covered actions still equal that record.
+One replaced under the same name, widened or changed since, or a declaration with no record, is refused and named to the first mate.
 
 The door checks entries after Use on and before any rule on every door Use on checks:
 a call,

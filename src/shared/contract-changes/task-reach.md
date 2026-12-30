@@ -9,3 +9,5 @@ The request `inf:integrations:reach` takes an optional fifth value, `captain`, w
 A row's `takesTasksGiven` says the home can keep the limit, so a view offers the control only then.
 A task's entries gain `grant`, and an integration ask and a task's allowance may carry the `grant` they began under; an older build ignores each.
 The request `inf:integrations:reach` honors `captain` only for taking a connection back; a give is always the first mate's.
+
+`PlanConnection` gains an optional `approved` the app writes when a plan card goes up (the connection's reference and the covered actions by signature); the planner's own is replaced.

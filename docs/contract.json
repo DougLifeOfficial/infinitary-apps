@@ -187233,6 +187233,38 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 300
+                              },
+                              "approved": {
+                                "type": "object",
+                                "properties": {
+                                  "connection": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "signature": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "signature"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "connection",
+                                  "actions"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
