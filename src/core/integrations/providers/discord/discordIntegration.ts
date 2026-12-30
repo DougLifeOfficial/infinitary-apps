@@ -360,10 +360,26 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
     };
   };
 
-  const context = (bot: SavedBot): DiscordActionContext => ({
+  const context = (bot: SavedBot, holds?: () => string | undefined): DiscordActionContext => ({
     bot: bot.bot.id,
     you: bot.team ? bot.team.you : bot.owner?.id,
-    request: (call: DiscordCall, needs) => discordRequest(reach, bot.id, call, needs),
+    // The request waits on Secrets for the token: a task whose reach ended meanwhile sends nothing.
+    request: (call: DiscordCall, needs) =>
+      discordRequest(
+        holds
+          ? {
+              ...reach,
+              send: async (connection, one) => {
+                const stopped = holds();
+                if (stopped) throw new DiscordNotSent(stopped);
+                return reach.send(connection, one);
+              },
+            }
+          : reach,
+        bot.id,
+        call,
+        needs,
+      ),
     serverOf: async (channel) => {
       const key = JSON.stringify([bot.id, channel]);
       const known = serverOfChannel.get(key);
@@ -561,13 +577,16 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       await options.keys.forgetHidden(bot.token).catch(() => false);
       options.changed();
     },
-    call: async (id, action, input) => {
+    call: async (id, action, input, caller) => {
       await loaded;
       const bot = byId(id);
       const spec = DISCORD_ACTIONS.find((each) => each.name === action);
       // i18n-exempt: words served to the crew, which stay English
       if (!spec) return { text: `Discord has no action ${action}.`, refused: "invalid" };
-      return spec.run(context(bot), input as never);
+      return spec.run(
+        context(bot, caller?.kind === "task" ? caller.holds : undefined),
+        input as never,
+      );
     },
     scopeWords: async (id, action, input) => {
       if (action !== "send_message") return undefined;

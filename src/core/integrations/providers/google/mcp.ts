@@ -158,6 +158,8 @@ export type GoogleRun = {
    * or sent something and its answer is no longer held.
    */
   lost?: Record<string, unknown>;
+  /** The caller's last word before a request leaves (`IntegrationCaller.holds`): why it must not be sent, if so. */
+  holds?: () => string | undefined;
 };
 
 /** Why a change is not called a second time (`GoogleRun.lost`). */
@@ -611,6 +613,9 @@ export function googleMcp(options: GoogleMcpOptions): {
         // Nothing was called yet, so nothing changed.
         return failed(error, false);
       }
+      // After the link, which can take a while: a task whose reach ended meanwhile sends nothing.
+      const stopped = run.holds?.();
+      if (stopped) throw new Error(stopped);
       if (answering) delete run.answer;
       let result: unknown;
       try {

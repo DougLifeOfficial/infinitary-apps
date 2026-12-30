@@ -1049,6 +1049,7 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
         // One run across every service the action calls, so a retry after Google's
         // question takes the answers of the calls that finished before it, wherever they went.
         const run = googleRun(kept, confirmed);
+        if (caller.kind === "task" && caller.holds) run.holds = caller.holds;
         if (DOCS_ACTIONS.some((spec) => spec.name === action))
           return runDocsAction(drive.tools(run, caller), docs.tools(run, caller), action, input);
         if (SHEETS_ACTIONS.some((spec) => spec.name === action))

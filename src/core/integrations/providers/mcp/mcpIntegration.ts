@@ -1101,6 +1101,9 @@ export function mcpIntegration(
         const { uri } = input as { uri: string };
         const linked = await linkOf(id);
         const link = linked();
+        // The link may have taken a while: a task whose reach ended meanwhile reads nothing.
+        const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
+        if (stopped) throw new McpConnectError(stopped);
         try {
           return resourceAnswer(await link.client.readResource({ uri }));
         } catch (error) {
