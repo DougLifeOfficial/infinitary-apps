@@ -41,6 +41,7 @@ export function RecordConnections({
         taskId,
         entry.connection,
         "none",
+        // i18n-exempt: the reason is kept on the task's timeline as written, in English, like the host's other lines
         "The captain removed it on the task's page.",
         "captain",
       )

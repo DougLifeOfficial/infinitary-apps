@@ -117,6 +117,25 @@ describe("the captain taking a connection back", () => {
   });
 });
 
+describe("a task closing with a connection given", () => {
+  it("leaves one timeline line and one audit event for each entry the close ended", () => {
+    const { service, give, held } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "reads");
+    const entries = held.entries.get("t-docs") ?? [];
+    service.reach.closed("t-docs", entries, "merged");
+    expect(held.notes.at(-1)).toBe(
+      "Work notes was taken back from this task: the task closed (merged).",
+    );
+    expect(held.audits.at(-1)).toMatchObject({
+      change: "ended",
+      by: "host",
+      connection: "Work notes",
+      actions: "reads",
+    });
+  });
+});
+
 describe("a grant taken back during a wait", () => {
   it("keeps no ask-ahead row when the task loses its reach while the place names the scope", async () => {
     const { service, give, asks, during } = taskReachService();

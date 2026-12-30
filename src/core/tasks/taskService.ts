@@ -23,6 +23,7 @@ import type { DropEffects } from "@shared/tasks";
 import type { TaskTime } from "@shared/taskTime";
 import { savedShortTitle, savedTaskTitle, shortTitleRefusal } from "@shared/taskTitle";
 import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
+import type { TaskReachEntry } from "../../shared/taskReach";
 import { recordsCopy } from "../computers/recordsCopy";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
 import { isHostRaisedShape } from "../storage/changeStore";
@@ -1717,6 +1718,13 @@ export class TaskService {
     return this.aheadOfClose?.(record)?.catch((caught: unknown) => {
       console.warn("[tasks] reading a closing task's sessions ahead failed:", caught);
     });
+  }
+
+  /** Hear which given connections a close ended, once it is written (`recordCloses.ts`). */
+  onReachEnded(
+    hear: (taskId: string, entries: readonly TaskReachEntry[], reason: string) => void,
+  ): void {
+    this.closes.reachEnded = hear;
   }
 
   /** Close the record (`recordCloses.ts`). */

@@ -70,6 +70,21 @@ describe("the connections given to a task on its record", () => {
       expect(tasks.delivery.taskReach(id), id).toEqual([]);
   });
 
+  it("tells the close's hearer each entry it ended and why, once the close is written", () => {
+    const { tasks } = setup();
+    const heard: Array<[string, readonly TaskReachEntry[], string]> = [];
+    tasks.onReachEnded((id, entries, reason) => {
+      expect(tasks.get(id)?.status).toBe("dropped");
+      heard.push([id, entries, reason]);
+    });
+    seedTask(tasks, { id: "parent", title: "Schema work", repoId: "r1", status: "running" });
+    seedTask(tasks, { id: "bare", title: "No connections", repoId: "r1", status: "running" });
+    tasks.delivery.setTaskReach("parent", [ENTRY], 1_000);
+    tasks.close("bare", { status: "dropped", reason: "cancelled", actor: "firstmate" });
+    tasks.close("parent", { status: "dropped", reason: "cancelled", actor: "firstmate" });
+    expect(heard).toEqual([["parent", [ENTRY], "cancelled"]]);
+  });
+
   it("holds none once the task closes", () => {
     const { tasks } = setup();
     seedTask(tasks, { id: "parent", title: "Schema work", repoId: "r1", status: "running" });

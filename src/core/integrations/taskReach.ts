@@ -468,6 +468,15 @@ export class TaskReachGate {
     }
   }
 
+  /** A closed task's entries end with it: one line and one audit event for each. */
+  closed(taskId: string, entries: readonly TaskReachEntry[], reason: string): void {
+    for (const entry of entries) {
+      const kind = this.options.rows().find((r) => r.ref === entry.connection)?.binding.kind;
+      // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines
+      this.ended(taskId, entry, kind ?? "unknown", `the task closed (${reason})`);
+    }
+  }
+
   private ended(taskId: string, entry: TaskReachEntry, kind: string, why: string): void {
     const host = this.options.host;
     // i18n-exempt: a timeline line is kept as written, in English, like the host's other lines

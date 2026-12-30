@@ -93,7 +93,8 @@ export function startHomeIntegrations(options: {
   tasks: Pick<
     TaskService,
     "delivery" | "get" | "byKey" | "graph" | "capture" | "listLive" | "note"
-  >;
+  > &
+    Partial<Pick<TaskService, "onReachEnded">>;
   /** The decision models, built after the integrations and read only once a call would ask (INF-7339 piece 6). */
   decisions: () => InsideJobModels;
   /** A panel holds words from outside no longer than their kind does. */
@@ -349,6 +350,9 @@ export function startHomeIntegrations(options: {
     connectionsChanged: () => connectionsChanged?.(),
   });
   integrationsChanged = () => integrations.changed();
+  tasks.onReachEnded?.((taskId, entries, reason) =>
+    integrations.reach.closed(taskId, entries, reason),
+  );
   githubGateway.handKeptWritesTo(
     keptWriteHand(integrations, (taskId) =>
       options

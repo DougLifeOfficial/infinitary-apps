@@ -636,7 +636,6 @@ export class TaskDeliveries {
     const run = this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (TaskService.isClosed(record)) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
       }
       const writeAsks = withWriteAsk(record.delivery?.writeAsks ?? [], ask, replaces);
@@ -689,19 +688,16 @@ export class TaskDeliveries {
     const run = this.writer.write(() => {
       const record = this.writer.store.get(id);
       if (!record || TaskService.isClosed(record)) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         result = { refused: "its task has closed, so it was not sent." };
         return;
       }
       const asks = record.delivery?.writeAsks ?? [];
       const ask = asks.find((kept) => kept.id === askId);
       if (!ask) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         result = { refused: `ask ${askId} is not on this task, so nothing was sent.` };
         return;
       }
       if (ask.sentAt !== undefined) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         result = { refused: `ask ${askId} was already sent once and is ${NEVER_SENT_AGAIN}.` };
         return;
       }
@@ -740,7 +736,6 @@ export class TaskDeliveries {
     const run = this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (TaskService.isClosed(record)) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
       }
       const integrationAllowances = [
@@ -870,7 +865,7 @@ export class TaskDeliveries {
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (TaskService.isClosed(record)) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
+        // i18n-exempt: the gate's caller reads this refusal in its tool answer, which stays English
         throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
       }
       this.writer.patch(id, {
@@ -1070,14 +1065,12 @@ export class TaskDeliveries {
     const ids = new Set<string>();
     return actions.map((action) => {
       if (ids.has(action.id))
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         throw new TaskGraphRefusal(`Required action ${action.id} is declared twice.`);
       ids.add(action.id);
       const prerequisites = action.prerequisites.map((ref) => {
         const row = this.tasks.resolve(ref);
         if (!row || row.id === sourceId)
           throw new TaskGraphRefusal(
-            // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
             `Required action prerequisite ${ref} must name another existing task.`,
           );
         return row.id;
@@ -1098,7 +1091,6 @@ export class TaskDeliveries {
             prerequisite === shared.id || this.tasks.graph.blocksReaches(shared.id, prerequisite),
         )
       )
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         throw new TaskGraphRefusal("The required action's prerequisites would form a cycle.");
       const terminal = this.terminalComputers.refusal(action);
       if (terminal) throw new TaskGraphRefusal(terminal);
@@ -1122,7 +1114,6 @@ export class TaskDeliveries {
         )
       )
         throw new TaskGraphRefusal(
-          // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
           "A shared action must keep the same target and completion mode. Declare separate actions instead.",
         );
       return { ...action, prerequisites };
@@ -1401,7 +1392,6 @@ export class TaskDeliveries {
       const row = this.tasks.resolve(cardRef);
       const action = row?.delivery?.captainAction;
       if (!row || !action) {
-        // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
         return { effect: "refused", refusal: `No required action is filed as ${ref}.` };
       }
       const current = { taskId: row.id, cardId: action.cardId, generation: action.generation };
@@ -1430,26 +1420,21 @@ export class TaskDeliveries {
       if (row.status !== "open" || ["confirmed", "checked", "cancelled"].includes(action.state)) {
         return refuse(
           action.state === "cancelled" || row.status === "dropped"
-            ? // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
-              "This required action was cancelled, so its words stay as they were."
-            : // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
-              "This required action is already completed, so its words stay as the captain confirmed them. Clarify the history in its card's thread instead.",
+            ? "This required action was cancelled, so its words stay as they were."
+            : "This required action is already completed, so its words stay as the captain confirmed them. Clarify the history in its card's thread instead.",
         );
       }
       if (input.expectedGeneration !== action.generation) {
         return refuse(
-          // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
           `You read generation ${input.expectedGeneration}, and the action is now at generation ${action.generation}. Read it again before correcting it.`,
         );
       }
       if (!input.sameAction) {
         return refuse(
-          // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
           "A correction keeps the same intended action. For a different action, cancel this one and declare the new one from its source task.",
         );
       }
       const reason = input.reason.replace(/\s+/g, " ").trim();
-      // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
       if (!reason) return refuse("A correction needs its reason.");
       const sourceId = this.tasks.resolve(input.source)?.id ?? input.source;
       const index = action.requirements.findIndex(
@@ -1463,7 +1448,6 @@ export class TaskDeliveries {
           )
           .join(", ");
         return refuse(
-          // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
           `No requirement of this action was filed by ${input.source} as ${input.actionId}. Its requirements: ${named}.`,
         );
       }
@@ -1476,7 +1460,6 @@ export class TaskDeliveries {
       const parsed = requiredActionSchema.safeParse(candidate);
       if (!parsed.success) {
         return refuse(
-          // i18n-exempt: a refusal the filing crewmate or first mate reads from its tool answer, which stays English
           `The corrected words do not fit a required action: ${zodRefusal(parsed.error, { input: candidate, prefix: "patch" })}`,
         );
       }

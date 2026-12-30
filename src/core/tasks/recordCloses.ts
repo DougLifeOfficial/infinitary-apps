@@ -1,5 +1,6 @@
 import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
 import type { DropEffects } from "@shared/tasks";
+import type { TaskReachEntry } from "../../shared/taskReach";
 import { seatTool } from "../axi/appToolWords";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type {
@@ -102,6 +103,9 @@ function defaultCloseSaid(input: CloseInput): Said {
  * its own methods of the same names.
  */
 export class RecordCloses {
+  /** Told, after a close is written, which given connections it ended and why. */
+  reachEnded?: (taskId: string, entries: readonly TaskReachEntry[], reason: string) => void;
+
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
@@ -220,8 +224,10 @@ export class RecordCloses {
     const given = input.said ? englishOf(input.said) : input.text;
     const line =
       given === undefined ? saidLine(defaultCloseSaid(input)) : { text: given, said: input.said };
+    let gone: readonly TaskReachEntry[] = [];
     const run = this.writer.write(() => {
       const record = this.writer.mustGet(id);
+      gone = record.delivery?.taskReach ?? [];
       const action = record.delivery?.captainAction;
       if (
         action &&
@@ -312,5 +318,6 @@ export class RecordCloses {
       });
     });
     run();
+    if (gone.length > 0) this.reachEnded?.(id, gone, input.reason);
   }
 }
