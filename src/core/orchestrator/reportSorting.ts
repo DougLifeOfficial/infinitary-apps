@@ -143,6 +143,21 @@ const IDLE_RULES: ReadonlySet<string> = new Set<IdleRule>([
   "last-part-card",
 ]);
 
+/** A report wake without the review its version owes, proof it waits on or child it retries. */
+function withoutReviewDirections(wake: TypedWake): TypedWake {
+  return wake.facts.kind === "report"
+    ? {
+        ...wake,
+        facts: {
+          ...wake.facts,
+          carefulUnreviewed: undefined,
+          proofUnread: undefined,
+          unstartedReview: undefined,
+        },
+      }
+    : wake;
+}
+
 /**
  * A crewmate's report sorted: whose turn it is next, the wake the first
  * mate hears when it is nobody's, and the ledger row that records each sort
@@ -183,7 +198,11 @@ export class ReportSorting {
     // the newest version (REVIEW_HANDOFF_NEXT.fix). On Dec 10 a rebuild's
     // reviewer read 6 versions while every builder report named a
     // check-back, and 27 of its 42 rounds read no new code.
-    const runs = this.noteWorkRuns(task, declared, turn.closingText === true);
+    // A retried older sort leaves the live flag to the newer call that set it.
+    const runs =
+      this.core.options.tasks.turns.reportCallsMade(task.id) === reportCall
+        ? this.noteWorkRuns(task, declared, turn.closingText === true)
+        : this.core.tasks.get(task.id)?.workRuns === true;
     const open = builder !== undefined && this.core.openReviewOf(builder.id) !== undefined;
     const hands = open && !runs;
     if (builder && open && !hands) {
@@ -542,18 +561,7 @@ export class ReportSorting {
       // have the first mate start at once: the app starts a plain version's
       // review then, and what it leaves to the first mate is handed over from
       // the version read at the report's call (`handOffOwedReview`).
-      const wake: TypedWake =
-        parts.wake.facts.kind === "report"
-          ? {
-              ...parts.wake,
-              facts: {
-                ...parts.wake.facts,
-                carefulUnreviewed: undefined,
-                proofUnread: undefined,
-                unstartedReview: undefined,
-              },
-            }
-          : parts.wake;
+      const wake = withoutReviewDirections(parts.wake);
       if (this.core.bypassesSupervision(task.id)) {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
         return;
@@ -595,8 +603,21 @@ export class ReportSorting {
       relayed.recovery !== undefined &&
       relayRecovery(declared) === relayed.recovery &&
       !declared?.checkBack;
-    const parts = this.reportWake(task, report, turn, declared, false, returned);
-    const facts = this.sortFacts(task, turn, declared, parts, returned);
+    // A newer report call counted while this sort waited (a return or its retry):
+    // that call owns the review directions and the held status, so this sort
+    // carries its other facts, asks and filings and none of the review's.
+    const obsolete = this.core.options.tasks.turns.reportCallsMade(task.id) !== reportCall;
+    const read = this.reportWake(task, report, turn, declared, false, returned);
+    const parts = obsolete ? { ...read, wake: withoutReviewDirections(read.wake) } : read;
+    const sorted = this.sortFacts(task, turn, declared, parts, returned);
+    const facts: ReportSortFacts = obsolete
+      ? {
+          ...sorted,
+          carefulUnreviewed: undefined,
+          proofUnread: undefined,
+          unstartedReview: undefined,
+        }
+      : sorted;
     // The relay woke the first mate for its ask. The version was read at the
     // report's counted call, but the sort waits for the turn's end, so the
     // review it owes starts here either way.

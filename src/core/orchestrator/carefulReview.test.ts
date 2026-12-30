@@ -354,11 +354,47 @@ describe("Careful work committed with no review open", () => {
           call,
         );
       const live = b.h.tasks.turns.reportCallsMade(b.taskId);
+      const ops = b.h.ops.length;
       await sortAs(live - 1);
       await tick();
       expect(filing).not.toHaveBeenCalled();
+      // The older sort still wakes for its report but directs no review.
+      const older = b.h.ops
+        .slice(ops)
+        .filter((line) => line.includes(`reported on task ${b.taskId}`));
+      expect(older).toHaveLength(1);
+      expect(older[0]).not.toContain("Careful work");
       await sortAs(live);
       await vi.waitFor(() => expect(filing).toHaveBeenCalledTimes(1));
+    });
+
+    it("names one owner for a ready report with unread proof, whoever starts the review", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      seedDelivery(b.h.tasks, b.taskId, {
+        validationHead: HEAD,
+        liveValidation: { ...noSurfaceProof(HEAD), reviews: [] },
+      });
+      await b.reports("call", "The meter fix is committed.");
+      const plain = b.wake() ?? "";
+      expect(plain).toContain("the host is starting its review at that version now");
+      expect(plain).not.toContain("independent reader");
+      expect(plain.split("review_of")).toHaveLength(2);
+    });
+
+    it("names the refused child once for a ready report with unread proof", async () => {
+      const b = await builder();
+      b.commit();
+      seedDelivery(b.h.tasks, b.taskId, {
+        validationHead: HEAD,
+        liveValidation: { ...noSurfaceProof(HEAD), reviews: [] },
+      });
+      const key = b.refusedReview();
+      vi.advanceTimersByTime(32 * HOUR);
+      await b.reports("call", "The meter fix is committed.");
+      const wake = b.wake() ?? "";
+      expect(wake).not.toContain("independent reader");
+      expect(wake.split(`start ${key} when it can`)).toHaveLength(2);
     });
 
     // A later report call counts before its report is recorded at its turn's end.
@@ -883,8 +919,8 @@ describe("Careful work committed with no review open", () => {
     const text = "The meter fix is committed; please steer the flush owner while my tests run.";
     await b.reports("checkBackAsk", text);
     const woke = b.h.ops.slice(ops).filter((line) => line.includes(text));
-    // The mid-turn relay says nothing of the review, since the version its report names is read
-    // only at the turn's end; that wake says the app starts none while the work runs.
+    // The mid-turn relay says nothing of the review, since the app's start and the sort wait for
+    // the turn's end; that wake says the app starts none while the work runs.
     expect(woke).toHaveLength(2);
     expect(woke[0]).not.toContain("Careful work");
     expect(woke[1]).toContain(`committed at ${newer.slice(0, 7)}`);
