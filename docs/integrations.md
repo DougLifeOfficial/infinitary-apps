@@ -1615,7 +1615,8 @@ and no ask or card kept when a pin lands while its wording is read or while the 
 and the refusal,
 redacted as any answer is,
 still naming what the place completed before it asked and reaching a click as an unknown outcome,
-never as nothing sent;
+never as nothing sent,
+also when the part that ran came from an earlier question the pin now stops;
 `src/core/orchestrator/scheduler.pin.test.ts` holds a pinned rule's event undelivered when the pin lands during a pending poll or screen, and Turn on and Resume refused under a pin;
 `src/renderer/src/settings/integrationPin.test.ts` holds a view that lists no `canPin` getting no field and a save of Use on alone;
 `tests/browser/integration-pin-older-home.test.tsx` draws Settings against a home that lists no `canPin` and refuses `onlyOn`,

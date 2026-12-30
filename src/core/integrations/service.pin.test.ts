@@ -80,6 +80,7 @@ const SENTINEL = "key-9f2c41";
 
 function setup(whileNaming?: () => void, askingBack?: () => void) {
   const calls: string[] = [];
+  const receipt: { ran?: string } = { ran: `${COMPLETED} (${SENTINEL}).` };
   const offline = new Set<string>([OFFLINE_PHONE]);
   const removed: string[] = [];
   const asks = memoryAsks();
@@ -118,7 +119,7 @@ function setup(whileNaming?: () => void, askingBack?: () => void) {
             message: "Send this to the whole team?",
             options: [{ value: "yes", label: "Yes" }],
             state: "q-1",
-            ran: `${COMPLETED} (${SENTINEL}).`,
+            ...(receipt.ran ? { ran: receipt.ran } : {}),
           },
         };
       }
@@ -142,7 +143,7 @@ function setup(whileNaming?: () => void, askingBack?: () => void) {
   // Always allowed, so only the pin can stop a call.
   service.setRule(id("Notes"), "read_note", true);
   service.setRule(id("Work notes"), "read_note", true);
-  return { root, service, id, calls, asks, offline, removed };
+  return { root, service, id, calls, asks, offline, removed, receipt };
 }
 
 const read = { title: "Release checklist" };
@@ -394,6 +395,51 @@ describe("a pin saved while the place is answering", () => {
     expect(sent.outcome).toMatchObject({ kind: "unknown" });
     const heard = DELIVERY_WORDS["write-answered"](
       writeAnsweredFacts(first.asking as string, sent),
+      {},
+    );
+    expect(heard).toContain(COMPLETED);
+    expect(heard).not.toContain(SENTINEL);
+    expect(heard).not.toMatch(/sent nothing|ask again|call it again/);
+    expect(asks.kept.size).toBe(0);
+  });
+
+  it("names the earlier receipt, redacted, when a pin stops the click on a question the place asked after doing part of the work", async () => {
+    const { service, id, asks } = setup(undefined, () => {});
+    // The place does part of the work and asks about the rest: its question is kept with the receipt.
+    await service
+      .forTask("t-laptop", LAPTOP)
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    const [question] = [...asks.kept.values()];
+    expect(question?.confirm?.ran).toContain(COMPLETED);
+    expect(question?.confirm?.ran).not.toContain(SENTINEL);
+    service.configure(id("Notes"), { onlyOn: RACK });
+    const sent = await service.sendAsk("t-laptop", question?.id as string, "once", "yes");
+    expect(sent.outcome).toMatchObject({ kind: "unknown" });
+    const heard = DELIVERY_WORDS["write-answered"](
+      writeAnsweredFacts(question?.id as string, sent),
+      {},
+    );
+    expect(heard).toContain(COMPLETED);
+    expect(heard).not.toContain(SENTINEL);
+    expect(heard).toContain("is pinned to tasks running on Dinkcrew");
+    expect(heard).not.toMatch(/sent nothing|ask again|call it again/);
+  });
+
+  it("keeps the earlier receipt when the place's next question has none and a pin lands during the click's call", async () => {
+    const later: { pin?: () => void } = {};
+    let landing = false;
+    const { service, id, asks, receipt } = setup(undefined, () => landing && later.pin?.());
+    await service
+      .forTask("t-laptop", LAPTOP)
+      .call("Notes", "read_note", read, undefined, "Read the checklist.");
+    const [question] = [...asks.kept.values()];
+    later.pin = () => service.configure(id("Notes"), { onlyOn: RACK });
+    receipt.ran = undefined;
+    landing = true;
+    const sent = await service.sendAsk("t-laptop", question?.id as string, "once", "yes");
+    expect(sent.outcome).toMatchObject({ kind: "unknown" });
+    const heard = DELIVERY_WORDS["write-answered"](
+      writeAnsweredFacts(question?.id as string, sent),
       {},
     );
     expect(heard).toContain(COMPLETED);

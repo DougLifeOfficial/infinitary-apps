@@ -22,3 +22,23 @@ export function namingRan<T extends { text: string }>(refusal: T, ran: string | 
       }
     : refusal;
 }
+
+/** The outcome of a continuation a pin stopped after the place had done part of the work: unknown, never "sent nothing". */
+export function partlyStopped(
+  ran: string | undefined,
+  why: string,
+  redact: (text: string) => string,
+): { kind: "unknown"; why: string } | undefined {
+  return ran ? { kind: "unknown", why: redact(namingRan({ text: why }, ran).text) } : undefined;
+}
+
+/** What `run` answers when a pin lands after the place did part of an action: redacted, and unknown to a click while that part stands. */
+export function partlyRefused<T extends { text: string }>(
+  late: T,
+  ran: string | undefined,
+  redact: (text: string) => string,
+): { answer: T; unknown?: true } {
+  const partly = namingRan(late, ran);
+  const answer = { ...partly, text: redact(partly.text) };
+  return partly === late ? { answer } : { answer, unknown: true };
+}

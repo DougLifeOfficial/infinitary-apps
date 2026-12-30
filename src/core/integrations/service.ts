@@ -109,7 +109,7 @@ import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
 import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
-import { listedAction, namingRan, yesRow } from "./serviceRows";
+import { listedAction, partlyRefused, partlyStopped, yesRow } from "./serviceRows";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -787,6 +787,10 @@ export class IntegrationsService {
         ...(answer !== undefined ? { answer } : {}),
       };
     };
+    const stopped = (why: string) => {
+      const partly = partlyStopped(ask.confirm?.ran, why, (text) => this.redact(text));
+      return partly ? done(partly, undefined, true) : done({ kind: "refused", why });
+    };
     if (choice === "deny")
       return done({
         kind: "refused",
@@ -825,7 +829,7 @@ export class IntegrationsService {
           : taskCaller(taskId, ask.via);
     // Before the place starts, and again after, so a limit saved meanwhile holds.
     const early = this.useOn.refused(caller, row);
-    if (early) return done({ kind: "refused", why: early.text });
+    if (early) return stopped(early.text);
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     try {
       await row.binding.prepare?.(row.connection.id);
@@ -857,7 +861,7 @@ export class IntegrationsService {
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
     const outside = this.useOn.refused(caller, row);
-    if (outside) return done({ kind: "refused", why: outside.text });
+    if (outside) return stopped(outside.text);
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
     // The policy may have changed while the ask waited for the captain.
@@ -931,7 +935,9 @@ export class IntegrationsService {
     const sent = unknown
       ? done({ kind: "unknown", why: answer.text })
       : answer.refused
-        ? done({ kind: "refused", why: answer.text })
+        ? answer.refused === "refused" && this.useOn.refused(caller, row)
+          ? stopped(answer.text)
+          : done({ kind: "refused", why: answer.text })
         : {
             ...done({ kind: "ran" }, answer.text),
             ...(keptLabelOf(row) === undefined ? {} : { dated: true as const }),
@@ -1011,12 +1017,7 @@ export class IntegrationsService {
       // A pin saved while the call ran refuses the question before any card can
       // carry it; what the call completed before asking is still named.
       const late = called.confirm && this.useOn.refused(caller, row);
-      if (late) {
-        const partly = namingRan(late, called.confirm?.ran);
-        // A completed part leaves the outcome unknown to a click: it never reads as sent nothing.
-        const answer = { ...partly, text: redact(partly.text) };
-        return partly === late ? { answer } : { answer, unknown: true };
-      }
+      if (late) return partlyRefused(late, called.confirm?.ran, redact);
       // The place's question goes to the captain alone, kept in the ask until an answer read now would go.
       if (called.confirm) {
         const { message, question } = called.confirm;
@@ -1027,6 +1028,7 @@ export class IntegrationsService {
             text: "",
             confirm: {
               ...called.confirm,
+              ...(called.confirm.ran ? { ran: redact(called.confirm.ran) } : {}),
               message: kept(message),
               ...(question === undefined ? {} : { question: kept(question) }),
             },
