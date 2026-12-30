@@ -1068,11 +1068,19 @@ describe("adding runbooks through the panel installer's consent", () => {
       }
       const other = ReviewPersonas.runbookId("site-repo");
       const store = join(h.paths.userData, "review-personas");
-      await new ReviewPersonas(
+      const writer = new ReviewPersonas(
         store,
         { allowed: () => true, holdsOrdinary: () => false, changed: () => {} },
         () => [{ id: "site-repo", name: "Site" }],
-      ).save("site-repo", { name: "Payments", when: [], text: "Check the totals." });
+      );
+      const saved = await writer.save("site-repo", {
+        name: "Payments",
+        when: [],
+        text: "Check the totals.",
+      });
+      // The last delete leaves the writer's empty manifest, which the runbook list hides, so only the store's own ids hold the name.
+      await writer.delete("site-repo", saved.personas[0]?.id as string);
+      expect(h.books.list().some((book) => book.id === other)).toBe(false);
       expect(
         await h.installer.install({ source: "path", spec: h.plugin(other, body(other)) }),
       ).toContain("already taken");
