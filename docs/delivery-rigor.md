@@ -801,7 +801,11 @@ The host never infers a stop from a wait on the captain and keeps no round count
    without the ask.
    A counted report call, a stop, a check-back or any open review of the builder ends the offer; a refusal of an offer that no longer stands is silent.
    A sort resumed after a newer report call counted (a return or its retry) keeps its asks and filings but gives no review directions and leaves the live work flag to the newer call.
-   A ready report's wake names one owner of the review: the app's start, the existing refused child's retry, or the first mate's start for an exact effect or unread proof; unread proof beside a review the wake already names adds no second instruction.
+   A ready report's wake names one owner of the review:
+   the app's start,
+   the existing refused child's retry,
+   or the first mate's start for an exact effect or unread proof;
+   unread proof beside a review the wake already names adds no second instruction.
    A refusal the app cannot get past, such as a standing direction to wait for a model,
    is one task note from the catalog (`recordNoteCarefulReviewNotStarted`, which names no cause; the cause rides the wake) and a `careful-review-refused` wake handing the first mate the start.
 2. **A review is started** - by the first mate's `spawn_crewmate` with `review_of` naming the builder and the user's original words (no new tool,
