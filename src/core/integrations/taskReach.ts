@@ -239,9 +239,13 @@ export class TaskReachGate {
 
   /** The actions a list or show names to this caller: only the ones its task was given. */
   given(row: Row, caller?: IntegrationCaller): readonly IntegrationActionSpec[] {
-    return caller
-      ? row.connection.actions.filter((spec) => this.listed(caller, row, spec))
-      : row.connection.actions;
+    if (!caller || caller.kind !== "task") return row.connection.actions;
+    // The mark and the entry are read once for the whole list, not once per action.
+    const marked = this.marked(row);
+    if (marked === false) return row.connection.actions;
+    if (marked === "unread") return [];
+    const entry = this.entryOf(caller.taskId, row);
+    return entry ? row.connection.actions.filter((spec) => covers(entry, spec)) : [];
   }
 
   /** What a row's view carries of only tasks given it. */
