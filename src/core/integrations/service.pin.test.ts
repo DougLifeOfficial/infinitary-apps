@@ -4,6 +4,8 @@ import type { IntegrationAllowance, IntegrationAsk } from "@shared/writeAsk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { DELIVERY_WORDS } from "../orchestrator/deliveryWakes";
+import { writeAnsweredFacts } from "../orchestrator/integrationAsks";
 import type { IntegrationAskStore } from "./askStore";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { mcpService } from "./providers/mcp/runs";
@@ -72,7 +74,9 @@ function memoryAsks(): IntegrationAskStore & { kept: Map<string, IntegrationAsk>
 }
 
 // What the place completed before it asked, as Google's partial changes are.
-const COMPLETED = "The draft was already created.";
+const COMPLETED = "The draft was already created";
+// What the place's own text carries that a kept key would hide.
+const SENTINEL = "key-9f2c41";
 
 function setup(whileNaming?: () => void, askingBack?: () => void) {
   const calls: string[] = [];
@@ -98,6 +102,7 @@ function setup(whileNaming?: () => void, askingBack?: () => void) {
     remove: async (id) => {
       removed.push(id);
     },
+    redact: (text) => text.replaceAll(SENTINEL, "[hidden]"),
     // Where a pending approval's wording is read, so a pin saved meanwhile can be observed.
     scopeWords: async () => {
       whileNaming?.();
@@ -113,7 +118,7 @@ function setup(whileNaming?: () => void, askingBack?: () => void) {
             message: "Send this to the whole team?",
             options: [{ value: "yes", label: "Yes" }],
             state: "q-1",
-            ran: COMPLETED,
+            ran: `${COMPLETED} (${SENTINEL}).`,
           },
         };
       }
@@ -367,6 +372,8 @@ describe("a pin saved while the place is answering", () => {
     expect(answer.refused).toBe("refused");
     expect(answer.text).toContain("pinned to tasks running on Dinkcrew");
     expect(answer.text).toContain(COMPLETED);
+    expect(answer.text).not.toContain(SENTINEL);
+    expect(answer.text.startsWith("Partly run:")).toBe(true);
     expect(answer.confirm).toBeUndefined();
     expect(asks.kept.size).toBe(0);
   });
@@ -384,7 +391,14 @@ describe("a pin saved while the place is answering", () => {
     const sent = await service.sendAsk("t-laptop", first.asking as string, "once");
     expect(calls).toHaveLength(1);
     expect(JSON.stringify(sent.outcome)).toContain("pinned to tasks running on Dinkcrew");
-    expect(JSON.stringify(sent.outcome)).toContain(COMPLETED);
+    expect(sent.outcome).toMatchObject({ kind: "unknown" });
+    const heard = DELIVERY_WORDS["write-answered"](
+      writeAnsweredFacts(first.asking as string, sent),
+      {},
+    );
+    expect(heard).toContain(COMPLETED);
+    expect(heard).not.toContain(SENTINEL);
+    expect(heard).not.toMatch(/sent nothing|ask again|call it again/);
     expect(asks.kept.size).toBe(0);
   });
 

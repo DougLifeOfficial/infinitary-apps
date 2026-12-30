@@ -1011,7 +1011,12 @@ export class IntegrationsService {
       // A pin saved while the call ran refuses the question before any card can
       // carry it; what the call completed before asking is still named.
       const late = called.confirm && this.useOn.refused(caller, row);
-      if (late) return { answer: namingRan(late, called.confirm?.ran, name) };
+      if (late) {
+        const partly = namingRan(late, called.confirm?.ran);
+        // A completed part leaves the outcome unknown to a click: it never reads as sent nothing.
+        const answer = { ...partly, text: redact(partly.text) };
+        return partly === late ? { answer } : { answer, unknown: true };
+      }
       // The place's question goes to the captain alone, kept in the ask until an answer read now would go.
       if (called.confirm) {
         const { message, question } = called.confirm;

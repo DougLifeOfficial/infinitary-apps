@@ -1,6 +1,7 @@
 import type { IntegrationView } from "@shared/integrations";
 import type { InvokeResponse } from "@shared/ipc";
 import type { DeviceSignIns } from "@shared/signIns";
+import type { ProjectView } from "@shared/tasks";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import * as m from "../../src/shared/i18n/messages.generated";
@@ -44,17 +45,28 @@ const MINI: DeviceSignIns = {
 test("Use on draws no computer field against a home without canPin, and its save names no onlyOn", async () => {
   await openSize();
   const home = freshHome();
+  const wallet: ProjectView = {
+    id: "project-wallet",
+    key: "WAL",
+    name: "wallet",
+    repo: null,
+    archived: false,
+    counts: { needsYou: 0, waitingOnYou: 0, open: 0, active: 0, doneRecent: 0 },
+  };
+  let kept: string[] | null | undefined;
   const bridge = fakeBridge({
     ...home,
     "inf:integrations:list": {
       ...(home["inf:integrations:list"] as InvokeResponse<"inf:integrations:list">),
       integrations: [NOTES],
     },
+    "inf:projects:list": [wallet],
     "inf:devices:shown": { shown: true },
     "inf:devices:sign-ins": [MINI],
     "inf:integrations:configure": (_id, patch) => {
       if ("onlyOn" in patch) throw new Error("This home does not know onlyOn.");
-      return { integrations: [NOTES], addable: [] };
+      kept = "useOn" in patch ? patch.useOn : undefined;
+      return { integrations: [{ ...NOTES, useOn: kept ?? undefined }], addable: [] };
     },
   });
   await openWindow(bridge);
@@ -69,9 +81,17 @@ test("Use on draws no computer field against a home without canPin, and its save
     .toBeGreaterThan(0);
   expect(page.getByLabelText(m.settingsIntegrationsOnlyOnLabel()).elements()).toHaveLength(0);
 
+  await userEvent.click(page.getByRole("radio", { name: m.projectsPickerSelected() }));
+  await userEvent.click(page.getByRole("checkbox", { name: new RegExp(wallet.name) }));
   await userEvent.click(page.getByRole("button", { name: m.projectsPickerSave(), exact: true }));
   await expect.poll(() => bridge.requests("inf:integrations:configure").length).toBe(1);
-  const [request] = bridge.requests("inf:integrations:configure");
-  expect(request?.[0]).toBe("mcp-notes");
-  expect(Object.keys(request?.[1] ?? {})).toEqual(["useOn"]);
+  expect(bridge.requests("inf:integrations:configure")[0]).toEqual([
+    "mcp-notes",
+    { useOn: [wallet.id] },
+  ]);
+  expect(kept).toEqual([wallet.id]);
+  await expect.poll(() => document.querySelector('[data-use-on="Notes"]')).toBeNull();
+  await expect
+    .poll(() => document.querySelector('[data-integration-row="mcp-notes"] [data-use-on-tag]'))
+    .not.toBeNull();
 });

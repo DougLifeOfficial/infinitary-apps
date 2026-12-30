@@ -12,17 +12,13 @@ export function listedAction(spec: IntegrationActionSpec, rule: string): Record<
   return { name: spec.name, rule, ...(required.length > 0 ? { required } : {}) };
 }
 
-/** A refusal that lands after the place already completed part of an action still says so, so the caller never repeats it. */
-export function namingRan<T extends { text: string }>(
-  refusal: T,
-  ran: string | undefined,
-  name: string,
-): T {
+/** A refusal that lands after the place completed part of an action says so, and that only the rest was refused. */
+export function namingRan<T extends { text: string }>(refusal: T, ran: string | undefined): T {
   // i18n-exempt: words served to the crew, which stay English
   return ran
     ? {
         ...refusal,
-        text: `${refusal.text} ${ran} Do not repeat that part; read ${name} to check what happened first.`,
+        text: `Partly run: ${ran} Only the rest was refused: ${refusal.text.replace(/^Not run:\s*/, "")}`,
       }
     : refusal;
 }
