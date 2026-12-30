@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
@@ -26,6 +27,7 @@ import {
   carefulReviewChoice,
   FIRST_READY,
   REFUSAL_WAKE,
+  recoveryWords,
   SECOND_READY,
 } from "./scenarios/carefulReviewChoice";
 
@@ -330,19 +332,31 @@ test("a ready report's review that waits on a directed model refuses once, for t
   expect(refusalWakes()[0]).toContain(head.slice(0, 7));
   expect(await notesOf(builder.id)).not.toContainEqual(waitingOn(STALE_REVIEWER));
 
-  // 4. The first mate's scripted retry names the usual model itself, as the
-  //    wake tells it to; the wait itself asks the first mate to let the
-  //    captain choose, not to override the direction. The review starts at the
-  //    reported commit with the builder's own words.
+  // The sole wake carries the current offer's model, so a stale wake cannot pair with the current note.
+  expect(refusalWakes()[0]).toContain(CURRENT_REVIEWER.id);
+  expect(refusalWakes()[0]).not.toContain(STALE_REVIEWER.id);
+
+  // 4. The wait left no review. The scripted first mate's answer to the wake
+  //    is held until now; it names the usual model itself, a decision of this
+  //    fixture (the wake asks the first mate to let the captain choose). Its
+  //    review starts at the reported commit and carries the first mate's own
+  //    words as its verbatim words, the builder's only in the basis section.
+  await expect.poll(() => launched.mockProvider?.heldThreadAnswers(), { timeout: 60_000 }).toBe(1);
+  expect(await reviewsOf()).toHaveLength(0);
+  launched.mockProvider?.releaseThreadAnswer();
   const review = await boardRow((task) => task.reviewOf === builder.id);
   await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  const ownWords = JSON.stringify(`${USER_WORDS_PRECEDENCE}\n${recoveryWords(builder.key)}`).slice(
+    1,
+    -1,
+  );
   await expect
     .poll(() =>
       (launched.mockProvider?.requestBodies() ?? []).some(
         (body) =>
           body.includes(REVIEW_BRIEF_OPENING) &&
           body.includes(`head ${head}`) &&
-          body.includes(`${SPAWN_PROMPT_MARKER} ${CHOICE_TITLE}`),
+          body.includes(ownWords),
       ),
     )
     .toBe(true);

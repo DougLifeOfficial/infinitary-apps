@@ -12,9 +12,10 @@ import { calledTool, sinceLastUser } from "../providerRequest";
 /**
  * A Careful builder whose app-started review waits on a model a standing
  * direction names. The builder reports twice at one commit; the first mate's
- * stand-in answers the app's refusal wake by asking for the review on the
- * usual model with an explicit override, which is what that wake tells it to
- * do.
+ * stand-in answers the app's refusal wake, once the journey releases it,
+ * by asking for the review on the usual model with an explicit override.
+ * That override is this fixture's own decision: the wake asks the first mate
+ * to let the captain choose a model, not to override the standing direction.
  */
 
 export const CHOICE_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with a waiting review`;
@@ -45,6 +46,9 @@ export const SECOND_READY = {
   report: "The second meter fix is committed and ready for its Careful review.",
 } as const;
 
+/** The words the scripted first mate gives the review it asks for, which the review's own brief carries. */
+export const recoveryWords = (key: string) => `start the review of ${key} on the usual model`;
+
 /** The model the scripted first mate's retry names, which the usual rules serve. */
 export const RETRY_MODEL = "fm-mock/mock-1";
 
@@ -62,14 +66,15 @@ function firstmateMove({
     latestUserTail.match(
       new RegExp(`${REFUSAL_WAKE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\S+) `),
     )?.[1] ?? "missing";
+  // Held until the journey releases it, so the journey can see the wait with no review filed first.
   return {
-    calls: [
+    threadHeld: [
       {
         name: "spawn_crewmate",
         args: {
           title: "Review the meter fix",
           goal: "The meter fix is reviewed.",
-          user_words: `start the review of ${key} on the usual model`,
+          user_words: recoveryWords(key),
           shape: { review_of: key, override_model_id: RETRY_MODEL },
         },
       },

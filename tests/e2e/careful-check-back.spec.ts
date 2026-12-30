@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
 import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
 import { carefulUnreviewedText } from "../../src/core/orchestrator/reportWakes";
@@ -236,6 +237,11 @@ test("a Careful builder's reports while its work runs start no review; its next 
     const ready = await sortedReport(builder.id, READY_STEP.report, last);
     expect(ready.map((row) => row.model)).toEqual([CAREFUL_RULE]);
     expect(ready[0]?.wake).toContain(startNow(last));
+    // The app files this review with the builder's own words as its verbatim words; the basis
+    // section repeats them, so only the words block under the precedence line tells them apart.
+    const builderWords = JSON.stringify(
+      `${USER_WORDS_PRECEDENCE}\n${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}`,
+    ).slice(1, -1);
     const review = await boardRow((task) => task.reviewOf === builder.id);
     await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
     await expect
@@ -244,7 +250,7 @@ test("a Careful builder's reports while its work runs start no review; its next 
           (body) =>
             body.includes(REVIEW_BRIEF_OPENING) &&
             body.includes(`head ${last}`) &&
-            body.includes(`${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}`),
+            body.includes(builderWords),
         ),
       )
       .toBe(true);
