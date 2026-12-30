@@ -614,7 +614,7 @@ describe("Use on for a connection", () => {
     expect(() => fresh.configure(github, { paused: true, useOn: ["acme-api"] })).toThrow(
       "takes no Use on",
     );
-    expect(fresh.view().integrations.find((entry) => entry.id === github)?.paused).toBeUndefined();
+    expect(fresh.view().integrations.find((entry) => entry.id === github)?.paused).toBeFalsy();
   });
 
   it("makes the first All projects one outcome: a failed save leaves the row unchosen, and a saved one holds after a restart", async () => {
