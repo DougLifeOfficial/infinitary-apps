@@ -5,6 +5,7 @@ import type {
 } from "../../src/core/integrations/binding";
 import { mcpService } from "../../src/core/integrations/providers/mcp/runs";
 import { IntegrationsService } from "../../src/core/integrations/service";
+import type { IntegrationsServiceOptions } from "../../src/core/integrations/serviceTypes";
 import { IntegrationSettingsStore } from "../../src/core/integrations/store";
 import { memoryAsks } from "./memoryIntegrationAsks";
 import { memoryReach } from "./memoryTaskReach";
@@ -30,6 +31,11 @@ export const ADDRESS = "https://notes.work.example/mcp";
 export function taskReachService(
   projects: Record<string, string | null> = {},
   clock: { t: number } = { t: Date.now() },
+  /** A real record to keep entries and read projects from, in place of the in-memory ones. */
+  record?: {
+    reach: IntegrationsServiceOptions["reach"];
+    projectOf: (taskId: string) => string | null;
+  },
 ) {
   const root = scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
@@ -65,8 +71,8 @@ export function taskReachService(
   const service = new IntegrationsService({
     bindings: [binding],
     store: new IntegrationSettingsStore(root),
-    projectOf: (taskId) => projects[taskId] ?? "home-site",
-    reach: held.host,
+    projectOf: record?.projectOf ?? ((taskId) => projects[taskId] ?? "home-site"),
+    reach: record?.reach ?? held.host,
     asks: asks.store,
     now: () => clock.t,
   });
