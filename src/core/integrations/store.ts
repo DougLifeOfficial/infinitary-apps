@@ -480,7 +480,8 @@ export class IntegrationSettingsStore {
    * not named here came in under an add, and is unchosen unless a saved list
    * says otherwise, whether the record has no entry for it, an `unread` one or
    * cannot be read. Undefined when no add is running, or when the file cannot
-   * be read, which protects no connection. An add that did not succeed can leave
+   * be read, which protects no connection. It names ids, so a replacement that
+   * reuses a listed id reads as established. An add that did not succeed can leave
    * the file after its door ends; it is dropped once no entry is owed, not
    * once every first choice is saved.
    */
@@ -495,7 +496,7 @@ export class IntegrationSettingsStore {
     }
   }
 
-  /** Writes the list whole, or with nothing to say (`undefined`) once no add is waiting on a first choice. */
+  /** Writes the list whole, or with nothing to say (`undefined`) once no entry is owed. */
   writeUseOnPending(before: readonly string[] | undefined): void {
     this.writeFile(USE_ON_PENDING_FILE, before ? { before: [...before] } : {});
   }

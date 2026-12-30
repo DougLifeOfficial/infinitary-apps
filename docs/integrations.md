@@ -144,15 +144,15 @@ A list that cannot be read is treated as no list, so a connection saved before a
 If that entry could not be written and the row could not be taken back out,
 nothing but the list says the row is new,
 and an unreadable list then leaves it as any saved connection:
-this is the one case where a new row can read as All projects on this build, and it holds only when the list is damaged as well.
+this is a case where a new row can read as All projects on this build.
+The list names connection ids, not row instances, so a readable list protects only the exact row it left out: a replacement that reuses a listed id reads as established.
 A version with Use on but without this part ignores the list and reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`),
 so it serves nothing on that row while the entry stands.
 The provider saves a connection before its entry is written,
 so until the entry is written,
 and for good if it never can be,
 that version reads the row as All projects;
-this build does not,
-while the list or the entry is readable.
+this build does not while the list or the entry is readable.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),
