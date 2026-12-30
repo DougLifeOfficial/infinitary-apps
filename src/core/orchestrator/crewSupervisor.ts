@@ -1301,7 +1301,6 @@ export class CrewSupervisor {
         watch: (taskId, event) => this.holdRules.watchPlanned(taskId, event),
       },
       now: () => this.now(),
-      ...(this.options.integrations?.reach ? { reach: this.options.integrations.reach } : {}),
     };
   }
 

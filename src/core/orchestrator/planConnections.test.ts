@@ -14,8 +14,8 @@ function hostOf(
   return {
     options: {
       tasks: { get: () => ({ delivery: { requiredActionOffer: { chain: { parts } } } }) },
+      integrations: { reach: { give } },
     },
-    reach: { give },
   } as unknown as PlanStartHost;
 }
 const filed = ["docs", "database"].map((id) => ({

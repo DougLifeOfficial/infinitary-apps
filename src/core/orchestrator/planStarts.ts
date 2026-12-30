@@ -2,7 +2,6 @@ import { ANYTHING_ELSE_ANSWER } from "@shared/cards";
 import { isAnswerPart, type PlanChange, type PlanEvent, type PlanPart } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
 import { appTool, seatTool } from "../axi/appToolWords";
-import type { TaskReachGate } from "../integrations/taskReach";
 import { CardRefusedError } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import {
@@ -35,7 +34,7 @@ export { keepPlanSteps } from "../tasks/planSteps";
  * call never came.
  */
 export type PlanStartHost = {
-  options: Pick<CrewSupervisorOptions, "tasks" | "repos">;
+  options: Pick<CrewSupervisorOptions, "tasks" | "repos" | "integrations">;
   cards: Pick<CardService, "newestResolutionForTask" | "holdStepsForTurn">;
   intake: Pick<TaskIntake, "plan" | "announcePlanned" | "closeUnhandled" | "dropTask">;
   /** The captain's pending Starts (`HostOps.pendingStarts`), and ending one without a start. */
@@ -48,8 +47,6 @@ export type PlanStartHost = {
     watch(taskId: string, event: PlanEvent): { ok: boolean; text: string };
   };
   now: () => number;
-  /** Gives a started part's task the connections its plan declared (`TaskReachGate.give`). */
-  reach?: Pick<TaskReachGate, "give">;
 };
 
 /** Why Automation cannot watch for a plan part's outside event (`HoldRules.eventRefusal`). */
@@ -234,7 +231,7 @@ export function giveDeclared(
     if (entry.kind !== "part") continue;
     for (const declared of chain?.parts.find((part) => part.id === entry.id)?.connections ?? []) {
       try {
-        host.reach?.give({
+        host.options.integrations?.reach?.give({
           taskId: entry.task.id,
           connection: declared.connection,
           actions: declared.actions,
