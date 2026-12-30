@@ -4,7 +4,11 @@
 the ids of the connections there were when the first of any overlapping adds began,
 saved before it saves anything (`docs/integrations.md`,
 "Use on").
-A connection that takes Use on, is not a panel's offer and is not in the list came in under that add and is unchosen until the captain chooses, whether `use-on.json` holds no entry for it, an `unread` one or cannot be read; a saved list for it is the choice and wins.
+A connection that takes Use on,
+is not a panel's offer and is not in the list came in under that add and is unchosen until the captain chooses,
+whether `use-on.json` holds no entry for it,
+an `unread` one or cannot be read;
+a saved list for it is the choice and wins.
 When the add has finished and no such connection is owed an entry in `use-on.json` (each has its `unchosen` entry, a saved choice, or is gone), the file is written as `{}`.
 The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot.
 The captain's All projects for such a connection saves its `unchosen` entry first where it holds anything else,

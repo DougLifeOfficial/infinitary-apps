@@ -117,7 +117,13 @@ so it is unchosen when `use-on.json` holds no entry for it or an `unread` one, o
 through an interruption,
 a failed write and a restart;
 a saved list for it is the captain's choice and wins.
-The door then marks each row that appeared while it ran, once each, with the `unchosen` entry, before the first view that shows the row is pushed, and drops the list once no row is owed an entry: a row that has its entry, has a saved choice or has gone needs none.
+The door then marks each row that appeared while it ran,
+once each,
+with the `unchosen` entry,
+before the first view that shows the row is pushed,
+and drops the list once no row is owed an entry:
+a row that has its entry,
+has a saved choice or has gone needs none.
 A panel's offer is never marked.
 If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
 A row whose removal also fails stays saved and unchosen: the list is kept, and the refusal says so.
