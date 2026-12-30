@@ -250,7 +250,6 @@ test("a Careful builder's reports while its work runs start no review; its next 
     // the three before it, by a wake or its crew status, and one review stands.
     const served = servedToFirstmate();
     expect(served.some((segment) => segment.includes(startNow(last)))).toBe(true);
-    expect(served.some((segment) => segment.includes(reviewWaits(last)))).toBe(true);
     for (const earlier of [first, second, third]) {
       expect(served.filter((segment) => segment.includes(startNow(earlier)))).toEqual([]);
       expect(served.filter((segment) => segment.includes(reviewWaits(earlier)))).toEqual([]);

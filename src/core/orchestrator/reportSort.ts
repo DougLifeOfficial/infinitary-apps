@@ -542,7 +542,7 @@ function sortRows(facts: ReportSortFacts): ReportSortResult {
       wake: true,
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason:
-        "its recorded proof waits for an independent reader and no review of it is open; the first mate starts one.",
+        "its recorded proof waits for an independent reader and no review of it is open; the first mate starts one when the app starts none.",
     };
   }
   if (facts.carefulUnreviewed && !workStillRuns(facts)) {

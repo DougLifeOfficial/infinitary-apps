@@ -846,7 +846,8 @@ export class CrewFacts {
    * the context block: the reviewer's own row names the builder; a builder
    * has a review open, a verdict short of a pass, or a pass. Careful work
    * committed with no review open and no pass covering it waits for the
-   * review only the first mate starts (INF-7116 fix 3), unless its newest
+   * review the app starts on the builder's ready report, or the first mate for an
+   * exact effect or a refused start (INF-7116 fix 3), unless its newest
    * report said its work still runs (INF-11989); beyond that, what each
    * care asks is the care runbook's.
    */

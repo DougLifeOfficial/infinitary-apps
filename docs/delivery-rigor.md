@@ -779,9 +779,11 @@ The host never infers a stop from a wait on the captain and keeps no round count
    It starts when that version owes its review with no exact effect, no refused review start waiting, no stop that sent the task to the backlog and no check-back or closing words while its work runs.
    It runs from the report's sort and from a report whose ask the relay already woke the first mate for.
    Unread proof on a report whose work still runs keeps row 0d: the first mate starts that reader, and the wake leaves the Careful sentence out.
-   The offer is checked again after routing, before the review is filed, so a stop,
-   a newer version or a review a first mate's ask filed first leaves it unfiled and silent (`ReviewOfferSuperseded`, `ReviewAlreadyOpen`);
+   The offer is the ready report itself, checked again after routing, before the review is filed,
+   so a stop, a later report (even at the same version, such as a check-back), a newer version or a review a first mate's ask filed first
+   leaves it unfiled and silent (`ReviewOfferSuperseded`, `ReviewAlreadyOpen`);
    whichever ask comes second gets "already has a review open".
+   A relayed ask's wake, sent before the report's version is read, claims no start, and a refusal of an offer that no longer stands is silent.
    A refusal the app cannot get past, such as a standing direction to wait for a model,
    is one task note from the catalog (`recordNoteCarefulReviewNotStarted`) and a `careful-review-refused` wake handing the first mate the start.
 2. **A review is started** - by the first mate's `spawn_crewmate` with `review_of` naming the builder and the user's original words (no new tool,

@@ -534,7 +534,18 @@ export class ReportSorting {
       ...(task.explicitCall === undefined ? {} : { call: task.explicitCall }),
     };
     this.core.options.tasks.readProjection(() => {
-      const { wake, stall, recoveryWays } = this.reportWake(task, report, turn, declared, true);
+      const parts = this.reportWake(task, report, turn, declared, true);
+      const { stall, recoveryWays } = parts;
+      // The version this report names is read only at the turn's end, so the
+      // relay promises no review: the start is the host's, made on a ready
+      // offer it checks then, and its outcome wakes the first mate itself.
+      const wake: TypedWake =
+        parts.wake.facts.kind === "report"
+          ? {
+              ...parts.wake,
+              facts: { ...parts.wake.facts, carefulUnreviewed: undefined },
+            }
+          : parts.wake;
       if (this.core.bypassesSupervision(task.id)) {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
         return;
@@ -622,11 +633,15 @@ export class ReportSorting {
       workStillRuns(facts)
     )
       return;
-    void this.startCarefulReview(taskId, owed.head);
+    // The offer is this report: a later one, even at the same version, such
+    // as one naming a check-back, supersedes it.
+    const reportAt = this.core.options.tasks.lastReportEntries(taskId).at(-1)?.at;
+    void this.startCarefulReview(taskId, owed.head, reportAt);
   }
 
   /** Whether the ready report's version still owes its review to a task that is open and not stopped. */
-  private offerStands(taskId: string, head: string): boolean {
+  private offerStands(taskId: string, head: string, reportAt: number | undefined): boolean {
+    if (this.core.options.tasks.lastReportEntries(taskId).at(-1)?.at !== reportAt) return false;
     const record = this.core.options.tasks.get(taskId);
     if (!record || TaskService.isClosed(record) || record.backlogSince != null) return false;
     const owed = this.core.ladder.carefulUnreviewed(record);
@@ -643,9 +658,14 @@ export class ReportSorting {
    * handing the first mate the start, which the report's wake said the app
    * would make.
    */
-  private async startCarefulReview(taskId: string, head: string): Promise<void> {
+  private async startCarefulReview(
+    taskId: string,
+    head: string,
+    reportAt: number | undefined,
+  ): Promise<void> {
     const builder = this.core.options.tasks.get(taskId);
     if (!builder || TaskService.isClosed(builder)) return;
+    const stands = () => this.offerStands(taskId, head, reportAt);
     try {
       await this.core.intake.commissionReview(
         {
@@ -653,12 +673,15 @@ export class ReportSorting {
           title: `Review: ${builder.title}`,
           intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
           ...(builder.repoId ? { repoId: builder.repoId } : {}),
-          host: { head, stands: () => this.offerStands(taskId, head) },
+          host: { head, stands },
         },
         builder.id,
       );
     } catch (caught) {
       if (caught instanceof ReviewAlreadyOpen || caught instanceof ReviewOfferSuperseded) return;
+      // A refusal of an offer a stop, a later report or a review the first
+      // mate filed has since replaced is nobody's to recover.
+      if (!stands()) return;
       const reason = caught instanceof Error ? caught.message : String(caught);
       const record = this.core.options.tasks.get(taskId);
       if (!record) return;

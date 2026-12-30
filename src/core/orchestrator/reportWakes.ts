@@ -24,6 +24,7 @@ import type { UnheardReports } from "../tasks/unheardReports";
 import {
   type CarefulReviewOwed,
   effectList,
+  heldNext,
   type UnstartedReview,
   unstartedReviewWords,
 } from "./carefulReview";
@@ -454,7 +455,7 @@ export function carefulUnreviewedText(
     : `committed at ${head}, and no passed review covers that version`;
   // i18n-exempt: served to the first mate in a report wake, stays English
   if (owed.held)
-    return ` It is Careful work ${work} and no review of the task is ${unstarted ? "reading it" : "open"}, but this report names a check-back or closes a turn while the builder's work still runs, so the builder is not done with that version. The app starts no review now: the builder's next report without a check-back starts it${unstarted ? `, and you start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}.`;
+    return ` It is Careful work ${work} and no review of the task is ${unstarted ? "reading it" : "open"}, but this report names a check-back or closes a turn while the builder's work still runs, so the builder is not done with that version. The app starts no review now: ${heldNext(owed, unstarted)}.`;
   // i18n-exempt: served to the first mate in a report wake, stays English
   return unstarted
     ? ` It is Careful work ${work} and no review of the task is reading it: ${unstartedReviewWords(unstarted)}.`
