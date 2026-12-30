@@ -787,7 +787,12 @@ The host never infers a stop from a wait on the captain and keeps no round count
    `ReviewAlreadyOpen`);
    whichever ask comes second gets "already has a review open".
    The checkout is read once, before the model choice and routing, and must be the reported version then; a commit after that read is a newer version a later report offers.
-   A relayed ask's wake, sent before the report's version is read, says nothing of the review owed; after the version is read, an exact effect's review or a refused one to start is handed to the first mate once, without the ask.
+   A relayed ask's wake,
+   sent before the report's version is read,
+   says nothing of the review owed;
+   after the version is read,
+   an exact effect's review or a refused one to start is handed to the first mate once,
+   without the ask.
    A counted report call, a stop, a check-back or any open review of the builder ends the offer; a refusal of an offer that no longer stands is silent.
    A refusal the app cannot get past, such as a standing direction to wait for a model,
    is one task note from the catalog (`recordNoteCarefulReviewNotStarted`) and a `careful-review-refused` wake handing the first mate the start.
