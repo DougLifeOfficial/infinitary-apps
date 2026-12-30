@@ -197,7 +197,7 @@ export class ConnectionUseOnGate {
   }
 
   /** The saved pin of a connection id, read from the saved record alone, so a recheck after an await reads no connections. */
-  pinOfId(id: string): string | undefined {
+  private pinOfId(id: string): string | undefined {
     const pin = this.options.store.readUseOn()?.[`${USE_ON_PIN_PREFIX}${id}`];
     return Array.isArray(pin) ? pin[0] : undefined;
   }
