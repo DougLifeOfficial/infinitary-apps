@@ -529,6 +529,7 @@
   "recordNoteAwayCopyRemovedNothing": "La copie de travail que cette tâche a laissée sur {computer} y est supprimée ; elle ne contenait rien de jamais fusionné",
   "recordNoteAwayCopyRemovedSaved": "La copie de travail que cette tâche a laissée sur {computer} y est supprimée ; ce qu’elle contenait de jamais fusionné reste enregistré {here} sous {ref}",
   "recordNoteCarefulReviewNotStarted": "l’app n’a pas pu lancer la revue attentive de la version {at} : {reason}",
+  "recordNoteCarefulReviewWaiting": "l'app n'a pas pu lancer la revue attentive de la version {at} : une consigne permanente dit d'attendre {model}, qui ne peut pas relire pour l'instant",
   "recordNoteCrewAnotherComputer": "un autre ordinateur",
   "recordNoteCrewAnsweredAskAgain": "a répondu « redemander » à {tool} pour l’équipier : l’appel restait sans réponse depuis {waited}",
   "recordNoteCrewAnsweringAgain": {

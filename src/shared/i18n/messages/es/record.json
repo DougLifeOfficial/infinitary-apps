@@ -529,6 +529,7 @@
   "recordNoteAwayCopyRemovedNothing": "La copia de trabajo que esta tarea dejó en {computer} se eliminó allí; no contenía nada sin fusionar",
   "recordNoteAwayCopyRemovedSaved": "La copia de trabajo que esta tarea dejó en {computer} se eliminó allí; lo que contenía sin fusionar sigue guardado {here} en {ref}",
   "recordNoteCarefulReviewNotStarted": "la app no pudo iniciar la revisión cuidadosa de la versión {at}: {reason}",
+  "recordNoteCarefulReviewWaiting": "la app no pudo iniciar la revisión cuidadosa de la versión {at}: una indicación permanente dice esperar a {model}, que ahora no puede revisar",
   "recordNoteCrewAnotherComputer": "otra computadora",
   "recordNoteCrewAnsweredAskAgain": "respondió «volver a preguntar» a {tool} en nombre del tripulante: llevaba {waited} sin respuesta",
   "recordNoteCrewAnsweringAgain": {

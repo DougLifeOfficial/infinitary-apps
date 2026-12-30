@@ -543,6 +543,7 @@
   "recordNoteAwayCopyRemovedNothing": "Pracovní kopie, kterou tento úkol nechal na {computer}, je tam odstraněna; nebylo v ní nic nesloučeného",
   "recordNoteAwayCopyRemovedSaved": "Pracovní kopie, kterou tento úkol nechal na {computer}, je tam odstraněna; co v ní nikdy nebylo sloučeno, zůstává uloženo {here} v {ref}",
   "recordNoteCarefulReviewNotStarted": "aplikace nemohla spustit pečlivé posouzení verze {at}: {reason}",
+  "recordNoteCarefulReviewWaiting": "aplikace nemohla zahájit pečlivou kontrolu verze {at}: stálý pokyn říká počkat na {model}, který teď nemůže kontrolovat",
   "recordNoteCrewAnotherComputer": "jiný počítač",
   "recordNoteCrewAnsweredAskAgain": "za člena posádky odpověděl na {tool} „zeptat se znovu“: po dobu {waited} neměl žádnou odpověď",
   "recordNoteCrewAnsweringAgain": {

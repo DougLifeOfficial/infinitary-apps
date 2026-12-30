@@ -56,6 +56,16 @@ export class ReviewAlreadyOpen extends Error {}
  */
 export class ReviewOfferSuperseded extends Error {}
 
+/** A standing direction says to wait for a model that cannot review now; `model` names it for the person's note. */
+export class ReviewWaitRefused extends Error {
+  constructor(
+    message: string,
+    readonly model: string,
+  ) {
+    super(message);
+  }
+}
+
 /** The ready report an app start answers: its version, and whether it still stands. */
 export type HostReviewOffer = { head: string; stands: () => boolean };
 
@@ -258,8 +268,10 @@ export class IntakeReviews {
       throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
     }
     if (pick?.mode === "wait") {
-      throw new Error(
+      throw new ReviewWaitRefused(
+        // i18n-exempt: served to the first mate in the refusal wake
         `${NOTHING_SPAWNED} A standing direction calls for ${pick.name} to review ${handle} and says to wait for it, and it cannot review now: ${pick.why}. Ask the captain whether to wait, such as until its allowance comes back, or to review on another model: the same call with override_model_id naming a model by its key, such as ${pick.usual ?? "one they choose"}, starts it on that model.`,
+        pick.name,
       );
     }
     const shape = pick ? { ...leveled, review_model: pick.key } : leveled;

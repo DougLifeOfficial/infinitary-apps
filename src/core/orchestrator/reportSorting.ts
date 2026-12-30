@@ -13,7 +13,7 @@ import { ciFactOf } from "./ciFact";
 import type { CrewCore } from "./crewCore";
 import { leavesTaskAsItWas } from "./crewFacts";
 import type { RelayWoken, TaskRuntime } from "./crewRuntime";
-import { ReviewAlreadyOpen, ReviewOfferSuperseded } from "./intakeReviews";
+import { ReviewAlreadyOpen, ReviewOfferSuperseded, ReviewWaitRefused } from "./intakeReviews";
 import {
   type IdleRule,
   type ReportSortFacts,
@@ -537,13 +537,11 @@ export class ReportSorting {
       const parts = this.reportWake(task, report, turn, declared, true);
       const { stall, recoveryWays } = parts;
       // The version this report names is read only at the turn's end, so the
-      // relay promises no start the app has not read a version for. A review
-      // owed for an exact effect is the first mate's whatever the version, so
-      // its instruction still rides the relay.
-      const owed =
-        parts.wake.facts.kind === "report" ? parts.wake.facts.carefulUnreviewed : undefined;
+      // relay says nothing of the review owed: at the turn's end the app starts
+      // a plain version's, and a review it leaves to the first mate is handed
+      // over from the version read then (`handOffOwedReview`).
       const wake: TypedWake =
-        parts.wake.facts.kind === "report" && owed && owed.effects === undefined
+        parts.wake.facts.kind === "report"
           ? { ...parts.wake, facts: { ...parts.wake.facts, carefulUnreviewed: undefined } }
           : parts.wake;
       if (this.core.bypassesSupervision(task.id)) {
@@ -592,6 +590,7 @@ export class ReportSorting {
     // read only now, so the review it owes starts here either way.
     if (relayedAlready) {
       this.dispatchCarefulReview(task.id, facts);
+      this.handOffOwedReview(task, facts);
       return;
     }
     const { programPart } = facts;
@@ -633,23 +632,44 @@ export class ReportSorting {
       workStillRuns(facts)
     )
       return;
-    // The offer is this report: a later one, even at the same version, such
+    // The offer is this report call: a later one, even at the same version, such
     // as one naming a check-back, supersedes it.
-    const reportAt = this.core.options.tasks.lastReportEntries(taskId).at(-1)?.at;
-    void this.startCarefulReview(taskId, owed.head, reportAt);
+    const call = this.core.options.tasks.turns.reportCallsMade(taskId);
+    void this.startCarefulReview(taskId, owed.head, call);
+  }
+
+  /**
+   * What a relayed ask's wake could not say, from the version the report read:
+   * the review owed for an exact effect, or a refused review to start, is the
+   * first mate's. It names only that review, never the ask the relay carried.
+   */
+  private handOffOwedReview(task: TaskRuntime, facts: ReportSortFacts): void {
+    const owed = facts.carefulUnreviewed;
+    if (!owed || workStillRuns(facts)) return;
+    if (owed.effects === undefined && facts.unstartedReview === undefined) return;
+    this.core.hooks().notifyOp(
+      {
+        facts: {
+          kind: "careful-review-owed",
+          task: { id: task.id, title: task.title },
+          key: task.key || task.id,
+          owed,
+          ...(facts.unstartedReview ? { unstarted: facts.unstartedReview } : {}),
+        },
+      },
+      "crewmate-report",
+      task.id,
+    );
   }
 
   /** Whether the ready report's version still owes its review to a task that is open and not stopped. */
-  private offerStands(taskId: string, head: string, reportAt: number | undefined): boolean {
-    // A check-back sets `workRuns` when its call counts, before its report is
-    // recorded at the turn's end, so the live flag closes that gap.
+  private offerStands(taskId: string, head: string, call: number): boolean {
+    // A report call counts before its report is recorded at the turn's end,
+    // so the call count, not the record, tells a newer report from this one;
+    // `workRuns` is the same call's own reading of whether the work goes on.
+    if (this.core.options.tasks.turns.reportCallsMade(taskId) !== call) return false;
     if (this.core.tasks.get(taskId)?.workRuns) return false;
-    if (this.core.options.tasks.lastReportEntries(taskId).at(-1)?.at !== reportAt) return false;
-    // Any live review child, a refused one included, is already the review's owner.
-    const reviewed = this.core.options.tasks.graph
-      .children(taskId)
-      .some((child) => child.shape?.kind === "review" && !TaskService.isClosed(child));
-    if (reviewed) return false;
+    if (this.core.openReviewOf(taskId)) return false;
     const record = this.core.options.tasks.get(taskId);
     if (!record || TaskService.isClosed(record) || record.backlogSince != null) return false;
     const owed = this.core.ladder.carefulUnreviewed(record);
@@ -663,17 +683,14 @@ export class ReportSorting {
    * already open, the first mate's parallel ask having won the race, and an
    * offer a stop or a newer version replaced are the outcomes wanted, so
    * they say nothing. Any other refusal is one note on the task and a wake
-   * handing the first mate the start, which the report's wake said the app
-   * would make.
+   * handing the first mate the start. The checkout is read once, before the
+   * model choice and routing, and must be the reported version then; a
+   * commit made after that read is a newer version a later report offers.
    */
-  private async startCarefulReview(
-    taskId: string,
-    head: string,
-    reportAt: number | undefined,
-  ): Promise<void> {
+  private async startCarefulReview(taskId: string, head: string, call: number): Promise<void> {
     const builder = this.core.options.tasks.get(taskId);
     if (!builder || TaskService.isClosed(builder)) return;
-    const stands = () => this.offerStands(taskId, head, reportAt);
+    const stands = () => this.offerStands(taskId, head, call);
     try {
       await this.core.intake.commissionReview(
         {
@@ -693,9 +710,12 @@ export class ReportSorting {
       const reason = caught instanceof Error ? caught.message : String(caught);
       const record = this.core.options.tasks.get(taskId);
       if (!record) return;
+      // The recovery instructions ride the wake; the note says the cause in the person's language.
       this.core.options.tasks.note(
         record.id,
-        said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7), reason }),
+        caught instanceof ReviewWaitRefused
+          ? said("recordNoteCarefulReviewWaiting", { at: head.slice(0, 7), model: caught.model })
+          : said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7), reason }),
         { news: true },
       );
       this.core.hooks().notifyOp(

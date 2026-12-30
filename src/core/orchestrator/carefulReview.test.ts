@@ -250,34 +250,87 @@ describe("Careful work committed with no review open", () => {
     });
 
     /** An exact effect asked at HEAD, which no pass covers: the app starts no review for it. */
-    const askEffect = (b: Awaited<ReturnType<typeof builder>>) =>
+    const askEffect = (b: Awaited<ReturnType<typeof builder>>, at = HEAD) =>
       seedDelivery(b.h.tasks, b.taskId, {
         reviewVerdict: "pass",
         reviewSha: NEWER,
-        reviewCarrySha: HEAD,
+        reviewCarrySha: at,
         reviewedAt: Date.now() - HOUR,
-        validationHead: HEAD,
-        liveValidation: internalUploadAsked(HEAD, Date.now()),
+        validationHead: at,
+        liveValidation: internalUploadAsked(at, Date.now()),
       });
+    const ASK = "The upload is asked. Please steer the flush owner.";
+    const asks = (b: Awaited<ReturnType<typeof builder>>, from: number) =>
+      b.h.ops.slice(from).filter((line) => line.includes("Please steer the flush owner"));
+    const handoffs = (b: Awaited<ReturnType<typeof builder>>, from: number) =>
+      b.h.ops
+        .slice(from)
+        .filter((line) => line.includes("[fm-op] task ") && line.includes("Careful work"));
 
-    it("hands the first mate a relayed exact effect's review and files no child", async () => {
+    it("hands the first mate a relayed exact effect's review once, at the version read, and files no child", async () => {
       const b = await builder({ hostStarts: true });
       b.commit();
       askEffect(b);
       const ops = b.h.ops.length;
-      await b.reports("call", "The upload is asked. Please steer the flush owner.", {
-        needsFirstmate: "Steer the flush owner.",
-      });
+      await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
       await tick();
-      const asked = b.h.ops
-        .slice(ops)
-        .filter((line) => line.includes("Please steer the flush owner"));
-      expect(asked.length).toBeGreaterThan(0);
-      for (const line of asked) {
-        expect(line).toContain(START_NOW_EFFECT);
-        expect(line).not.toContain(START_NOW);
-      }
+      // One ask, which says nothing of a review; one handoff, which does not echo the ask.
+      expect(asks(b, ops).filter((line) => !line.includes("Careful work"))).toHaveLength(1);
+      expect(asks(b, ops)[0]).not.toContain("Careful work");
+      const owed = handoffs(b, ops);
+      expect(owed).toHaveLength(1);
+      expect(owed[0]).toContain(START_NOW_EFFECT);
+      expect(owed[0]).not.toContain("Please steer the flush owner");
       expect(reviewsOf(b)).toHaveLength(0);
+    });
+
+    it("names the version the report read, not an earlier cached one, in a relayed effect's handoff", async () => {
+      const b = await builder();
+      b.commit();
+      await b.reports("call", REPORT);
+      b.commit(NEWER);
+      askEffect(b, NEWER);
+      const ops = b.h.ops.length;
+      await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
+      const owed = handoffs(b, ops);
+      expect(owed).toHaveLength(1);
+      expect(owed[0]).toContain(`waits at ${NEWER.slice(0, 7)}`);
+      expect(owed[0]).not.toContain(HEAD.slice(0, 7));
+    });
+
+    it("hands a relayed ask's refused review to the first mate to start, with no second child", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const key = b.refusedReview();
+      vi.advanceTimersByTime(32 * HOUR);
+      const ops = b.h.ops.length;
+      await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
+      await tick();
+      const owed = handoffs(b, ops);
+      expect(owed).toHaveLength(1);
+      expect(owed[0]).toContain(`start ${key} when it can rather than filing another review`);
+      expect(reviewsOf(b)).toHaveLength(1);
+    });
+
+    // A later report call counts before its report is recorded at its turn's end.
+    it("files nothing for the old offer once a later report call counts, then one for the later report", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      const routing = holdRouting(1);
+      await b.report();
+      await vi.waitFor(() => expect(routing.reached()).toBe(1));
+      const turns = b.crewmate.promptCalls.length;
+      await b.h.supervisor.steer.steerCrewmate(b.taskId, "Say where the fix stands.");
+      await vi.waitFor(() => expect(b.crewmate.promptCalls).toHaveLength(turns + 1));
+      const onReport = b.h.specs.at(-1)?.onReport;
+      if (!onReport) throw new Error("Missing production report callback");
+      await onReport(REPORT, undefined, {});
+      routing.release();
+      await tick();
+      expect(reviewsOf(b)).toHaveLength(0);
+      expect(startNotes(b)).toEqual([]);
+      await endTurn(b.crewmate, b.taskId);
+      await vi.waitFor(() => expect(reviewsOf(b)).toHaveLength(1));
     });
 
     it("names the first mate as the owner of a held exact effect's review, and the app's start of a plain one", async () => {
@@ -478,8 +531,8 @@ describe("Careful work committed with no review open", () => {
       const asked = b.h.ops
         .slice(ops)
         .filter((line) => line.includes("Please steer the flush owner"));
-      expect(asked.length).toBeGreaterThan(0);
-      for (const line of asked) expect(line).not.toContain(START_NOW);
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).not.toContain(START_NOW);
     });
   });
 

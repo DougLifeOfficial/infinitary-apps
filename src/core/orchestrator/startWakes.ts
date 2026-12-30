@@ -20,12 +20,27 @@ import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { ProjectShares } from "../tasks/tagProjects";
 import type { TaskGraph } from "../tasks/taskGraph";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
+import type { CarefulReviewOwed, UnstartedReview } from "./carefulReview";
 import { type LostQuestion, lostQuestionsText } from "./lostQuestions";
 import { type NamedModel, namedModelWords } from "./namedModel";
+import { carefulUnreviewedText } from "./reportWakes";
 import { rulePointerText, type WakeRule } from "./rulePointer";
 import type { KindWords, TypedWake, WakeFacts, WakeKeyedTask, WakeTask } from "./wakes";
 
 export type StartFacts =
+  | {
+      /**
+       * A relayed ask's wake could not name the review a Careful builder
+       * owes, since its version is read only at the turn's end: the review
+       * owed for an exact effect, or a refused one to start, is the first
+       * mate's (`ReportSorting.handOffOwedReview`).
+       */
+      kind: "careful-review-owed";
+      task: WakeTask;
+      key: string;
+      owed: CarefulReviewOwed;
+      unstarted?: UnstartedReview;
+    }
   | {
       /**
        * The app's own start of a Careful builder's review was refused
@@ -530,6 +545,9 @@ const failedAgain = (facts: { again?: true }): string =>
   facts.again ? " again, for the same reason as its last failed start" : "";
 
 export const START_WORDS: KindWords<StartFacts> = {
+  "careful-review-owed": (facts) =>
+    // i18n-exempt: a wake served to the first mate's model
+    `[fm-op] task ${facts.key} "${facts.task.title}":${carefulUnreviewedText(facts.owed, facts.unstarted)}`,
   "careful-review-refused": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] the app could not start the Careful review of task ${facts.key} "${facts.task.title}" at ${facts.head.slice(0, 7)}: ${facts.reason.replace(/[.\s]+$/, "")}. The review is yours to start: spawn_crewmate with review_of naming that task and the user's words, once the reason no longer holds.`,

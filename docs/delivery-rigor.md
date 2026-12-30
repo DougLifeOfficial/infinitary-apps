@@ -786,8 +786,9 @@ The host never infers a stop from a wait on the captain and keeps no round count
    a newer version or a review a first mate's ask filed first leaves it unfiled and silent (`ReviewOfferSuperseded`,
    `ReviewAlreadyOpen`);
    whichever ask comes second gets "already has a review open".
-   A relayed ask's wake, sent before the report's version is read, claims no start for a plain version and still carries an exact effect's instruction.
-   A counted check-back, a stop, a later report or any live review child, a refused one included, ends the offer; a refusal of an offer that no longer stands is silent.
+   The checkout is read once, before the model choice and routing, and must be the reported version then; a commit after that read is a newer version a later report offers.
+   A relayed ask's wake, sent before the report's version is read, says nothing of the review owed; after the version is read, an exact effect's review or a refused one to start is handed to the first mate once, without the ask.
+   A counted report call, a stop, a check-back or any open review of the builder ends the offer; a refusal of an offer that no longer stands is silent.
    A refusal the app cannot get past, such as a standing direction to wait for a model,
    is one task note from the catalog (`recordNoteCarefulReviewNotStarted`) and a `careful-review-refused` wake handing the first mate the start.
 2. **A review is started** - by the first mate's `spawn_crewmate` with `review_of` naming the builder and the user's original words (no new tool,

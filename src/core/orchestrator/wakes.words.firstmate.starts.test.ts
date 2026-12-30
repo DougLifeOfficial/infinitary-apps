@@ -15,6 +15,24 @@ import {
 
 const CASES: WordsCases<FirstmateStartWakeKind> = {
   // INF-7's approved auto-start: the refusal hands the review back to the first mate.
+  "careful-review-owed": [
+    {
+      name: "an exact effect's review, which the app starts none for",
+      wake: {
+        facts: {
+          kind: "careful-review-owed",
+          task: TASK,
+          key: "INF-2604",
+          owed: {
+            head: "9c2e4b1a7d3f5e6c8b0a1d2e3f4a5b6c7d8e9f01",
+            effects: ["play-internal-020"],
+          },
+        },
+      },
+      words:
+        '[fm-op] task INF-2604 "Restructure the wakes file": It is Careful work whose exact effect play-internal-020 waits at 9c2e4b1 for a review at that version to clear it, which a pass carried from another version never does, and no review of the task is open; the host starts none for an exact effect, so start its review with review_of at that version.',
+    },
+  ],
   "careful-review-refused": [
     {
       name: "its one wording",
