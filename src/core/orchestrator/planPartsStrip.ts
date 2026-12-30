@@ -290,12 +290,29 @@ export function planPartsStrip(
         : isAnswerPart(part)
           ? line(said("planPartAnswers"))
           : "";
+    const given = (part.connections ?? [])
+      .map((entry) =>
+        line(
+          said("planPartConnection", {
+            connection:
+              entry.actions === "all"
+                ? saidPart("cardRecordConnectionAll", { name: entry.connection })
+                : entry.actions === "reads"
+                  ? saidPart("cardRecordConnectionReads", { name: entry.connection })
+                  : saidPart("cardRecordConnectionNamed", {
+                      name: entry.connection,
+                      actions: entry.actions.join(", "),
+                    }),
+          }),
+        ),
+      )
+      .join("");
     return {
       key: partKey(part.id),
       id: part.id,
       number: String(at + 1),
       label: `<strong>${escapeCardText(part.title)}</strong>`,
-      lines: `${starts}${onlyIf}${plans}${ticks && !isAnswerPart(part) ? carefulTick(part, String(at + 1)) : ""}`,
+      lines: `${starts}${onlyIf}${plans}${given}${ticks && !isAnswerPart(part) ? carefulTick(part, String(at + 1)) : ""}`,
       start: startOf(waits),
       waits,
       order: PLAN_ROWS + at,

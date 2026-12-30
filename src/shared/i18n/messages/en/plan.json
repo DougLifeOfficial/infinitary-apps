@@ -13,6 +13,7 @@
   "planNeedTaskMergedFor": "{key} “{title}” merges, for {why}",
   "planPartAnswers": "Finds the answer and changes nothing",
   "planPartCareful": "Build part {part} with a careful review",
+  "planPartConnection": "Is given {connection}",
   "planPartOnlyIf": "Only if you choose “{choice}”",
   "planPartPlansFirst": "Plans first, and asks you before it builds",
   "planPartStartsAfter": "Starts after {need}",

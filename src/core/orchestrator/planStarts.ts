@@ -2,6 +2,7 @@ import { ANYTHING_ELSE_ANSWER } from "@shared/cards";
 import { isAnswerPart, type PlanChange, type PlanEvent, type PlanPart } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
 import { appTool, seatTool } from "../axi/appToolWords";
+import type { TaskReachGate } from "../integrations/taskReach";
 import { CardRefusedError } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import {
@@ -47,6 +48,8 @@ export type PlanStartHost = {
     watch(taskId: string, event: PlanEvent): { ok: boolean; text: string };
   };
   now: () => number;
+  /** Gives a started part's task the connections its plan declared (`TaskReachGate.give`). */
+  reach?: Pick<TaskReachGate, "give">;
 };
 
 /** Why Automation cannot watch for a plan part's outside event (`HoldRules.eventRefusal`). */
@@ -215,6 +218,38 @@ export function checkPlanDeclaration(
 }
 
 /**
+ * Each started part's declared connections, given before the sweep starts the
+ * part. A refusal (a connection not limited to tasks given it, one Use on
+ * keeps out) leaves that one out and is named for the first mate, never a
+ * reason to hold the plan.
+ */
+export function giveDeclared(
+  host: PlanStartHost,
+  planId: string,
+  filed: StartedPlan["filed"],
+): string[] {
+  const chain = host.options.tasks.get(planId)?.delivery?.requiredActionOffer?.chain;
+  const refused: string[] = [];
+  for (const entry of filed) {
+    if (entry.kind !== "part") continue;
+    for (const declared of chain?.parts.find((part) => part.id === entry.id)?.connections ?? []) {
+      try {
+        host.reach?.give({
+          taskId: entry.task.id,
+          connection: declared.connection,
+          actions: declared.actions,
+          by: "plan",
+          why: declared.why,
+        });
+      } catch (error) {
+        refused.push(`${entry.id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+  return refused;
+}
+
+/**
  * The first mate's start of an approved plan (`startPlan`): its parts and
  * steps for the captain, filed in one write with the changes the words sent
  * with the approval make. The captain's answers on the plan's card decide its
@@ -235,6 +270,8 @@ export function startApprovedPlan(
       standing: TaskRecord[];
       /** Each part's or step's event watch as made: ok, or why it waits only on its other waits. */
       watched: { id: string; ok: boolean; text: string }[];
+      /** What a declared connection was refused, by part; the part still starts, without it. */
+      reachRefused?: string[];
     })
   | { refused: string } {
   const offer = host.options.tasks.get(planId)?.delivery?.requiredActionOffer;
@@ -290,6 +327,7 @@ export function startApprovedPlan(
       : [],
   );
   host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
+  const reachRefused = giveDeclared(host, planId, started.filed);
   // A plan of steps alone still needs its saved build, so only parts take its place.
   const replaced = parts.length
     ? open.filter((task) => host.pendingStarts.has(task.id) && giveWay(host, task, parts))
@@ -297,6 +335,7 @@ export function startApprovedPlan(
   host.sweepGates();
   return {
     ...started,
+    ...(reachRefused.length > 0 ? { reachRefused } : {}),
     // As the watches and the sweep left them.
     filed: started.filed.map((entry) => ({
       ...entry,

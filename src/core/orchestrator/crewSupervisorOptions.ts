@@ -30,6 +30,7 @@ import type {
 } from "../forge";
 import type { StepRunner } from "../freeze/passSteps";
 import type { IntegrationAskTaken, TaskIntegrations } from "../integrations";
+import type { TaskReachGate } from "../integrations/taskReach";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
 import type { AppPaths } from "../paths";
@@ -1080,6 +1081,8 @@ export type CrewSupervisorOptions = {
       connection: string | undefined,
       action: string,
     ) => IntegrationRule | undefined;
+    /** Gives a task a connection limited to tasks given it (`IntegrationsService.reach`). */
+    reach?: Pick<TaskReachGate, "give">;
     /** Every connection reference still kept (`IntegrationsService.standing`). */
     standing?: { refs: () => ReadonlySet<string> };
   };

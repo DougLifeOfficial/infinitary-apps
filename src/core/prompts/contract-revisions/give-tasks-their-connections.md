@@ -6,3 +6,4 @@ Its one home is that action's line, which says to give the reads when the brief 
 The roster says once, on each marked connection, that only tasks given it reach it (`TASKS_GIVEN_WORDS`); its line names it "only tasks given it".
 No other served sentence changes, so no marked list is attached.
 The first mate's fixed context grows by the action's line, about 220 tokens.
+A plan part may declare `connections` ({connection, actions, why}) in the planner's parts description; start_plan gives each to that part's task before it starts and names any it refused in `reachRefused`. The planner's parts description grows by one clause, about 45 tokens.
