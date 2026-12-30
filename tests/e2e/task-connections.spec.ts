@@ -21,12 +21,13 @@ import { pressKey, runFromSearch } from "./windowKeys";
  * docs/integrations.md, "Only tasks given it").
  *
  * - Promised result: by keys alone the captain ticks "Only tasks given it" on
- *   the Notes row's Use on and saves; the task the first mate gave Notes lists
- *   it under Connections, its ungiven sibling lists none, and the captain
- *   removes it from the given task by keys, which leaves keyboard focus on a
- *   control that still exists and the task without it.
- * - Data: two backlog tasks, one given the connection, and the Notes stand-in
- *   server (`tests/helpers/mcpStandIn.ts`).
+ *   the Notes row's Use on and saves; the task the first mate gave Notes and a
+ *   second connection lists both under Connections, its ungiven sibling lists none, and the captain
+ *   removes them from the given task by keys: a removal the home refuses
+ *   leaves focus on the row that failed, a removal that goes leaves focus on
+ *   the next Remove while rows remain and on the facts strip after the last.
+ * - Data: two backlog tasks, one given two connections, both the Notes
+ *   stand-in server (`tests/helpers/mcpStandIn.ts`) under two names.
  * - Completion signal: the task's detail, read back from the home.
  * - Platform prerequisites: none.
  * - Shared resources: none.
@@ -165,6 +166,30 @@ test("a connection limited to given tasks lists on the task it was given to and 
   await test.step("Remove by keys moves focus to the remaining Remove, then to the strip after the last", async () => {
     const removeOf = (name: string) =>
       recordCard(page).getByRole("button", { name: m.cardRecordConnectionRemove({ name }) });
+    // The home refuses the first press, as it does when the task's computer cannot be reached; the press has handed focus to the neighbour by then.
+    await app.evaluate(({ ipcMain }) => {
+      const handlers = (
+        ipcMain as unknown as {
+          _invokeHandlers: Map<string, (...args: unknown[]) => unknown>;
+        }
+      )._invokeHandlers;
+      const real = handlers.get("inf:integrations:reach");
+      if (!real) throw new Error("no reach handler");
+      ipcMain.removeHandler("inf:integrations:reach");
+      let refused = false;
+      ipcMain.handle("inf:integrations:reach", (event, ...args) => {
+        if (!refused) {
+          refused = true;
+          throw new Error("the task's computer could not be reached");
+        }
+        return real(event, ...args);
+      });
+    });
+    await pressKey(removeOf(MCP_NOTES_NAME), "Enter");
+    await expect(recordCard(page).getByRole("alert")).toBeVisible();
+    await expect(connections()).toHaveCount(2);
+    // Focus returns to the row that failed, so Enter tries that row again rather than removing the other.
+    await expect(removeOf(MCP_NOTES_NAME)).toBeFocused();
     await pressKey(removeOf(MCP_NOTES_NAME), "Enter");
     await expect(connections()).toHaveCount(1);
     await expect.poll(() => detailEntries(given.id)).toBe(1);

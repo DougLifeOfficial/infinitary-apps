@@ -35,6 +35,9 @@ export function RecordConnections({
   const [failed, setFailed] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const pressed = useRef(new Set<string>());
+  // Where a press handed focus, and the row whose removal failed and wants it back.
+  const handedTo = useRef<Element | null>(null);
+  const retry = useRef<string | null>(null);
   const before = useRef(entries);
   useEffect(() => {
     const present = new Set(entries.map((entry) => entry.connection));
@@ -57,8 +60,20 @@ export function RecordConnections({
     }
     before.current = entries;
   }, [entries]);
+  useEffect(() => {
+    const row = retry.current;
+    if (row === null || failed !== row || busy.has(row)) return;
+    retry.current = null;
+    const active = document.activeElement;
+    // A person who has since gone elsewhere keeps their place; only the hand-off's landing is taken back.
+    if (!active || active === document.body || active === handedTo.current)
+      for (const item of list.current?.querySelectorAll<HTMLElement>("[data-record-connection]") ??
+        [])
+        if (item.dataset.recordConnection === row) item.querySelector("button")?.focus();
+  }, [failed, busy]);
   const remove = (entry: Entry) => {
     setFailed(null);
+    handedTo.current = null;
     pressed.current.add(entry.connection);
     setBusy((now) => new Set(now).add(entry.connection));
     // The last row's removal unmounts this cell, so focus first goes to the facts strip around it, which stays.
@@ -74,7 +89,10 @@ export function RecordConnections({
         ...(list.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? []),
       ];
       const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      if (at >= 0) (buttons[at + 1] ?? buttons[at - 1])?.focus();
+      if (at >= 0) {
+        handedTo.current = buttons[at + 1] ?? buttons[at - 1] ?? null;
+        (handedTo.current as HTMLButtonElement | null)?.focus();
+      }
     }
     const settled = () =>
       setBusy((now) => new Set([...now].filter((connection) => connection !== entry.connection)));
@@ -83,6 +101,7 @@ export function RecordConnections({
       .then(settled)
       .catch(() => {
         pressed.current.delete(entry.connection);
+        retry.current = entry.connection;
         settled();
         setFailed(entry.connection);
       });
