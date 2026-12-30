@@ -882,6 +882,47 @@ export class TaskDeliveries {
     })();
   }
 
+  /**
+   * End an open task's waiting asks and kept yeses for one connection's
+   * actions `keep` does not name (`TaskReachGate`): its allowances go, and
+   * each ask still waiting is refused, never sent.
+   */
+  revokeIntegrationYeses(id: string, connection: string, keep: (action: string) => boolean): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (!record || TaskService.isClosed(record)) return;
+      const held = record.delivery?.integrationAllowances ?? [];
+      const integrationAllowances = held.filter(
+        (one) => one.connection !== connection || keep(one.action),
+      );
+      const refusals = (record.delivery?.writeAsks ?? []).flatMap((ask) =>
+        ask.kind === "integration" &&
+        ask.connection === connection &&
+        ask.sentAt === undefined &&
+        !keep(ask.action)
+          ? // i18n-exempt: the asker reads this outcome in its tool answer, which stays English
+            [
+              {
+                askId: ask.id,
+                why: "The task was taken back from this connection, so this ask ended.",
+              },
+            ]
+          : [],
+      );
+      const at = this.writer.now();
+      const done = refuseWaiting(record.delivery?.writeAsks ?? [], refusals, at);
+      if (integrationAllowances.length === held.length && done.refused.length === 0) return;
+      this.writer.patch(id, {
+        delivery: this.writer.mergeDelivery(record, {
+          integrationAllowances:
+            integrationAllowances.length > 0 ? integrationAllowances : undefined,
+          ...(done.refused.length > 0 ? { writeAsks: done.asks } : {}),
+        }),
+        updatedAt: at,
+      });
+    })();
+  }
+
   /** The task's allowances while it is open; a closed or unknown task has none. */
   integrationAllowances(id: string): readonly IntegrationAllowance[] {
     const record = this.writer.store.get(id);

@@ -1,7 +1,7 @@
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { TaskDetail } from "@shared/tasks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Entry = NonNullable<TaskDetail["connections"]>[number];
 
@@ -27,8 +27,13 @@ export function RecordConnections({
   taskId: string;
   entries: readonly Entry[];
 }) {
-  const [gone, setGone] = useState<readonly string[]>([]);
+  // What the Remove press answered, shown until the task's own detail says otherwise; a
+  // connection the first mate gives again later arrives through `entries`, never hidden here.
+  const [answered, setAnswered] = useState<readonly Entry[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const seen = JSON.stringify(entries);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the detail changing is the signal
+  useEffect(() => setAnswered(null), [seen]);
   const remove = (entry: Entry) => {
     setFailed(null);
     window.infinitary.integrations
@@ -39,28 +44,26 @@ export function RecordConnections({
         "The captain removed it on the task's page.",
         "captain",
       )
-      .then(() => setGone((now) => [...now, entry.connection]))
+      .then(setAnswered)
       .catch(() => setFailed(entry.connection));
   };
   return (
     <ul data-record-connections="" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {entries
-        .filter((entry) => !gone.includes(entry.connection))
-        .map((entry) => (
-          <li key={entry.connection} data-record-connection={entry.connection}>
-            <span>{connectionWords(entry)}</span>{" "}
-            <button
-              type="button"
-              aria-label={m.cardRecordConnectionRemove({ name: entry.name })}
-              onClick={() => remove(entry)}
-            >
-              {m.cardRecordConnectionRemoveShort()}
-            </button>
-            {failed === entry.connection && (
-              <span role="alert"> {m.cardRecordConnectionRemoveFailed()}</span>
-            )}
-          </li>
-        ))}
+      {(answered ?? entries).map((entry) => (
+        <li key={entry.connection} data-record-connection={entry.connection}>
+          <span>{connectionWords(entry)}</span>{" "}
+          <button
+            type="button"
+            aria-label={m.cardRecordConnectionRemove({ name: entry.name })}
+            onClick={() => remove(entry)}
+          >
+            {m.cardRecordConnectionRemoveShort()}
+          </button>
+          {failed === entry.connection && (
+            <span role="alert"> {m.cardRecordConnectionRemoveFailed()}</span>
+          )}
+        </li>
+      ))}
     </ul>
   );
 }

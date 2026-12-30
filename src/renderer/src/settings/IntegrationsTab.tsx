@@ -46,6 +46,7 @@ import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
 import { splitIntegrations } from "./integrationSplit";
+import { limitPatch, limitStartsOn } from "./taskLimitDraft";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -847,7 +848,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
                   onOpen: () => {
-                    setLimitTasks(integration.tasksGiven === true);
+                    setLimitTasks(limitStartsOn(integration));
                     setUseOnOpen(integration.id);
                   },
                 }
@@ -866,11 +867,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                 window.infinitary.integrations
                   .configure(integration.id, {
                     useOn: projects,
-                    ...(integration.takesTasksGiven &&
-                    (integration.tasksGiven === "unread" ||
-                      limitTasks !== (integration.tasksGiven === true))
-                      ? { tasksGiven: limitTasks }
-                      : {}),
+                    ...limitPatch(integration, limitTasks),
                   })
                   .then(setView),
             }}

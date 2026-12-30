@@ -182,11 +182,7 @@ export class IntegrationsService {
     this.standing = new StandingRefs(options.store);
     this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
     this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
-    this.consent = new CallConsent(
-      this.yeses,
-      options,
-      (taskId, row, at) => !this.reach.revived({ kind: "task", taskId }, row, at),
-    );
+    this.consent = new CallConsent(this.yeses, options);
     this.names = new IntegrationConnectionNames(options.bindings, options.store, () => this.rows());
     this.useOn = new ConnectionUseOnGate({
       store: options.store,
@@ -881,10 +877,7 @@ export class IntegrationsService {
     if (!parsed.success)
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
-    const outside =
-      this.door.refused(caller, row) ??
-      this.reach.refused(caller, row, spec) ??
-      this.reach.revived(caller, row, ask.at);
+    const outside = this.freshReach(caller, row, spec);
     if (outside) return done({ kind: "refused", why: outside.text });
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });

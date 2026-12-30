@@ -56,8 +56,8 @@ export function taskReachService(
     },
   };
   const during: { prepare?: () => void } = {};
-  const held = memoryReach();
   const asks = memoryAsks();
+  const held = memoryReach(asks.revoke);
   const service = new IntegrationsService({
     bindings: [binding],
     store: new IntegrationSettingsStore(root),

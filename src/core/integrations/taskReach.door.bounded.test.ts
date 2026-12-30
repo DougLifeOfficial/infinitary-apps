@@ -106,7 +106,7 @@ async function run(caller: Caller, marked: boolean, yes: Yes, spec: IntegrationA
     },
   };
   const asks = memoryAsks();
-  const held = memoryReach();
+  const held = memoryReach(asks.revoke);
   const service = new IntegrationsService({
     bindings: [binding],
     store: new IntegrationSettingsStore(root),

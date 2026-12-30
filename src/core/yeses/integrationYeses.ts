@@ -191,21 +191,13 @@ export class IntegrationYeses {
    * allowance of the open task covers the same connection, action, scope and
    * signature, chosen under the action's current rule mark (INF-2993).
    */
-  taskAllows(
-    taskId: string,
-    ref: string,
-    spec: IntegrationActionSpec,
-    input: unknown,
-    /** Whether a yes kept at this moment still stands, such as one made under a grant since taken back. */
-    stands: (at: number) => boolean = () => true,
-  ): boolean {
+  taskAllows(taskId: string, ref: string, spec: IntegrationActionSpec, input: unknown): boolean {
     const scope = scopeOf(spec, input);
     return (this.asks?.allowances?.(taskId) ?? []).some(
       (allowance) =>
         allowance.connection === ref &&
         allowance.action === spec.name &&
         allowance.scope === scope.key &&
-        stands(allowance.at) &&
         this.live(ref, spec, allowance),
     );
   }

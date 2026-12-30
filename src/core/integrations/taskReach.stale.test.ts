@@ -9,36 +9,67 @@ import { taskReachService } from "../../../tests/helpers/taskReachService";
  * kept under a grant never outlives it, even when the grant comes back.
  */
 describe("a grant that ended and came back", () => {
-  it("does not revive an ask kept before it ended", async () => {
-    const { service, give, callAs, ran, asks, clock } = taskReachService();
+  it("does not revive an ask kept before it ended, even in the same clock tick", async () => {
+    const { service, give, callAs, ran, asks } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", "all");
     await callAs("t-docs", "read_note", { title: "A" });
     const [waiting] = [...asks.asks.keys()];
     expect(waiting).toBeDefined();
     service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
-    clock.t += 1000;
     give("t-docs", "all");
     const clicked = await service.sendAsk("t-docs", waiting as string, "once");
     expect(clicked.ok).toBe(false);
     expect(ran).toEqual([]);
   });
 
-  it("keeps an ask when the grant was only given again inside what it held", async () => {
-    const { service, give, callAs, ran, asks, clock } = taskReachService();
+  it("lets the restored grant ask afresh and run once the captain answers it", async () => {
+    const { service, give, callAs, ran, asks } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", "all");
     await callAs("t-docs", "read_note", { title: "A" });
-    const [waiting] = [...asks.asks.keys()];
-    clock.t += 1000;
-    give("t-docs", ["read_note"]);
-    const clicked = await service.sendAsk("t-docs", waiting as string, "once");
-    expect(clicked.ok).toBe(true);
+    service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    const [fresh] = [...asks.asks.keys()];
+    expect((await service.sendAsk("t-docs", fresh as string, "once")).ok).toBe(true);
     expect(ran).toEqual(["read_note"]);
   });
 
+  it("keeps an ask for an action a narrower grant still covers, and ends the one it dropped", async () => {
+    const { service, give, callAs, asks } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    await callAs("t-docs", "send_note", { to: "dana@harbour.example", body: "Hi" });
+    expect([...asks.asks.values()].map((ask) => ask.action).sort()).toEqual([
+      "read_note",
+      "send_note",
+    ]);
+    give("t-docs", "reads");
+    expect([...asks.asks.values()].map((ask) => ask.action)).toEqual(["read_note"]);
+  });
+
+  it("keeps an ask when the grant only widens, since what it covered is still covered", async () => {
+    const { service, give, callAs, asks } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "reads");
+    await callAs("t-docs", "read_note", { title: "A" });
+    give("t-docs", "all");
+    expect([...asks.asks.values()].map((ask) => ask.action)).toEqual(["read_note"]);
+  });
+
+  it("ends a waiting ask when the connection stops being limited to tasks given it", async () => {
+    const { service, give, callAs, asks } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    service.configure("mcp-work-notes", { tasksGiven: false });
+    expect([...asks.asks.keys()]).toEqual([]);
+  });
+
   it("does not revive a task's allowance made under the earlier grant", async () => {
-    const { service, give, callAs, ran, asks, clock } = taskReachService();
+    const { service, give, callAs, ran, asks } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
     give("t-docs", "all");
     await callAs("t-docs", "read_note", { title: "A" });
@@ -47,7 +78,6 @@ describe("a grant that ended and came back", () => {
     expect((await callAs("t-docs", "read_note", { title: "A" })).refused).toBeUndefined();
     ran.length = 0;
     service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
-    clock.t += 1000;
     give("t-docs", "all");
     const again = await callAs("t-docs", "read_note", { title: "A" });
     expect(ran).toEqual([]);

@@ -33,5 +33,16 @@ export function memoryAsks() {
     },
     allowances: (taskId) => allowances.get(taskId) ?? [],
   };
-  return { store, asks, outcomes };
+  /** What `TaskDeliveries.revokeIntegrationYeses` does on the task record. */
+  const revoke = (taskId: string, connection: string, keep: (action: string) => boolean) => {
+    for (const [id, ask] of asks)
+      if (ask.connection === connection && !keep(ask.action)) asks.delete(id);
+    allowances.set(
+      taskId,
+      (allowances.get(taskId) ?? []).filter(
+        (one) => one.connection !== connection || keep(one.action),
+      ),
+    );
+  };
+  return { store, asks, outcomes, revoke };
 }

@@ -1,7 +1,13 @@
 import type { TaskReachEntry } from "@shared/taskReach";
 
 /** The task record's entries as the host keeps them, in memory. */
-export function memoryReach() {
+export function memoryReach(
+  revoke: (
+    taskId: string,
+    connection: string,
+    keep: (action: string) => boolean,
+  ) => void = () => {},
+) {
   const entries = new Map<string, TaskReachEntry[]>();
   const notes: string[] = [];
   const audits: unknown[] = [];
@@ -15,6 +21,7 @@ export function memoryReach() {
       set: (taskId: string, next: readonly TaskReachEntry[]) => {
         entries.set(taskId, [...next]);
       },
+      revoke,
       note: (_taskId: string, text: string) => {
         notes.push(text);
       },

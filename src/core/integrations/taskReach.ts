@@ -46,6 +46,12 @@ export interface TaskReachHost {
   holders(): readonly string[];
   /** Replace an open task's entries whole. */
   set(taskId: string, entries: readonly TaskReachEntry[]): void;
+  /**
+   * End the task's waiting asks and kept yeses for this connection's actions
+   * `keep` no longer names, so a grant that comes back later is a new one
+   * that asks again.
+   */
+  revoke(taskId: string, connection: string, keep: (action: string) => boolean): void;
   /** One line on the task's timeline naming who changed it and why. */
   note(taskId: string, text: string): void;
   /** The change on the organization's audit stream (`integration.reach`). */
@@ -214,22 +220,6 @@ export class TaskReachGate {
     return undefined;
   }
 
-  /**
-   * Whether a yes or ask kept at `at` was made under a grant the task still
-   * holds. A grant given again after it ended is a new one, so a card or
-   * allowance kept before it never comes back with it.
-   */
-  revived(caller: IntegrationCaller, row: Row, at: number): IntegrationAnswer | undefined {
-    if (caller.kind !== "task" || this.marked(row) !== true) return undefined;
-    const entry = this.entryOf(caller.taskId, row);
-    if (entry && entry.at <= at) return undefined;
-    return {
-      // i18n-exempt: words served to the crew, which stay English
-      text: `Not run: ${this.options.rowName(row)} was taken back from this task after that yes was asked for, so it no longer stands. No card was raised.`,
-      refused: "refused",
-    };
-  }
-
   /** Whether a list or show names this action to this caller. */
   listed(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec): boolean {
     return !this.refused(caller, row, spec);
@@ -249,6 +239,14 @@ export class TaskReachGate {
     return marked === false
       ? { takesTasksGiven: true }
       : { takesTasksGiven: true, tasksGiven: marked === "unread" ? "unread" : true };
+  }
+
+  /** Ends the asks and yeses for the actions a narrower entry no longer covers; the ones it still covers stand. */
+  private revokeBeyond(taskId: string, row: Row, entry: TaskReachEntry): void {
+    this.options.host?.revoke(taskId, row.ref, (action) => {
+      const spec = row.connection.actions.find((one) => one.name === action);
+      return spec !== undefined && covers(entry, spec);
+    });
   }
 
   private off(row: Row, spec: IntegrationActionSpec): boolean {
@@ -343,12 +341,11 @@ export class TaskReachGate {
       why: why.slice(0, 1000),
       at: this.options.now(),
     };
-    // A re-give inside what the task already held keeps its first moment, so
-    // asks kept under it stay; anything wider is a new grant older asks never had.
-    if (earlier && within(entry, earlier)) entry.at = earlier.at;
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
     const narrower =
       earlier !== undefined && within(entry, earlier) && !sameActions(entry, earlier);
+    // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
+    if (earlier) this.revokeBeyond(taskId, row, entry);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
     return entry;
   }
@@ -369,6 +366,7 @@ export class TaskReachGate {
       taskId,
       kept.filter((other) => other.connection !== row.ref),
     );
+    host.revoke(taskId, row.ref, () => false);
     this.said(taskId, row, "withdrawn", entry, by, why);
   }
 
@@ -395,9 +393,11 @@ export class TaskReachGate {
         }
         if (row && typeof why === "object") {
           next.push(why.rest);
+          this.revokeBeyond(taskId, row, why.rest);
           this.said(taskId, row, "narrowed", why.rest, "host", why.words);
           continue;
         }
+        host.revoke(taskId, entry.connection, () => false);
         this.ended(taskId, entry, row?.binding.kind ?? "unknown", String(why));
       }
       if (next.length !== kept.length || next.some((entry, index) => entry !== kept[index]))
@@ -445,6 +445,7 @@ export class TaskReachGate {
         taskId,
         kept.filter((entry) => entry.connection !== ref),
       );
+      host.revoke(taskId, ref, () => false);
       for (const entry of gone)
         this.ended(
           taskId,
