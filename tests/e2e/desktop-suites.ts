@@ -79,6 +79,7 @@ export const DESKTOP_SUITES = [
   "card-too-large.spec.ts",
   "card-unread-dismissal.spec.ts",
   "careful-check-back.spec.ts",
+  "careful-review-refusal.spec.ts",
   "carried-write.spec.ts",
   "character-cinch.spec.ts",
   "check-list-card.spec.ts",

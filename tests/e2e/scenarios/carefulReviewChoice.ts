@@ -1,4 +1,5 @@
 import { REVIEW_BRIEF_OPENING } from "../../../src/core/orchestrator/intentBrief";
+import { renderWake } from "../../../src/core/orchestrator/wakes";
 import type { ScriptedArgs, ScriptedCall } from "../../helpers/scriptedCalls";
 import {
   REVIEWED_TIER_PROMPT_MARKER,
@@ -18,7 +19,20 @@ import { calledTool, sinceLastUser } from "../providerRequest";
 
 export const CHOICE_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with a waiting review`;
 const BUILDER_MARKER = "with a waiting review";
-export const REFUSAL_WAKE = "the app could not start the Careful review of task";
+/** The wake's words up to the task key, from the composer that makes them. */
+export const REFUSAL_WAKE = (() => {
+  const marker = "\u0000";
+  const words = renderWake({
+    facts: {
+      kind: "careful-review-refused",
+      task: { id: marker, title: marker },
+      key: marker,
+      head: marker,
+      reason: marker,
+    },
+  });
+  return words.slice(0, words.indexOf(marker));
+})();
 
 export const CHOICE_BRIEF_REPORT =
   "The meter fix is set up on its branch; nothing is committed yet.";
@@ -44,7 +58,10 @@ function firstmateMove({
   hasToolResults,
 }: ScenarioRequest): ScenarioAnswer | undefined {
   if (hasToolResults || !latestUserTail.includes(REFUSAL_WAKE)) return undefined;
-  const key = latestUserTail.match(new RegExp(`${REFUSAL_WAKE} (\\S+) `))?.[1] ?? "missing";
+  const key =
+    latestUserTail.match(
+      new RegExp(`${REFUSAL_WAKE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\S+) `),
+    )?.[1] ?? "missing";
   return {
     calls: [
       {
