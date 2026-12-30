@@ -204752,6 +204752,17 @@
                                   "panel"
                                 ]
                               },
+                              "taskId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "refusal": {
+                                "type": "string",
+                                "enum": [
+                                  "use-on"
+                                ]
+                              },
                               "approval": {
                                 "type": "string",
                                 "enum": [
