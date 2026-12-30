@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { taskReachService } from "../../../tests/helpers/taskReachService";
+
+/**
+ * Reach read fresh at every step (INAF-20 findings `reach-before-preparation-and-asks`,
+ * `revoked-asks-stay-ended`, `reader-action-discovery`): a yes or a card
+ * kept under a grant never outlives it, even when the grant comes back.
+ */
+describe("a grant that ended and came back", () => {
+  it("does not revive an ask kept before it ended", async () => {
+    const { service, give, callAs, ran, asks, clock } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    const [waiting] = [...asks.asks.keys()];
+    expect(waiting).toBeDefined();
+    service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    clock.t += 1000;
+    give("t-docs", "all");
+    const clicked = await service.sendAsk("t-docs", waiting as string, "once");
+    expect(clicked.ok).toBe(false);
+    expect(ran).toEqual([]);
+  });
+
+  it("keeps an ask when the grant was only given again inside what it held", async () => {
+    const { service, give, callAs, ran, asks, clock } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    const [waiting] = [...asks.asks.keys()];
+    clock.t += 1000;
+    give("t-docs", ["read_note"]);
+    const clicked = await service.sendAsk("t-docs", waiting as string, "once");
+    expect(clicked.ok).toBe(true);
+    expect(ran).toEqual(["read_note"]);
+  });
+
+  it("does not revive a task's allowance made under the earlier grant", async () => {
+    const { service, give, callAs, ran, asks, clock } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    await callAs("t-docs", "read_note", { title: "A" });
+    const [waiting] = [...asks.asks.keys()];
+    await service.sendAsk("t-docs", waiting as string, "task");
+    expect((await callAs("t-docs", "read_note", { title: "A" })).refused).toBeUndefined();
+    ran.length = 0;
+    service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    clock.t += 1000;
+    give("t-docs", "all");
+    const again = await callAs("t-docs", "read_note", { title: "A" });
+    expect(ran).toEqual([]);
+    expect(again.text).not.toBe("Done.");
+  });
+});
+
+describe("a grant taken back while the connection prepares", () => {
+  it("runs nothing and raises no card", async () => {
+    const { service, give, callAs, ran, asks, during } = taskReachService();
+    service.setRule("mcp-work-notes", "read_note", true);
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    during.prepare = () =>
+      service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    const answer = await callAs("t-docs", "read_note", { title: "A" });
+    expect(answer.refused).toBe("refused");
+    expect(ran).toEqual([]);
+    expect([...asks.asks.keys()]).toEqual([]);
+  });
+});
+
+describe("what a grant may name", () => {
+  it("refuses a named action that is Off", () => {
+    const { service, give } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    service.configure("mcp-work-notes", { actions: { send_note: false } });
+    expect(() => give("t-docs", ["send_note"])).toThrow(/Off/);
+  });
+
+  it("calls a repeated grant given and a smaller one narrowed", () => {
+    const { service, give, held } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", ["read_note", "send_note"]);
+    give("t-docs", ["read_note", "send_note"]);
+    expect(held.audits.at(-1)).toMatchObject({ change: "given" });
+    give("t-docs", ["read_note"]);
+    expect(held.audits.at(-1)).toMatchObject({ change: "narrowed" });
+  });
+});
+
+describe("a reader's discovery", () => {
+  it("names a reader only the actions its task was given, in list, show and help", async () => {
+    const { service, give } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-read", ["read_note"]);
+    const reach = service.forReader("t-read");
+    const listed = (await reach.list()) as { actions: { name: string }[] }[];
+    expect(listed[0]?.actions.map((action) => action.name)).toEqual(["read_note"]);
+    const shown = (await reach.show("Work notes")) as { actions: { name: string }[] };
+    expect(shown.actions.map((action) => action.name)).toEqual(["read_note"]);
+    const help = await service.forTask("t-read").call("Work notes", "nope", {}, undefined, "x");
+    expect(help.text).toContain("Its actions: read_note.");
+    expect(help.text).not.toContain("send_note");
+  });
+});
+
+describe("the first mate's roster line", () => {
+  it("marks each connection that serves only tasks given it, so it knows which want a giving", () => {
+    const { service } = taskReachService();
+    expect(service.rosterLine()).not.toContain("only tasks given it");
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    expect(service.rosterLine()).toContain("Work notes (only tasks given it)");
+  });
+});

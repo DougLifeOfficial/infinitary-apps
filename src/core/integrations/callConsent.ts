@@ -24,6 +24,8 @@ export class CallConsent {
   constructor(
     private readonly yeses: IntegrationYeses,
     private readonly options: Pick<IntegrationsServiceOptions, "store" | "crew" | "readers">,
+    /** Whether a task's yes kept at a moment still stands under what the task was given. */
+    private readonly stands: (taskId: string, row: Row, at: number) => boolean = () => true,
   ) {}
 
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
@@ -65,7 +67,8 @@ export class CallConsent {
         group: () => this.yeses.groupAllows(row.ref, spec),
         placeAsks: () => placeAsks(this.options.store, row, spec),
         place: () => this.yeses.placeAllows(row.ref, spec, input),
-        task: (taskId) => this.yeses.taskAllows(taskId, row.ref, spec, input),
+        task: (taskId) =>
+          this.yeses.taskAllows(taskId, row.ref, spec, input, (at) => this.stands(taskId, row, at)),
       },
     };
   }

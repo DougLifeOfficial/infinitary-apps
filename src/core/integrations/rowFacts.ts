@@ -1,7 +1,11 @@
-import type { IntegrationView } from "@shared/integrations";
+import { type IntegrationView, integrationRenameWords } from "@shared/integrations";
+import { SEVERAL_WORDS } from "./accounts";
 import type { IntegrationActionSpec } from "./binding";
 import type { IntegrationRow as Row } from "./connectionNames";
 import { commandRevision } from "./connectionRows";
+import { heldFacts } from "./heldWords";
+import { TASKS_GIVEN_WORDS } from "./taskReach";
+import { USE_ON_ROSTER_WORDS } from "./useOn";
 
 /**
  * What a connection row says of itself before any setting or action: the
@@ -78,4 +82,45 @@ export function actionView(
     ...(kept ? { placeKept: { asker: kept.asker, label: kept.label, at: kept.at } } : {}),
     ...(blocked ? { blocked: true as const } : {}),
   };
+}
+
+/**
+ * The first mate's roster line: each connection's name with its sign-in and
+ * the limits that decide who reaches it, so a first mate that gives a task
+ * a connection can tell which ones want a giving.
+ */
+export function rosterLineOf(rows: readonly Row[], views: readonly IntegrationView[]): string {
+  const line = rows
+    .map((row, index) => {
+      const view = views[index] as IntegrationView;
+      const facts = [
+        view.account ? `signed in as ${view.account}` : undefined,
+        row.shared ? `connection ${row.ref}` : undefined,
+        // i18n-exempt: words served to the first mate, which stay English
+        view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
+        // i18n-exempt: words served to the first mate, which stay English
+        view.tasksGiven ? "only tasks given it" : undefined,
+        view.paused ? "paused" : undefined,
+        heldFacts(view).heldWhy,
+        view.renamed ? integrationRenameWords(view.renamed) : undefined,
+        view.health === "needs_reauth" ? "needs a sign-in again" : undefined,
+      ].filter(Boolean);
+      return facts.length > 0 ? `${view.name} (${facts.join(", ")})` : view.name;
+    })
+    .join("; ");
+  const notes = [
+    rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
+    views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
+    views.some((view) => view.tasksGiven) ? TASKS_GIVEN_WORDS : undefined,
+  ].filter(Boolean);
+  return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
+}
+
+/** The help for an action a connection does not have: only the actions this caller was given. */
+export function unknownActionWords(
+  name: string,
+  action: string,
+  given: readonly IntegrationActionSpec[],
+): string {
+  return `${name} has no action "${action}". Its actions: ${given.map((spec) => spec.name).join(", ")}.`;
 }

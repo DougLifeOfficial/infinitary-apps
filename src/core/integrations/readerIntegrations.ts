@@ -18,8 +18,10 @@ export type ReaderDoor = {
   useOn: ReachCheck;
   consent: CallConsent;
   rosterEntry: (row: Row) => Record<string, unknown>;
+  /** The actions of a row this caller was given (`TaskReachGate.given`): the same filter a task's list uses. */
+  given: (row: Row, caller: IntegrationCaller) => readonly IntegrationActionSpec[];
   listedAction: (spec: IntegrationActionSpec, rule: string) => Record<string, unknown>;
-  show: (name: string) => Record<string, unknown> | IntegrationAnswer;
+  show: (name: string, caller: IntegrationCaller) => Record<string, unknown> | IntegrationAnswer;
   call: (
     caller: IntegrationCaller,
     name: string,
@@ -59,22 +61,21 @@ export function readerIntegrations(taskId: string, door: ReaderDoor): TaskIntegr
           const { account: _account, ...entry } = door.rosterEntry(row);
           return {
             ...entry,
-            actions: row.connection.actions.map((spec) =>
-              door.listedAction(spec, readerRule(door.consent, taskId, row, spec)),
-            ),
+            actions: door
+              .given(row, caller)
+              .map((spec) => door.listedAction(spec, readerRule(door.consent, taskId, row, spec))),
           };
         }),
     show: async (name) => {
       const row = reach(name);
       if (!("connection" in row)) return row;
-      const whole = door.show(name);
+      const whole = door.show(name, caller);
       if (isIntegrationAnswer(whole)) return whole;
       const { account: _account, ...shown } = whole;
       const rules = new Map(
-        row.connection.actions.map((spec) => [
-          spec.name,
-          readerRule(door.consent, taskId, row, spec),
-        ]),
+        door
+          .given(row, caller)
+          .map((spec) => [spec.name, readerRule(door.consent, taskId, row, spec)]),
       );
       return {
         ...shown,

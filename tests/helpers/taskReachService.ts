@@ -27,7 +27,10 @@ export const SEND: IntegrationActionSpec = {
 export const ADDRESS = "https://notes.work.example/mcp";
 
 /** A marked-capable MCP connection, "Work notes", with a service whose tasks sit in the given projects. */
-export function taskReachService(projects: Record<string, string | null> = {}) {
+export function taskReachService(
+  projects: Record<string, string | null> = {},
+  clock: { t: number } = { t: Date.now() },
+) {
   const root = scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
   const actions = { read: { ...READ }, send: { ...SEND } };
@@ -44,6 +47,7 @@ export function taskReachService(projects: Record<string, string | null> = {}) {
         actions: [actions.read, actions.send],
       },
     ],
+    prepare: async () => during.prepare?.(),
     check: async () => {},
     remove: () => {},
     call: async (_id, action) => {
@@ -51,6 +55,7 @@ export function taskReachService(projects: Record<string, string | null> = {}) {
       return { text: "Done." };
     },
   };
+  const during: { prepare?: () => void } = {};
   const held = memoryReach();
   const asks = memoryAsks();
   const service = new IntegrationsService({
@@ -59,6 +64,7 @@ export function taskReachService(projects: Record<string, string | null> = {}) {
     projectOf: (taskId) => projects[taskId] ?? "home-site",
     reach: held.host,
     asks: asks.store,
+    now: () => clock.t,
   });
   const give = (taskId: string, given: "all" | "reads" | string[]) =>
     service.reach.give({
@@ -70,5 +76,5 @@ export function taskReachService(projects: Record<string, string | null> = {}) {
     });
   const callAs = (taskId: string, action: string, input: unknown) =>
     service.forTask(taskId).call("Work notes", action, input, undefined, "Sam asked");
-  return { root, ran, actions, service, held, asks, give, callAs };
+  return { root, ran, actions, service, held, asks, give, callAs, clock, during };
 }

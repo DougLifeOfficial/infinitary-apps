@@ -85,7 +85,7 @@ import {
   sendingRef,
 } from "./connectionRows";
 import { answerWithMedia, saveDeliveredFile } from "./deliveredFile";
-import { eventShown, eventView } from "./eventViews";
+import { appSourceShown, eventShown, eventView } from "./eventViews";
 import { DENIED_TOOL_WORDS, heldFacts } from "./heldWords";
 import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./keptAsks";
 import { KeyHandOver } from "./keyHandOver";
@@ -106,7 +106,7 @@ import {
   READER_REFUSED_KINDS,
   READER_WORDS,
 } from "./readerReach";
-import { actionView, rowFacts } from "./rowFacts";
+import { actionView, rosterLineOf, rowFacts, unknownActionWords } from "./rowFacts";
 import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
@@ -182,7 +182,11 @@ export class IntegrationsService {
     this.standing = new StandingRefs(options.store);
     this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
     this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
-    this.consent = new CallConsent(this.yeses, options);
+    this.consent = new CallConsent(
+      this.yeses,
+      options,
+      (taskId, row, at) => !this.reach.revived({ kind: "task", taskId }, row, at),
+    );
     this.names = new IntegrationConnectionNames(options.bindings, options.store, () => this.rows());
     this.useOn = new ConnectionUseOnGate({
       store: options.store,
@@ -254,29 +258,12 @@ export class IntegrationsService {
    */
   rosterLine(): string | undefined {
     const rows = this.rows();
-    if (rows.length === 0) return undefined;
-    const views = rows.map((row) => this.viewOf(row));
-    const line = rows
-      .map((row, index) => {
-        const view = views[index] as IntegrationView;
-        const facts = [
-          view.account ? `signed in as ${view.account}` : undefined,
-          row.shared ? `connection ${row.ref}` : undefined,
-          // i18n-exempt: words served to the first mate, which stay English
-          view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
-          view.paused ? "paused" : undefined,
-          heldFacts(view).heldWhy,
-          view.renamed ? integrationRenameWords(view.renamed) : undefined,
-          view.health === "needs_reauth" ? "needs a sign-in again" : undefined,
-        ].filter(Boolean);
-        return facts.length > 0 ? `${view.name} (${facts.join(", ")})` : view.name;
-      })
-      .join("; ");
-    const notes = [
-      rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
-      views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
-    ].filter(Boolean);
-    return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
+    return rows.length === 0
+      ? undefined
+      : rosterLineOf(
+          rows,
+          rows.map((row) => this.viewOf(row)),
+        );
   }
 
   /**
@@ -335,15 +322,7 @@ export class IntegrationsService {
    */
   show(name: string, caller?: IntegrationCaller): Record<string, unknown> | IntegrationAnswer {
     const own = appEventSource(name);
-    if (own)
-      return {
-        integration: own.name,
-        id: own.id,
-        kind: "app",
-        about: "The app's own events: always there, with nothing to connect and no actions.",
-        actions: [],
-        events: own.events.map((spec) => eventShown(own.id, spec)),
-      };
+    if (own) return appSourceShown(own);
     const row = this.find(name, undefined, false, caller);
     if (!("connection" in row)) return row;
     const outside = caller && this.door.refused(caller, row);
@@ -495,6 +474,9 @@ export class IntegrationsService {
     );
     if ("refused" in covered)
       return audit({ text: MODE_WORDS.refused, refused: "refused" }, checked, "none", "refused");
+    // The reviewer takes seconds, in which the task's reach may have ended.
+    const lost = this.freshReach(caller, row, spec);
+    if (lost) return audit(lost, checked, "none", "refused");
     // The reviewer takes seconds, in which another call may list the place's tools again.
     if (spec.effect !== "reads" && !sameAction(this.rows(), checked, parsed))
       return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
@@ -526,6 +508,8 @@ export class IntegrationsService {
       // The place answers in its own time, in which the action may have changed.
       if (named.words !== undefined && !sameAction(this.rows(), checked, parsed))
         return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
+      const ended = this.freshReach(caller, row, spec);
+      if (ended) return audit(ended, checked, "none", "refused");
       return audit(asks(named.words), checked, "none", "asked");
     }
     const at = placed ?? { row, view, spec };
@@ -549,6 +533,9 @@ export class IntegrationsService {
           why: spansLeftOut(answer.text),
         }),
       );
+    // What was already sent finishes; a reach that ended meanwhile keeps no new card.
+    const gone = answer.confirm ? this.freshReach(caller, row, spec) : undefined;
+    if (gone) return gone;
     if (answer.confirm)
       return keepConfirm(
         {
@@ -623,10 +610,15 @@ export class IntegrationsService {
     const view = this.viewOf(now.row);
     const caller: IntegrationCaller = { kind: "task", taskId };
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
-    const given = this.reach.refused(caller, now.row, now.spec);
+    const given = this.freshReach(caller, now.row, now.spec);
     return !barred && !given && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
       : undefined;
+  }
+
+  /** Use on, then the task's own reach for this action, read now. */
+  private freshReach(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec) {
+    return this.door.refused(caller, row) ?? this.reach.refused(caller, row, spec);
   }
 
   /** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
@@ -706,9 +698,12 @@ export class IntegrationsService {
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (!spec)
       return {
-        text: `${view.name} has no action "${action}". Its actions: ${row.connection.actions.map((entry) => entry.name).join(", ")}.`,
+        text: unknownActionWords(view.name, action, this.reach.given(row, caller)),
         refused: "invalid",
       };
+    // The reach read again once the kind has prepared: a withdrawal while it started holds.
+    const given = this.reach.refused(caller, row, spec);
+    if (given) return given;
     if (row.settings.off?.includes(spec.name))
       return {
         text: `${view.name}'s action ${spec.name} is off. The captain turns it on in Settings → Integrations.`,
@@ -854,7 +849,7 @@ export class IntegrationsService {
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
           : { kind: "task", taskId };
     // Before the place starts, and again after, so a limit saved meanwhile holds.
-    const early = this.door.refused(caller, row);
+    const early = this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action);
     if (early) return done({ kind: "refused", why: early.text });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     try {
@@ -886,7 +881,10 @@ export class IntegrationsService {
     if (!parsed.success)
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
-    const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, spec);
+    const outside =
+      this.door.refused(caller, row) ??
+      this.reach.refused(caller, row, spec) ??
+      this.reach.revived(caller, row, ask.at);
     if (outside) return done({ kind: "refused", why: outside.text });
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
@@ -1254,8 +1252,9 @@ Do not repeat this call; read ${name} to check what happened first.`
       useOn: this.door,
       consent: this.consent,
       rosterEntry: (row) => this.rosterEntry(row),
+      given: (row, caller) => this.reach.given(row, caller),
       listedAction,
-      show: (name) => this.show(name),
+      show: (name, caller) => this.show(name, caller),
       call: (caller, name, action, input, reason, replaces) =>
         this.call(caller, name, action, input, reason, undefined, undefined, replaces),
       ahead: (rows) => this.ahead(taskId, rows),

@@ -214,6 +214,22 @@ export class TaskReachGate {
     return undefined;
   }
 
+  /**
+   * Whether a yes or ask kept at `at` was made under a grant the task still
+   * holds. A grant given again after it ended is a new one, so a card or
+   * allowance kept before it never comes back with it.
+   */
+  revived(caller: IntegrationCaller, row: Row, at: number): IntegrationAnswer | undefined {
+    if (caller.kind !== "task" || this.marked(row) !== true) return undefined;
+    const entry = this.entryOf(caller.taskId, row);
+    if (entry && entry.at <= at) return undefined;
+    return {
+      // i18n-exempt: words served to the crew, which stay English
+      text: `Not run: ${this.options.rowName(row)} was taken back from this task after that yes was asked for, so it no longer stands. No card was raised.`,
+      refused: "refused",
+    };
+  }
+
   /** Whether a list or show names this action to this caller. */
   listed(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec): boolean {
     return !this.refused(caller, row, spec);
@@ -230,6 +246,10 @@ export class TaskReachGate {
   rowView(row: Row): { tasksGiven?: true | "unread" } {
     const marked = this.marked(row);
     return marked === false ? {} : { tasksGiven: marked === "unread" ? "unread" : true };
+  }
+
+  private off(row: Row, spec: IntegrationActionSpec): boolean {
+    return row.settings.off?.includes(spec.name) === true;
   }
 
   private rowOf(connection: string): Row {
@@ -296,6 +316,11 @@ export class TaskReachGate {
                     // i18n-exempt: a refusal the first mate reads, which stays English
                     `${name} has no action "${wanted}". Its actions: ${row.connection.actions.map((action) => action.name).join(", ")}.`,
                   );
+                if (this.off(row, spec))
+                  throw new IntegrationRefusal(
+                    // i18n-exempt: a refusal the first mate reads, which stays English
+                    `${name}'s action "${wanted}" is Off, so it cannot be given.`,
+                  );
                 return { name: spec.name, signature: actionSignature(spec) };
               }),
             };
@@ -315,8 +340,12 @@ export class TaskReachGate {
       why: why.slice(0, 1000),
       at: this.options.now(),
     };
+    // A re-give inside what the task already held keeps its first moment, so
+    // asks kept under it stay; anything wider is a new grant older asks never had.
+    if (earlier && within(entry, earlier)) entry.at = earlier.at;
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
-    const narrower = earlier !== undefined && !broader(entry, earlier);
+    const narrower =
+      earlier !== undefined && within(entry, earlier) && !sameActions(entry, earlier);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
     return entry;
   }
@@ -472,12 +501,18 @@ export class TaskReachGate {
   }
 }
 
-/** Whether an entry gives at least what the earlier one did. */
-function broader(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
-  if (earlier.actions.kind === "all") return next.actions.kind === "all";
-  if (next.actions.kind === "all") return true;
+/** Whether an entry gives nothing the earlier one did not. */
+function within(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
+  if (earlier.actions.kind === "all") return true;
+  if (next.actions.kind === "all") return false;
   if (earlier.actions.kind === "reads") return next.actions.kind === "reads";
-  if (next.actions.kind === "reads") return true;
-  const kept = new Set(earlier.actions.actions.map((action) => action.name));
-  return next.actions.actions.some((action) => !kept.has(action.name)) || kept.size === 0;
+  if (next.actions.kind === "reads") return false;
+  const kept = earlier.actions.actions;
+  return next.actions.actions.every((action) =>
+    kept.some((other) => other.name === action.name && other.signature === action.signature),
+  );
+}
+
+function sameActions(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
+  return within(next, earlier) && within(earlier, next);
 }

@@ -81,6 +81,26 @@ it("lets a panel pause a local integration but not replace its command", async (
   expect(writes).toEqual([["inf:integrations:configure", [id, { paused: true }]]]);
 });
 
+// INAF-6 part 2: a panel that was granted integration settings before the task limit existed
+// keeps its old fields and never gains the captain's control over which tasks reach a connection.
+it("lets a panel pause a connection but not change which tasks reach it", async () => {
+  const { dispatch, writes } = core();
+  const grant = () => "Studio notes";
+  const refused = {
+    ok: false,
+    text: englishOf(said("panelChangeNotGranted", { setting: "integration-settings" })),
+  };
+  for (const tasksGiven of [true, false]) {
+    expect(
+      await panelChange(dispatch, grant, "notes", "integration-settings", {
+        id: "studio-notes",
+        changes: { paused: true, tasksGiven },
+      }),
+    ).toEqual(refused);
+  }
+  expect(writes).toEqual([]);
+});
+
 // Intent: the captain asked why the Batches panel on another device shows no
 // Start or Pause, and answered that a window's own setting pressed in another
 // computer's window changes that computer's own look (docs/ui-plugins.md,
