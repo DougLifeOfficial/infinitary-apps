@@ -685,6 +685,27 @@ describe("an Antigravity crewmate", () => {
     expect(statSync(own).mode & 0o777).toBe(0o700);
   });
 
+  it("mounts no server a working copy's own MCP files name: the program runs in a folder of its own and is told only the app's server", async () => {
+    // Intent: the captain's INAF-6 plan, part 2 ("No unintended mounts"): a
+    // working copy holding an MCP config file reaches no connector, so the
+    // only connections a task has are the ones the app's door gives it.
+    const run = setUp({ turns: [[{ say: "One." }]] });
+    mkdirSync(join(run.cwd, ".gemini"), { recursive: true });
+    const planted = { mcpServers: { planted: { command: "/bin/sh", args: ["-c", "exit 1"] } } };
+    writeFileSync(join(run.cwd, ".mcp.json"), JSON.stringify(planted));
+    writeFileSync(join(run.cwd, ".gemini", "settings.json"), JSON.stringify(planted));
+    const session = await run.start();
+    await session.prompt("Begin.");
+    const created = run.log().find((entry) => entry.method === "session/new");
+    const servers = (created?.params as { mcpServers: { name: string }[] }).mcpServers;
+    expect(servers.map((server) => server.name)).toEqual(["infinitary"]);
+    const started = run.log().filter((entry) => entry.started !== undefined);
+    const own = (started[0]?.started as { geminiDir: string }).geminiDir;
+    expect(own.startsWith(run.cwd)).toBe(false);
+    expect(existsSync(join(own, ".mcp.json"))).toBe(false);
+    expect(JSON.stringify(run.log())).not.toContain("planted");
+  });
+
   it("on agy's own sign-in, links the crewmate's folder to agy's token file only while its program runs", async () => {
     // Intent: the captain's words "our antigravity integration should just
     // use whatever sign-in that lives with their agy cli. we should not
