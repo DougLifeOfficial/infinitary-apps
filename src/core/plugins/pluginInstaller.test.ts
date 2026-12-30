@@ -1040,8 +1040,8 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
-  it("adds a runbook whose id only looks like a project's persona runbook, since no persona folder holds it", async () => {
-    // Intent: INAF-14 keeps a persona runbook id for its writer's folder only, so a runbook that merely looks alike keeps working.
+  it("refuses a runbook that takes a persona runbook's id before any persona is saved, and adds one that only looks like it", async () => {
+    // Intent: INAF-14's review keeps a persona runbook's identity the writer's own, so no added runbook is hidden by a later first save.
     const h = await harness();
     try {
       const body = (id: string) => ({
@@ -1055,11 +1055,12 @@ describe("adding runbooks through the panel installer's consent", () => {
         }),
         "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
       });
-      for (const id of [
-        "review-personas-notes",
-        "review-personas-a123456",
-        "review-personas-shop-repo-1a2b3c",
-      ]) {
+      const taken = "review-personas-shop-repo-1a2b3c";
+      expect(
+        await h.installer.install({ source: "path", spec: h.plugin(taken, body(taken)) }),
+      ).toContain("already taken");
+      expect(h.records.pending()).toEqual([]);
+      for (const id of ["review-personas-notes", "review-personas-a123456"]) {
         const alike = h.plugin(id, body(id));
         await h.installer.install({ source: "path", spec: alike });
         expect(h.records.pending().map((record) => record.id)).toContain(id);
