@@ -19,7 +19,6 @@ import { calledTool, sinceLastUser } from "../providerRequest";
 export const OVERLAP_TITLE = `meterlab ${REVIEWED_TIER_PROMPT_MARKER} with overlapping review asks`;
 const BUILDER_MARKER = "with overlapping review asks";
 export const ASK_NOW = "ask now for the review of";
-export const ASK_HELD = "ask later for the review of";
 export const OVERLAP_BRIEF_REPORT =
   "The meter fix is set up on its branch; nothing is committed yet.";
 export const OVERLAP_READY = {
@@ -41,24 +40,23 @@ function firstmateMove(
   { latestUserTail, hasToolResults }: ScenarioRequest,
   made: Set<string>,
 ): ScenarioAnswer | undefined {
-  if (hasToolResults) return undefined;
-  for (const marker of [ASK_NOW, ASK_HELD]) {
-    if (made.has(marker)) continue;
-    const key = latestUserTail.match(new RegExp(`${marker} ([A-Z][A-Z0-9]*-\\d+)`))?.[1];
-    if (!key) continue;
-    made.add(marker);
-    const call: ScriptedCall = {
-      name: "spawn_crewmate",
-      args: {
-        title: "Review the meter fix",
-        goal: "The meter fix is reviewed.",
-        user_words: OVERLAP_ASK_WORDS,
-        shape: { review_of: key },
+  if (hasToolResults || made.has(ASK_NOW)) return undefined;
+  const key = latestUserTail.match(new RegExp(`${ASK_NOW} ([A-Z][A-Z0-9]*-\\d+)`))?.[1];
+  if (!key) return undefined;
+  made.add(ASK_NOW);
+  return {
+    calls: [
+      {
+        name: "spawn_crewmate",
+        args: {
+          title: "Review the meter fix",
+          goal: "The meter fix is reviewed.",
+          user_words: OVERLAP_ASK_WORDS,
+          shape: { review_of: key },
+        },
       },
-    };
-    return marker === ASK_NOW ? { calls: [call] } : { threadHeld: [call] };
-  }
-  return undefined;
+    ],
+  };
 }
 
 function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {

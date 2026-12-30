@@ -6,6 +6,7 @@ import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
 import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
 import { carefulUnreviewedText } from "../../src/core/orchestrator/reportWakes";
+import { REVIEW_GOAL_LEAD } from "../../src/core/orchestrator/reviewBrief";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { DecisionStore } from "../../src/core/storage/decisionStore";
@@ -239,8 +240,9 @@ test("a Careful builder's reports while its work runs start no review; its next 
     expect(ready[0]?.wake).toContain(startNow(last));
     // The app files this review with the builder's own words as its verbatim words; the basis
     // section repeats them, so only the words block under the precedence line tells them apart.
+    // The block ends where the goal section begins, so words the host adds after the builder's own fail it.
     const builderWords = JSON.stringify(
-      `${USER_WORDS_PRECEDENCE}\n${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}`,
+      `${USER_WORDS_PRECEDENCE}\n${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}\n\n${REVIEW_GOAL_LEAD}`,
     ).slice(1, -1);
     const review = await boardRow((task) => task.reviewOf === builder.id);
     await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });

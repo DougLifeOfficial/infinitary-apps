@@ -178,6 +178,9 @@ function captainCardLines(card: CaptainCardFacts): string[] {
   ];
 }
 
+/** Opens the goal section, which follows the user's words block and so ends it. */
+export const REVIEW_GOAL_LEAD = "Goal: review the change for";
+
 /** How the review instruction opens; a scripted stand-in recognizes the reviewer by it. */
 export const REVIEW_BRIEF_OPENING = "You are reviewing, not building";
 
@@ -532,7 +535,7 @@ export function reviewBriefParts(
     {
       key: "goal",
       lines: [
-        `Goal: review the change for "${facts.builderTitle}" and report findings.`,
+        `${REVIEW_GOAL_LEAD} "${facts.builderTitle}" and report findings.`,
         "The verdict report is the whole deliverable of this internal review; emit no card until the host hands findings back for you to put to the captain.",
         "",
       ],

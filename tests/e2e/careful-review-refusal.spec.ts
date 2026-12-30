@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
+import { REVIEW_GOAL_LEAD } from "../../src/core/orchestrator/reviewBrief";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
@@ -254,10 +255,9 @@ test("a ready report's review that waits on a directed model refuses once, for t
   launched.mockProvider?.releaseThreadAnswer();
   const review = await boardRow((task) => task.reviewOf === builder.id);
   await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
-  const ownWords = JSON.stringify(`${USER_WORDS_PRECEDENCE}\n${recoveryWords(builder.key)}`).slice(
-    1,
-    -1,
-  );
+  const ownWords = JSON.stringify(
+    `${USER_WORDS_PRECEDENCE}\n${recoveryWords(builder.key)}\n\n${REVIEW_GOAL_LEAD}`,
+  ).slice(1, -1);
   await expect
     .poll(() =>
       (launched.mockProvider?.requestBodies() ?? []).some(

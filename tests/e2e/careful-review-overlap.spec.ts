@@ -6,6 +6,7 @@ import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
+import * as m from "../../src/shared/i18n/messages.generated";
 import type { TaskView } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type GitHubStub, seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
@@ -18,8 +19,8 @@ import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { providerMessages } from "./providerRequest";
 import { startedLine } from "./rails";
+import { REFUSAL_WAKE } from "./scenarios/carefulReviewChoice";
 import {
-  ASK_HELD,
   ASK_NOW,
   carefulReviewOverlap,
   OVERLAP_READY,
@@ -33,9 +34,10 @@ import {
  * to the decision model (held by Jev's stand-in so the journey chooses what
  * is in flight) and the first mate's `spawn_crewmate` with `review_of`.
  *
- * Either way one review stands, and the ask that comes second is the one
- * told "already has a review open" (the app's start is told nothing, since
- * the first mate was not waiting on it).
+ * Either way one review stands, with the same ID throughout. When the app's
+ * start wins, the ask that comes second is told "already has a review open".
+ * When the ask wins, the app's start is silent: it leaves no note on the
+ * builder and no wake for the first mate.
  *
  * Stand-ins: the models (the mock provider), GitHub and the decision model.
  */
@@ -202,23 +204,38 @@ test("the first mate's ask files the review while the app's start still waits on
   expect(
     firstmateToolResults().filter((result) => result.includes("already has a review")),
   ).toEqual([]);
+
+  // The app's losing start is silent: no note on the builder and no recovery wake.
+  const at = head.slice(0, 7);
+  const notes = await launched.page.evaluate(
+    (id) => window.infinitary.tasks.detail(id).then((detail) => detail.events),
+    builder.id,
+  );
+  const said = notes.filter((event) => event.kind === "note").map((event) => event.text);
+  expect(said).not.toContainEqual(m.recordNoteCarefulReviewNotStarted({ at }));
+  expect(
+    said.filter((text) => text.includes(m.recordNoteCarefulReviewWaiting({ at, model: USUAL }))),
+  ).toEqual([]);
+  expect(
+    (launched.mockProvider?.requestBodies() ?? []).filter((body) => body.includes(REFUSAL_WAKE)),
+  ).toEqual([]);
+  expect((await boardRows(reviewOfBuilder(builder)))[0]?.id).toBe(review.id);
 });
 
-test("the app's start files the review while the first mate's ask is still waiting, and the ask is told the review is already open", async () => {
+test("the app's start files the review first while the first mate's ask still waits on the model choice, and the ask is told the review is already open", async () => {
   const { page } = launched;
   const { builder, head } = await builderWithCommit();
 
-  // The ready report starts the app's review, and its model choice is still out.
+  // The ready report starts the app's review; its model choice is out.
   await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
   await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
 
-  // The first mate is asked for the review and its filing waits. The journey sends no further
-  // captain message until the app's review is filed, so nothing else reaches the open turn.
-  await say(`${ASK_HELD} ${builder.key}`);
-  await expect.poll(() => launched.mockProvider?.heldThreadAnswers(), { timeout: 30_000 }).toBe(1);
+  // The first mate's ask reaches its own model choice, held too: both asks are in flight.
+  await say(`${ASK_NOW} ${builder.key}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
   expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(0);
 
-  // The model choice is answered and the app's review files.
+  // The app's answer comes first and files the review.
   jev.asked[0]?.release();
   const review = await boardRow(reviewOfBuilder(builder));
   await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
@@ -230,15 +247,14 @@ test("the app's start files the review while the first mate's ask is still waiti
     )
     .toBe(true);
 
-  // The first mate's waiting ask is filed now and is the one refused, naming the review that stands.
-  launched.mockProvider?.releaseThreadAnswer();
+  // The ask's answer comes after that; it finds the review open, files no second one and is told so.
+  jev.asked[1]?.release();
   await expect
     .poll(
       () => firstmateToolResults().find((result) => result.includes("already has a review open")),
-      {
-        timeout: 30_000,
-      },
+      { timeout: 30_000 },
     )
     .toContain(review.key);
-  expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(1);
+  await exactlyOneReviewHolds(builder);
+  expect((await boardRows(reviewOfBuilder(builder)))[0]?.id).toBe(review.id);
 });
