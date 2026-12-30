@@ -9,8 +9,10 @@ import { askFirstmate } from "./lastTurn";
 import { launchApp } from "./launch";
 import { APP_CATALOG_PROMPT_MARKER } from "./mockProvider";
 import { heroShot } from "./pictures";
+import { seedRunbookCopy } from "./personalFixtures";
 import { openProject } from "./projects";
 import { feedLine } from "./rails";
+import { settingRow } from "./settings";
 import { focusOn, pressKey, pressWindowKey, typeInto, untilFocused } from "./windowKeys";
 
 /**
@@ -209,6 +211,26 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(
       lost.getByRole("button", { name: m.settingsProjectsPersonasCreate() }),
     ).toBeVisible();
+
+    // Settings, Runbooks: a persona's runbook is the app's own and is not offered for sharing, while an ordinary runbook of the person's keeps Share.
+    seedRunbookCopy(launched.userDataDir, "sequences", "my-workflows", "My workflows");
+    await page.evaluate(
+      ([id, name, text]) =>
+        window.infinitary.settings.saveReviewPersona(id as string, {
+          name: name as string,
+          when: [],
+          text: text as string,
+        }),
+      [repo.id, ELSEWHERE, ELSEWHERE_TEXT],
+    );
+    const runbooksTab = page.locator('[role="tab"][id$="-tab-runbooks"]');
+    await focusOn(runbooksTab);
+    await pressKey(runbooksTab, "Enter");
+    const personaBook = settingRow(page, `runbook-${ReviewPersonas.runbookId(repo.id)}`);
+    await expect(personaBook).toBeVisible();
+    await expect(personaBook.getByRole("switch")).toBeVisible();
+    await expect(personaBook.locator("[data-share]")).toHaveCount(0);
+    await expect(settingRow(page, "runbook-my-workflows").locator("[data-share]")).toHaveCount(1);
 
     await leaveSettings(page);
     // The first mate does the same through the asked catalog action, and its line reads in Activity.
