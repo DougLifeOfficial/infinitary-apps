@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "Ahora no",
   "integrationsConnectOfferOpen": "Abre Integraciones para iniciar sesión en {name}.",
   "integrationsConnectOfferTitle": "Conectar {name}",
+  "integrationsConnectOfferUseOnAll": "Tu primer oficial sugiere Todos los proyectos para Usar en. Eliges dónde sirve una vez añadida; hasta entonces ningún proyecto llega a ella.",
+  "integrationsConnectOfferUseOnSome": "Tu primer oficial sugiere limitarla a los proyectos que nombró. Eliges dónde sirve una vez añadida; hasta entonces ningún proyecto llega a ella.",
   "integrationsDiscordActionDelete": "Eliminar un mensaje del propio bot",
   "integrationsDiscordActionEdit": "Editar un mensaje del propio bot",
   "integrationsDiscordActionListChannels": "Listar los canales de un servidor",

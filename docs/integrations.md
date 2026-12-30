@@ -94,7 +94,12 @@ A code host's connection - GitHub, GitLab, GitHub Enterprise, Bitbucket - takes 
 A panel keeps its own Allow ("How a panel reaches them") and is never refused by Use on.
 
 Settings offers Use on in each connection row's menu, after Paused, with the projects picker AI accounts use, and the row's line shows how many projects it serves while it is limited.
-When a second connection of one service is added ("Several accounts"), the tab opens the new row's picker once, so the person chooses where each account serves.
+A connection of a kind that takes Use on, added from Settings, by the first mate's `integration-add-mcp` or from a new sign-in, starts `unchosen` (a value of its entry in `use-on.json` beside a list and `unread`; `useOnUnchosen` on its view row): it serves no task, whoever the caller, until the captain picks All projects or some projects, a panel's own Allow aside.
+Its refusal names the connection, says it was just added and serves no project until the captain chooses its Use on, and the row's menu says it is not chosen yet; a rule listening to it stops as one whose project is on no list, and each project's page counts it among the limited ones, serving none.
+The tab opens the new row's picker as it is added, for the first connection of a service as for a second ("Several accounts"), with nothing chosen: neither All projects nor Selected projects is ticked, Save stays off until one is, and Escape or Cancel leaves the row unchosen.
+Saving the picker, or the first mate's `integration-settings` `useOn`, replaces `unchosen` with its list or All projects; a connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
+The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes, and one for a code host or the inbox is refused as taking none.
+The suggestion is shown on the captain's card and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
 The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
 
@@ -1376,7 +1381,7 @@ the app keeps the call and puts it on its approval card,
 and the first mate emits no card of its own and hears the outcome once as `write-answered` ("The rules").
 That card, or a change or send that ran, counts as what its turn did for answer delivery (`docs/task-capture.md`, "Answer delivery").
 Their words never change with what is connected, so a seat never starts over when an integration comes or goes.
-It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google, with an optional host for either server kind (a sign-in is the captain's to make), refusing a kind this build cannot sign in to, `integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, the call `integration-add-mcp`'s refusal of such a server names, or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`, `integration-check` and `integration-add-mcp` are asked actions.
+It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google, with an optional host for either server kind and, for a kind that takes Use on, the `useOn` it suggests (a sign-in is the captain's to make), refusing a kind this build cannot sign in to, `integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, the call `integration-add-mcp`'s refusal of such a server names, or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`, `integration-check` and `integration-add-mcp` are asked actions.
 On the captain’s explicit request, `integration-settings` accepts `changes.runs` alone for a local MCP server: the first mate supplies only the new program and arguments, and the app keeps the saved keys.
 
 ## How a crewmate reaches them

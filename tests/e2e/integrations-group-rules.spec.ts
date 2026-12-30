@@ -59,7 +59,12 @@ test("a group's one press sets its actions, a later action press reads Mixed, an
   const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
   if (evidence) await resizeWindow(app, page, { width: 1280, height: 900 });
   const { id } = await page.evaluate(
-    (runs) => window.infinitary.integrations.addMcp({ name: "Tracker", runs }),
+    (runs) =>
+      window.infinitary.integrations
+        .addMcp({ name: "Tracker", runs })
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
     `'${process.execPath}' '${STAND_IN}' '${changes}'`,
   );
   await runFromSearch(app, page, "settings.integrations");

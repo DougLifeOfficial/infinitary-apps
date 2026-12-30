@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "Не сейчас",
   "integrationsConnectOfferOpen": "Откройте Интеграции, чтобы войти в {name}.",
   "integrationsConnectOfferTitle": "Подключить {name}",
+  "integrationsConnectOfferUseOnAll": "Ваш старпом предлагает для «Использовать в» вариант «Все проекты». Где это подключение будет работать, вы выберете после добавления; до тех пор ни один проект не получит к нему доступ.",
+  "integrationsConnectOfferUseOnSome": "Ваш старпом предлагает ограничить подключение теми проектами, которые он назвал. Где оно будет работать, вы выберете после добавления; до тех пор ни один проект не получит к нему доступ.",
   "integrationsDiscordActionDelete": "Удалить собственное сообщение бота",
   "integrationsDiscordActionEdit": "Изменить собственное сообщение бота",
   "integrationsDiscordActionListChannels": "Показать каналы сервера",

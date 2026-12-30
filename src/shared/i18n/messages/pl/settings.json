@@ -1631,6 +1631,7 @@
   "settingsIntegrationsThroughCli": "przez GitHub CLI",
   "settingsIntegrationsTitle": "Integracje",
   "settingsIntegrationsUnreachable": "poza zasięgiem",
+  "settingsIntegrationsUseOnUnchosen": "Jeszcze nie wybrano. Wybierz gdzie",
   "settingsIntegrationsUseOnUnread": "Nie udało się odczytać. Wybierz ponownie",
   "settingsIntegrationsYourPanel": "twój panel",
   "settingsKeepHomeBoth": "Komputery {home} i {other} zgłaszają, że działa na nich twój pierwszy oficer z tym samym numerem.",

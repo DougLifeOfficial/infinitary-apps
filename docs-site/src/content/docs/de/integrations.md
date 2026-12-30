@@ -198,7 +198,7 @@ Google, GitHub, GitLab, GitHub Enterprise und Bitbucket nehmen jeweils mehrere K
 
 Jede Verbindung unter **Verbindungen** kann allen Projekten dienen oder nur den Projekten, die du auswählst.
 Wähle im Menü ihrer Zeile **Verwenden für**, dann **Alle Projekte** oder **Ausgewählte Projekte**; eine eingeschränkte Zeile nennt ihre Projekte.
-Wenn du ein zweites Konto eines Dienstes verbindest, fragt Infinitary einmal, welchen Projekten das neue dient.
+Wenn du eine Verbindung hinzufügst, fragt Infinitary, welchen Projekten sie dient, ohne etwas vorzuwählen: Sie dient keinem Projekt, bis du **Alle Projekte** oder **Ausgewählte Projekte** wählst.
 Ein Crewmitglied, das in einem nicht ausgewählten Projekt arbeitet, sieht diese Verbindung nicht, und seine Aufrufe werden abgelehnt, egal was du vorher erlaubt hast.
 Die eigenen Anfragen deines Ersten Offiziers und Automatisierungen ohne Projekt erreichen nur Verbindungen mit **Alle Projekte**, deshalb braucht eine Automatisierung auf einer eingeschränkten Verbindung eines ihrer Projekte.
 Die Seite jedes Projekts unter Einstellungen → **Projekte** listet die eingeschränkten Verbindungen, die seine Arbeit erreichen darf.

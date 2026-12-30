@@ -1705,6 +1705,7 @@
   "settingsIntegrationsThroughCli": "عبر GitHub CLI",
   "settingsIntegrationsTitle": "التكاملات",
   "settingsIntegrationsUnreachable": "تعذّر الوصول إليه",
+  "settingsIntegrationsUseOnUnchosen": "لم يُختر بعد. اختر أين",
   "settingsIntegrationsUseOnUnread": "تعذّرت قراءته. اختر مجددًا",
   "settingsIntegrationsYourPanel": "لوحتك",
   "settingsKeepHomeBoth": "يقول كل من {home} و{other} إنه يشغّل نائب القبطان بالرقم نفسه.",

@@ -1,0 +1,11 @@
+reviewed ar/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed de/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed es/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed fr/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed ja/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed ko/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed pt-br/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed ru/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed vi/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed zh-hans/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4
+reviewed zh-hant/integrations.md #use-on read=b1346c3fbb7db451 lines=56c15c8d,c7109fd4

@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "Not now",
   "integrationsConnectOfferOpen": "Open Integrations to sign in to {name}.",
   "integrationsConnectOfferTitle": "Connect {name}",
+  "integrationsConnectOfferUseOnAll": "Your first mate suggests All projects for Use on. You choose where it serves once it is added; until then no project reaches it.",
+  "integrationsConnectOfferUseOnSome": "Your first mate suggests limiting it to the projects it named. You choose where it serves once it is added; until then no project reaches it.",
   "integrationsDiscordActionDelete": "Delete the bot's own message",
   "integrationsDiscordActionEdit": "Edit the bot's own message",
   "integrationsDiscordActionListChannels": "List a server's channels",

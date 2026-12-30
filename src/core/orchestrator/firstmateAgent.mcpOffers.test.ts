@@ -24,8 +24,13 @@ fakeClockEachTest();
 afterEach(closeOpened);
 
 const VIEW = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
-const EU = { kind: "mcp", name: "Acme EU", runs: "https://eu.mcp.acme.example/mcp" };
-const US = { kind: "mcp", name: "Acme US", runs: "https://us.mcp.acme.example/mcp" };
+const EU = {
+  kind: "mcp",
+  name: "Acme EU",
+  runs: "https://eu.mcp.acme.example/mcp",
+  useOn: null,
+};
+const US = { kind: "mcp", name: "Acme US", runs: "https://us.mcp.acme.example/mcp", useOn: null };
 const REFUSED = /^This action stays with the captain in Settings\./;
 
 /** A crewmate's report on t1 as the host relays it, with the captain's words it read where the crewmate said they were typed. */
@@ -86,6 +91,20 @@ describe("the first mate's offer of an MCP server that signs in", () => {
     await add(US);
     await add(EU);
     expect(titles().sort()).toEqual(["Add Acme EU", "Add Acme US"]);
+    await end();
+  });
+
+  // INAF-6 part 4: the add names Use on; without it the first mate is told what passes and no card goes up.
+  it("refuses an offer that does not name Use on, with words saying what passes, and puts up no card", async () => {
+    const { agent, add, titles, end } = world();
+    await agent.converse("add the Acme MCP server");
+    const { useOn: _named, ...unnamed } = EU;
+    const refusal = await add(unnamed as typeof EU);
+    expect(refusal).toContain("MCP server takes Use on, so name it with useOn");
+    expect(refusal).toContain("the project ids whose work may reach it, or null for All projects");
+    expect(titles()).toEqual([]);
+    await add({ ...EU, useOn: ["acme-api"] } as unknown as typeof EU);
+    expect(titles()).toEqual(["Add Acme EU"]);
     await end();
   });
 
@@ -271,7 +290,7 @@ describe("the first mate's add of an MCP server that asks for a sign-in", () => 
     expect(JSON.parse(named?.[1] ?? "")).toEqual({ kind: "mcp", name: "Notes", runs: standIn.url });
     expect(pages).toEqual([]);
 
-    await change("integration-add", JSON.parse(named?.[1] ?? ""));
+    await change("integration-add", { ...JSON.parse(named?.[1] ?? ""), useOn: null });
     const [card] = harness.supervisor.cards.snapshot();
     expect(card?.title).toBe("Add Notes");
     expect(home.service.view().integrations).toEqual([]);

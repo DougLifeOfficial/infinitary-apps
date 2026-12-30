@@ -230,7 +230,7 @@ test("Discord connects a bot of the person's own from its setup by keys, and its
     });
 
     await test.step("the first mate's card opens the setup with nothing started", async () => {
-      const value = { kind: "discord" };
+      const value = { kind: "discord", useOn: null };
       const current = await page.evaluate(() => window.infinitary.integrations.list());
       const offer = offeredCard("integration-add", value, current);
       await leaveSettings(page);

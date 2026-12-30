@@ -96,6 +96,7 @@ export function UseOnPanel({
   offer,
   onClose,
   framed = false,
+  unchosen = false,
 }: {
   account: string;
   useOn: readonly string[] | undefined;
@@ -103,6 +104,8 @@ export function UseOnPanel({
   onClose: () => void;
   /** Its row's frame draws its box and indent (`.fm-subs-panel`), so it draws none of its own. */
   framed?: boolean;
+  /** A connection just added: nothing is chosen as the picker opens. */
+  unchosen?: boolean;
 }) {
   const save = (projects: string[] | null) => {
     if (projects === null) return offer.onSave(null);
@@ -119,6 +122,7 @@ export function UseOnPanel({
         legend={m.settingsSubscriptionsUseOnLegend({ account })}
         projects={offer.projects}
         saved={useOn}
+        unchosen={unchosen}
         onSave={save}
         onClose={onClose}
       />

@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "今はしない",
   "integrationsConnectOfferOpen": "連携を開いて {name} にサインインしてください。",
   "integrationsConnectOfferTitle": "{name} に接続",
+  "integrationsConnectOfferUseOnAll": "一等航海士は「使用先」にすべてのプロジェクトを提案しています。追加後に使う場所を選んでください。それまでどのプロジェクトからも使えません。",
+  "integrationsConnectOfferUseOnSome": "一等航海士は、挙げたプロジェクトだけに限ることを提案しています。追加後に使う場所を選んでください。それまでどのプロジェクトからも使えません。",
   "integrationsDiscordActionDelete": "ボット自身のメッセージを削除",
   "integrationsDiscordActionEdit": "ボット自身のメッセージを編集",
   "integrationsDiscordActionListChannels": "サーバーのチャンネルを一覧表示",

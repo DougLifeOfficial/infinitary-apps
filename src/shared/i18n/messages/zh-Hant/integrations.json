@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "暫時不要",
   "integrationsConnectOfferOpen": "開啟「整合」登入 {name}。",
   "integrationsConnectOfferTitle": "連結 {name}",
+  "integrationsConnectOfferUseOnAll": "你的大副建議將「使用範圍」設為所有專案。新增後由你選擇它服務哪些專案；在此之前，沒有任何專案能使用它。",
+  "integrationsConnectOfferUseOnSome": "你的大副建議只限於它列出的專案。新增後由你選擇它服務哪些專案；在此之前，沒有任何專案能使用它。",
   "integrationsDiscordActionDelete": "刪除機器人自己的訊息",
   "integrationsDiscordActionEdit": "編輯機器人自己的訊息",
   "integrationsDiscordActionListChannels": "列出伺服器的頻道",

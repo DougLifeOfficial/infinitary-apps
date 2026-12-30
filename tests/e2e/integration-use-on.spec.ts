@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { INTEGRATIONS_MCP_WORDS } from "../../src/shared/integrations";
 import { SAMPLE_NOTES } from "../helpers/mcpStandIn";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -17,7 +18,7 @@ import {
   mcpNotes,
 } from "./scenarios/mcpNotes";
 import { settingsSection } from "./settings";
-import { pressKey, runFromSearch } from "./windowKeys";
+import { pressKey, runFromSearch, typeInto, untilFocused } from "./windowKeys";
 
 /**
  * Use on for a connected account (INF-14501's approved plan, part 4, the
@@ -108,17 +109,18 @@ test("a connection limited to one project refuses another project's crewmate, na
     const tab = settingsSection(page, "integrations");
     const row = tab.locator('[data-integration-row="mcp-notes"]');
     await expect(row).toBeVisible();
-    await expect(row.locator("[data-use-on-tag]")).toHaveCount(0);
+    // A connection just added serves no project yet: it is neither on All projects nor on a list.
+    await expect(row.locator("[data-use-on-tag]")).toBeVisible();
     const label = m.settingsIntegrationsActionsLabel({ name: MCP_NOTES_NAME });
     await pressKey(row.getByRole("button", { name: label }), "Enter");
     const item = page
       .getByRole("menu", { name: label })
       .getByRole("menuitem", { name: m.settingsSubscriptionsMenuUseOn() });
-    await expect(item).toContainText(m.settingsSubscriptionsUseOnAll());
+    await expect(item).toContainText(m.settingsIntegrationsUseOnUnchosen());
     await pressKey(item, "Enter");
     const picker = tab.locator(`[data-use-on="${MCP_NOTES_NAME}"]`);
     const all = picker.getByRole("radio", { name: m.projectsPickerAll() });
-    await expect(all).toBeChecked();
+    await expect(all).not.toBeChecked();
     await pressKey(all, "ArrowRight");
     await expect(picker.getByRole("radio", { name: m.projectsPickerSelected() })).toBeChecked();
     const box = picker.locator(`[data-projects-picker-project="${listed.id}"] input`);
@@ -157,5 +159,95 @@ test("a connection limited to one project refuses another project's crewmate, na
     const report = await commission(page, `${MCP_NOTES_PROMPT_MARKER} in ${LISTED}`);
     for (const [index, note] of SAMPLE_NOTES.entries())
       expect(report).toContain(`${index + 1}. ${note}`);
+  });
+});
+
+/**
+ * INAF-6's part 4 (Use on at add; the captain's "Build part 4 with a careful
+ * review"): adding a connection opens its Use on picker with nothing chosen,
+ * Save stays off until All projects or some projects is picked, and closing it
+ * unsaved leaves the connection serving no project.
+ *
+ * - Promised result: the Notes form adds the first connection of its service,
+ *   its picker opens neither on All projects nor on Selected, Escape keeps the
+ *   row unchosen, and a pick by keys saves the choice.
+ * - Data: the Notes stand-in server with its sample notes, one project.
+ * - Completion signal: the integrations view's row, read back.
+ * - Platform prerequisites: none.
+ * - Shared resources: none.
+ */
+test("a connection just added opens its Use on picker with nothing chosen and serves no project until one is picked", async () => {
+  test.setTimeout(180_000);
+  const notes = join(scratchDir("infinitary-use-on-add-"), "notes.json");
+  writeFileSync(notes, JSON.stringify({ notes: SAMPLE_NOTES }));
+  const runs = `'${process.execPath}' '${STAND_IN}' stdio modern '${notes}'`;
+  launched = await launchApp({
+    userDataDir: scratchDir("infinitary-use-on-add-"),
+    withMockProvider: true,
+    scenarios: [mcpNotes],
+  });
+  const { app, page } = launched;
+  await page.evaluate((name) => window.infinitary.repos.setup({ kind: "init", name }), LISTED);
+  const row = () =>
+    page.evaluate(
+      async (name) =>
+        (await window.infinitary.integrations.list()).integrations.find((one) => one.name === name),
+      MCP_NOTES_NAME,
+    );
+  await runFromSearch(app, page, "settings.integrations");
+  const tab = settingsSection(page, "integrations");
+  await pressKey(tab.locator('[data-integration-add="mcp"] button'), "Enter");
+  const form = tab.locator("[data-integration-mcp-form]");
+  const name = form.getByLabel(INTEGRATIONS_MCP_WORDS.name);
+  await untilFocused(name);
+  await typeInto(name, MCP_NOTES_NAME);
+  await pressKey(name, "Tab");
+  const runsField = form.getByLabel(INTEGRATIONS_MCP_WORDS.runs);
+  await untilFocused(runsField);
+  await typeInto(runsField, runs, { insert: true });
+  await pressKey(runsField, "Enter");
+
+  const picker = tab.locator(`[data-use-on="${MCP_NOTES_NAME}"]`);
+  const all = picker.getByRole("radio", { name: m.projectsPickerAll() });
+  const selected = picker.getByRole("radio", { name: m.projectsPickerSelected() });
+  const save = picker.getByRole("button", { name: m.projectsPickerSave(), exact: true });
+  await test.step("the picker opens by itself with neither choice made and Save off", async () => {
+    await expect(picker).toBeVisible({ timeout: 30_000 });
+    await expect(all).not.toBeChecked();
+    await expect(selected).not.toBeChecked();
+    await expect(save).toBeDisabled();
+    await expect(save).toHaveAttribute("aria-description", m.projectsPickerChoose());
+    expect(await row()).toMatchObject({ takesUseOn: true, useOnUnchosen: true });
+  });
+
+  await test.step("Escape closes it unsaved and the connection still serves no project", async () => {
+    await pressKey(all, "Escape");
+    await expect(picker).toHaveCount(0);
+    expect(await row()).toMatchObject({ useOnUnchosen: true });
+  });
+
+  await test.step("Selected projects with a project ticked saves the choice and ends the unchosen state", async () => {
+    const label = m.settingsIntegrationsActionsLabel({ name: MCP_NOTES_NAME });
+    await pressKey(
+      tab.locator('[data-integration-row="mcp-notes"]').getByRole("button", { name: label }),
+      "Enter",
+    );
+    await pressKey(
+      page
+        .getByRole("menu", { name: label })
+        .getByRole("menuitem", { name: m.settingsSubscriptionsMenuUseOn() }),
+      "Enter",
+    );
+    await expect(all).not.toBeChecked();
+    await pressKey(selected, "Space");
+    await expect(selected).toBeChecked();
+    await expect(save).toBeDisabled();
+    await pressKey(picker.locator("[data-projects-picker-project] input").first(), "Space");
+    await expect(save).toBeEnabled();
+    await pressKey(save, "Enter");
+    await expect(picker).toHaveCount(0);
+    const saved = await row();
+    expect(saved?.useOnUnchosen).toBeUndefined();
+    expect(saved?.useOn).toHaveLength(1);
   });
 });

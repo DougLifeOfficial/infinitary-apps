@@ -1557,6 +1557,7 @@
   "settingsIntegrationsThroughCli": "über GitHub CLI",
   "settingsIntegrationsTitle": "Integrationen",
   "settingsIntegrationsUnreachable": "nicht erreichbar",
+  "settingsIntegrationsUseOnUnchosen": "Noch nicht gewählt. Wähle, wo",
   "settingsIntegrationsUseOnUnread": "Konnte nicht gelesen werden. Neu wählen",
   "settingsIntegrationsYourPanel": "dein Panel",
   "settingsKeepHomeBoth": "{home} und {other} melden beide, dass dein erster Offizier dort mit derselben Nummer läuft.",

@@ -46,6 +46,10 @@ function notesBinding(names: string[], address?: string): IntegrationBinding & {
         };
       }),
     check: async () => {},
+    add: async (input: unknown) => {
+      binding.names.push((input as { name: string }).name);
+      return `mcp-notes-${binding.names.length}`;
+    },
     remove: (id: string) => {
       binding.names = binding.names.filter((_, index) => `mcp-notes-${index + 1}` !== id);
     },
@@ -83,14 +87,17 @@ function setup(
     store: new IntegrationSettingsStore(root),
     projectOf: (taskId) => (taskId === "t-acme" ? "acme-api" : "home-site"),
   });
+  /** A connection added through an add door, as the dispatcher marks it. */
+  const addNew = (name: string) => service.addingDoor(() => service.add("mcp", { name }));
   const row = (name: string) =>
     service.view().integrations.find((entry) => entry.name === name) as {
       id: string;
       takesUseOn?: true;
       useOn?: string[];
       useOnUnread?: true;
+      useOnUnchosen?: true;
     };
-  return { root, notes, service, row };
+  return { root, notes, service, row, addNew };
 }
 
 describe("Use on for a connection", () => {
@@ -287,5 +294,72 @@ describe("Use on for a connection", () => {
     await service.remove(id);
     const file = join(root, "use-on.json");
     expect(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}).toEqual({});
+  });
+
+  // INAF-6's part 4 (Use on at add): a connection just added serves no task until the captain picks.
+  it("serves no project on a connection just added until the captain chooses its Use on", async () => {
+    const { root, service, row, addNew } = setup();
+    const added = await addNew("Fresh notes");
+    expect(row("Fresh notes")).toMatchObject({
+      id: added.id,
+      takesUseOn: true,
+      useOnUnchosen: true,
+    });
+    expect(row("Fresh notes").useOn).toBeUndefined();
+    expect(row("Notes").useOnUnchosen).toBeUndefined();
+    service.setRule(added.id, "read_note", true);
+    for (const task of ["t-acme", "t-home"]) {
+      const refused = await service
+        .forTask(task)
+        .call("Fresh notes", "read_note", { title: "Release checklist" });
+      expect(refused).toMatchObject({ refused: "refused" });
+      expect(refused.text).toContain("serves no project until the captain chooses its Use on");
+    }
+    // Reopened from the same folder, the row is still unchosen.
+    const again = new IntegrationsService({
+      bindings: [notesBinding(["Notes", "Work notes", "Fresh notes"])],
+      store: new IntegrationSettingsStore(root),
+      projectOf: () => "acme-api",
+    });
+    expect(again.view().integrations.find((entry) => entry.name === "Fresh notes")).toMatchObject({
+      useOnUnchosen: true,
+    });
+    service.configure(added.id, { useOn: ["acme-api"] });
+    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
+    const acme = await service
+      .forTask("t-acme")
+      .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(acme.text).toBe("Release checklist: three items left.");
+    const home = await service
+      .forTask("t-home")
+      .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(home.text).toContain("Fresh notes's Use on leaves out this task's project");
+  });
+
+  it("serves every project once the captain chooses All projects for a connection just added", async () => {
+    const { service, row, addNew } = setup();
+    const added = await addNew("Fresh notes");
+    service.setRule(added.id, "read_note", true);
+    service.configure(added.id, { useOn: null });
+    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
+    expect(row("Fresh notes").useOn).toBeUndefined();
+    const answer = await service
+      .forTask("t-home")
+      .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(answer.text).toBe("Release checklist: three items left.");
+  });
+
+  it("keeps the limit a connection already had when another is added", async () => {
+    const { service, row, addNew } = setup();
+    service.configure(row("Work notes").id, { useOn: ["acme-api"] });
+    await addNew("Fresh notes");
+    expect(row("Work notes")).toMatchObject({ useOn: ["acme-api"] });
+    expect(row("Work notes").useOnUnchosen).toBeUndefined();
+  });
+
+  it("leaves a code host's connection without an unchosen state when another is added", async () => {
+    const { row, addNew } = setup();
+    await addNew("Fresh notes");
+    expect(row("GitHub").useOnUnchosen).toBeUndefined();
   });
 });

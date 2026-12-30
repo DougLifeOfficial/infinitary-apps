@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "Agora não",
   "integrationsConnectOfferOpen": "Abra Integrações para fazer login em {name}.",
   "integrationsConnectOfferTitle": "Conectar {name}",
+  "integrationsConnectOfferUseOnAll": "Seu imediato sugere Todos os projetos para Usar em. Você escolhe onde ela atua depois de adicionada; até lá, nenhum projeto a acessa.",
+  "integrationsConnectOfferUseOnSome": "Seu imediato sugere limitá-la aos projetos que ele citou. Você escolhe onde ela atua depois de adicionada; até lá, nenhum projeto a acessa.",
   "integrationsDiscordActionDelete": "Excluir uma mensagem do próprio bot",
   "integrationsDiscordActionEdit": "Editar uma mensagem do próprio bot",
   "integrationsDiscordActionListChannels": "Listar os canais de um servidor",

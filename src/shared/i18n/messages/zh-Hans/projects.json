@@ -71,6 +71,7 @@
   "projectsMoveTitleOwn": "把 {repositories} 移入一个单独的项目？",
   "projectsPickerAll": "所有项目",
   "projectsPickerCancel": "取消",
+  "projectsPickerChoose": "选择“所有项目”或“选定的项目”",
   "projectsPickerClear": "清除",
   "projectsPickerCount": {
     "plural": "count",

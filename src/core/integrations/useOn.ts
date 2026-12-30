@@ -27,9 +27,10 @@ export type UseOnCaller = string | null | "panel";
 /**
  * The connection's Use on as it holds now: `unread` while `use-on.json`
  * cannot be read, which serves no work at all, since a limit it held could
- * be any.
+ * be any; `unchosen` for a connection just added, which serves no work until
+ * the captain picks All projects or some projects.
  */
-export type ConnectionUseOn = readonly string[] | undefined | "unread";
+export type ConnectionUseOn = readonly string[] | undefined | "unread" | "unchosen";
 
 /** Whether work from `caller` may reach a connection of `kind` whose Use on is `useOn`. */
 export function servedUnderUseOn(
@@ -40,7 +41,7 @@ export function servedUnderUseOn(
   // A code host's connection is where its projects live: Use on never cuts a project off from it.
   if (!integrationTakesUseOn(kind)) return true;
   if (caller === "panel") return true;
-  if (useOn === "unread") return false;
+  if (useOn === "unread" || useOn === "unchosen") return false;
   return usedOn(useOn, caller);
 }
 
@@ -75,6 +76,18 @@ export function refusalUnderUseOn(
 }
 
 /**
+ * The refusal a connection just added gets from every caller but a panel,
+ * until the captain chooses its Use on.
+ */
+export function refusalUnchosen(name: string): IntegrationAnswer {
+  return {
+    // i18n-exempt: words served to the first mate and the crew, which stay English
+    text: `Not run: ${name} was just added and serves no project until the captain chooses its Use on, All projects or some projects, in Settings → Integrations.`,
+    refused: "refused",
+  };
+}
+
+/**
  * The roster's words on a connection limited by Use on, which the first
  * mate and a crewmate in a listed project both read: said once in the first
  * mate's roster line, and on each limited row's entry.
@@ -97,6 +110,34 @@ export class ConnectionUseOnGate {
     },
   ) {}
 
+  /** The connections there were when an add door began; a row that appears under it is new. */
+  private beforeAdd: ReadonlySet<string> | null = null;
+
+  /**
+   * Runs one of the app's add doors (an add, a sign-in): a connection it adds
+   * serves no project until the captain chooses its Use on
+   * (docs/integrations.md, "Use on"). `markNew` runs before each push, so the
+   * window never sees the new row unmarked. A sign-in again on a row that was
+   * there keeps the limit it has.
+   */
+  async addingDoor<R>(door: () => Promise<R>): Promise<R> {
+    const prior = this.beforeAdd;
+    this.beforeAdd = new Set(this.options.rows().map((row) => row.connection.id));
+    try {
+      return await door();
+    } finally {
+      this.beforeAdd = prior;
+    }
+  }
+
+  /** Marks each row that appeared since the running add door began. */
+  markNew(): void {
+    const before = this.beforeAdd;
+    if (!before) return;
+    for (const row of this.options.rows())
+      if (!before.has(row.connection.id)) this.markUnchosen(row);
+  }
+
   /** The connection's Use on as saved now (`IntegrationSettingsStore.readUseOn`). */
   of(row: Row): ConnectionUseOn {
     const all = this.options.store.readUseOn();
@@ -116,21 +157,39 @@ export class ConnectionUseOnGate {
     const who = project !== undefined ? project : callerForUseOn(caller, this.options.projectOf);
     const useOn = this.of(row);
     if (servedUnderUseOn(row.binding.kind, useOn, who)) return undefined;
+    if (useOn === "unchosen") return refusalUnchosen(this.options.rowName(row));
     return refusalUnderUseOn(this.options.rowName(row), who, useOn === "unread");
   }
 
   /** What a row's view carries of its Use on. */
-  view(row: Row): Pick<IntegrationView, "takesUseOn" | "useOn" | "useOnUnread"> {
+  view(row: Row): Pick<IntegrationView, "takesUseOn" | "useOn" | "useOnUnread" | "useOnUnchosen"> {
     if (!integrationTakesUseOn(row.binding.kind)) return {};
     const useOn = this.of(row);
     if (useOn === "unread") return { takesUseOn: true, useOnUnread: true };
+    if (useOn === "unchosen") return { takesUseOn: true, useOnUnchosen: true };
     return useOn ? { takesUseOn: true, useOn: [...useOn] } : { takesUseOn: true };
   }
 
   /** A connection's Use on as a rule's save and look read it; nothing while every project may use it. */
   listen(row: Row): Pick<IntegrationListen, "useOn"> {
     const useOn = this.of(row);
-    return useOn === undefined || !integrationTakesUseOn(row.binding.kind) ? {} : { useOn };
+    if (useOn === undefined || !integrationTakesUseOn(row.binding.kind)) return {};
+    // No project is listed yet, so no rule's project is on the list.
+    return { useOn: useOn === "unchosen" ? [] : useOn };
+  }
+
+  /**
+   * A connection just added serves no project until the captain picks
+   * (`save`). Its entry replaces nothing: a new row has none. While the
+   * saved record cannot be read the row is refused already, as every
+   * other, so nothing is written over it.
+   */
+  markUnchosen(row: Row): void {
+    if (!integrationTakesUseOn(row.binding.kind)) return;
+    const all = this.options.store.readUseOn();
+    if (all === undefined || all[row.connection.id] !== undefined) return;
+    all[row.connection.id] = "unchosen";
+    this.options.store.writeUseOn(all);
   }
 
   /**
@@ -169,3 +228,10 @@ export class ConnectionUseOnGate {
     this.options.store.writeUseOn(useOn);
   }
 }
+
+/** The row's view says Use on limits it: a list, an unread record or no choice yet. */
+export const limitedByUseOn = (view: {
+  useOn?: unknown;
+  useOnUnread?: unknown;
+  useOnUnchosen?: unknown;
+}): boolean => Boolean(view.useOn || view.useOnUnread || view.useOnUnchosen);

@@ -56,7 +56,9 @@ describe("a task's Allow for this task, through the home's integrations", () => 
     const notes = join(scratchDir("same-work-yes-"), "notes.json");
     writeFileSync(notes, JSON.stringify({ notes: SAMPLE_NOTES }));
     const runs = `'${process.execPath}' '${join(process.cwd(), "tests/helpers/mcpStandIn.ts")}' stdio modern '${notes}'`;
-    await core.dispatch("inf:integrations:add", [{ name: "Kitchen notes", runs }]);
+    const { id } = await core.dispatch("inf:integrations:add", [{ name: "Kitchen notes", runs }]);
+    // The captain's pick in the picker a new connection opens, so tasks reach it.
+    await core.dispatch("inf:integrations:configure", [id, { useOn: null }]);
     const integrations = core.services.integrations;
     const row = integrations.view().integrations.find((entry) => entry.name === "Kitchen notes");
     if (!row) throw new Error("Missing the Kitchen notes row");

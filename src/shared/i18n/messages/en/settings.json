@@ -1557,6 +1557,7 @@
   "settingsIntegrationsThroughCli": "through GitHub CLI",
   "settingsIntegrationsTitle": "Integrations",
   "settingsIntegrationsUnreachable": "could not reach it",
+  "settingsIntegrationsUseOnUnchosen": "Not chosen yet. Choose where",
   "settingsIntegrationsUseOnUnread": "Couldn't be read. Choose again",
   "settingsIntegrationsYourPanel": "your panel",
   "settingsKeepHomeBoth": "{home} and {other} both say they run your first mate with the same number.",

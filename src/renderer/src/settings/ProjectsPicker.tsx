@@ -76,6 +76,7 @@ export function ProjectsPicker({
   legend,
   projects,
   saved,
+  unchosen = false,
   onSave,
   onClose,
 }: {
@@ -90,11 +91,18 @@ export function ProjectsPicker({
   projects: readonly PickerProject[];
   /** The saved list, or undefined for All projects. */
   saved: readonly string[] | undefined;
+  /**
+   * Nothing is chosen as it opens, neither All projects nor Selected, and
+   * Save stays off until one is: a connection just added serves no project
+   * until the person picks.
+   */
+  unchosen?: boolean;
   /** Saves null for All projects or the list; a rejection keeps it open with its words. */
   onSave: (projects: string[] | null) => Promise<unknown> | undefined;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState(saved !== undefined);
+  const [answered, setAnswered] = useState(!unchosen);
   const [chosen, setChosen] = useState<string[]>(() => [...(saved ?? [])]);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
@@ -116,7 +124,7 @@ export function ProjectsPicker({
   const shown = matchingProjects(ordered, search);
   const listed = new Set(projects.map((project) => project.id));
   const count = chosen.filter((id) => listed.has(id)).length;
-  const empty = selected && count === 0;
+  const empty = !answered || (selected && count === 0);
   const close = () => {
     onClose();
     const back = opener.current;
@@ -171,8 +179,11 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-all=""
-            checked={!selected}
-            onChange={() => setSelected(false)}
+            checked={answered && !selected}
+            onChange={() => {
+              setAnswered(true);
+              setSelected(false);
+            }}
           />
           {m.projectsPickerAll()}
         </label>
@@ -182,13 +193,16 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-selected=""
-            checked={selected}
-            onChange={() => setSelected(true)}
+            checked={answered && selected}
+            onChange={() => {
+              setAnswered(true);
+              setSelected(true);
+            }}
           />
           {m.projectsPickerSelected()}
         </label>
       </fieldset>
-      {selected && (
+      {answered && selected && (
         <div
           style={{
             display: "flex",
@@ -317,7 +331,7 @@ export function ProjectsPicker({
           data-projects-picker-save=""
           onClick={save}
           off={empty}
-          note={empty ? m.projectsPickerNone() : undefined}
+          note={empty ? (answered ? m.projectsPickerNone() : m.projectsPickerChoose()) : undefined}
           pending={saving}
         >
           {m.projectsPickerSave()}

@@ -14,10 +14,12 @@ export function projectIntegrationNames(
   integrations: readonly IntegrationView[],
   projectId: string,
 ): string[] | undefined {
-  const limited = integrations.filter((row) => row.useOn !== undefined || row.useOnUnread);
+  const limited = integrations.filter(
+    (row) => row.useOn !== undefined || row.useOnUnread || row.useOnUnchosen,
+  );
   if (limited.length === 0) return undefined;
   return limited
-    .filter((row) => !row.useOnUnread && usedOn(row.useOn, projectId))
+    .filter((row) => !row.useOnUnread && !row.useOnUnchosen && usedOn(row.useOn, projectId))
     .map((row) => row.name);
 }
 

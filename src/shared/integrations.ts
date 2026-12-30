@@ -545,6 +545,11 @@ export const integrationViewSchema = z
      * work until Use on is saved again; absent otherwise.
      */
     useOnUnread: z.literal(true).optional(),
+    /**
+     * Just added: the picker has not been answered, so it serves no project
+     * until Use on is saved (`integration-use-on-unchosen` change).
+     */
+    useOnUnchosen: z.literal(true).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })

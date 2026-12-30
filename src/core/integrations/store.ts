@@ -49,8 +49,11 @@ export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 
 const USE_ON_FILE = "use-on.json";
 
-/** A connection's saved Use on: its projects, or `unread` (`useOn`). */
-export type SavedUseOn = UseOn | "unread";
+/**
+ * A connection's saved Use on: its projects, `unread` (`useOn`), or
+ * `unchosen`, a connection just added whose picker has not been answered.
+ */
+export type SavedUseOn = UseOn | "unread" | "unchosen";
 
 /**
  * One Always choice the app sent to a place's question for the captain
@@ -447,7 +450,10 @@ export class IntegrationSettingsStore {
     }
     try {
       return z
-        .record(z.string().min(1).max(64), z.union([useOnSchema, z.literal("unread")]))
+        .record(
+          z.string().min(1).max(64),
+          z.union([useOnSchema, z.literal("unread"), z.literal("unchosen")]),
+        )
         .parse(JSON.parse(text));
     } catch {
       return undefined;

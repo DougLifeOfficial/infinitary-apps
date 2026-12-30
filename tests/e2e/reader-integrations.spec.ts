@@ -143,10 +143,18 @@ for (const runtime of READER_RUNTIMES) {
       ? await launchClaudeCrew({ scenarios, userDataDir, env })
       : await launchApp({ withMockProvider: true, scenarios, userDataDir, env });
     const { app, page } = launched;
-    await page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-      name: "Notes",
-      runs: `'${process.execPath}' '${NOTES_STAND_IN}' stdio modern '${notes}'`,
-    });
+    await page.evaluate(
+      (server) =>
+        window.infinitary.integrations
+          .addMcp(server)
+          .then((added) =>
+            window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+          ),
+      {
+        name: "Notes",
+        runs: `'${process.execPath}' '${NOTES_STAND_IN}' stdio modern '${notes}'`,
+      },
+    );
     // The captain sets the stand-in's count and the notes server's list to Always allow.
     const connected = await page.evaluate(async () =>
       (await window.infinitary.integrations.list()).integrations.map((one) => [one.id, one.name]),

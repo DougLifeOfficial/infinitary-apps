@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { useOnSchema } from "./accountUseOn";
 import type { ActionLine } from "./actions";
 import { isServerIntegration, SERVER_INTEGRATION_KINDS } from "./forgeKinds";
 import { commitIdentitySchema, FORGE_HOST_NAME, type ForgesView } from "./forges";
@@ -19,6 +20,7 @@ import {
   integrationIdSchema,
   integrationKindSchema,
   integrationMcpAddSchema,
+  integrationTakesUseOn,
 } from "./integrations";
 import { LOCALHOST_SUFFIX, LOOPBACK_HOSTS } from "./linkify";
 import { GOOGLE_DATA_FENCE } from "./outsideData";
@@ -128,6 +130,7 @@ export function integrationsBrief(view: IntegrationsView): Record<string, unknow
     // The whole list, so a change to Use on starts from the projects it serves now.
     ...(row.useOn ? { useOn: row.useOn } : {}),
     ...(row.useOnUnread ? { useOnUnread: true } : {}),
+    ...(row.useOnUnchosen ? { useOnUnchosen: true } : {}),
   }));
 }
 
@@ -143,6 +146,78 @@ export function projectSignInFacts(rows: readonly ConnectionRow[] = []) {
   return {
     projectSignIns: rows.map((row) => row.host),
     commitIdentityConnections: identityConnections(rows),
+  };
+}
+
+/**
+ * The card the first mate's `integration-add` offers for a kind, by what it
+ * hands the captain; `integration-add`'s own `offer` first requires the
+ * Use on a kind that takes it must name.
+ */
+function offerAdd(v: Record<string, unknown>, current: unknown) {
+  const kind = v.kind as keyof typeof INTEGRATION_KIND_NAMES;
+  const name = INTEGRATION_KIND_NAMES[kind];
+  const view = current as IntegrationsView;
+  if ((v.name !== undefined || v.runs !== undefined) && kind !== "mcp")
+    throw new Error("A name and runs are used only for an MCP server.");
+  if (kind === "mcp") return mcpSignInOffer(v, view);
+  // The inbox signs in to nothing: its card opens its switch (INF-5348).
+  if (kind === "inbox") {
+    if (v.host) throw new Error(`${name} takes no host.`);
+    // The refusal and the offer's sentences are English, so the command's words stay English in them.
+    const inbox = inLanguage(SOURCE_LANGUAGE, () => ({
+      title: INBOX_WORDS.title,
+      intro: INBOX_WORDS.intro,
+    }));
+    if (view.integrations.some((row) => row.kind === "inbox" && !row.paused))
+      throw new Error(`${inbox.title} is already on; integrations lists it.`);
+    return {
+      cardId: "app-integration-add-inbox",
+      title: `Turn on the ${inbox.title}`,
+      paragraphs: [inbox.intro, `Open Integrations and turn on ${inbox.title}.`],
+      label: "Open Integrations",
+      decline: "Not now",
+      arrival: { section: "integrations", item: "inbox" },
+    };
+  }
+  // Discord connects a bot the captain makes: its card opens the setup, and the token is pasted there.
+  if (kind === "discord") {
+    if (v.host) throw new Error(`${name} takes no host.`);
+    if (!view.addable.some((entry) => entry.kind === kind))
+      throw new Error(`${name} cannot be connected in this version of the app.`);
+    return {
+      cardId: "app-integration-add-discord",
+      title: m.integrationsConnectOfferTitle({ name }),
+      paragraphs: [m.integrationsDiscordOfferBody({ name }), m.integrationsDiscordOfferOpen()],
+      label: m.integrationsConnectOfferButton(),
+      decline: m.integrationsConnectOfferNotNow(),
+      arrival: { section: "integrations", item: "discord" },
+    };
+  }
+  if (v.host && !isServerIntegration(kind))
+    throw new Error(
+      `A host is used only for ${SERVER_INTEGRATION_KINDS.map((server) => INTEGRATION_KIND_NAMES[server]).join(" or ")}.`,
+    );
+  if (!v.host && !isServerIntegration(kind) && view.integrations.some((row) => row.kind === kind))
+    throw new Error(`${name} is already connected; integrations lists it.`);
+  if (!view.addable.some((entry) => entry.kind === kind))
+    throw new Error(`${name} cannot be signed in to in this version of the app.`);
+  return {
+    cardId: `app-integration-add-${kind}`,
+    title: m.integrationsConnectOfferTitle({ name }),
+    paragraphs: [
+      // Google asks itself before reads and changes, so its card says who asks when (docs/integrations.md, "The rules").
+      kind === "google"
+        ? m.integrationsConnectOfferBodyGoogle()
+        : m.integrationsConnectOfferBody({ name }),
+      m.integrationsConnectOfferOpen({ name }),
+    ],
+    label: m.integrationsConnectOfferButton(),
+    decline: m.integrationsConnectOfferNotNow(),
+    // GitHub's sign-in is the forge's, by its host; any other kind signs in by its kind.
+    arrival: {
+      signIn: v.host ? `${kind}:${v.host}` : kind === "github" ? INTEGRATIONS_SIGN_IN_HOST : kind,
+    },
   };
 }
 
@@ -175,83 +250,36 @@ export const integrationLines = {
       host: z.string().regex(FORGE_HOST_NAME).optional(),
       name: integrationMcpAddSchema.shape.name.optional(),
       runs: integrationMcpAddSchema.shape.runs.optional(),
+      // Named for a kind that takes Use on, which `offer` refuses without; optional here so that refusal carries its own words.
+      useOn: useOnSchema.nullable().optional(),
     }),
     waitsOnPerson: true,
-    line: "Connect an integration when asked (kind: github, gitlab, github-enterprise, google for Gmail, Calendar, Drive, Docs and Sheets, discord for a bot of the captain's own, inbox for the Infinitary command, or mcp with name and runs for a server that asks for a sign-in, Slack's being https://mcp.slack.com/mcp and X's https://api.x.com/mcp; optional host): app_change puts up the captain's card, and their click opens Settings → Integrations with the sign-in started, at the command's switch, at Slack's, X's or Discord's setup, or at the MCP form filled in. The sign-in and a bot's token are always theirs.",
+    line: "Connect an integration when asked (kind: github, gitlab, github-enterprise, google for Gmail, Calendar, Drive, Docs and Sheets, discord for a bot of the captain's own, inbox for the Infinitary command, or mcp with name and runs for a server that asks for a sign-in, Slack's being https://mcp.slack.com/mcp and X's https://api.x.com/mcp; optional host). A kind that takes Use on, every one but the code hosts and the inbox, also names useOn, the project ids you suggest may reach it or null for All projects; without it the add is refused. The captain's picker opens with nothing chosen and the connection serves no project until they choose, so your suggestion is only what their card shows. app_change puts up the captain's card, and their click opens Settings → Integrations with the sign-in started, at the command's switch, at Slack's, X's or Discord's setup, or at the MCP form filled in. The sign-in and a bot's token are always theirs.",
     alwaysTrail: true,
     offer: (v, current) => {
       const kind = v.kind as keyof typeof INTEGRATION_KIND_NAMES;
       const name = INTEGRATION_KIND_NAMES[kind];
-      const view = current as IntegrationsView;
-      if ((v.name !== undefined || v.runs !== undefined) && kind !== "mcp")
-        throw new Error("A name and runs are used only for an MCP server.");
-      if (kind === "mcp") return mcpSignInOffer(v, view);
-      // The inbox signs in to nothing: its card opens its switch (INF-5348).
-      if (kind === "inbox") {
-        if (v.host) throw new Error(`${name} takes no host.`);
-        // The refusal and the offer's sentences are English, so the command's words stay English in them.
-        const inbox = inLanguage(SOURCE_LANGUAGE, () => ({
-          title: INBOX_WORDS.title,
-          intro: INBOX_WORDS.intro,
-        }));
-        if (view.integrations.some((row) => row.kind === "inbox" && !row.paused))
-          throw new Error(`${inbox.title} is already on; integrations lists it.`);
-        return {
-          cardId: "app-integration-add-inbox",
-          title: `Turn on the ${inbox.title}`,
-          paragraphs: [inbox.intro, `Open Integrations and turn on ${inbox.title}.`],
-          label: "Open Integrations",
-          decline: "Not now",
-          arrival: { section: "integrations", item: "inbox" },
-        };
+      if (integrationTakesUseOn(kind)) {
+        if (v.useOn === undefined)
+          throw new Error(
+            `${name} takes Use on, so name it with useOn: the project ids whose work may reach it, or null for All projects. The captain chooses it in Settings → Integrations as ${name} is added, and ${name} serves no project until they do.`,
+          );
+      } else if (v.useOn !== undefined) {
+        throw new Error(`${name} takes no Use on; leave useOn out.`);
       }
-      // Discord connects a bot the captain makes: its card opens the setup, and the token is pasted there.
-      if (kind === "discord") {
-        if (v.host) throw new Error(`${name} takes no host.`);
-        if (!view.addable.some((entry) => entry.kind === kind))
-          throw new Error(`${name} cannot be connected in this version of the app.`);
-        return {
-          cardId: "app-integration-add-discord",
-          title: m.integrationsConnectOfferTitle({ name }),
-          paragraphs: [m.integrationsDiscordOfferBody({ name }), m.integrationsDiscordOfferOpen()],
-          label: m.integrationsConnectOfferButton(),
-          decline: m.integrationsConnectOfferNotNow(),
-          arrival: { section: "integrations", item: "discord" },
-        };
-      }
-      if (v.host && !isServerIntegration(kind))
-        throw new Error(
-          `A host is used only for ${SERVER_INTEGRATION_KINDS.map((server) => INTEGRATION_KIND_NAMES[server]).join(" or ")}.`,
-        );
-      if (
-        !v.host &&
-        !isServerIntegration(kind) &&
-        view.integrations.some((row) => row.kind === kind)
-      )
-        throw new Error(`${name} is already connected; integrations lists it.`);
-      if (!view.addable.some((entry) => entry.kind === kind))
-        throw new Error(`${name} cannot be signed in to in this version of the app.`);
-      return {
-        cardId: `app-integration-add-${kind}`,
-        title: m.integrationsConnectOfferTitle({ name }),
-        paragraphs: [
-          // Google asks itself before reads and changes, so its card says who asks when (docs/integrations.md, "The rules").
-          kind === "google"
-            ? m.integrationsConnectOfferBodyGoogle()
-            : m.integrationsConnectOfferBody({ name }),
-          m.integrationsConnectOfferOpen({ name }),
-        ],
-        label: m.integrationsConnectOfferButton(),
-        decline: m.integrationsConnectOfferNotNow(),
-        // GitHub's sign-in is the forge's, by its host; any other kind signs in by its kind.
-        arrival: {
-          signIn: v.host
-            ? `${kind}:${v.host}`
-            : kind === "github"
-              ? INTEGRATIONS_SIGN_IN_HOST
-              : kind,
-        },
-      };
+      const offered = offerAdd(v, current);
+      // The captain reads what the first mate proposes; the picker still opens with nothing chosen.
+      return v.useOn === undefined
+        ? offered
+        : {
+            ...offered,
+            paragraphs: [
+              ...offered.paragraphs,
+              v.useOn === null
+                ? m.integrationsConnectOfferUseOnAll()
+                : m.integrationsConnectOfferUseOnSome(),
+            ],
+          };
     },
     toRequest: () => [],
     readValue: (c) => ({ integrations: integrationsBrief(c as IntegrationsView) }),
@@ -269,7 +297,7 @@ export const integrationLines = {
     change: "inf:integrations:add",
     current: "inf:integrations:list",
     value: integrationMcpAddSchema,
-    line: "Add an MCP server when asked: name is the captain's word for it, runs is what it runs as they gave it - a program and its arguments (npx -y @scope/server), or its https address. The app connects, keeps the server's tools as actions (each asks them until they choose Always allow) and answers the row; a server that cannot connect is refused with why. A server that asks for a sign-in is refused: offer it through integration-add with kind mcp and the same name and runs. Never put a key or token in runs.",
+    line: "Add an MCP server when asked: name is the captain's word for it, runs is what it runs as they gave it - a program and its arguments (npx -y @scope/server), or its https address. The app connects, keeps the server's tools as actions (each asks them until they choose Always allow) and answers the row, which serves no project until the captain chooses its Use on in Settings → Integrations; a server that cannot connect is refused with why. A server that asks for a sign-in is refused: offer it through integration-add with kind mcp and the same name and runs. Never put a key or token in runs.",
     toRequest: (v) => [v],
     readValue: (c) => ({ integrations: integrationsBrief(c as IntegrationsView) }),
     done: (v) => `Added MCP server ${v.name}`,
@@ -363,6 +391,7 @@ export const integrationLines = {
         (patch.paused !== undefined && row.paused !== old.paused) ||
         (patch.useOn !== undefined &&
           (row.useOnUnread !== old.useOnUnread ||
+            row.useOnUnchosen !== old.useOnUnchosen ||
             JSON.stringify(row.useOn ?? null) !== JSON.stringify(old.useOn ?? null))) ||
         switched
         ? { id: row.name }

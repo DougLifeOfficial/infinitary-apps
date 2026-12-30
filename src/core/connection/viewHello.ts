@@ -54,6 +54,8 @@ import {
   INTEGRATION_RUNS_AT,
   INTEGRATION_USE_ON,
   INTEGRATION_USE_ON_FIELDS,
+  INTEGRATION_USE_ON_UNCHOSEN,
+  INTEGRATION_USE_ON_UNCHOSEN_FIELDS,
   LOAD_SCHEDULER,
   MCP_COMMAND_EDIT,
   MCP_OWN_APP_TOKEN_HOST,
@@ -265,6 +267,10 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, INTEGRATION_RUNS_AT) ? [] : ["runsAt"]),
     // A row's Use on and its other rows of one service, which an older view's strict integrations view cannot read.
     ...(listsChange(hello.changes, INTEGRATION_USE_ON) ? [] : INTEGRATION_USE_ON_FIELDS),
+    // A just-added row's unanswered Use on, which an older view's strict integrations view cannot read.
+    ...(listsChange(hello.changes, INTEGRATION_USE_ON_UNCHOSEN)
+      ? []
+      : INTEGRATION_USE_ON_UNCHOSEN_FIELDS),
     // Further Google accounts, which an older view reads as one Google row.
     ...(listsChange(hello.changes, GOOGLE_ACCOUNTS) ? [] : [GOOGLE_ACCOUNTS_UNREAD]),
     // A browser sign-in's attempt, which an older view's strict integrations view cannot read.

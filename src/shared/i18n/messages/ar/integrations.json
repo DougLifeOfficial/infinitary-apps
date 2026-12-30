@@ -57,6 +57,8 @@
   "integrationsConnectOfferNotNow": "ليس الآن",
   "integrationsConnectOfferOpen": "افتح التكاملات لتسجيل الدخول إلى {name}.",
   "integrationsConnectOfferTitle": "ربط {name}",
+  "integrationsConnectOfferUseOnAll": "يقترح نائب القبطان «كل المشاريع» في «الاستخدام على». أنت تختار أين يخدم بعد إضافته؛ وإلى ذلك الحين لا يصل إليه أي مشروع.",
+  "integrationsConnectOfferUseOnSome": "يقترح نائب القبطان قصره على المشاريع التي سمّاها. أنت تختار أين يخدم بعد إضافته؛ وإلى ذلك الحين لا يصل إليه أي مشروع.",
   "integrationsDiscordActionDelete": "حذف رسالة البوت نفسه",
   "integrationsDiscordActionEdit": "تعديل رسالة البوت نفسه",
   "integrationsDiscordActionListChannels": "عرض قنوات خادم",

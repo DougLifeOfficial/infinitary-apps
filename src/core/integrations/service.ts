@@ -119,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, limitedByUseOn, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -248,7 +248,7 @@ export class IntegrationsService {
           view.account ? `signed in as ${view.account}` : undefined,
           row.shared ? `connection ${row.ref}` : undefined,
           // i18n-exempt: words served to the first mate, which stay English
-          view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
+          limitedByUseOn(view) ? "limited by Use on" : undefined,
           view.paused ? "paused" : undefined,
           heldFacts(view).heldWhy,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
@@ -259,7 +259,7 @@ export class IntegrationsService {
       .join("; ");
     const notes = [
       rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
-      views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
+      views.some(limitedByUseOn) ? USE_ON_ROSTER_WORDS : undefined,
     ].filter(Boolean);
     return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
   }
@@ -294,7 +294,7 @@ export class IntegrationsService {
       ...(view.renamed ? { renamed: view.renamed } : {}),
       ...(view.account ? { account: view.account } : {}),
       ...(row.shared ? { several: SEVERAL_WORDS } : {}),
-      ...(view.useOn || view.useOnUnread ? { useOn: USE_ON_ROSTER_WORDS } : {}),
+      ...(limitedByUseOn(view) ? { useOn: USE_ON_ROSTER_WORDS } : {}),
       ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
@@ -1242,6 +1242,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     });
   }
 
+  addingDoor = <R>(door: () => Promise<R>) => this.useOn.addingDoor(door);
   /**
    * Add a connection of a kind the person adds from their own words (an
    * MCP server): the binding connects, and the new row shows what it found.
@@ -1665,6 +1666,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   /** Something a row reads changed (a sign-in, its health): push the whole view. */
   changed(): IntegrationsView {
+    this.useOn.markNew();
     const view = this.view();
     this.options.push?.(view);
     if (this.standing.moved()) this.options.connectionsChanged?.();

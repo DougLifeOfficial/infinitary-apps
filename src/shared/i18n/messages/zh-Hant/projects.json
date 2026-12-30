@@ -71,6 +71,7 @@
   "projectsMoveTitleOwn": "將 {repositories} 移入一個單獨的專案？",
   "projectsPickerAll": "所有專案",
   "projectsPickerCancel": "取消",
+  "projectsPickerChoose": "選擇「所有專案」或「選定的專案」",
   "projectsPickerClear": "清除",
   "projectsPickerCount": {
     "plural": "count",

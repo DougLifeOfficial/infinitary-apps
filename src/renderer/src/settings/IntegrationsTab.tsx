@@ -478,7 +478,8 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     const added = view.integrations.find((integration) => integration.id === askUseOn);
     if (!added) return;
     setAskUseOn(null);
-    if (added.several && added.takesUseOn) setUseOnOpen(added.id);
+    // Any new connection that takes Use on asks: it serves no project until the person chooses.
+    if (added.takesUseOn && (added.several || added.useOnUnchosen)) setUseOnOpen(added.id);
   }, [askUseOn, view.integrations]);
   const formCancel = () => {
     setAdding(false);
@@ -854,6 +855,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
           <UseOnPanel
             account={integration.name}
             useOn={integration.useOn}
+            unchosen={integration.useOnUnchosen === true}
             offer={{
               projects: choicesForUseOn(useOnProjects, integration.useOn),
               // The write's own refusal rejects, so the picker stays open with its words.

@@ -134,6 +134,10 @@ export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
 export const INTEGRATION_USE_ON = contractChange("integration-use-on");
 /** The integrations row fields an older view without `integration-use-on` cannot read. */
 export const INTEGRATION_USE_ON_FIELDS = ["takesUseOn", "useOn", "useOnUnread", "several"] as const;
+/** A view that reads a just-added row's unanswered Use on (`integration-use-on-unchosen.md`), which an older view reads strictly. */
+export const INTEGRATION_USE_ON_UNCHOSEN = contractChange("integration-use-on-unchosen");
+/** The integrations row field an older view without `integration-use-on-unchosen` cannot read. */
+export const INTEGRATION_USE_ON_UNCHOSEN_FIELDS = ["useOnUnchosen"] as const;
 /**
  * Several Google accounts (`google-accounts.md`): a view without the change
  * reads one Google row, so it gets the first account's alone.
@@ -567,6 +571,7 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
         "runsAt",
         "outOfCredits",
         ...INTEGRATION_USE_ON_FIELDS,
+        ...INTEGRATION_USE_ON_UNCHOSEN_FIELDS,
       ].filter((field) => unread.includes(field));
       const rows =
         rowFields.length > 0
@@ -709,6 +714,7 @@ function integrationRowsRead(channel: string, unread: readonly string[]): boolea
       unread.includes("runsAt") ||
       unread.includes("outOfCredits") ||
       INTEGRATION_USE_ON_FIELDS.some((field) => unread.includes(field)) ||
+      INTEGRATION_USE_ON_UNCHOSEN_FIELDS.some((field) => unread.includes(field)) ||
       unread.includes("signInAttempt") ||
       unread.includes("signInTokenHost"))
   );
