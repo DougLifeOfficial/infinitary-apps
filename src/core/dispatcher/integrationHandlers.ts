@@ -1,5 +1,5 @@
-import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
 import { integrationTakesUseOn } from "@shared/integrations";
+import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { CoreServices } from "../coreServices";
 import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "../signInReturns";
 
