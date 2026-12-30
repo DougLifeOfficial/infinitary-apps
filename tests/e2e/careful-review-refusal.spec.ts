@@ -1,6 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
@@ -9,11 +7,11 @@ import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
-import { DECISION_APPROVAL_VERSION } from "../../src/shared/decisionUses";
 import * as m from "../../src/shared/i18n/messages.generated";
 import type { TaskView } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type GitHubStub, seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
+import { approveJev, type HeldJev, startHeldJev } from "./heldJev";
 import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
 import { resizeWindow } from "./layout";
 import { MOCK_MODEL_ID, MOCK_PROVIDER_ID, mockModelsJson } from "./mockModels";
@@ -65,7 +63,6 @@ const CURRENT_REVIEWER = { id: "mock-reviewer", label: "Mock reviewer" };
 const REVIEWERS = [STALE_REVIEWER, CURRENT_REVIEWER];
 const keyOf = (reviewer: { id: string }) => `${REVIEWER_PROVIDER}/${reviewer.id}`;
 const DIRECTION = `Every review of ${REPO_NAME} runs on ${CURRENT_REVIEWER.label}; never review it on another model, wait for ${CURRENT_REVIEWER.label} instead.`;
-const STUB_KEY = "ts-live-e2e-0000000000";
 
 function git(dir: string, ...args: string[]): string {
   return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
@@ -83,87 +80,9 @@ function twoModelsJson(port: number): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
-type Question = { criteria: Record<string, string> };
-type Asked = {
-  state: Record<string, string>;
-  questions: Record<string, Question>;
-  /** Sends the answer the app is waiting for. */
-  release: () => void;
-};
-type StubJev = { server: Server; url: string; asked: Asked[] };
-
-/** Jev's stand-in: each reviewer question is held until released, then names the next directed model in turn and says to wait. */
-async function startStubJev(): Promise<StubJev> {
-  const stub: StubJev = { server: createServer(), url: "", asked: [] };
-  stub.server.on("request", (request, response) => {
-    const chunks: Buffer[] = [];
-    request.on("data", (chunk: Buffer) => chunks.push(chunk));
-    request.on("end", () => {
-      // The app's own reachability read sends no question.
-      if (chunks.length === 0) {
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end("{}");
-        return;
-      }
-      const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
-        state: Record<string, string>;
-        questions: Record<string, Question>;
-      };
-      const namedReviewer = keyOf(REVIEWERS[stub.asked.length] ?? CURRENT_REVIEWER);
-      const answers = Object.fromEntries(
-        Object.entries(body.questions).map(([id, question]) => {
-          const options = Object.keys(question.criteria);
-          const named =
-            id === "reviewer"
-              ? options.find((option) => question.criteria[option]?.includes(`(${namedReviewer})`))
-              : id === "ifNotNow"
-                ? "wait"
-                : undefined;
-          const choice = named ?? options[0] ?? "";
-          const confidence = named ? 0.95 : 0;
-          return [
-            id,
-            { type: "choice", choice, confidence, probabilities: { [choice]: confidence } },
-          ];
-        }),
-      );
-      // Only the reviewer question is held; any other the app asks is answered at once.
-      if (!("reviewer" in body.questions)) {
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(
-          JSON.stringify({
-            model: "jev-1.13.0",
-            answers,
-            usage: { input_tokens: 1, output_tokens: 0 },
-          }),
-        );
-        return;
-      }
-      stub.asked.push({
-        state: body.state,
-        questions: body.questions,
-        release: () => {
-          if (response.headersSent) return;
-          response.writeHead(200, { "content-type": "application/json" });
-          response.end(
-            JSON.stringify({
-              model: "jev-1.13.0",
-              answers,
-              usage: { input_tokens: 412, output_tokens: 0 },
-            }),
-          );
-        },
-      });
-    });
-  });
-  await new Promise<void>((resolve) => stub.server.listen(0, "127.0.0.1", resolve));
-  stub.url = `http://127.0.0.1:${(stub.server.address() as AddressInfo).port}/v1/systemone`;
-  return stub;
-}
-
 let launched: LaunchedApp;
 let github: GitHubStub;
-let jev: StubJev;
+let jev: HeldJev;
 let repoDir: string;
 let userDataDir: string;
 
@@ -212,7 +131,10 @@ test.beforeAll(async () => {
     "The captain's words.",
   );
   knowledge.close();
-  jev = await startStubJev();
+  jev = await startHeldJev({
+    reviewer: (question) => keyOf(REVIEWERS[question] ?? CURRENT_REVIEWER),
+    ifNotNow: "wait",
+  });
   launched = await launchApp({
     withMockProvider: true,
     scenarios: [carefulReviewChoice],
@@ -220,27 +142,13 @@ test.beforeAll(async () => {
     modelsJson: twoModelsJson,
     env: { ...github.env, ...SHORT_TICK, INFINITARY_JEV_URL: jev.url },
   });
-  await launched.page.evaluate(
-    (key) => window.infinitary.models.setDecisionKey("jev", key),
-    STUB_KEY,
-  );
-  await launched.page.evaluate(
-    (version) =>
-      window.infinitary.models.setDecisions({
-        version: 1,
-        answerer: { kind: "native", id: "jev" },
-        egress: { jev: { enabled: true, consentedVersion: version } },
-      }),
-    DECISION_APPROVAL_VERSION,
-  );
+  await approveJev(launched);
 });
 
 test.afterAll(async () => {
   await launched.close();
   await github.close();
-  // A held answer left open would keep the stand-in's server from closing.
-  for (const asked of jev.asked) asked.release();
-  await new Promise<void>((resolve) => jev.server.close(() => resolve()));
+  await jev.close();
 });
 
 /** One more save point on the builder's branch, as its own commit would be. */

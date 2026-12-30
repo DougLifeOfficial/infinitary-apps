@@ -1,0 +1,244 @@
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
+import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
+import { openDatabase } from "../../src/core/storage/db";
+import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
+import { SettingsStore } from "../../src/core/storage/settingsStore";
+import type { TaskView } from "../../src/shared/tasks";
+import { scratchDir } from "../helpers/scratchDirs";
+import { type GitHubStub, seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
+import { approveJev, type HeldJev, startHeldJev } from "./heldJev";
+import { type LaunchedApp, launchApp, SHORT_TICK } from "./launch";
+import { resizeWindow } from "./layout";
+import { MOCK_MODEL_ID, MOCK_MODEL_LABEL, MOCK_PROVIDER_ID } from "./mockModels";
+import { SPAWN_PROMPT_MARKER, STEER_PROMPT_MARKER } from "./mockProvider";
+import { seedHostedOrigins, seedProject } from "./projectSeed";
+import { promptInput } from "./prompt";
+import { providerMessages } from "./providerRequest";
+import { startedLine } from "./rails";
+import {
+  ASK_HELD,
+  ASK_NOW,
+  carefulReviewOverlap,
+  OVERLAP_READY,
+  OVERLAP_TITLE,
+} from "./scenarios/carefulReviewOverlap";
+
+/**
+ * The app's start of a Careful review and the first mate's own ask for the
+ * same review meet, in each order, through the real app: the builder's own
+ * task branch in a real git repository, the reviewer question the app puts
+ * to the decision model (held by Jev's stand-in so the journey chooses what
+ * is in flight) and the first mate's `spawn_crewmate` with `review_of`.
+ *
+ * Either way one review stands, and the ask that comes second is the one
+ * told "already has a review open" (the app's start is told nothing, since
+ * the first mate was not waiting on it).
+ *
+ * Stand-ins: the models (the mock provider), GitHub and the decision model.
+ */
+
+const REPO_NAME = "meterlab";
+const USUAL = `${MOCK_PROVIDER_ID}/${MOCK_MODEL_ID}`;
+
+function git(dir: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+}
+
+let launched: LaunchedApp;
+let github: GitHubStub;
+let jev: HeldJev;
+let repoDir: string;
+
+test.beforeEach(async () => {
+  const userDataDir = scratchDir("infinitary-careful-review-overlap-");
+  repoDir = seedRepo(userDataDir).repoDir;
+  github = await startGitHubStub();
+  seedGitHubSignIn(userDataDir);
+  const db = openDatabase(userDataDir);
+  seedProject(db, {
+    id: "repo-meterlab",
+    path: repoDir,
+    name: REPO_NAME,
+    setupKind: "clone",
+    origin: "https://github.com/o/meterlab.git",
+    runsOn: null,
+    delivery: "queue-pr",
+  });
+  seedHostedOrigins(db, userDataDir);
+  new SettingsStore(db).setModelSlots({
+    version: 1,
+    assignments: { [USUAL]: ["low", "medium", "high", "premium"] },
+    seen: [USUAL],
+  });
+  db.close();
+  // A standing direction about reviews is what makes the app put the choice to the decision model.
+  const now = Date.now();
+  const knowledge = KnowledgeStore.open(join(userDataDir, "knowledge"));
+  knowledge.saveDirection(
+    {
+      id: "d:review-model",
+      scope: "repo-meterlab",
+      text: `Every review of ${REPO_NAME} runs on ${MOCK_MODEL_LABEL}.`,
+      origin: "captain-turn",
+      revision: 1,
+      retired: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+    "publish",
+    "The captain's words.",
+  );
+  knowledge.close();
+  jev = await startHeldJev({ reviewer: () => USUAL });
+  launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [carefulReviewOverlap],
+    userDataDir,
+    env: { ...github.env, ...SHORT_TICK, INFINITARY_JEV_URL: jev.url },
+  });
+  await approveJev(launched);
+});
+
+test.afterEach(async () => {
+  await launched.close();
+  await github.close();
+  await jev.close();
+});
+
+function commitOnBranch(branch: string, subject: string): string {
+  const tip = git(repoDir, "rev-parse", `refs/heads/${branch}`);
+  const next = git(repoDir, "commit-tree", `${tip}^{tree}`, "-p", tip, "-m", subject);
+  git(repoDir, "update-ref", `refs/heads/${branch}`, next, tip);
+  return next;
+}
+
+async function say(text: string): Promise<void> {
+  const input = promptInput(launched.page);
+  await input.click();
+  await input.fill(text);
+  await input.press("Enter");
+}
+
+async function boardRows(match: (task: TaskView) => boolean): Promise<TaskView[]> {
+  return (await launched.page.evaluate(() => window.infinitary.tasks.board())).tasks.filter(match);
+}
+
+async function boardRow(match: (task: TaskView) => boolean): Promise<TaskView> {
+  await expect.poll(async () => (await boardRows(match)).length, { timeout: 30_000 }).toBe(1);
+  return (await boardRows(match))[0] as TaskView;
+}
+
+/** What the first mate was handed back by the tools it called, across every request it made. */
+function firstmateToolResults(): string[] {
+  return (launched.mockProvider?.requestBodies() ?? [])
+    .filter((body) => body.includes(FIRSTMATE_PERSONA))
+    .flatMap((body) =>
+      providerMessages(body)
+        .filter((message) => message.role === "tool")
+        .map((message) => message.text),
+    );
+}
+
+/** A builder that has committed once and reported its first, empty-handed, brief. */
+async function builderWithCommit(): Promise<{ builder: TaskView; head: string }> {
+  const { page } = launched;
+  await resizeWindow(launched.app, page, { width: 1280, height: 900 });
+  await say(`${SPAWN_PROMPT_MARKER} ${OVERLAP_TITLE}`);
+  const builder = await boardRow((task) => task.title === OVERLAP_TITLE);
+  await expect(startedLine(page, builder.key)).toBeVisible({ timeout: 30_000 });
+  const branch = (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id)).repo
+    ?.branch;
+  if (!branch) throw new Error("The started builder has no branch.");
+  return { builder, head: commitOnBranch(branch, "fix: await the flush before the read") };
+}
+
+/**
+ * Reads the builder's reviews again and again over a window far longer than
+ * the app takes to file one, and fails the moment there is not exactly one:
+ * the absence of a second review has no event to wait for.
+ */
+async function exactlyOneReviewHolds(builder: TaskView): Promise<void> {
+  for (let read = 0; read < 20; read += 1) {
+    expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(1);
+    await launched.page.waitForTimeout(150);
+  }
+}
+
+const reviewOfBuilder = (builder: TaskView) => (task: TaskView) => task.reviewOf === builder.id;
+
+test("the first mate's ask files the review while the app's start still waits on the model choice, and the app's start then files nothing", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+
+  // The ready report starts the app's review; its model choice is still out.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+  expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(0);
+
+  // The first mate's ask arrives and puts its own model choice to the decision model, which is held too.
+  await say(`${ASK_NOW} ${builder.key}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
+  expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(0);
+
+  // The ask's answer comes first and files the review.
+  jev.asked[1]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+
+  // The app's start gets its answer after that; it finds the review open and files no second one,
+  // and neither ask is refused: the first mate's ask won.
+  jev.asked[0]?.release();
+  await expect
+    .poll(() =>
+      (launched.mockProvider?.requestBodies() ?? []).some(
+        (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${head}`),
+      ),
+    )
+    .toBe(true);
+  await exactlyOneReviewHolds(builder);
+  expect(
+    firstmateToolResults().filter((result) => result.includes("already has a review")),
+  ).toEqual([]);
+});
+
+test("the app's start files the review while the first mate's ask is still waiting, and the ask is told the review is already open", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+
+  // The ready report starts the app's review, and its model choice is still out.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+
+  // The first mate is asked for the review and its filing waits. The journey sends no further
+  // captain message until the app's review is filed, so nothing else reaches the open turn.
+  await say(`${ASK_HELD} ${builder.key}`);
+  await expect.poll(() => launched.mockProvider?.heldThreadAnswers(), { timeout: 30_000 }).toBe(1);
+  expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(0);
+
+  // The model choice is answered and the app's review files.
+  jev.asked[0]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() =>
+      (launched.mockProvider?.requestBodies() ?? []).some(
+        (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${head}`),
+      ),
+    )
+    .toBe(true);
+
+  // The first mate's waiting ask is filed now and is the one refused, naming the review that stands.
+  launched.mockProvider?.releaseThreadAnswer();
+  await expect
+    .poll(
+      () => firstmateToolResults().find((result) => result.includes("already has a review open")),
+      {
+        timeout: 30_000,
+      },
+    )
+    .toContain(review.key);
+  expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(1);
+});
