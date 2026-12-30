@@ -120,7 +120,7 @@ export class ConnectionUseOnGate {
   private readonly marked = new Set<string>();
   /** Rows whose first Use on could not be saved while the file was readable: the door that added them takes them back out. */
   private readonly unwritten = new Set<string>();
-  /** Rows added while the file could not be read are kept by the store (`readUseOnHeld`): unchosen until the captain saves, never taken out. */
+  /** Rows a failed add could not take out, noted by the store (`readUseOnHeld`) while the file could not be read: unchosen until the captain saves. The note is a second, best-effort place, and a prior build ignores it. */
   private held(): Set<string> {
     return new Set(this.options.store.readUseOnHeld());
   }
@@ -153,8 +153,9 @@ export class ConnectionUseOnGate {
    * projects, and the add fails saying so. Doors that overlap share this
    * fate, since a row cannot be told apart by which door brought it; rows
    * from before the door stay as they were. A row that cannot be taken out
-   * stays saved and refused from memory as unchosen until the captain
-   * chooses; only that memory holds it, so the refusal says a restart may
+   * stays saved and refused as unchosen until the captain chooses. Where the
+   * record cannot be read that is noted again in `use-on-held.json`, which can
+   * fail too; otherwise only memory holds it. The refusal says a restart may
    * forget it.
    */
   private async discardUnwritten(before: ReadonlySet<string>): Promise<void> {
@@ -344,7 +345,7 @@ export class ConnectionUseOnGate {
     this.unwritten.delete(id);
   }
 
-  /** Drops the held rows the saved record now answers for; a note that stays only holds a row the record already names. */
+  /** Drops the held rows the saved record now answers for. A note that stays behind a list or an unchosen entry changes nothing, since the entry wins. */
   private releaseHeld(held: Set<string>, answered: (id: string) => boolean): void {
     const rest = [...held].filter((id) => !answered(id));
     if (rest.length === held.size) return;
