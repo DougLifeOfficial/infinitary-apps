@@ -238,7 +238,7 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       send: async (url, init) => {
         // The last read before the request leaves, after Secrets lent the token: one waiting entry for an
         // identical request that still holds goes with it, and with none left nothing is sent.
-        const waiting = pending.get(wire(init.method, url, init.body));
+        const waiting = pending.get(wire(init.method ?? "GET", url, init.body));
         if (waiting?.length) {
           const at = waiting.findIndex((one) => one() === undefined);
           if (at < 0) throw new DiscordNotSent("this task's reach ended before the request left");
