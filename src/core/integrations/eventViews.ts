@@ -41,6 +41,7 @@ export function appSourceShown(own: AppEventSource): Record<string, unknown> {
     integration: own.name,
     id: own.id,
     kind: "app",
+    // i18n-exempt: served only to the model, in the integrations tool's show
     about: "The app's own events: always there, with nothing to connect and no actions.",
     actions: [],
     events: own.events.map((spec) => eventShown(own.id, spec)),

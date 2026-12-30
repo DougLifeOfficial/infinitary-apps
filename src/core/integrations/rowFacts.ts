@@ -94,15 +94,19 @@ export function rosterLineOf(rows: readonly Row[], views: readonly IntegrationVi
     .map((row, index) => {
       const view = views[index] as IntegrationView;
       const facts = [
+        // i18n-exempt: words served to the first mate, which stay English
         view.account ? `signed in as ${view.account}` : undefined,
+        // i18n-exempt: words served to the first mate, which stay English
         row.shared ? `connection ${row.ref}` : undefined,
         // i18n-exempt: words served to the first mate, which stay English
         view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
         // i18n-exempt: words served to the first mate, which stay English
         view.tasksGiven ? "only tasks given it" : undefined,
+        // i18n-exempt: words served to the first mate, which stay English
         view.paused ? "paused" : undefined,
         heldFacts(view).heldWhy,
         view.renamed ? integrationRenameWords(view.renamed) : undefined,
+        // i18n-exempt: words served to the first mate, which stay English
         view.health === "needs_reauth" ? "needs a sign-in again" : undefined,
       ].filter(Boolean);
       return facts.length > 0 ? `${view.name} (${facts.join(", ")})` : view.name;
@@ -122,5 +126,6 @@ export function unknownActionWords(
   action: string,
   given: readonly IntegrationActionSpec[],
 ): string {
+  // i18n-exempt: words served to the crew, which stay English
   return `${name} has no action "${action}". Its actions: ${given.map((spec) => spec.name).join(", ")}.`;
 }
