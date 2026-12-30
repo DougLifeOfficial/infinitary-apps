@@ -273,8 +273,14 @@ export class TaskReachGate {
         ? row.connection.actions.find((action) => action.name === wanted)
         : wanted;
     const marked = this.marked(row);
-    if (marked === false) return undefined;
     const name = this.options.rowName(row);
+    const changed = (): IntegrationAnswer => ({
+      // i18n-exempt: words served to the crew, which stay English
+      text: `Not run: this task's reach on ${name} changed while it waited. No card was raised. Call again if its work still needs it.`,
+      refused: "refused",
+    });
+    // A wait that began under a mark does not outlive it, and one that began without it does not carry into a mark.
+    if (marked === false) return typeof grant === "string" ? changed() : undefined;
     if (marked === "unread")
       return {
         // i18n-exempt: words served to the crew, which stay English
@@ -288,12 +294,7 @@ export class TaskReachGate {
         text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
         refused: "refused",
       };
-    if (grant !== undefined && grant !== null && entry.grant !== grant)
-      return {
-        // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: this task's reach on ${name} changed while it waited. No card was raised. Call again if its work still needs it.`,
-        refused: "refused",
-      };
+    if (grant !== undefined && entry.grant !== grant) return changed();
     // An action the connection does not have is refused before the place starts.
     if (!spec && typeof wanted === "string" && entry.actions.kind === "reads")
       return {
@@ -349,6 +350,12 @@ export class TaskReachGate {
     if (!row) return { text: replacedWhy(was.name), refused: "refused" };
     const spec = row.connection.actions.find((action) => action.name === was.action);
     if (!spec || !signatureHolds(spec, was.signature)) return actionChanged(was.name, was.action);
+    if (row.settings.paused || row.settings.off?.includes(spec.name))
+      return {
+        // i18n-exempt: words served to the crew, which stay English
+        text: `Not run: ${was.name} was paused or its action ${was.action} turned off while this waited. No card was raised.`,
+        refused: "refused",
+      };
     return this.options.useOn.refused(caller, row) ?? this.refused(caller, row, spec, was.grant);
   }
 
@@ -490,6 +497,13 @@ export class TaskReachGate {
     if (!earlier && kept.length >= TASK_REACH_MAX_ENTRIES)
       // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal(`A task holds at most ${TASK_REACH_MAX_ENTRIES} connections.`);
+    // What an entry covers is what a task can reach: an action turned Off is not covered.
+    const coveredBy = (given: TaskReachEntry) =>
+      new Set(
+        row.connection.actions
+          .filter((spec) => !this.off(row, spec) && covers(given, spec))
+          .map((spec) => spec.name),
+      );
     const entry: TaskReachEntry = {
       connection: row.ref,
       name,
@@ -499,14 +513,12 @@ export class TaskReachGate {
       why: why.slice(0, 1000),
       at: this.options.now(),
     };
-    host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
-    // Narrowing is by what the entry covers now, not by how it is written: reads, or named reads, may cover alike.
-    const coveredBy = (given: TaskReachEntry) =>
-      new Set(
-        row.connection.actions.filter((spec) => covers(given, spec)).map((spec) => spec.name),
-      );
     const was = earlier ? coveredBy(earlier) : undefined;
     const now = coveredBy(entry);
+    // An action that comes back after being lost starts a new grant: a call taken before it was lost never runs under it.
+    if (was && [...now].some((name) => !was.has(name))) entry.grant = randomUUID();
+    host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
+    // Narrowing is by what the entry covers now, not by how it is written: reads, or named reads, may cover alike.
     const narrower = was !== undefined && now.size < was.size && [...now].every((n) => was.has(n));
     // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
     if (earlier) this.revokeBeyond(taskId, row, entry);

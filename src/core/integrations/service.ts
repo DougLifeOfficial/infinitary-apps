@@ -517,6 +517,9 @@ export class IntegrationsService {
         ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason, rests)
         : undefined;
     if (!runs && !placed) {
+      // The reach is read again before the place is asked its scope.
+      const early = this.reach.stands(caller, rests);
+      if (early) return audit(early, checked, "none", "refused");
       const named = await this.consent.scopeWords(caller, row, spec, parsed);
       if ("refused" in named)
         return audit(this.redacted(named.refused), checked, "none", "refused");
@@ -749,6 +752,8 @@ export class IntegrationsService {
         const { row, view, spec, parsed, standing: rests } = checked;
         const instead = await this.consent.insteadOfAsking(caller, row, spec, parsed);
         if (instead) return { refused: instead };
+        const early = this.reach.stands(caller, rests);
+        if (early) return { refused: early };
         const covered = this.consent.ahead(caller, row, spec, parsed);
         if ("goes" in covered) return { covered: scopeOf(spec, parsed).words };
         // Under Ask first no yes lets a change or send go, so none is kept ahead.
@@ -856,11 +861,15 @@ export class IntegrationsService {
           ? // The captain's click runs exactly what was kept, as the panel that asked it.
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
           : { kind: "task", taskId };
-    // Before the place starts, and again after, so a limit saved meanwhile holds.
     const was = askStanding(ask);
     const early =
       this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant);
     if (early) return done({ kind: "refused", why: early.text });
+    if (ask.connection === undefined)
+      return done({
+        kind: "refused",
+        why: `it was kept before the app could tell one ${ask.place} connection from another; ask again`,
+      });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     // The keys took their time: read the row and the task's reach again before the place starts.
     const waited = this.reach.stands(caller, was);
@@ -872,12 +881,6 @@ export class IntegrationsService {
     }
     row = this.rows().find((entry) => entry.connection.id === ask.integration);
     if (!row) return done({ kind: "refused", why: `${ask.place} is no longer connected` });
-    // The id alone can name a connection added after this one was removed.
-    if (ask.connection === undefined)
-      return done({
-        kind: "refused",
-        why: `it was kept before the app could tell one ${ask.place} connection from another; ask again`,
-      });
     if (ask.connection !== row.ref) return done({ kind: "refused", why: replacedWhy(ask.place) });
     const view = this.viewOf(row);
     const spec = row.connection.actions.find((entry) => entry.name === ask.action);
