@@ -105,9 +105,9 @@ neither All projects nor Selected projects is ticked, Save stays off until one i
 Only the captain's saved picker replaces `unchosen` with a list or All projects:
 the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
-Each add door (the add form, a sign-in, Discord's setup, the Secrets handoff that adds a connection)
-marks the rows that appeared while it ran, once each, before the first view that shows the row is pushed;
-a row cannot be told apart by which overlapping door brought it, so a later choice is never marked again, and a panel's offer is never marked.
+Each add door marks the rows that appeared while it ran, once each, before the first view that shows the row is pushed.
+The doors are the add form, a sign-in, Discord's setup and the Secrets handoff that adds a connection.
+A row cannot be told apart by which overlapping door brought it, so a later choice is never marked again, and a panel's offer is never marked.
 If a mark cannot be written, the rows that door brought are taken back out and the add is refused, so no restart reads a missing entry as All projects;
 doors that overlap share that outcome.
 A row that cannot be taken out, or one added while the file cannot be read, stays refused as unchosen from memory until the captain chooses,
