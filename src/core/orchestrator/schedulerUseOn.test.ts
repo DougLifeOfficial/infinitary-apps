@@ -194,7 +194,9 @@ describe("a poll already under way on a connection pinned meanwhile", () => {
   it("delivers nothing, keeps its cursor and reads no connection list again", async () => {
     const root = scratchDir("fm-automation-pin-poll-");
     const standIn = standInIntegration({ dir: root });
-    const answers: Array<ReturnType<typeof deferred<Awaited<ReturnType<NonNullable<typeof standIn.look>>>>>> = [];
+    const answers: Array<
+      ReturnType<typeof deferred<Awaited<ReturnType<NonNullable<typeof standIn.look>>>>>
+    > = [];
     let reads = 0;
     const integrations = new IntegrationsService({
       bindings: [
