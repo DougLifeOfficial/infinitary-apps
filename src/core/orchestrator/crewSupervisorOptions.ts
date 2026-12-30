@@ -1082,7 +1082,7 @@ export type CrewSupervisorOptions = {
       action: string,
     ) => IntegrationRule | undefined;
     /** Gives a task a connection limited to tasks given it (`IntegrationsService.reach`). */
-    reach?: Pick<TaskReachGate, "give">;
+    reach?: Pick<TaskReachGate, "give" | "approvalFacts">;
     /** Every connection reference still kept (`IntegrationsService.standing`). */
     standing?: { refs: () => ReadonlySet<string> };
   };

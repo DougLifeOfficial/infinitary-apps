@@ -98,6 +98,18 @@ export const planConnectionSchema = z.strictObject({
     z.array(z.string().min(1).max(200)).min(1).max(TASK_REACH_MAX_NAMED),
   ]),
   why: z.string().trim().min(1).max(300),
+  /**
+   * What the app saw of the connection when the plan card went up: its
+   * reference and each action the declaration covered, by signature. The app
+   * writes it, never the planner, and the start of the plan gives only what
+   * still matches it (`TaskReachGate.approvalFacts`).
+   */
+  approved: z
+    .strictObject({
+      connection: z.string(),
+      actions: z.array(z.strictObject({ name: z.string(), signature: z.string() })),
+    })
+    .optional(),
 });
 export type PlanConnection = z.infer<typeof planConnectionSchema>;
 

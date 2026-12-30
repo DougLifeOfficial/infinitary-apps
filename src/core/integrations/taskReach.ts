@@ -418,6 +418,8 @@ export class TaskReachGate {
     actions: GivenActions;
     by: TaskReachBy;
     why: string;
+    /** What the captain approved with a plan (`approvalFacts`); the give is refused once it no longer matches. */
+    approved?: { connection: string; actions: { name: string; signature: string }[] };
   }): TaskReachEntry {
     const { taskId, by } = input;
     const row = this.rowOf(input.connection);
@@ -437,6 +439,18 @@ export class TaskReachGate {
         // i18n-exempt: a refusal the first mate reads, which stays English
         `${past.text} Nothing was given: a connection cannot be given past its Use on.`,
       );
+    if (input.approved) {
+      const now = this.approvalFacts(input.connection, input.actions);
+      const same =
+        now !== undefined &&
+        now.connection === input.approved.connection &&
+        JSON.stringify(now.actions) === JSON.stringify(input.approved.actions);
+      if (!same)
+        throw new IntegrationRefusal(
+          // i18n-exempt: a refusal the first mate reads, which stays English
+          `${name} is no longer what the captain approved with the plan (it was replaced, or its actions changed). Nothing was given.`,
+        );
+    }
     const marked = this.marked(row);
     if (marked !== true)
       throw new IntegrationRefusal(
@@ -498,6 +512,34 @@ export class TaskReachGate {
     if (earlier) this.revokeBeyond(taskId, row, entry);
     this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
     return entry;
+  }
+
+  /**
+   * What a plan's declaration covers on its connection now: the reference and
+   * each covered action by signature, for the plan card to carry; undefined
+   * when it cannot be read (no such connection, one not limited to tasks
+   * given it, an action it lacks).
+   */
+  approvalFacts(
+    connection: string,
+    actions: GivenActions,
+  ): { connection: string; actions: { name: string; signature: string }[] } | undefined {
+    const found = this.options.find(connection);
+    if (!("connection" in found) || this.marked(found) !== true) return undefined;
+    const specs = found.connection.actions;
+    const wanted =
+      actions === "all"
+        ? specs
+        : actions === "reads"
+          ? specs.filter((spec) => spec.effect === "reads")
+          : actions.map((name) => specs.find((spec) => spec.name === name));
+    if (wanted.some((spec) => spec === undefined)) return undefined;
+    return {
+      connection: found.ref,
+      actions: (wanted as IntegrationActionSpec[])
+        .map((spec) => ({ name: spec.name, signature: actionSignature(spec) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    };
   }
 
   /** Take a connection back from a task. */

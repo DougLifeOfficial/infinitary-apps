@@ -123,7 +123,7 @@ export function refuseStepsWithoutMoment(
  */
 
 export function checkPlanDeclaration(
-  { tasks, repos }: PlanStartHost["options"],
+  { tasks, repos, integrations }: PlanStartHost["options"],
   taskId: string,
   isAnswer: boolean,
   input: {
@@ -189,6 +189,13 @@ export function checkPlanDeclaration(
       "shape",
       "parts on a task that is not an answer",
     );
+  // The app's own record of what each declared connection was when the card went up; the planner's own is dropped.
+  for (const part of input.planParts)
+    for (const declared of part.connections ?? []) {
+      const facts = integrations?.reach?.approvalFacts(declared.connection, declared.actions);
+      if (facts) declared.approved = facts;
+      else delete declared.approved;
+    }
   const careful = carefulAskRefusal(input.planParts, input.body ?? "", input.requiredActions);
   if (careful) throw new CardRefusedError(`Card refused: ${careful}`, "shape", careful);
   const unsaid =
@@ -242,6 +249,13 @@ export function giveDeclared(
         );
         continue;
       }
+      if (!declared.approved) {
+        refused.push(
+          // i18n-exempt: a tool answer served to the first mate, not shown to a person
+          `${entry.id}: ${declared.connection} was not given: what the captain approved could not be verified. Give it from the task's brief if the work needs it.`,
+        );
+        continue;
+      }
       try {
         reach.give({
           taskId: entry.task.id,
@@ -249,6 +263,7 @@ export function giveDeclared(
           actions: declared.actions,
           by: "plan",
           why: declared.why,
+          approved: declared.approved,
         });
       } catch (error) {
         refused.push(`${entry.id}: ${error instanceof Error ? error.message : String(error)}`);

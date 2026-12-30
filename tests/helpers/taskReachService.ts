@@ -41,11 +41,13 @@ export function taskReachService(
   const root = scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
   const actions = { read: { ...READ }, send: { ...SEND } };
+  /** The connection's id, which a replacement under the same name changes. */
+  const identity = { id: "mcp-work-notes" };
   const binding: IntegrationBinding = {
     kind: "mcp",
     connections: () => [
       {
-        id: "mcp-work-notes",
+        id: identity.id,
         name: "Work notes",
         runs: ADDRESS,
         service: mcpService(ADDRESS),
@@ -92,5 +94,5 @@ export function taskReachService(
     });
   const callAs = (taskId: string, action: string, input: unknown) =>
     service.forTask(taskId).call("Work notes", action, input, undefined, "Sam asked");
-  return { root, ran, actions, service, held, asks, give, callAs, clock, during };
+  return { root, ran, actions, identity, service, held, asks, give, callAs, clock, during };
 }
