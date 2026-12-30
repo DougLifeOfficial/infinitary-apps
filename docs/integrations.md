@@ -174,7 +174,8 @@ A binding that waits for a link, a key from Secrets, a renewal or an address loo
 The call carries its own caller to that read (`src/core/integrations/sendingContext.ts`).
 A request is read as the call that started it, never as another call that sent the same bytes.
 A request that leaves with no caller is not sent.
-Discord's requests, after the address lookup, Google's tool calls, a remote MCP server's tool calls and resource reads, Discord's attachment downloads and Gmail's attachment requests do so at the last step before the transport sends.
+These reads run at the last step before the transport sends:
+Discord's requests (after the address lookup) and attachment downloads, Google's tool calls, a remote MCP server's tool calls and resource reads, and Gmail's attachment requests.
 A local MCP server's tool calls and resource reads read the task's reach after the link and the tool check, with no wait before the request is written to the server.
 A plan's declared connection is given only when the captain's kept choice was on the offer the declaration was kept for.
 It is given against what the connection reaches now: an action that is Off or unavailable is not part of it.
