@@ -586,6 +586,8 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 - `infinitary.integration.call`: كل استدعاء لتكامل.
   يحمل `integration.kind`، و`integration.connection`، و`integration.action`، و`integration.effect` (`reads` أو `changes` أو `sends`)، و`integration.caller`، والموافقة التي سمحت بتشغيله بوصفها `integration.approval`، و`integration.outcome` (`ran` أو `refused` أو `unknown` أو `asked`).
   يضيف المفتاح مدخلات الاستدعاء بوصفها `integration.input`، مقطوعة عند 2,000 حرف.
+- `infinitary.integration.reach`: كل تغيير في الاتصالات الممنوحة لمهمة.
+  يحمل `integration.kind`، و`integration.connection`، و`integration.reach.change` (`given` أو `narrowed` أو `withdrawn` أو `ended`)، و`integration.reach.actions`، و`integration.reach.by` (`firstmate` أو `captain` أو `plan` أو `rule` أو `host`).
 - `claude_code.tool_result` مع `tool_name` `Bash`: كل أمر طرفية طلبه نائب القبطان أو فرد من الطاقم، كما يرسل Claude Code أوامره.
   يحمل `tool_use_id`، و`success`، و`duration_ms`، و`tool_parameters` مع اسم البرنامج بوصفه `bash_command`، ورمز الخروج بوصفه `infinitary.shell.exit_code` حيث يُعرف.
   يضيف المفتاح إلى `tool_parameters` الأمر كاملًا ووصفه بوصفهما `full_command` و`description`، والشيء نفسه بوصفه `tool_input`، والمجلد نسبةً إلى المشروع بوصفه `infinitary.shell.folder`؛ ويُقطع الأمر عند 2,000 حرف.
@@ -610,6 +612,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 

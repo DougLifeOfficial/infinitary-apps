@@ -24,6 +24,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 
