@@ -1,5 +1,6 @@
 import type { IntegrationAllowance } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { taskReachService } from "../../../tests/helpers/taskReachService";
 
 /**
@@ -54,6 +55,34 @@ describe("a call or a click that waits while its grant changes under it", () => 
     const answer = await w.callAs("t-docs", "read_note", { title: "A" });
     expect(answer.refused).toBe("refused");
     expect(w.asks.asks.size).toBe(0);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("refuses a read whose input no longer fits the action while the place was asked its scope, and keeps no card", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "reads");
+    w.during.scope = () => {
+      w.actions.read = {
+        ...w.actions.read,
+        input: z.strictObject({ title: z.string(), page: z.number() }),
+      };
+    };
+    const answer = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(answer.refused).toBe("refused");
+    expect(w.asks.asks.size).toBe(0);
+    expect(w.ran).toEqual([]);
+  });
+
+  it("sends nothing to the place when the task's reach ended after the service's last check and before the request left", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    w.during.send = () =>
+      w.service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+    await w.service.sendAsk("t-docs", kept as string, "once");
     expect(w.ran).toEqual([]);
   });
 

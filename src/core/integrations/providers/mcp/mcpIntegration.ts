@@ -1121,6 +1121,9 @@ export function mcpIntegration(
       // persistent grant or the captain's once-only choice before reaching it.
       const linked = await linkOf(id);
       const ready = () => {
+        // The last read before the request leaves, on the first send and on the retry after a relist.
+        const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
+        if (stopped) throw new McpConnectError(stopped);
         const { client, tools } = linked();
         const definition = tools.get(tool.tool);
         if (!definition || !declaresSame(server, serverOf(id), tool.tool))

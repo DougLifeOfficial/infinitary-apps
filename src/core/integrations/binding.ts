@@ -34,7 +34,7 @@ import type { HostReading } from "./answerWatch";
  */
 export type IntegrationCaller =
   | { kind: "firstmate"; clicked?: true }
-  | { kind: "task"; taskId: string; clicked?: true }
+  | { kind: "task"; taskId: string; clicked?: true; holds?: () => string | undefined }
   | { kind: "panel"; panel: PanelCaller };
 
 /**

@@ -63,7 +63,11 @@ export function taskReachService(
     },
     check: async () => {},
     remove: () => {},
-    call: async (_id, action) => {
+    call: async (_id, action, _input, caller) => {
+      during.send?.();
+      // What a provider that waits after the service's checks does: read the caller's last word before it sends.
+      const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
+      if (stopped) return { text: stopped, refused: "refused" };
       ran.push(action);
       return during.run?.() ?? { text: "Done." };
     },
@@ -71,6 +75,8 @@ export function taskReachService(
   const during: {
     prepare?: () => void;
     scope?: () => void;
+    /** What happens as the place is about to be sent to, after the service's own checks. */
+    send?: () => void;
     /** What the place answers a call with, in place of Done. */
     run?: () => IntegrationAnswer | undefined;
   } = {};

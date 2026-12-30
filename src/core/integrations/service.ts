@@ -475,12 +475,12 @@ export class IntegrationsService {
       this.options.audit?.(caller, callAudit(caller, at, parsed, approval, outcome));
       return answer;
     };
-    const unexplained = reasonRefusal(row, view.name, spec.name, this.callerKind(caller), reason);
-    if (unexplained) return audit(unexplained, checked, "none", "refused");
-    const instead = await this.consent.insteadOfAsking(caller, row, spec, parsed);
-    if (instead) return audit(instead, checked, "none", "refused");
-    const waited = this.reach.stands(caller, rests);
-    if (waited) return audit(waited, checked, "none", "refused");
+    const kind = this.consent.isReader(caller) ? "reader" : caller.kind;
+    const stopped =
+      reasonRefusal(row, view.name, spec.name, kind, reason) ??
+      (await this.consent.insteadOfAsking(caller, row, spec, parsed)) ??
+      this.reach.stands(caller, rests, parsed);
+    if (stopped) return audit(stopped, checked, "none", "refused");
     // The yes is read once, before the run, so a rule changed while a slow call runs does not rewrite what let it run.
     const covered = await coverReviewed(
       this.consent.write(row, spec, parsed),
@@ -492,10 +492,10 @@ export class IntegrationsService {
     if ("refused" in covered)
       return audit({ text: MODE_WORDS.refused, refused: "refused" }, checked, "none", "refused");
     // The reviewer takes seconds: the task's reach may have ended, or another call listed the place's tools again.
-    const lost = this.reach.stands(caller, rests);
+    const lost =
+      this.reach.stands(caller, rests, parsed) ??
+      (sameAction(this.rows(), checked, parsed) ? undefined : actionChanged(view.name, spec.name));
     if (lost) return audit(lost, checked, "none", "refused");
-    if (spec.effect !== "reads" && !sameAction(this.rows(), checked, parsed))
-      return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
     const mode = modeKeepOf(covered);
     const asks = (words?: string) =>
       keepAsk(
@@ -517,18 +517,16 @@ export class IntegrationsService {
       replaces === undefined && "screen" in covered && covered.screen && caller.kind === "task"
         ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason, rests)
         : undefined;
-    const late = runs || placed ? this.reach.stands(caller, rests) : undefined;
+    const late = this.reach.stands(caller, rests, parsed);
     if (late) return audit(late, checked, "none", "refused");
     if (!runs && !placed) {
-      const early = this.reach.stands(caller, rests);
-      if (early) return audit(early, checked, "none", "refused");
       const named = await this.consent.scopeWords(caller, row, spec, parsed);
       if ("refused" in named)
         return audit(this.redacted(named.refused), checked, "none", "refused");
       // The place answers in its own time, in which the action may have changed.
       if (named.words !== undefined && !sameAction(this.rows(), checked, parsed))
         return audit(actionChanged(view.name, spec.name), checked, "none", "refused");
-      const ended = this.reach.stands(caller, rests);
+      const ended = this.reach.stands(caller, rests, parsed);
       return audit(ended ?? asks(named.words), checked, "none", ended ? "refused" : "asked");
     }
     const at = placed ?? { row, view, spec };
@@ -537,7 +535,7 @@ export class IntegrationsService {
       at.view.name,
       at.spec.name,
       parsed,
-      caller,
+      this.reach.guarded(caller, rests, parsed),
     );
     const { heldBack, ...answer } = ended;
     audit(answer, at, yes ?? "job", callOutcome(answer, unknown));
@@ -552,7 +550,7 @@ export class IntegrationsService {
           why: spansLeftOut(answer.text),
         }),
       );
-    const gone = answer.confirm ? this.reach.stands(caller, rests) : undefined;
+    const gone = answer.confirm ? this.reach.stands(caller, rests, parsed) : undefined;
     if (gone) return { ...gone, text: reported(gone.text, answer.confirm?.ran) };
     if (answer.confirm)
       return keepConfirm(
@@ -622,9 +620,11 @@ export class IntegrationsService {
     if (!placed || !now) return undefined;
     const view = this.viewOf(now.row);
     const caller: IntegrationCaller = { kind: "task", taskId };
-    const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
-    const given = this.reach.stands(caller, standing);
-    return !barred && !given && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
+    const barred =
+      this.consent.isReader(caller) ||
+      this.fileRefusal(caller, view.name, now.spec) ||
+      this.reach.stands(caller, standing, input);
+    return !barred && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
       : undefined;
   }
@@ -753,7 +753,7 @@ export class IntegrationsService {
         const { row, view, spec, parsed, standing: rests } = checked;
         const stopped =
           (await this.consent.insteadOfAsking(caller, row, spec, parsed)) ??
-          this.reach.stands(caller, rests);
+          this.reach.stands(caller, rests, parsed);
         if (stopped) return { refused: stopped };
         const covered = this.consent.ahead(caller, row, spec, parsed);
         if ("goes" in covered) return { covered: scopeOf(spec, parsed).words };
@@ -764,14 +764,10 @@ export class IntegrationsService {
         if ("refused" in named) return { refused: this.redacted(named.refused) };
         return {
           call: this.asked(caller, row, view.name, spec, parsed, named.words),
-          still: () => this.reach.stands(caller, rests),
+          still: () => this.reach.stands(caller, rests, parsed),
         };
       },
     });
-  }
-
-  private callerKind(caller: IntegrationCaller): "task" | "firstmate" | "reader" | "panel" {
-    return this.consent.isReader(caller) ? "reader" : caller.kind;
   }
 
   /**
@@ -864,10 +860,9 @@ export class IntegrationsService {
           : { kind: "task", taskId };
     const was = askStanding(ask);
     const early =
-      this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant);
-    if (early) return done({ kind: "refused", why: early.text });
-    if (ask.connection === undefined)
-      return done({ kind: "refused", why: unreferencedWhy(ask.place) });
+      (this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant))
+        ?.text ?? (ask.connection === undefined ? unreferencedWhy(ask.place) : undefined);
+    if (early) return done({ kind: "refused", why: early });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     const waited = this.reach.stands(caller, was);
     if (waited) return done({ kind: "refused", why: waited.text });
@@ -948,7 +943,11 @@ export class IntegrationsService {
       view.name,
       spec.name,
       parsed.data,
-      row.binding.hearsClicks && caller.kind !== "panel" ? { ...caller, clicked: true } : caller,
+      this.reach.guarded(
+        row.binding.hearsClicks && caller.kind !== "panel" ? { ...caller, clicked: true } : caller,
+        was,
+        parsed.data,
+      ),
       confirmed,
     );
     const outcome = callOutcome(answer, unknown);

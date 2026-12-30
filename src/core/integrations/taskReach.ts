@@ -354,13 +354,16 @@ export class TaskReachGate {
    * the connection, the action as it is now, Use on, then the task's own
    * reach under the same grant it began under. Only a task waits on a grant.
    */
-  stands(caller: IntegrationCaller, was: Standing): IntegrationAnswer | undefined {
+  stands(caller: IntegrationCaller, was: Standing, input?: unknown): IntegrationAnswer | undefined {
     // An ask kept before connections had references names none; the service refuses it by its own rule.
     if (caller.kind !== "task" || was.ref === "") return undefined;
     const row = this.options.rows().find((other) => other.ref === was.ref);
     if (!row) return { text: replacedWhy(was.name), refused: "refused" };
     const spec = row.connection.actions.find((action) => action.name === was.action);
     if (!spec || !signatureHolds(spec, was.signature)) return actionChanged(was.name, was.action);
+    // A read's input is checked too: the action it began under may take other input now.
+    if (input !== undefined && !spec.input.safeParse(input).success)
+      return actionChanged(was.name, was.action);
     if (row.settings.paused || row.settings.off?.includes(spec.name) || spec.unavailable)
       return {
         // i18n-exempt: words served to the crew, which stay English
@@ -368,6 +371,16 @@ export class TaskReachGate {
         refused: "refused",
       };
     return this.options.useOn.refused(caller, row) ?? this.refused(caller, row, spec, was.grant);
+  }
+
+  /**
+   * The caller with the last read before a provider is sent to: a binding that waits on a link or a
+   * relist after the service's own checks calls `holds` again, so a request that had not left stays unsent.
+   */
+  guarded(caller: IntegrationCaller, was: Standing, input: unknown): IntegrationCaller {
+    return caller.kind === "task"
+      ? { ...caller, holds: () => this.stands(caller, was, input)?.text }
+      : caller;
   }
 
   /** `grantOf` by reference: "" for a limited connection the task holds no entry of, which no grant equals. */
