@@ -99,6 +99,41 @@ describe("Gmail through its MCP server", () => {
     expect(google.seen).toHaveLength(asked);
   });
 
+  // The INAF-10 review: a task whose reach ended while the message was read sends no request for its file.
+  it("sends no attachment request once the task's reach ended after its message was read, and sends it while the reach holds", async () => {
+    const { google, integrations, binding } = await signedIn();
+    const notes = Buffer.from("Shot list\nRoof, 6am\n", "utf8");
+    const id = google.deliver({
+      from: ARRIVING.from,
+      subject: "Shot list",
+      text: "Attached.",
+      attachment: { name: "shot list.txt", type: "text/plain", size: notes.length, bytes: notes },
+    });
+    const row = integrations.view().integrations[0]?.id ?? "";
+    const read = () => google.seen.some((seen) => seen.tool === "get_message");
+    const filesAsked = () => google.seen.filter((seen) => seen.path.includes("/attachments/"));
+    const save = (holds: () => string | undefined) =>
+      binding.call(
+        row,
+        "save_attachment",
+        { id, part: "1" },
+        { kind: "task", taskId: "task-1", holds },
+      );
+
+    const ended = await save(() =>
+      read() ? "Not run: this task's reach changed." : undefined,
+    ).catch((error: unknown) => error);
+    expect(read()).toBe(true);
+    expect(filesAsked()).toHaveLength(0);
+    expect(ended instanceof Error ? ended.message : (ended as { text: string }).text).toContain(
+      "reach changed",
+    );
+
+    const control = await save(() => undefined);
+    expect(control.file?.bytes.equals(notes)).toBe(true);
+    expect(filesAsked()).toHaveLength(1);
+  });
+
   // INF-7012's approved plan: message_received reads Gmail's MCP server by polling
   // search_threads; the captain's pick B on INF-7017's plan-mismatch card: "Look reads only which
   // conversations got mail; Google asks once, at the read".

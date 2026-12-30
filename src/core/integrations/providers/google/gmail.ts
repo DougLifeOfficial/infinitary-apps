@@ -496,7 +496,12 @@ export const GMAIL_FILES_END = Date.UTC(2027, 1, 1);
 export type GmailFiles = {
   now: () => number;
   /** One attached file's bytes from Gmail's own API, by its message's id and Gmail's id for it. */
-  attachment: (message: string, attachment: string) => Promise<Buffer>;
+  /** `stands` is the calling task's reach, read again right before each request leaves. */
+  attachment: (
+    message: string,
+    attachment: string,
+    stands?: () => string | undefined,
+  ) => Promise<Buffer>;
 };
 
 /** Run one Gmail action whose input already passed its schema. */
@@ -505,6 +510,7 @@ export async function runGmailAction(
   action: string,
   input: unknown,
   files: GmailFiles,
+  stands?: () => string | undefined,
 ): Promise<IntegrationAnswer> {
   switch (action) {
     case "search_mail": {
@@ -589,7 +595,7 @@ export async function runGmailAction(
         file: {
           name: attachment.filename || `part-${partId}`,
           ...(attachment.mimeType ? { type: attachment.mimeType } : {}),
-          bytes: await files.attachment(id, attachment.id),
+          bytes: await files.attachment(id, attachment.id, stands),
         },
       };
     }

@@ -16,7 +16,7 @@ import type { CustomNetworkMode } from "../../../pi/customApiPolicy";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
 import type { IntegrationBinding, IntegrationConnection, IntegrationKeyField } from "../../binding";
 import type { IntegrationKeys } from "../../secrets";
-import { leavingNow, sendingAs } from "../../sendingContext";
+import { leavingNow, NO_CALLER_WORDS, sendingAs } from "../../sendingContext";
 import { heldApiFetch } from "../mcp/guardedFetch";
 import {
   ATTACHMENT_MAX,
@@ -99,7 +99,9 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
   const cdn = options.reach ? `${options.reach.replace(/\/+$/, "")}/attachments/` : DISCORD_CDN;
   const network = options.reach ? (options.network ?? "local") : "public";
   const apiFetch = heldApiFetch(api, network, DISCORD_NAME);
-  const cdnFetch = heldApiFetch(cdn, network, DISCORD_NAME);
+  // Task requests only: the last read runs after the address was looked up, as the request is about to leave.
+  const taskApiFetch = heldApiFetch(api, network, DISCORD_NAME, undefined, () => leavingNow());
+  const cdnFetch = heldApiFetch(cdn, network, DISCORD_NAME, undefined, () => leavingNow());
   const file = join(options.root, DISCORD_FILE);
   // i18n-exempt: Discord's form for a bot's User-Agent, which it asks every bot to send
   const userAgent = `DiscordBot (https://getinfinitary.com, ${options.version})`;
@@ -236,7 +238,7 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
         // The last read before the request leaves, after Secrets lent the token: its own caller's.
         const stopped = leavingNow();
         if (stopped) throw new DiscordNotSent(stopped);
-        return apiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+        return taskApiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
       },
     }),
   );
@@ -409,10 +411,16 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
     attachment: async (url) => {
       // i18n-exempt: words served to the crew, which stay English
       if (!url.startsWith(cdn)) throw new Error(`Infinitary saves attachments only from ${cdn}.`);
-      const response = await cdnFetch(url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(60_000),
-      });
+      const fetched = await sendingAs(
+        () => holds?.(),
+        () =>
+          cdnFetch(url, {
+            redirect: "error",
+            signal: AbortSignal.timeout(60_000),
+          }),
+      );
+      if ("refused" in fetched) throw new DiscordNotSent(fetched.refused);
+      const response = fetched.value;
       // i18n-exempt: words served to the crew, which stay English
       if (!response.ok)
         throw new Error(`Discord's attachment address answered ${response.status}.`);
@@ -586,7 +594,10 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       // i18n-exempt: words served to the crew, which stay English
       if (!spec) return { text: `Discord has no action ${action}.`, refused: "invalid" };
       return spec.run(
-        context(bot, caller?.kind === "task" ? caller.holds : undefined),
+        context(
+          bot,
+          caller?.kind === "task" ? (caller.holds ?? (() => NO_CALLER_WORDS)) : undefined,
+        ),
         input as never,
       );
     },

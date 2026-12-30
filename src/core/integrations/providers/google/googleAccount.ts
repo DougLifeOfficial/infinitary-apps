@@ -22,6 +22,7 @@ import {
 } from "../../binding";
 import { serverBlockedWords, toolDeniedWords } from "../../heldWords";
 import { REDACTED } from "../../secrets";
+import { NO_CALLER_WORDS } from "../../sendingContext";
 import {
   CALENDAR_ACTIONS,
   CALENDAR_CHANGED_EVENT,
@@ -512,8 +513,11 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
    */
   const gmailFiles: GmailFiles = {
     now: options.now,
-    attachment: async (message, attachment) => {
+    attachment: async (message, attachment, stands) => {
       const fetchWith = async (token: string) => {
+        // After the key and after its renewal: a task whose reach ended meanwhile sends nothing.
+        const stopped = stands?.();
+        if (stopped) throw new Error(stopped);
         try {
           return await fetchImpl(
             `${gmailRoot}/messages/${encodeURIComponent(message)}/attachments/${encodeURIComponent(attachment)}`,
@@ -1063,7 +1067,13 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
           return runDriveAction(drive.tools(run, caller), action, input);
         return CALENDAR_ACTIONS.some((spec) => spec.name === action)
           ? runCalendarAction(calendar.tools(run, caller), record.account, action, input)
-          : runGmailAction(gmail.tools(run, caller), action, input, gmailFiles);
+          : runGmailAction(
+              gmail.tools(run, caller),
+              action,
+              input,
+              gmailFiles,
+              caller.kind === "task" ? (caller.holds ?? (() => NO_CALLER_WORDS)) : undefined,
+            );
       });
     },
     look: async (

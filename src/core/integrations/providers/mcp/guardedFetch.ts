@@ -204,8 +204,10 @@ export function heldApiFetch(
   network: CustomNetworkMode,
   service: string,
   resolve?: McpResolver,
+  /** The last read before a request leaves, after the address was looked up (`guardedMcpFetch`). */
+  leaving?: (init: RequestInit) => string | undefined,
 ): McpFetch {
-  const guarded = guardedMcpFetch(holdMcpDestination(base, network), resolve);
+  const guarded = guardedMcpFetch(holdMcpDestination(base, network), resolve, undefined, leaving);
   return (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.href);
     if (!url.href.startsWith(base) || url.username || url.password)

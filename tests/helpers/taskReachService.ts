@@ -36,9 +36,13 @@ export function taskReachService(
   record?: {
     reach: IntegrationsServiceOptions["reach"];
     projectOf: (taskId: string) => string | null;
+    /** The task record's own asks and allowances, in place of the in-memory ones. */
+    asks?: IntegrationsServiceOptions["asks"];
+    /** The saved files of an earlier home, which this one starts again over. */
+    root?: string;
   },
 ) {
-  const root = scratchDir("infinitary-task-reach-");
+  const root = record?.root ?? scratchDir("infinitary-task-reach-");
   const ran: string[] = [];
   const actions = { read: { ...READ }, send: { ...SEND } };
   /** The connection's id, which a replacement under the same name changes. */
@@ -90,7 +94,7 @@ export function taskReachService(
       store: new IntegrationSettingsStore(root),
       projectOf: record?.projectOf ?? ((taskId) => projects[taskId] ?? "home-site"),
       reach: record?.reach ?? held.host,
-      asks: asks.store,
+      asks: record?.asks ?? asks.store,
       now: () => clock.t,
     });
   let service = build();

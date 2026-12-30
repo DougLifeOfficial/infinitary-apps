@@ -992,6 +992,62 @@ describe("a task's call that waits on Secrets for the bot's token", () => {
     expect(world.reached()).toBe(before + 1);
   });
 
+  it("reads the task's reach once more after the address lookup, the last step before the request leaves", async () => {
+    const world = await discordWorld();
+    await world.binding.add({ token: world.discord.token });
+    let reads = 0;
+    const input = DISCORD_ACTIONS[0]?.input.parse({});
+    const call = (holds: () => string | undefined) =>
+      world.binding.call("discord", "list_servers", input, {
+        kind: "task",
+        taskId: "t-docs",
+        holds,
+      });
+    await call(() => {
+      reads += 1;
+      return undefined;
+    });
+    // The broker's read after the token and the transport's read after the lookup.
+    expect(reads).toBeGreaterThanOrEqual(2);
+    const total = reads;
+    let seen = 0;
+    const before = world.reached();
+    const answer = await call(() =>
+      ++seen === total ? "Not run: this task's reach changed." : undefined,
+    ).catch((error: unknown) => error);
+    expect(seen).toBe(total);
+    expect(world.reached()).toBe(before);
+    expect(answer instanceof IntegrationOutcomeUnknown).toBe(false);
+  });
+
+  it("downloads no attachment once the task's reach ended after the message was read", async () => {
+    const world = await discordWorld();
+    await world.binding.add({ token: world.discord.token });
+    const note = world.discord.messages.find((each) => each.attachments.length > 0);
+    const input = {
+      link: `https://discord.com/channels/${S.server.id}/${note?.channel_id}/${note?.id}`,
+    };
+    const spec = DISCORD_ACTIONS.find((each) => each.name === "save_attachment");
+    const save = (holds: () => string | undefined) =>
+      world.binding.call("discord", "save_attachment", spec?.input.parse(input), {
+        kind: "task",
+        taskId: "t-docs",
+        holds,
+      });
+    const served = world.discord.attachmentsServed;
+    const start = world.reached();
+    const ended = await save(() =>
+      world.reached() > start ? "Not run: this task's reach changed." : undefined,
+    ).catch((error: unknown) => error);
+    expect(world.reached()).toBeGreaterThan(start);
+    expect(world.discord.attachmentsServed).toBe(served);
+    expect(ended instanceof Error ? ended.message : (ended as { text: string }).text).toContain(
+      "reach changed",
+    );
+    expect((await save(() => undefined)).file?.name).toBe("release-notes-1.4.md");
+    expect(world.discord.attachmentsServed).toBe(served + 1);
+  });
+
   it("judges each of two identical concurrent requests by its own caller: the stopped task sends nothing, the first mate's goes", async () => {
     const world = await discordWorld();
     await world.binding.add({ token: world.discord.token });
