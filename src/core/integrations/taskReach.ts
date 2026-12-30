@@ -846,19 +846,3 @@ export class TaskReachGate {
     });
   }
 }
-
-/** Whether an entry gives nothing the earlier one did not. */
-function within(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
-  if (earlier.actions.kind === "all") return true;
-  if (next.actions.kind === "all") return false;
-  if (earlier.actions.kind === "reads") return next.actions.kind === "reads";
-  if (next.actions.kind === "reads") return false;
-  const kept = earlier.actions.actions;
-  return next.actions.actions.every((action) =>
-    kept.some((other) => other.name === action.name && other.signature === action.signature),
-  );
-}
-
-function sameActions(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
-  return within(next, earlier) && within(earlier, next);
-}

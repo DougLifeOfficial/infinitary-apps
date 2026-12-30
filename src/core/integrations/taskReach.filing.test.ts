@@ -155,10 +155,14 @@ describe("a task given a connection, and the rows filed beside and under it", ()
     expect(tasks.delivery.taskReach("parent")).toEqual([]);
     expect((await w.callAs("parent", "read_note", { title: "Plan" })).text).toMatch(NOT_GIVEN);
     expect(w.ran).toEqual([]);
+    expect(audits).toHaveLength(2);
     expect(audits.at(-1)).toMatchObject({ change: "ended", by: "host", connection: "Work notes" });
-    expect(englishOf(lines.at(-1) as Said)).toBe(
+    expect(lines.map(englishOf)).toEqual([
+      "The first mate gave this task Work notes (reads only): Its brief needs the notes.",
       "Work notes was taken back from this task: the task closed.",
-    );
-    expect(tasks.timeline("parent").some((event) => event.text.includes("taken back"))).toBe(true);
+    ]);
+    expect(
+      tasks.timeline("parent").filter((event) => event.text.includes("taken back")),
+    ).toHaveLength(1);
   });
 });

@@ -164,8 +164,9 @@ so a connection taken back and given again is a new grant that asks again, whate
 An action that leaves what an entry covers and comes back is a new grant for that action alone (`returned`), so the entry's other actions keep their taken clicks and allowances.
 An action turned Off or unavailable under an all or reads entry leaves it the same way, and an entry's waiting asks and allowances for it end then.
 Marking a connection ends every task's waiting asks and allowances for it.
-Marking or unmarking it gives its unmarked time a new identity, so a click taken before a round trip of the mark never runs after it.
-A call is judged on the action's input as it stands after each wait, and a binding that waits for a link reads the task's reach once more before the request leaves.
+Marking or unmarking it gives its unmarked time a new identity, kept in `use-on.json` so a restart keeps it, and so a click taken before a round trip of the mark never runs after it.
+An action that leaves the connection's catalog under an all or reads entry returns under a new identity as well.
+A call is judged on the action's input as it stands after each wait, and a binding that waits for a link, a key from Secrets or a renewal reads the task's reach once more as the request leaves, for Discord and Google's tool calls at the last step before the transport sends.
 A plan's declared connection is given only when the captain's kept choice was on the offer the declaration was kept for.
 It is given against what the connection reaches now: an action that is Off or unavailable is not part of it.
 A wait that began under the mark ends when the mark is removed, and one that began before it ends when it is added.
