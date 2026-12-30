@@ -16,7 +16,7 @@ export function homeShareHost(parts: {
   /** The person's panels' workspace. */
   workspaceDir: string;
   builtinRunbooksDir: string;
-  runbooks: Pick<Runbooks, "list">;
+  runbooks: Pick<Runbooks, "list" | "personaStoreIds">;
   forgeSignIns: Pick<HomeForges["signIns"], "isSignedIn" | "loginOf">;
   accountForge: HomeForges["accountForge"];
   githubGateway: Pick<GithubGatewayService, "keepShare" | "shareOf" | "finishShare">;
