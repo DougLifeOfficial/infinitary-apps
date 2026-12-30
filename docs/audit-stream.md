@@ -32,7 +32,8 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   `group` (a tool the place added after its group was set to Always allowed, `docs/integrations.md`, "Group rules"),
   `place-asks` (a place that asks the captain itself), `place` (a place's Always allow here),
   `task` (allowed for the rest of the task), `job` (a call an inside job placed), `reader` (an unsafe data reader's rule),
-  `captain-once`, `captain-task` or `captain-always` (the captain's pick on its card), `words` (a crewmate's `github_write` sent on a yes in the captain's words that it named, recorded as its sign-in's connection write),
+  `captain-once`, `captain-task` or `captain-always` (the captain's pick on its card),
+  `words` (a crewmate's `github_write` sent on a yes in the captain's words that it named, recorded as its sign-in's connection write),
   or `none` where nothing let it run: a call held for the captain's card is `asked`, and one refused for a missing reason is `refused`.
   A crewmate's `github_write` that asks outside its own project goes through its sign-in's connection write, so it is on the stream as that connection's call whichever tool sent it.
   A call refused before any rule, for an unknown connection, a paused one, an action turned off or an input that does not parse, is not on the stream.
