@@ -8,11 +8,14 @@ import { READER_REFUSED_KINDS, READER_WORDS, type ReaderRule } from "./readerRea
 import { isIntegrationAnswer, type TaskIntegrations } from "./serviceTypes";
 import type { ConnectionUseOnGate } from "./useOn";
 
+/** What a door reads of reach: Use on's check, then the task's own (`IntegrationsService.door`). */
+type ReachCheck = Pick<ConnectionUseOnGate, "refused">;
+
 /** What a reader's reach asks of the integrations service, its one door. */
 export type ReaderDoor = {
   rows: () => Row[];
   find: (name: string, caller: IntegrationCaller) => Row | IntegrationAnswer;
-  useOn: ConnectionUseOnGate;
+  useOn: ReachCheck;
   consent: CallConsent;
   rosterEntry: (row: Row) => Record<string, unknown>;
   listedAction: (spec: IntegrationActionSpec, rule: string) => Record<string, unknown>;

@@ -30,6 +30,7 @@ import {
   type StepReceipt,
 } from "@shared/requiredActions";
 import { stepWayBackSaid } from "@shared/stepWaits";
+import type { TaskReachEntry } from "@shared/taskReach";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import {
@@ -846,6 +847,33 @@ export class TaskDeliveries {
       );
     })();
     return taken;
+  }
+
+  /** The connections given to the task while it is open; a closed or unknown task has none. */
+  taskReach(id: string): readonly TaskReachEntry[] {
+    const record = this.writer.store.get(id);
+    if (!record || TaskService.isClosed(record)) return [];
+    return record.delivery?.taskReach ?? [];
+  }
+
+  /**
+   * Replace an open task's given connections whole (docs/integrations.md,
+   * "Only tasks given it"); an empty list takes them all back. A closed task
+   * keeps none.
+   */
+  setTaskReach(id: string, entries: readonly TaskReachEntry[], at: number): void {
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      if (TaskService.isClosed(record)) {
+        throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
+      }
+      this.writer.patch(id, {
+        delivery: this.writer.mergeDelivery(record, {
+          taskReach: entries.length > 0 ? [...entries] : undefined,
+        }),
+        updatedAt: at,
+      });
+    })();
   }
 
   /** The task's allowances while it is open; a closed or unknown task has none. */

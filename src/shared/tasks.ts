@@ -29,6 +29,7 @@ import type { taskLifecycleOpSchema } from "./taskLifecycleOps";
 import { taskMatchSchema } from "./taskMatch";
 import { taskPlanSchema } from "./taskPlan";
 import { effectiveTaskPoliciesSchema, taskRunsOnSchema } from "./taskPolicies";
+import { taskReachViewSchema } from "./taskReach";
 import { taskTimeSchema, unsplitTimeSchema } from "./taskTime";
 import { taskWaitSchema } from "./taskWaits";
 import { timelineReadingSchema } from "./timeline";
@@ -1129,6 +1130,12 @@ const taskDetailObject = taskViewSchema.extend({
    * crewmate runs on another model than the decision chose.
    */
   modelChoice: modelChoiceSchema.optional(),
+  /**
+   * The connections given to the task and the actions of each
+   * (docs/integrations.md, "Only tasks given it"); absent when it was given
+   * none, and from a home older than the `task-reach` change.
+   */
+  connections: z.array(taskReachViewSchema).optional(),
   /**
    * The reasoning the crewmate's session opened at on that model, as its
    * newest dispatch recorded it (FI3-439); absent when the record cannot say

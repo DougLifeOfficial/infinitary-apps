@@ -17,6 +17,9 @@ import { assertNameFree } from "./nameRefusals";
 import type { IntegrationsServiceOptions } from "./serviceTypes";
 import type { ConnectionUseOnGate } from "./useOn";
 
+/** What a door reads of reach: Use on's check, then the task's own (`IntegrationsService.door`). */
+type ReachCheck = Pick<ConnectionUseOnGate, "refused">;
+
 /** Where a give points: a saved connection by name or reference, or a new one with its line. */
 export type KeyPlaceNamed = { connection: string; runs?: string };
 
@@ -48,7 +51,7 @@ export class KeyHandOver {
   constructor(
     private readonly options: Pick<IntegrationsServiceOptions, "bindings" | "store">,
     private readonly names: IntegrationConnectionNames,
-    private readonly useOn: ConnectionUseOnGate,
+    private readonly useOn: ReachCheck,
     private readonly host: {
       rows: () => Row[];
       find: (name: string, rows: Row[], caller: IntegrationCaller) => Row | { text: string };

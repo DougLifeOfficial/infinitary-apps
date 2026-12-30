@@ -89,6 +89,14 @@ const AUDIT_BODIES: { [Name in AuditBody["name"]]: Extract<AuditBody, { name: Na
     outcome: "ran",
     input: { title: "Broken link on the pricing page" },
   },
+  "integration.reach": {
+    name: "integration.reach",
+    kind: "mcp",
+    connection: "Prisma",
+    change: "given",
+    actions: "reads",
+    by: "firstmate",
+  },
   "shell.command": {
     name: "shell.command",
     callId: "call-1",

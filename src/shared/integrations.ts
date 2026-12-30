@@ -545,6 +545,12 @@ export const integrationViewSchema = z
      * work until Use on is saved again; absent otherwise.
      */
     useOnUnread: z.literal(true).optional(),
+    /**
+     * The row serves only tasks given it (`tasksGiven`); `unread` while that
+     * limit could not be read, which serves no task. Absent from a home older
+     * than the `task-reach` change.
+     */
+    tasksGiven: z.union([z.literal(true), z.literal("unread")]).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })
@@ -743,6 +749,12 @@ export const integrationSettingsPatchSchema = z
     actions: z.record(integrationActionNameSchema, z.boolean()).optional(),
     /** Use on: the projects whose work may reach it, or null for All projects. */
     useOn: useOnSchema.nullable().optional(),
+    /**
+     * Only tasks given it (docs/integrations.md): inside Use on, the
+     * connection serves only the tasks the first mate or the captain gave
+     * it. Saved with Use on, which a code host's connection never takes.
+     */
+    tasksGiven: z.boolean().optional(),
   })
   .strict();
 export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSchema>;

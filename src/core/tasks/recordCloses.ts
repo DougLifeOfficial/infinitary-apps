@@ -241,15 +241,18 @@ export class RecordCloses {
       // the rest of this task stays on the record, where a task doing the same
       // work again reads it (`sameWorkAllowances`), and lets no call of its own run.
       const allowed = (record.delivery?.integrationDeclines?.length ?? 0) > 0;
+      // The connections given to a closed task end with it (docs/integrations.md, "Only tasks given it").
+      const reached = (record.delivery?.taskReach?.length ?? 0) > 0;
       // Closing a record must never manufacture routing provenance. Keep
       // the snapshot with the closed outcome, preserving published facts.
       const delivery =
-        input.delivery || closedPolicies || unsent || allowed
+        input.delivery || closedPolicies || unsent || allowed || reached
           ? this.writer.mergeDelivery(record, {
               ...input.delivery,
               ...(closedPolicies ? { closedPolicies } : {}),
               ...(unsent ? { writeAsks: asks?.filter((ask) => ask.sentAt !== undefined) } : {}),
               ...(allowed ? { integrationDeclines: undefined } : {}),
+              ...(reached ? { taskReach: undefined } : {}),
             })
           : record.delivery
             ? { ...record.delivery }

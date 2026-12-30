@@ -1,0 +1,428 @@
+import { integrationTakesUseOn } from "@shared/integrations";
+import {
+  TASK_REACH_MAX_ENTRIES,
+  type TaskReachBy,
+  type TaskReachEntry,
+  type TaskReachView,
+  taskReachView,
+} from "@shared/taskReach";
+import { actionSignature, signatureHolds } from "../yeses/integrationYeses";
+import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from "./binding";
+import type { IntegrationRow as Row } from "./connectionNames";
+import { IntegrationRefusal } from "./serviceTypes";
+import type { IntegrationSettingsStore } from "./store";
+import type { ConnectionUseOnGate } from "./useOn";
+
+/**
+ * Only tasks given it (docs/integrations.md): inside a connection's Use on, a
+ * connection the captain marked is reached only by tasks that hold an entry
+ * for it, and only by the actions the entry gives. The check runs after Use
+ * on's and before any rule or yes, on every door Use on checks; Use on's own
+ * file, rule and words are not touched.
+ *
+ * The mark is kept in `use-on.json` beside each connection's Use on, under
+ * the key `~<connection id>`, so one writer saves both and one unread rule
+ * covers both: an older build reads such a key as the Use on of a connection
+ * that does not exist, and so drops the task limit while Use on stays.
+ */
+
+/** The key a connection's mark is kept under in `use-on.json`. */
+export const markKey = (id: string): string => `~${id}`;
+const MARKED = ["tasks"] as const;
+
+/**
+ * What the first mate and a crewmate read of a connection that serves only
+ * tasks given it: said on that connection's roster entry.
+ */
+export const TASKS_GIVEN_WORDS =
+  // i18n-exempt: words served to the first mate and the crew, which stay English
+  "Only tasks given it reach this connection. A task holds it only when the first mate gave it from its brief, and then only for the actions given; any other task is refused with no card.";
+
+/** What the host keeps of the entries and says of a change. */
+export interface TaskReachHost {
+  /** The connections given to an open task; none for a closed or unknown one. */
+  entries(taskId: string): readonly TaskReachEntry[];
+  /** Every open task that holds an entry, for ending those that no longer hold. */
+  holders(): readonly string[];
+  /** Replace an open task's entries whole. */
+  set(taskId: string, entries: readonly TaskReachEntry[]): void;
+  /** One line on the task's timeline naming who changed it and why. */
+  note(taskId: string, text: string): void;
+  /** The change on the organization's audit stream (`integration.reach`). */
+  audit(
+    taskId: string,
+    event: {
+      kind: string;
+      connection: string;
+      change: "given" | "narrowed" | "withdrawn" | "ended";
+      actions: string;
+      by: TaskReachBy | "host";
+    },
+  ): void;
+}
+
+/** What `give` asks for: every action, the reads, or actions by name. */
+export type GivenActions = "all" | "reads" | readonly string[];
+
+function actionsWords(entry: TaskReachEntry): string {
+  return entry.actions.kind === "named"
+    ? entry.actions.actions.map((action) => action.name).join(", ")
+    : entry.actions.kind;
+}
+
+/** Whether an entry's actions cover this action as it is now. */
+function covers(entry: TaskReachEntry, spec: IntegrationActionSpec): boolean {
+  switch (entry.actions.kind) {
+    case "all":
+      return true;
+    case "reads":
+      return spec.effect === "reads";
+    case "named":
+      return entry.actions.actions.some(
+        (action) => action.name === spec.name && signatureHolds(spec, action.signature),
+      );
+  }
+}
+
+export class TaskReachGate {
+  constructor(
+    private readonly options: {
+      store: IntegrationSettingsStore;
+      useOn: ConnectionUseOnGate;
+      rowName: (row: Row) => string;
+      rows: () => Row[];
+      host?: TaskReachHost;
+      now: () => number;
+    },
+  ) {}
+
+  /**
+   * Whether the connection serves only tasks given it. `unread` while
+   * `use-on.json` cannot be read, or after it was started again and the
+   * captain has not yet chosen for this connection, so no task reaches it.
+   */
+  marked(row: Row): boolean | "unread" {
+    if (!integrationTakesUseOn(row.binding.kind)) return false;
+    const all = this.options.store.readUseOn();
+    if (all === undefined) return "unread";
+    const mark = all[markKey(row.connection.id)];
+    return mark === "unread" ? "unread" : mark !== undefined;
+  }
+
+  /**
+   * Mark or unmark a connection, in the same file as its Use on. Unmarking
+   * ends every entry for it: a task keeps nothing a mark once gave it.
+   */
+  setMarked(row: Row, on: boolean): void {
+    if (!integrationTakesUseOn(row.binding.kind))
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        `${this.options.rowName(row)} takes no Use on, so it cannot be limited to tasks given it.`,
+      );
+    const all = this.options.store.readUseOn();
+    if (all === undefined)
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        "Save the connection's Use on first: the app could not read the file that holds it.",
+      );
+    if (on) all[markKey(row.connection.id)] = [...MARKED];
+    else delete all[markKey(row.connection.id)];
+    this.options.store.writeUseOn(all);
+    if (!on) this.end(row.ref, "its Use on no longer limits it to tasks given it", () => true);
+  }
+
+  /**
+   * Before a Use on save starts its file again: every connection's mark goes
+   * `unread` with its Use on, since a mark it held could be any, so each
+   * stays closed to tasks until it is saved again.
+   */
+  beforeUseOnSave(): void {
+    if (this.options.store.readUseOn() !== undefined) return;
+    this.options.store.writeUseOn(
+      Object.fromEntries(
+        this.options
+          .rows()
+          .filter((other) => integrationTakesUseOn(other.binding.kind))
+          .flatMap((other) => [
+            [other.connection.id, "unread" as const],
+            [markKey(other.connection.id), "unread" as const],
+          ]),
+      ),
+    );
+  }
+
+  /** A removed connection's mark goes with it. */
+  forget(id: string): void {
+    const all = this.options.store.readUseOn();
+    if (all?.[markKey(id)] === undefined) return;
+    delete all[markKey(id)];
+    this.options.store.writeUseOn(all);
+  }
+
+  private entryOf(taskId: string, row: Row): TaskReachEntry | undefined {
+    return this.options.host?.entries(taskId).find((entry) => entry.connection === row.ref);
+  }
+
+  /**
+   * Why this caller's task may not reach this connection, or this action of
+   * it; undefined when it may. Read fresh at each step. Only a task is
+   * limited by the mark: the first mate, a panel and a rule's look keep the
+   * reach their own checks give them.
+   */
+  refused(
+    caller: IntegrationCaller,
+    row: Row,
+    spec?: IntegrationActionSpec,
+  ): IntegrationAnswer | undefined {
+    if (caller.kind !== "task") return undefined;
+    const marked = this.marked(row);
+    if (marked === false) return undefined;
+    const name = this.options.rowName(row);
+    if (marked === "unread")
+      return {
+        // i18n-exempt: words served to the crew, which stay English
+        text: `Not run: the app could not tell whether ${name} is limited to tasks given it, so it serves no task until the captain saves its Use on again in Settings → Integrations. No card was raised.`,
+        refused: "refused",
+      };
+    const entry = this.entryOf(caller.taskId, row);
+    if (!entry)
+      return {
+        // i18n-exempt: words served to the crew, which stay English
+        text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
+        refused: "refused",
+      };
+    if (spec && !covers(entry, spec))
+      return {
+        // i18n-exempt: words served to the crew, which stay English
+        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${spec.name}. No card was raised. If this task's work needs it, say so in your report so the first mate can give it.`,
+        refused: "refused",
+      };
+    return undefined;
+  }
+
+  /** Whether a list or show names this action to this caller. */
+  listed(caller: IntegrationCaller, row: Row, spec: IntegrationActionSpec): boolean {
+    return !this.refused(caller, row, spec);
+  }
+
+  /** What a task's page shows: the connections it was given. */
+  view(taskId: string): TaskReachView[] {
+    return (this.options.host?.entries(taskId) ?? []).map(taskReachView);
+  }
+
+  /**
+   * Give a task a connection: the first mate from its brief, the captain, an
+   * approved plan or a rule. Refused past the connection's Use on, for a
+   * connection that is not marked, and for an action it does not have.
+   */
+  give(input: {
+    taskId: string;
+    row: Row;
+    actions: GivenActions;
+    by: TaskReachBy;
+    why: string;
+  }): TaskReachEntry {
+    const { taskId, row, by } = input;
+    const host = this.options.host;
+    const name = this.options.rowName(row);
+    // i18n-exempt: refusals the first mate reads, which stay English
+    if (!host) throw new IntegrationRefusal("Tasks are not given connections here.");
+    const why = input.why.trim();
+    if (!why)
+      throw new IntegrationRefusal(
+        "Say why this task needs it: the reason goes on the task's timeline.",
+      );
+    const past = this.options.useOn.refused({ kind: "task", taskId }, row);
+    if (past)
+      throw new IntegrationRefusal(
+        `${past.text} Nothing was given: a connection cannot be given past its Use on.`,
+      );
+    const marked = this.marked(row);
+    if (marked !== true)
+      throw new IntegrationRefusal(
+        marked === "unread"
+          ? `${name}'s limit could not be read, so nothing is given until the captain saves its Use on again.`
+          : `${name} is not limited to tasks given it, so every task in its projects already reaches it. The captain marks it in Settings → Integrations.`,
+      );
+    const actions: TaskReachEntry["actions"] =
+      input.actions === "all"
+        ? { kind: "all" }
+        : input.actions === "reads"
+          ? { kind: "reads" }
+          : {
+              kind: "named",
+              actions: [...new Set(input.actions)].map((wanted) => {
+                const spec = row.connection.actions.find((action) => action.name === wanted);
+                if (!spec)
+                  throw new IntegrationRefusal(
+                    `${name} has no action "${wanted}". Its actions: ${row.connection.actions.map((action) => action.name).join(", ")}.`,
+                  );
+                return { name: spec.name, signature: actionSignature(spec) };
+              }),
+            };
+    if (actions.kind === "named" && actions.actions.length === 0)
+      throw new IntegrationRefusal("Name at least one action, or give all or reads.");
+    const kept = host.entries(taskId);
+    const earlier = kept.find((entry) => entry.connection === row.ref);
+    if (!earlier && kept.length >= TASK_REACH_MAX_ENTRIES)
+      throw new IntegrationRefusal(`A task holds at most ${TASK_REACH_MAX_ENTRIES} connections.`);
+    const entry: TaskReachEntry = {
+      connection: row.ref,
+      name,
+      actions,
+      by,
+      why: why.slice(0, 1000),
+      at: this.options.now(),
+    };
+    host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
+    const narrower = earlier !== undefined && !broader(entry, earlier);
+    this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
+    return entry;
+  }
+
+  /** Take a connection back from a task. */
+  withdraw(taskId: string, row: Row, by: TaskReachBy, why: string): void {
+    const host = this.options.host;
+    const kept = host?.entries(taskId) ?? [];
+    const entry = kept.find((other) => other.connection === row.ref);
+    if (!host || !entry) return;
+    host.set(
+      taskId,
+      kept.filter((other) => other.connection !== row.ref),
+    );
+    this.said(taskId, row, "withdrawn", entry, by, why);
+  }
+
+  /**
+   * Bring every entry back in line with what is connected now: one ends with
+   * its connection replaced or removed, its mark taken off, its Use on
+   * leaving the task's project out, and an action it names ends when the
+   * action changed or is Off. Each ending is a timeline line and an audit event.
+   */
+  reconcile(): void {
+    const host = this.options.host;
+    if (!host) return;
+    const rows = this.options.rows();
+    for (const taskId of host.holders()) {
+      const kept = host.entries(taskId);
+      const next: TaskReachEntry[] = [];
+      for (const entry of kept) {
+        const row = rows.find((other) => other.ref === entry.connection);
+        const why = row ? this.stale(taskId, row, entry) : "its connection was removed or replaced";
+        if (!why) {
+          next.push(entry);
+          continue;
+        }
+        if (row && typeof why === "object") {
+          next.push(why.rest);
+          this.said(taskId, row, "narrowed", why.rest, "host", why.words);
+          continue;
+        }
+        this.ended(taskId, entry, row?.binding.kind ?? "unknown", String(why));
+      }
+      if (next.length !== kept.length || next.some((entry, index) => entry !== kept[index]))
+        host.set(taskId, next);
+    }
+  }
+
+  /** Why an entry no longer holds, or the entry as it holds now when only some actions ended. */
+  private stale(
+    taskId: string,
+    row: Row,
+    entry: TaskReachEntry,
+  ): string | { rest: TaskReachEntry; words: string } | undefined {
+    if (this.marked(row) !== true) return "its connection is no longer limited to tasks given it";
+    if (this.options.useOn.refused({ kind: "task", taskId }, row))
+      return "its Use on no longer includes this task's project";
+    if (entry.actions.kind !== "named") return undefined;
+    const holds = entry.actions.actions.filter((action) => {
+      const spec = row.connection.actions.find((at) => at.name === action.name);
+      return (
+        spec && !row.settings.off?.includes(spec.name) && signatureHolds(spec, action.signature)
+      );
+    });
+    if (holds.length === entry.actions.actions.length) return undefined;
+    if (holds.length === 0) return "every action it named changed or was turned off";
+    return {
+      rest: { ...entry, actions: { kind: "named", actions: holds } },
+      words: "an action it named changed or was turned off",
+    };
+  }
+
+  private end(ref: string, why: string, only: (taskId: string) => boolean): void {
+    const host = this.options.host;
+    if (!host) return;
+    for (const taskId of host.holders()) {
+      if (!only(taskId)) continue;
+      const kept = host.entries(taskId);
+      const gone = kept.filter((entry) => entry.connection === ref);
+      if (gone.length === 0) continue;
+      host.set(
+        taskId,
+        kept.filter((entry) => entry.connection !== ref),
+      );
+      for (const entry of gone)
+        this.ended(
+          taskId,
+          entry,
+          this.options.rows().find((r) => r.ref === ref)?.binding.kind ?? "unknown",
+          why,
+        );
+    }
+  }
+
+  private ended(taskId: string, entry: TaskReachEntry, kind: string, why: string): void {
+    const host = this.options.host;
+    host?.note(taskId, `${entry.name} was taken back from this task: ${why}.`);
+    host?.audit(taskId, {
+      kind,
+      connection: entry.name,
+      change: "ended",
+      actions: actionsWords(entry),
+      by: "host",
+    });
+  }
+
+  private said(
+    taskId: string,
+    row: Row,
+    change: "given" | "narrowed" | "withdrawn",
+    entry: TaskReachEntry,
+    by: TaskReachBy | "host",
+    why: string,
+  ): void {
+    const host = this.options.host;
+    const who =
+      by === "firstmate"
+        ? "The first mate"
+        : by === "captain"
+          ? "The captain"
+          : by === "plan"
+            ? "An approved plan"
+            : by === "rule"
+              ? "The rule"
+              : "The app";
+    const did =
+      change === "withdrawn"
+        ? `took ${entry.name} back from this task`
+        : `${change === "given" ? "gave" : "narrowed"} this task ${entry.name} (${actionsWords(entry)})`;
+    host?.note(taskId, `${who} ${did}: ${why}`);
+    host?.audit(taskId, {
+      kind: row.binding.kind,
+      connection: entry.name,
+      change,
+      actions: actionsWords(entry),
+      by,
+    });
+  }
+}
+
+/** Whether an entry gives at least what the earlier one did. */
+function broader(next: TaskReachEntry, earlier: TaskReachEntry): boolean {
+  if (earlier.actions.kind === "all") return next.actions.kind === "all";
+  if (next.actions.kind === "all") return true;
+  if (earlier.actions.kind === "reads") return next.actions.kind === "reads";
+  if (next.actions.kind === "reads") return true;
+  const kept = new Set(earlier.actions.actions.map((action) => action.name));
+  return next.actions.actions.some((action) => !kept.has(action.name)) || kept.size === 0;
+}
