@@ -88,6 +88,7 @@ import { ReviewReads } from "./reviewReads";
 import { Reviews } from "./reviews";
 import { ownMergeThread, reworkHold } from "./reworkHold";
 import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
+import { redactSavedReceipts } from "./savedReceipts";
 import { endReadsCutOff } from "./secondReads";
 import { SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
@@ -830,6 +831,7 @@ export class CrewSupervisor {
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
       standingRule: (taskId) => this.ruleNotes?.standingRule(taskId),
     });
+    redactSavedReceipts(options);
     this.buildRows = new BuildRows(options, {
       present: (taskId, ask) => {
         this.integrationAsks.askForge(taskId, ask);
