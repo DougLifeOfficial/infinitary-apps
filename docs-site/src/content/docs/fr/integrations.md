@@ -198,7 +198,7 @@ Google, GitHub, GitLab, GitHub Enterprise et Bitbucket prennent chacun plusieurs
 
 Chaque connexion de **Connexions** peut servir tous les projets, ou seulement ceux que vous choisissez.
 Choisissez **Utiliser pour** dans le menu de sa ligne, puis **Tous les projets** ou **Projets choisis** ; une ligne limitée nomme ses projets.
-Quand vous ajoutez une connexion, Infinitary demande quels projets elle sert, sans rien présélectionner : elle ne sert aucun projet tant que vous n’avez pas choisi **Tous les projets** ou **Projets choisis**.
+Quand vous ajoutez une connexion autre qu’un hébergeur de code ou la boîte de réception, qui n’ont pas de Utiliser pour, Infinitary demande quels projets elle sert, sans rien présélectionner : elle ne sert aucun projet tant que vous n’avez pas choisi **Tous les projets** ou **Projets choisis**.
 Un membre d’équipage qui travaille dans un projet laissé de côté ne voit pas cette connexion, et ses appels sont refusés, quoi que vous ayez autorisé avant.
 Les demandes propres de votre second, et les automatisations liées à aucun projet, n’atteignent que les connexions sur **Tous les projets** : une automatisation sur une connexion limitée a donc besoin de l’un de ses projets.
 La page de chaque projet dans Réglages → **Projets** liste les connexions limitées que son travail peut atteindre.

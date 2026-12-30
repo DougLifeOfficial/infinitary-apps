@@ -36,7 +36,7 @@ export type ListenedEvent = {
    * (docs/integrations.md, "Use on"): absent while every project may use
    * it, `unread` while the app cannot read it.
    */
-  useOn?: readonly string[] | "unread";
+  useOn?: readonly string[] | "unread" | "unchosen";
   /** The event watches a read's answer: the sign-in it reads through and the read's rule (`watchRules.ts`). */
   watch?: ListenedWatch;
 };

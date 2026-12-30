@@ -224,9 +224,10 @@ export type IntegrationListen = {
   /**
    * The connection's Use on, which a rule's project must be on
    * (docs/integrations.md, "Use on"): absent on All projects and for a
-   * code host's connection, `unread` while the app cannot read it.
+   * code host's connection, `unread` while the app cannot read it, `unchosen`
+   * on a connection just added whose Use on the captain has not chosen.
    */
-  useOn?: readonly string[] | "unread";
+  useOn?: readonly string[] | "unread" | "unchosen";
   /**
    * The event is a watch (docs/integrations.md, "A watch"): the sign-in its
    * reads go through, whose waits every watch on it keeps, and whether a

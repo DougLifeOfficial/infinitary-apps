@@ -98,14 +98,18 @@ A connection of a kind that takes Use on, added from Settings, by the first mate
 starts `unchosen` (a value of its entry in `use-on.json` beside a list and `unread`; `useOnUnchosen` on its view row): it serves no task, whoever the caller,
 until the captain picks All projects or some projects, a panel's own Allow aside.
 Its refusal names the connection, says it was just added and serves no project until the captain chooses its Use on, and the row's menu says it is not chosen yet;
-a rule listening to it stops as one whose project is on no list, and each project's page counts it among the limited ones, serving none.
+a rule listening to it stops with words saying to choose its Use on first, and each project's page counts it among the limited ones, serving none.
 The tab opens the new row's picker as it is added, for the first connection of a service as for a second ("Several accounts"), with nothing chosen:
 neither All projects nor Selected projects is ticked, Save stays off until one is, and Escape or Cancel leaves the row unchosen.
-Saving the picker, or the first mate's `integration-settings` `useOn`, replaces `unchosen` with its list or All projects; a connection saved before keeps the Use on it has,
-and a sign-in again on an existing row keeps it.
+Only the captain's saved picker replaces `unchosen` with a list or All projects: the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
+A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
+Each add door marks only the rows that appeared under it, once, before the first view that shows the row is pushed, so overlapping adds each mark their own row and a later choice is never marked again;
+if the mark cannot be written the row stays refused from memory.
+`use-on.json` saves `unchosen` as a list of one project id no project has (`UNCHOSEN_PROJECT`), so a version without this part reads every other connection's limit and serves nothing on that row.
+A tab that sees a row appear unchosen from any door (Discord's setup, an added Google account, the first mate's MCP add) opens its picker once, after any form closes.
 The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
 and one for a code host or the inbox is refused as taking none.
-The suggestion is shown on the captain's card and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
+The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
 The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
 
@@ -691,7 +695,7 @@ A sign-in whose page never comes back, such as a place that shows an error and s
 The wait belongs to the form that connected: a card or a pick that opens the form again for another server while it waits ends that form's attempt only (`inf:integrations:sign-in-cancel` with its attempt), so the new form offers Connect and never the earlier server's page, a sign-in another window started since goes on, even for the same server, and the replaced form's late answer never closes the new form.
 A window controlling a home too old to know attempts (`thisMac.signInAttempts` absent, the `integration-sign-in-attempts` change) names none and sends no cancel on a refill: the new form still offers Connect and the earlier sign-in goes on until Cancel or its limit.
 The other way round, a home leaves the attempt out of `signingIn` for a view that does not list that change (`unreadLook`'s `signInAttempt`), since such a view reads the wait strictly.
-The first mate's `integration-add-mcp` never opens a browser: such a server is refused with words naming the `integration-add` call, with kind `mcp`, its name and its address, that puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
+The first mate's `integration-add-mcp` never opens a browser: such a server is refused with words naming the `integration-add` call, with kind `mcp`, its name, its address and the `useOn` it suggests, that puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
 That offer takes every address the form signs in to: an https address, or a plain http one whose name is this computer's (`localhost`, `127.0.0.1`, `::1` or a `.localhost` name); the form's Connect then holds it to the network rules above.
 Each server's card has its own id, from a 64-bit digest of its name and address, so two servers offered in one turn keep two cards and asking again for one revises its own.
 Like every hands line's card, it goes up on an action that names a source carrying the captain's authority (`docs/task-capture.md`, "Mechanics"): a message of theirs the turn holds, read or accepted as a steer, a scheduled run they asked for, or a crewmate's report passing on the captain's words the host read where the crewmate said they were typed (`captain_words_from`).

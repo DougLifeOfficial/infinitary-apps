@@ -77,6 +77,7 @@ export function ProjectsPicker({
   projects,
   saved,
   unchosen = false,
+  returnTo,
   onSave,
   onClose,
 }: {
@@ -97,6 +98,8 @@ export function ProjectsPicker({
    * until the person picks.
    */
   unchosen?: boolean;
+  /** Where focus goes when the control that opened the picker is gone, as a form is once its connection is added. */
+  returnTo?: () => HTMLElement | null;
   /** Saves null for All projects or the list; a rejection keeps it open with its words. */
   onSave: (projects: string[] | null) => Promise<unknown> | undefined;
   onClose: () => void;
@@ -111,7 +114,8 @@ export function ProjectsPicker({
   const allRadio = useRef<HTMLInputElement>(null);
   const selectedRadio = useRef<HTMLInputElement>(null);
   // Where focus was when the picker opened, the row or its button, so
-  // closing it puts focus back there rather than on the page.
+  // closing it puts focus back there; when that control is gone, as a form is
+  // once its connection is added, `returnTo` names the next place.
   const opener = useRef<Element | null>(null);
   useEffect(() => {
     opener.current = document.activeElement;
@@ -128,7 +132,11 @@ export function ProjectsPicker({
   const close = () => {
     onClose();
     const back = opener.current;
-    if (back instanceof HTMLElement && back.isConnected) focusWithRing(back);
+    const target =
+      back instanceof HTMLElement && back.isConnected && back !== document.body
+        ? back
+        : returnTo?.();
+    if (target) focusWithRing(target);
   };
   const save = () => {
     if (empty || saving) return;

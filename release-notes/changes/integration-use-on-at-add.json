@@ -4,7 +4,7 @@
       "id": "integration-use-on-at-add",
       "kind": "improvement",
       "title": "Choose where a new connection works as you add it",
-      "body": "When you add a connection in Settings \u2192 Integrations, Connections, its Use on question now opens at once with nothing chosen, as it did for a second account of a service. Until you pick All projects or Selected projects, no project's work, your first mate's own chat included, can reach the new connection, and a refusal says so. Connections you already have keep the Use on they have. When your first mate offers to connect something, it now names the projects it suggests, or All projects, on its card; the choice is still yours.",
+      "body": "When you add a connection that takes Use on, which is every connection except a code host or the inbox, its Use on question now opens at once with nothing chosen, for the first connection of a service as for a second one. Until you pick All projects or Selected projects, no project's work, your first mate's own chat included, can reach the new connection, and a refusal says so. Connections you already have keep the Use on they have. When your first mate offers to connect something, its card now names the projects it suggests, or All projects; the choice is still yours.",
       "area": "settings",
       "picture": {
         "dark": "integration-use-on-at-add-dark.webp",

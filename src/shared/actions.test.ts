@@ -248,13 +248,34 @@ describe("action permissions and channel parity", () => {
       }),
     ).toThrow("MCP server takes Use on, so name it with useOn");
     expect(() => add.value.parse({ kind: "google", useOn: [] })).toThrow();
+    const projects = [
+      { id: "proj-acme", name: "acme-api" },
+      { id: "proj-web", name: "website" },
+    ];
     expect(
       add
-        .offer?.({ kind: "google", useOn: ["acme-api"] }, view, { platform: "darwin" })
-        ?.paragraphs.at(-1),
-    ).toBe(
-      "Your first mate suggests limiting it to the projects it named. You choose where it serves once it is added; until then no project reaches it.",
-    );
+        .offer?.({ kind: "google", useOn: ["proj-acme", "proj-web", "proj-gone"] }, view, {
+          platform: "darwin",
+          also: projects,
+        })
+        ?.paragraphs.slice(-2),
+    ).toEqual([
+      "Your first mate suggests limiting it to these projects: acme-api, website. You choose where it serves once it is added; until then no project reaches it.",
+      "proj-gone did not match a project in your list.",
+    ]);
+  });
+  it("refuses the first mate's integration-settings Use on for a connection the captain has not chosen yet", () => {
+    const settings = ACTIONS["integration-settings"];
+    const current = {
+      integrations: [{ id: "mcp-notes", name: "Notes", useOnUnchosen: true, takesUseOn: true }],
+      addable: [],
+    };
+    expect(() =>
+      settings.toRequest({ id: "mcp-notes", changes: { useOn: null } }, current, (p) => p),
+    ).toThrow("Notes has no Use on chosen yet");
+    expect(
+      settings.toRequest({ id: "mcp-notes", changes: { paused: true } }, current, (p) => p),
+    ).toEqual(["mcp-notes", { paused: true }]);
   });
   it("refuses useOn on a code host and the inbox, which take no Use on", () => {
     const add = ACTIONS["integration-add"];

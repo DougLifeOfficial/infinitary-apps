@@ -97,6 +97,7 @@ export function UseOnPanel({
   onClose,
   framed = false,
   unchosen = false,
+  returnTo,
 }: {
   account: string;
   useOn: readonly string[] | undefined;
@@ -106,6 +107,7 @@ export function UseOnPanel({
   framed?: boolean;
   /** A connection just added: nothing is chosen as the picker opens. */
   unchosen?: boolean;
+  returnTo?: () => HTMLElement | null;
 }) {
   const save = (projects: string[] | null) => {
     if (projects === null) return offer.onSave(null);
@@ -123,6 +125,7 @@ export function UseOnPanel({
         projects={offer.projects}
         saved={useOn}
         unchosen={unchosen}
+        returnTo={returnTo}
         onSave={save}
         onClose={onClose}
       />

@@ -3,14 +3,14 @@ import { join } from "node:path";
 import { integrationLines } from "@shared/integrationActions";
 import { SLACK_MCP_ADDRESS } from "@shared/slack";
 import type { IntegrationAsk } from "@shared/writeAsk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { replaceCommand } from "./connectionRows";
 import { mcpService } from "./providers/mcp/runs";
 import { IntegrationsService } from "./service";
-import { IntegrationSettingsStore } from "./store";
+import { IntegrationSettingsStore, UNCHOSEN_PROJECT } from "./store";
 import { USE_ON_ROSTER_WORDS } from "./useOn";
 
 /**
@@ -361,5 +361,68 @@ describe("Use on for a connection", () => {
     const { row, addNew } = setup();
     await addNew("Fresh notes");
     expect(row("GitHub").useOnUnchosen).toBeUndefined();
+  });
+
+  it("marks each row once when adds overlap, so a later All projects choice stands", async () => {
+    const { service, row, addNew } = setup();
+    let release = () => {};
+    const slow = service.addingDoor(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const fresh = await addNew("Fresh notes");
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    service.configure(fresh.id, { useOn: null });
+    release();
+    await slow;
+    expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
+    expect(row("Fresh notes").useOn).toBeUndefined();
+  });
+
+  it("keeps a connection refused when its mark cannot be written", async () => {
+    const { service, row } = setup();
+    const write = vi
+      .spyOn(IntegrationSettingsStore.prototype, "writeUseOn")
+      .mockImplementationOnce(() => {
+        throw new Error("disk full");
+      });
+    const added = await service.addingDoor(() => service.add("mcp", { name: "Fresh notes" }));
+    write.mockRestore();
+    expect(row("Fresh notes").useOnUnchosen).toBe(true);
+    service.setRule(added.id, "read_note", true);
+    const refused = await service
+      .forTask("t-home")
+      .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(refused).toMatchObject({ refused: "refused" });
+  });
+
+  it("saves a connection just added as a list a version without unchosen still reads", async () => {
+    const { root, row, addNew } = setup();
+    await addNew("Fresh notes");
+    const saved = JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"));
+    expect(saved).toEqual({ [row("Fresh notes").id]: [UNCHOSEN_PROJECT] });
+    // The prior reader's own shape: every value a non-empty list of project ids or "unread".
+    const prior = z.record(
+      z.string().min(1).max(64),
+      z.union([z.array(z.string().min(1).max(128)).min(1).max(200), z.literal("unread")]),
+    );
+    expect(prior.safeParse(saved).success).toBe(true);
+  });
+
+  it("serves a panel on its own Allow while the connection is unchosen", async () => {
+    const { service, addNew } = setup();
+    const added = await addNew("Fresh notes");
+    service.setRule(added.id, "read_note", true);
+    const panel = {
+      key: "workspace:notes",
+      title: "Notes board",
+      uses: [{ integration: "Fresh notes", actions: ["read_note"], why: "Shows notes." }],
+    };
+    const answer = await service
+      .forPanel(panel)
+      .call("Fresh notes", "read_note", { title: "Release checklist" });
+    expect(answer.text).toBe("Release checklist: three items left.");
   });
 });

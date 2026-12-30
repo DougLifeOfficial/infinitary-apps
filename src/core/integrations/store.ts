@@ -50,6 +50,14 @@ export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 const USE_ON_FILE = "use-on.json";
 
 /**
+ * One project id no project has: a connection just added is saved as a list
+ * of it, so a version that does not know `unchosen` reads a limit to a
+ * project that does not exist, serves no one, and still reads every other
+ * connection's saved Use on.
+ */
+export const UNCHOSEN_PROJECT = "infinitary:use-on-unchosen";
+
+/**
  * A connection's saved Use on: its projects, `unread` (`useOn`), or
  * `unchosen`, a connection just added whose picker has not been answered.
  */
@@ -449,19 +457,32 @@ export class IntegrationSettingsStore {
       return undefined;
     }
     try {
-      return z
-        .record(
-          z.string().min(1).max(64),
-          z.union([useOnSchema, z.literal("unread"), z.literal("unchosen")]),
-        )
+      const saved = z
+        .record(z.string().min(1).max(64), z.union([useOnSchema, z.literal("unread")]))
         .parse(JSON.parse(text));
+      return Object.fromEntries(
+        Object.entries(saved).map(([id, useOn]) => [
+          id,
+          Array.isArray(useOn) && useOn.length === 1 && useOn[0] === UNCHOSEN_PROJECT
+            ? ("unchosen" as const)
+            : useOn,
+        ]),
+      );
     } catch {
       return undefined;
     }
   }
 
   writeUseOn(value: Record<string, SavedUseOn>): void {
-    this.writeFile(USE_ON_FILE, value);
+    this.writeFile(
+      USE_ON_FILE,
+      Object.fromEntries(
+        Object.entries(value).map(([id, useOn]) => [
+          id,
+          useOn === "unchosen" ? [UNCHOSEN_PROJECT] : useOn,
+        ]),
+      ),
+    );
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

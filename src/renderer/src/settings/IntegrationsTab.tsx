@@ -130,6 +130,9 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
+  // The connections this window has seen, so one that appears later, from any
+  // door, is the one whose Use on opens once; null until the first list.
+  const seen = useRef<Set<string> | null>(null);
   const useOnProjects = useUseOnProjects();
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -220,6 +223,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     void Promise.all([window.infinitary.integrations.list(), window.infinitary.forges.list()]).then(
       ([next, nextForges]) => {
         if (!live) return;
+        seen.current ??= new Set(next.integrations.map((row) => row.id));
         setView(next);
         setForges(nextForges);
         setLoaded(true);
@@ -481,6 +485,18 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     // Any new connection that takes Use on asks: it serves no project until the person chooses.
     if (added.takesUseOn && (added.several || added.useOnUnchosen)) setUseOnOpen(added.id);
   }, [askUseOn, view.integrations]);
+  // A connection that appears unchosen through any door (Discord's setup, an
+  // added Google account, the first mate's MCP add) opens its own picker once
+  // no form is open, never again for one this window has seen.
+  useEffect(() => {
+    const known = seen.current;
+    if (!known) return;
+    const fresh = view.integrations.find((row) => !known.has(row.id));
+    for (const row of view.integrations) if (!row.useOnUnchosen || !adding) known.add(row.id);
+    if (!fresh?.takesUseOn || !fresh.useOnUnchosen || adding) return;
+    setOpen(fresh.id);
+    setUseOnOpen(fresh.id);
+  }, [view.integrations, adding]);
   const formCancel = () => {
     setAdding(false);
     (slackSetup
@@ -856,6 +872,11 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             account={integration.name}
             useOn={integration.useOn}
             unchosen={integration.useOnUnchosen === true}
+            returnTo={() =>
+              document.querySelector<HTMLElement>(
+                `[data-integration-row="${CSS.escape(integration.id)}"] button[aria-haspopup="menu"]`,
+              )
+            }
             offer={{
               projects: choicesForUseOn(useOnProjects, integration.useOn),
               // The write's own refusal rejects, so the picker stays open with its words.

@@ -110,38 +110,55 @@ export class ConnectionUseOnGate {
     },
   ) {}
 
-  /** The connections there were when an add door began; a row that appears under it is new. */
-  private beforeAdd: ReadonlySet<string> | null = null;
+  /** Each running add door's connections from before it began: a row missing from one appeared under it. */
+  private readonly doors = new Set<ReadonlySet<string>>();
+  /** Rows already marked, so a later look never marks one again after the captain chose. */
+  private readonly marked = new Set<string>();
+  /** Rows whose mark could not be written: they stay refused here until saved. */
+  private readonly unwritten = new Set<string>();
 
   /**
    * Runs one of the app's add doors (an add, a sign-in): a connection it adds
    * serves no project until the captain chooses its Use on
    * (docs/integrations.md, "Use on"). `markNew` runs before each push, so the
    * window never sees the new row unmarked. A sign-in again on a row that was
-   * there keeps the limit it has.
+   * there keeps the limit it has. Doors may overlap; each keeps its own start.
    */
   async addingDoor<R>(door: () => Promise<R>): Promise<R> {
-    const prior = this.beforeAdd;
-    this.beforeAdd = new Set(this.options.rows().map((row) => row.connection.id));
+    const before: ReadonlySet<string> = new Set(
+      this.options.rows().map((row) => row.connection.id),
+    );
+    this.doors.add(before);
     try {
-      return await door();
+      const done = await door();
+      this.markNew();
+      return done;
     } finally {
-      this.beforeAdd = prior;
+      this.doors.delete(before);
     }
   }
 
-  /** Marks each row that appeared since the running add door began. */
+  /** Marks, once, each row that appeared since a running add door began. */
   markNew(): void {
-    const before = this.beforeAdd;
-    if (!before) return;
-    for (const row of this.options.rows())
-      if (!before.has(row.connection.id)) this.markUnchosen(row);
+    const rows = this.options.rows();
+    const present = new Set(rows.map((row) => row.connection.id));
+    for (const id of this.marked) if (!present.has(id)) this.marked.delete(id);
+    if (this.doors.size === 0) return;
+    for (const row of rows) {
+      const id = row.connection.id;
+      if (this.marked.has(id) || ![...this.doors].some((before) => !before.has(id))) continue;
+      this.marked.add(id);
+      this.markUnchosen(row);
+    }
   }
 
   /** The connection's Use on as saved now (`IntegrationSettingsStore.readUseOn`). */
   of(row: Row): ConnectionUseOn {
     const all = this.options.store.readUseOn();
-    return all === undefined ? "unread" : all[row.connection.id];
+    if (all === undefined) return "unread";
+    return (
+      all[row.connection.id] ?? (this.unwritten.has(row.connection.id) ? "unchosen" : undefined)
+    );
   }
 
   /**
@@ -174,22 +191,27 @@ export class ConnectionUseOnGate {
   listen(row: Row): Pick<IntegrationListen, "useOn"> {
     const useOn = this.of(row);
     if (useOn === undefined || !integrationTakesUseOn(row.binding.kind)) return {};
-    // No project is listed yet, so no rule's project is on the list.
-    return { useOn: useOn === "unchosen" ? [] : useOn };
+    return { useOn };
   }
 
   /**
    * A connection just added serves no project until the captain picks
    * (`save`). Its entry replaces nothing: a new row has none. While the
    * saved record cannot be read the row is refused already, as every
-   * other, so nothing is written over it.
+   * other, so nothing is written over it; a write that fails leaves the row
+   * refused from memory until it is saved.
    */
   markUnchosen(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind)) return;
     const all = this.options.store.readUseOn();
     if (all === undefined || all[row.connection.id] !== undefined) return;
     all[row.connection.id] = "unchosen";
-    this.options.store.writeUseOn(all);
+    try {
+      this.options.store.writeUseOn(all);
+    } catch {
+      // A row the provider already saved must not be reachable: refuse it from memory.
+      this.unwritten.add(row.connection.id);
+    }
   }
 
   /**
@@ -218,10 +240,12 @@ export class ConnectionUseOnGate {
     if (saved) all[row.connection.id] = saved;
     else delete all[row.connection.id];
     this.options.store.writeUseOn(all);
+    this.unwritten.delete(row.connection.id);
   }
 
   /** A removed connection's Use on goes with it; one added later is on All projects until set. */
   forget(id: string): void {
+    this.unwritten.delete(id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
     delete useOn[id];

@@ -198,7 +198,7 @@ Google, GitHub, GitLab, GitHub Enterprise and Bitbucket each take several accoun
 
 Each connection in **Connections** can serve every project, or only the projects you pick.
 Choose **Use on** in its row's menu, then **All projects** or **Selected projects**; a limited row names its projects.
-When you add a connection, Infinitary asks which projects it serves, with nothing chosen: it serves no project until you pick **All projects** or **Selected projects**.
+When you add a connection other than a code host or the inbox, which take no Use on, Infinitary asks which projects it serves, with nothing chosen: it serves no project until you pick **All projects** or **Selected projects**.
 A crewmate working in a project left out doesn't see that connection, and its calls are refused, whatever you allowed before.
 Your first mate's own requests, and automations tied to no project, reach only connections on **All projects**, so an automation on a limited connection needs one of its projects.
 Each project's page in Settings → **Projects** lists the limited connections its work may reach.

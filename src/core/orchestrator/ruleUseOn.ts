@@ -27,6 +27,9 @@ export function looksAt(
 /** Why a rule may not listen to a connection its Use on keeps from the rule's project. */
 export function ruleWordsUnderUseOn(found: Pick<ListenedEvent, "name" | "useOn">): string {
   // i18n-exempt: served to the first mate in English, as every refusal of a rule's save here
+  if (found.useOn === "unchosen")
+    // i18n-exempt: served to the first mate in English, as every refusal of a rule's save here
+    return `${found.name} was just added and its Use on is not chosen yet, so no rule listens to it until the captain chooses All projects or some projects in Settings → Integrations.`;
   return found.useOn === "unread"
     ? `The app could not read which projects may use ${found.name}, so no rule listens to it until the captain sets its Use on again in Settings → Integrations.`
     : `${found.name}'s Use on lists only some projects, so a rule that listens to it needs one of them as its project. The captain changes Use on in Settings → Integrations.`;
@@ -37,7 +40,9 @@ export function letsUnderUseOn(
   listened: Pick<ListenedEvent, "useOn">,
   project: string | null,
 ): boolean {
-  return listened.useOn !== "unread" && usedOn(listened.useOn, project);
+  return (
+    listened.useOn !== "unread" && listened.useOn !== "unchosen" && usedOn(listened.useOn, project)
+  );
 }
 
 /**

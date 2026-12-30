@@ -223,6 +223,10 @@ test("a connection just added opens its Use on picker with nothing chosen and se
   await test.step("Escape closes it unsaved and the connection still serves no project", async () => {
     await pressKey(all, "Escape");
     await expect(picker).toHaveCount(0);
+    // The form that held focus is gone: focus goes to the new row's menu.
+    await expect(
+      tab.locator('[data-integration-row="mcp-notes"] button[aria-haspopup="menu"]'),
+    ).toBeFocused();
     expect(await row()).toMatchObject({ useOnUnchosen: true });
   });
 
@@ -242,12 +246,17 @@ test("a connection just added opens its Use on picker with nothing chosen and se
     await pressKey(selected, "Space");
     await expect(selected).toBeChecked();
     await expect(save).toBeDisabled();
-    await pressKey(picker.locator("[data-projects-picker-project] input").first(), "Space");
+    const acme = await page.evaluate(
+      async (name) => (await window.infinitary.projects.list()).find((p) => p.name === name)?.id,
+      LISTED,
+    );
+    await pressKey(picker.locator(`[data-projects-picker-project="${acme}"] input`), "Space");
     await expect(save).toBeEnabled();
     await pressKey(save, "Enter");
     await expect(picker).toHaveCount(0);
     const saved = await row();
     expect(saved?.useOnUnchosen).toBeUndefined();
-    expect(saved?.useOn).toHaveLength(1);
+    expect(acme).toEqual(expect.any(String));
+    expect(saved?.useOn).toEqual([acme]);
   });
 });
