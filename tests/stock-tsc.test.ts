@@ -18,7 +18,9 @@ const pinned = (
 // A synchronous child holds the test worker, so Vitest's own limit cannot end a
 // launcher or tsserver that stalls; each child gets 2 s, which keeps the two
 // launcher runs of one case inside the file's 5 s budget
-// (docs/test-cohorts/stock-tsc-budget.md).
+// (docs/test-cohorts/stock-tsc-budget.md). spawnSync waits for the child to
+// exit after its timeout signal, so that signal is SIGKILL, which a child
+// cannot handle or ignore as it can SIGTERM.
 const childLimitMs = 2_000;
 
 /** A project with one type error: stock tsc prints TS2322 on stdout and exits 2. */
@@ -61,6 +63,7 @@ describe("stock tsc", () => {
           env: hostEnv(),
           encoding: "utf8",
           timeout: childLimitMs,
+          killSignal: "SIGKILL",
         });
         expect(run.error, words.join(" ")).toBeUndefined();
         expect(run.signal, words.join(" ")).toBeNull();
@@ -86,6 +89,7 @@ describe("stock tsc", () => {
         env: hostEnv(),
         encoding: "utf8",
         timeout: childLimitMs,
+        killSignal: "SIGKILL",
       },
     );
     expect(server.error).toBeUndefined();
