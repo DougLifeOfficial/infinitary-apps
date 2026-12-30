@@ -34,6 +34,26 @@ describe("a plan's declared connection at filing against what the plan card show
     expect(give(w, "reads", facts).actions).toEqual({ kind: "reads" });
   });
 
+  it("refuses 'all' once an action that was Off when the plan was shown came back on", () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { actions: { send_note: false } });
+    const facts = approved(w, "all");
+    expect(facts.actions.map((action) => action.name)).toEqual(["read_note"]);
+    w.service.configure("mcp-work-notes", { actions: { send_note: true } });
+    expect(() => give(w, "all", facts)).toThrow(/no longer what the captain approved/);
+    expect(w.held.host.entries("t-docs")).toEqual([]);
+  });
+
+  it("refuses 'reads' once an action that was unavailable when the plan was shown became available", () => {
+    const w = taskReachService();
+    w.actions.read = { ...w.actions.read, unavailable: "Needs the notes add-on." };
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    const facts = w.service.reach.approvalFacts("Work notes", "reads");
+    expect(facts?.actions).toEqual([]);
+    w.actions.read = { ...w.actions.read, unavailable: undefined };
+    expect(() => give(w, "reads", facts)).toThrow(/no longer what the captain approved/);
+  });
+
   it("refuses a connection replaced under the same name", () => {
     const w = taskReachService();
     const facts = approved(w, "reads");

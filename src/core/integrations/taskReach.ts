@@ -600,17 +600,22 @@ export class TaskReachGate {
 
   /**
    * What a plan's declaration covers on its connection now: the reference and
-   * each covered action by signature, for the plan card to carry; undefined
-   * when it cannot be read (no such connection, one not limited to tasks
-   * given it, an action it lacks).
+   * each action it reaches now by signature (not Off, not unavailable), for
+   * the plan card to carry; undefined when it cannot be read (no such
+   * connection, one paused or not limited to tasks given it, an action it
+   * lacks or has Off).
    */
   approvalFacts(
     connection: string,
     actions: GivenActions,
   ): { connection: string; actions: { name: string; signature: string }[] } | undefined {
     const found = this.options.find(connection);
-    if (!("connection" in found) || this.marked(found) !== true) return undefined;
-    const specs = found.connection.actions;
+    if (!("connection" in found) || this.marked(found) !== true || found.settings.paused)
+      return undefined;
+    // Only what a task could reach now: an action that is Off or unavailable is not covered, so its return widens the declaration.
+    const specs = found.connection.actions.filter(
+      (spec) => !this.off(found, spec) && !spec.unavailable,
+    );
     const wanted =
       actions === "all"
         ? specs

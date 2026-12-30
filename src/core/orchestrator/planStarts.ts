@@ -261,7 +261,7 @@ export function giveDeclaredTo(
     if (!approved || !reach) {
       refused.push(
         // i18n-exempt: a tool answer served to the first mate, not shown to a person
-        `${partId}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button was not kept"}. Give it from the task's brief if the work needs it.`,
+        `${partId}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button, on this offer of it, was not kept"}. Give it from the task's brief if the work needs it.`,
       );
       continue;
     }
@@ -322,6 +322,11 @@ export function startApprovedPlan(
   // (docs/card-authoring.md, "The You asked line"); one that is no approval
   // of theirs leaves the parts the origin their walk reaches through the plan.
   const origin = choiceOrigin(resolution);
+  // The declarations were kept for this offer; a choice on another offer of the same card approved something else.
+  const approvedOffer =
+    origin !== undefined &&
+    offer?.offerId !== undefined &&
+    resolution?.card.offerId === offer.offerId;
   const reachRefused: string[] = [];
   const started = startPlan(
     {
@@ -332,9 +337,7 @@ export function startApprovedPlan(
       file: (filing) => {
         const part = host.intake.plan(filing, undefined, true);
         if (origin) host.options.tasks.capture.saveOrigin(part.id, origin);
-        reachRefused.push(
-          ...giveDeclaredTo(host, planId, filing.part, part.id, origin !== undefined),
-        );
+        reachRefused.push(...giveDeclaredTo(host, planId, filing.part, part.id, approvedOffer));
         return part;
       },
       ...(host.events ? { events: host.events.refusal } : {}),

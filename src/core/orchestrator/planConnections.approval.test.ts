@@ -85,6 +85,21 @@ describe("a plan part's declared connections under the plan card's answer", () =
     expect(gave).toHaveLength(1);
   });
 
+  it("gives nothing when the captain's choice was on another offer of the card than the one the declarations were kept for", async () => {
+    const { h, gave } = await plan();
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome");
+    await tick();
+    const offer = h.tasks.get(h.taskId)?.delivery?.requiredActionOffer;
+    if (!offer) throw new Error("the plan card kept no offer");
+    h.tasks.delivery.recordPermissionRecords(h.taskId, {
+      requiredActionOffer: { ...offer, offerId: "an-offer-the-captain-never-chose-on" },
+    });
+    const started = h.supervisor.startPlan(h.taskId);
+    if ("refused" in started) throw new Error(started.refused);
+    expect(gave).toEqual([]);
+    expect(started.reachRefused).toEqual([expect.stringContaining("on this offer of it")]);
+  });
+
   it("gives nothing when the captain chose to abandon the plan", async () => {
     const { h, gave } = await plan();
     h.supervisor.cardActions.act(h.plan.id, "abandon", "chrome");
