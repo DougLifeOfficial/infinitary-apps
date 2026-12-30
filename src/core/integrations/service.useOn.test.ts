@@ -364,22 +364,32 @@ describe("Use on for a connection", () => {
     expect(row("GitHub").useOnUnchosen).toBeUndefined();
   });
 
-  it("marks each row once when adds overlap, so a later All projects choice stands", async () => {
-    const { service, row, addNew } = setup();
+  it("marks each row once when adds overlap, so a later add changes no other row's saved choice", async () => {
+    const { root, service, row, addNew } = setup();
     let release = () => {};
-    const slow = service.useOn.addingDoor(
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slow = service.useOn.addingDoor(async () => {
+      await gate;
+      return service.add("mcp", { name: "Second notes" });
+    });
     const fresh = await addNew("Fresh notes");
     expect(row("Fresh notes").useOnUnchosen).toBe(true);
     service.configure(fresh.id, { useOn: null });
+    service.configure(row("Work notes").id, { useOn: ["acme-api"] });
     release();
-    await slow;
+    const second = await slow;
     expect(row("Fresh notes").useOnUnchosen).toBeUndefined();
     expect(row("Fresh notes").useOn).toBeUndefined();
+    expect(row("Work notes").useOn).toEqual(["acme-api"]);
+    expect(row("Second notes").useOnUnchosen).toBe(true);
+    // As saved: the first add's All projects and the earlier limit stand, and only the second add is unchosen.
+    const saved = new IntegrationSettingsStore(root).readUseOn();
+    expect(saved).toEqual({
+      [row("Work notes").id]: ["acme-api"],
+      [second.id]: "unchosen",
+    });
   });
 
   it("takes a connection back out when its first Use on cannot be saved, so no restart reads it as All projects", async () => {
@@ -419,7 +429,7 @@ describe("Use on for a connection", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(
       service.useOn.addingDoor(() => service.add("mcp", { name: "Fresh notes" })),
-    ).rejects.toThrow("Fresh notes was not added");
+    ).rejects.toThrow("Fresh notes could not be taken back out");
     write.mockRestore();
     removal.mockRestore();
     warn.mockRestore();
@@ -438,6 +448,40 @@ describe("Use on for a connection", () => {
     service.configure(added.id, { useOn: ["acme-api"] });
     expect(row("Fresh notes")).toMatchObject({ useOn: ["acme-api"] });
     expect(row("Notes").useOnUnread).toBe(true);
+  });
+
+  it("keeps that connection unchosen through a restart and the file's recovery, by an ordinary write or a restored file", async () => {
+    const { root, notes, service, row, addNew } = setup();
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    const added = await addNew("Fresh notes");
+    const restarted = () =>
+      new IntegrationsService({
+        bindings: [notesBinding(notes.names)],
+        store: new IntegrationSettingsStore(root),
+        projectOf: () => "acme-api",
+      });
+    const rowOf = (view: ReturnType<typeof service.view>, name: string) =>
+      view.integrations.find((entry) => entry.name === name);
+    // After a restart the note still holds it, and the first mate still cannot choose.
+    const again = restarted();
+    expect(rowOf(again.view(), "Fresh notes")?.useOnUnchosen).toBe(true);
+    expect(() => again.useOn.refuseUnchosen(added.id)).toThrow("no Use on chosen");
+    // A restored file that never heard of the row does not make it All projects either.
+    writeFileSync(join(root, "use-on.json"), "{}");
+    expect(rowOf(restarted().view(), "Fresh notes")?.useOnUnchosen).toBe(true);
+    // The captain's save of another row on a file that cannot be read writes the new row unchosen, not unread.
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    const recovering = restarted();
+    recovering.configure(row("Work notes").id, { useOn: null });
+    expect(rowOf(recovering.view(), "Fresh notes")?.useOnUnchosen).toBe(true);
+    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))[added.id]).toEqual([
+      UNCHOSEN_PROJECT,
+    ]);
+    const restored = restarted();
+    // Its own save is the choice, and ends the note.
+    restored.configure(added.id, { useOn: ["acme-api"] });
+    expect(rowOf(restored.view(), "Fresh notes")).toMatchObject({ useOn: ["acme-api"] });
+    expect(JSON.parse(readFileSync(join(root, "use-on-held.json"), "utf8"))).toEqual([]);
   });
 
   it("saves a connection just added as a list a version without unchosen still reads", async () => {

@@ -1055,6 +1055,7 @@ A damaged or missing mark file marks no tool until the server's next listing, wh
 ## A connection's Use on
 
 A connection's Use on lives in its own file, `integrations/use-on.json` (0600), keyed by connection id beside `settings.json`, which older builds read strictly, so no other file changes shape and no migration runs (`docs/integrations.md`, "Use on").
+A new connection added while that file cannot be read is noted in `integrations/use-on-held.json` (0600), a list of connection ids that older builds never read.
 A connection it does not name is on All projects, so every connection saved before the setting keeps serving every project.
 An older build never reads the file: after a downgrade, a limited connection serves every project there, its rules and yeses included, until this build is back and reads the file again.
 This build reads a file that is there but cannot be parsed as serving no work on any connection that takes Use on, never as All projects, and the first save writes it afresh with every other such connection marked `unread`.

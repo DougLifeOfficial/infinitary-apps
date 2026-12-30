@@ -48,6 +48,7 @@ const groupRuleSchema = z.strictObject({
 export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 
 const USE_ON_FILE = "use-on.json";
+const USE_ON_HELD_FILE = "use-on-held.json";
 
 /**
  * One project id no project has: a connection just added is saved as a list
@@ -471,6 +472,27 @@ export class IntegrationSettingsStore {
     } catch {
       return undefined;
     }
+  }
+
+  /**
+   * Connections added while `use-on.json` could not be read, whose first Use
+   * on the captain has not chosen. They are kept in a file of their own so
+   * the choice's absence outlives a restart and the file's recovery, which
+   * would otherwise read a missing entry as All projects or the ordinary
+   * `unread` a first-mate write may repair.
+   */
+  readUseOnHeld(): string[] {
+    try {
+      return z
+        .array(z.string().min(1).max(64))
+        .parse(JSON.parse(readFileSync(join(this.root, USE_ON_HELD_FILE), "utf8")));
+    } catch {
+      return [];
+    }
+  }
+
+  writeUseOnHeld(ids: readonly string[]): void {
+    this.writeFile(USE_ON_HELD_FILE, [...ids]);
   }
 
   writeUseOn(value: Record<string, SavedUseOn>): void {

@@ -494,7 +494,10 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
       row.takesUseOn === true && (!googleOnly || row.kind === "google");
     const finished = view.integrations.find((row) => row.id === askUseOn);
     const next =
-      finished && asks(finished) && (finished.several || finished.useOnUnchosen)
+      finished &&
+      !offered.current.has(finished.id) &&
+      asks(finished) &&
+      (finished.several || finished.useOnUnchosen)
         ? finished
         : view.integrations.find(
             (row) => asks(row) && row.useOnUnchosen && !offered.current.has(row.id),

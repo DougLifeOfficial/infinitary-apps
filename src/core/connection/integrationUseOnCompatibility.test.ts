@@ -137,7 +137,7 @@ it("gives a view that cannot show an unchosen Use on no control for that row", a
     changes: [...changes, "integration-use-on-unchosen"],
   });
   const [notes] = listed.integrations;
-  // Limited and unreadable in the older view's own fields, with no Use on control to save from.
+  // Limited, unreadable and Paused in the older view's own fields (the row draws no scope without a control), with no Use on control to save from.
   const asKnowsUseOn = [
     notes,
     {
@@ -146,7 +146,7 @@ it("gives a view that cannot show an unchosen Use on no control for that row", a
       name: "Fresh notes",
       account: null,
       health: "ok",
-      paused: false,
+      paused: true,
       useOnUnread: true,
       actions: [],
     },

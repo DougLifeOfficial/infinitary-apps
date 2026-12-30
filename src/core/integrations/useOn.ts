@@ -120,8 +120,10 @@ export class ConnectionUseOnGate {
   private readonly marked = new Set<string>();
   /** Rows whose first Use on could not be saved while the file was readable: the door that added them takes them back out. */
   private readonly unwritten = new Set<string>();
-  /** Rows added while the file could not be read: refused here as unchosen until the captain saves, never taken out. */
-  private readonly held = new Set<string>();
+  /** Rows added while the file could not be read are kept by the store (`readUseOnHeld`): unchosen until the captain saves, never taken out. */
+  private held(): Set<string> {
+    return new Set(this.options.store.readUseOnHeld());
+  }
 
   /**
    * Runs one of the app's add doors (an add, a sign-in): a connection it adds
@@ -151,7 +153,9 @@ export class ConnectionUseOnGate {
    * projects, and the add fails saying so. Doors that overlap share this
    * fate, since a row cannot be told apart by which door brought it; rows
    * from before the door stay as they were. A row that cannot be taken out
-   * stays refused here, as unchosen, until the captain chooses.
+   * stays saved and refused from memory as unchosen until the captain
+   * chooses; only that memory holds it, so the refusal says a restart may
+   * forget it.
    */
   private async discardUnwritten(before: ReadonlySet<string>): Promise<void> {
     const lost = this.options.rows().filter((row) => {
@@ -159,15 +163,23 @@ export class ConnectionUseOnGate {
       return !before.has(id) && this.unwritten.has(id);
     });
     if (lost.length === 0) return;
-    const names = lost.map((row) => this.options.rowName(row));
+    const kept: string[] = [];
+    const removed: string[] = [];
     for (const row of lost) {
       const id = row.connection.id;
+      const name = this.options.rowName(row);
       await this.options.discard(id).catch(() => undefined);
-      if (this.options.rows().some((other) => other.connection.id === id)) this.unwritten.add(id);
+      if (this.options.rows().some((other) => other.connection.id === id)) {
+        this.unwritten.add(id);
+        kept.push(name);
+      } else removed.push(name);
     }
+    const said = (names: string[]) => names.join(", ");
     throw new IntegrationRefusal(
       // i18n-exempt: a refusal the first mate reads, which stays English
-      `${names.join(", ")} was not added: the app could not save where it may be used, and it would otherwise serve every project.`,
+      kept.length === 0
+        ? `${said(removed)} was not added: the app could not save where it may be used, so it was taken back out.`
+        : `${said(kept)} could not be taken back out after the app failed to save where it may be used: it stays saved but serves no project until the captain chooses its Use on in Settings → Integrations${removed.length ? `; ${said(removed)} was taken back out` : ""}. A restart may forget that it is unchosen.`,
     );
   }
 
@@ -197,8 +209,11 @@ export class ConnectionUseOnGate {
   of(row: Row): ConnectionUseOn {
     const id = row.connection.id;
     const all = this.options.store.readUseOn();
-    if (all === undefined) return this.held.has(id) ? "unchosen" : "unread";
-    return all[id] ?? (this.unwritten.has(id) ? "unchosen" : undefined);
+    const awaiting = this.unwritten.has(id) || this.held().has(id);
+    if (all === undefined) return awaiting ? "unchosen" : "unread";
+    // A recovered file names a held row `unread` or not at all; neither is a choice.
+    if (awaiting && (all[id] === undefined || all[id] === "unread")) return "unchosen";
+    return all[id];
   }
 
   /**
@@ -237,15 +252,21 @@ export class ConnectionUseOnGate {
   /**
    * A connection just added serves no project until the captain picks
    * (`save`). Its entry replaces nothing: a new row has none. While the
-   * saved record cannot be read the row is refused already, as every
-   * other, so nothing is written over it; a write that fails leaves the row
-   * refused from memory until it is saved.
+   * saved record cannot be read the row is noted in its own file
+   * (`readUseOnHeld`), so nothing is written over the record and the row stays
+   * the captain's to choose through recovery and restart; a write that fails
+   * leaves the row refused from memory until it is saved, and its door takes
+   * it back out.
    */
   markUnchosen(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind)) return;
     const all = this.options.store.readUseOn();
     if (all === undefined) {
-      this.held.add(row.connection.id);
+      try {
+        this.options.store.writeUseOnHeld([...this.held(), row.connection.id]);
+      } catch {
+        this.unwritten.add(row.connection.id);
+      }
       return;
     }
     if (all[row.connection.id] !== undefined) return;
@@ -272,26 +293,41 @@ export class ConnectionUseOnGate {
           ? `${this.options.rowName(row)} takes no Use on: its rule belongs to no project, so a limit would stop it.`
           : `${this.options.rowName(row)} is where projects live, so every project on it keeps reaching it; it takes no Use on.`,
       );
+    const held = this.held();
     const all: Record<string, SavedUseOn> =
       this.options.store.readUseOn() ??
       Object.fromEntries(
         this.options
           .rows()
           .filter((other) => integrationTakesUseOn(other.binding.kind))
-          .map((other) => [other.connection.id, "unread" as const]),
+          .map((other) => [
+            other.connection.id,
+            held.has(other.connection.id) ? ("unchosen" as const) : ("unread" as const),
+          ]),
       );
     const saved = savedUseOn(projects);
     if (saved) all[row.connection.id] = saved;
     else delete all[row.connection.id];
     this.options.store.writeUseOn(all);
     this.unwritten.delete(row.connection.id);
-    this.held.delete(row.connection.id);
+    this.releaseHeld(held, (id) => id === row.connection.id || all[id] === "unchosen");
+  }
+
+  /** Drops the held rows the saved record now answers for. */
+  private releaseHeld(held: Set<string>, answered: (id: string) => boolean): void {
+    const rest = [...held].filter((id) => !answered(id));
+    if (rest.length === held.size) return;
+    try {
+      this.options.store.writeUseOnHeld(rest);
+    } catch {
+      // The held note stays; it only repeats what the saved record now says.
+    }
   }
 
   /** A removed connection's Use on goes with it; a connection added later under its id is a new one, unchosen when an add door brings it. */
   forget(id: string): void {
     this.unwritten.delete(id);
-    this.held.delete(id);
+    this.releaseHeld(this.held(), (held) => held === id);
     const useOn = this.options.store.readUseOn();
     if (!useOn?.[id]) return;
     delete useOn[id];
