@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   IntegrationActionSpec,
+  IntegrationAnswer,
   IntegrationBinding,
 } from "../../src/core/integrations/binding";
 import { mcpService } from "../../src/core/integrations/providers/mcp/runs";
@@ -62,10 +63,15 @@ export function taskReachService(
     remove: () => {},
     call: async (_id, action) => {
       ran.push(action);
-      return { text: "Done." };
+      return during.run?.() ?? { text: "Done." };
     },
   };
-  const during: { prepare?: () => void; scope?: () => void } = {};
+  const during: {
+    prepare?: () => void;
+    scope?: () => void;
+    /** What the place answers a call with, in place of Done. */
+    run?: () => IntegrationAnswer | undefined;
+  } = {};
   const asks = memoryAsks();
   const held = memoryReach(asks.revoke);
   const service = new IntegrationsService({

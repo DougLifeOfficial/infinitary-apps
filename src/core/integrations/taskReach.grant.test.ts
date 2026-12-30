@@ -70,3 +70,27 @@ describe("a call or a click that waits while its grant changes under it", () => 
     expect(prepared).toBe(0);
   });
 });
+
+describe("a place's repeat question after a click", () => {
+  it("keeps no new card once the grant the click began under was taken back while the place ran", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    w.during.run = () => {
+      w.service.reach.withdraw("t-docs", "Work notes", "firstmate", "The brief changed.");
+      return {
+        text: "",
+        confirm: {
+          message: "Open the note?",
+          options: [{ value: "yes", label: "Yes" }],
+          state: "s1",
+        },
+      };
+    };
+    const clicked = await w.service.sendAsk("t-docs", kept as string, "once");
+    expect(clicked.outcome).toMatchObject({ kind: "refused" });
+    expect(w.asks.asks.size).toBe(0);
+  });
+});
