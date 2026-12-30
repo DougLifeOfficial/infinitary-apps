@@ -388,12 +388,10 @@ export class TaskReachGate {
     // A read's input is checked too: the action it began under may take other input now.
     if (input !== undefined && !spec.input.safeParse(input).success)
       return actionChanged(was.name, was.action);
-    if (row.settings.paused || row.settings.off?.includes(spec.name) || spec.unavailable)
-      return {
-        // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: ${was.name} was paused or its action ${was.action} turned off while this waited. No card was raised.`,
-        refused: "refused",
-      };
+    if (row.settings.paused) return { text: `${was.name} is paused`, refused: "refused" };
+    if (row.settings.off?.includes(spec.name))
+      return { text: `${was.name}'s action ${spec.name} is off`, refused: "refused" };
+    if (spec.unavailable) return actionChanged(was.name, was.action);
     return this.options.useOn.refused(caller, row) ?? this.refused(caller, row, spec, was.grant);
   }
 

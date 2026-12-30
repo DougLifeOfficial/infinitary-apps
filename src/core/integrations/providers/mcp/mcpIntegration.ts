@@ -1121,9 +1121,6 @@ export function mcpIntegration(
       // persistent grant or the captain's once-only choice before reaching it.
       const linked = await linkOf(id);
       const ready = () => {
-        // The last read before the request leaves, on the first send and on the retry after a relist.
-        const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
-        if (stopped) throw new McpConnectError(stopped);
         const { client, tools } = linked();
         const definition = tools.get(tool.tool);
         if (!definition || !declaresSame(server, serverOf(id), tool.tool))
@@ -1131,6 +1128,9 @@ export function mcpIntegration(
             // i18n-exempt: words served to the crew, which stay English
             `its ${action} changed as it was called, so nothing ran. Call it again with a reason.`,
           );
+        // The last read before the request leaves, on the first send and on the retry after a relist; a changed tool is told first.
+        const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
+        if (stopped) throw new McpConnectError(stopped);
         return { client, definition };
       };
       let result: CallToolResult;
