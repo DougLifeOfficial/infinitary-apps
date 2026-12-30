@@ -79,7 +79,8 @@ An ask kept on such a row carries the account (`IntegrationAsk.account`), and it
 
 ## Use on
 
-Each connection of a kind that takes it has Use on, the projects whose work may reach it, as each AI account has (`docs/subscriptions-tab.md`, "Use on"; INF-14501's approved plan, part 4): All projects, which a connection saved before this part keeps when it has no limit and which the captain may pick for any other, or Selected projects.
+Each connection of a kind that takes it has Use on, the projects whose work may reach it, as each AI account has (`docs/subscriptions-tab.md`, "Use on"; INF-14501's approved plan, part 4):
+All projects, which a connection saved before this part keeps when it has no limit and which the captain may pick for any other, or Selected projects.
 The one rule is `usedOn` (`src/shared/accountUseOn.ts`): a task reaches a limited connection only when its project is on the list, and work tied to no project, the first mate's own chat included, reaches only connections on All projects (`servedUnderUseOn`, `src/core/integrations/useOn.ts`).
 The service keeps it by connection id in `userData/integrations/use-on.json`, as it keeps a connection's pause and action switches, apart from `settings.json`, which older builds read strictly: Edit command, a new sign-in on the same row and a connections record read afresh keep the limit, and a removed connection's entry goes with it.
 While that file exists but cannot be read, no caller but a panel reaches a connection that takes Use on, since the limit it held could be any, and its row says so until the captain saves its Use on again; that save writes the file afresh and marks every other such connection `unread`, so each stays refused until it is saved too.
@@ -104,15 +105,18 @@ neither All projects nor Selected projects is ticked, Save stays off until one i
 Only the captain's saved picker replaces `unchosen` with a list or All projects:
 the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
-Each add door (the add form, a sign-in, Discord's setup, the Secrets handoff that adds a connection) marks the rows that appeared while it ran, once each, before the first view that shows the row is pushed;
+Each add door (the add form, a sign-in, Discord's setup, the Secrets handoff that adds a connection)
+marks the rows that appeared while it ran, once each, before the first view that shows the row is pushed;
 a row cannot be told apart by which overlapping door brought it, so a later choice is never marked again, and a panel's offer is never marked.
 If a mark cannot be written, the rows that door brought are taken back out and the add is refused, so no restart reads a missing entry as All projects;
-doors that overlap share that outcome. A row that cannot be taken out, or one added while the file cannot be read, stays refused as unchosen from memory until the captain chooses,
+doors that overlap share that outcome.
+A row that cannot be taken out, or one added while the file cannot be read, stays refused as unchosen from memory until the captain chooses,
 and the first mate cannot make that first choice while it does.
 A version without this part reads every other connection's limit and serves nothing on that row, since the list holds a project id no project has (`UNCHOSEN_PROJECT`).
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
-A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`), so it shows the row limited and none can save it a preselected default.
+A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),
+so it shows the row limited and none can save it a preselected default.
 The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
 and one for a code host or the inbox is refused as taking none.
 The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).

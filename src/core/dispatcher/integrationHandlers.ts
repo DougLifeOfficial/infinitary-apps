@@ -74,6 +74,8 @@ export function integrationHandlers(
     "inf:integrations:client": (kind, file, target) =>
       services.integrations.keepClient(kind, file, target),
     "inf:integrations:other-account": (kind, { add }) =>
-      services.integrations.useOn.addingDoor(() => services.integrations.answerOtherAccount(kind, add)),
+      services.integrations.useOn.addingDoor(() =>
+        services.integrations.answerOtherAccount(kind, add),
+      ),
   };
 }
