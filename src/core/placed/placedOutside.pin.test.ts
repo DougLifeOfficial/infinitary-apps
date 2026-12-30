@@ -77,4 +77,58 @@ describe("a connection pinned to the computer that runs a task", () => {
     expect(refused.text).toContain("only through that computer's work link");
     expect(google.calls().length).toBe(reached);
   });
+
+  it("runs a kept ask on the click only when it came through the pinned computer's link", async () => {
+    const google = await startGoogleStandIn();
+    stops.push(() => google.close());
+    const at = await world(undefined, {
+      jobs: true,
+      taskChannel: entry,
+      google: { base: google.base },
+    });
+    const home = at.home();
+    const integrations = home.integrations;
+    if (!integrations) throw new Error("The home composes its integrations here.");
+    await integrations.signIn("google", NOTICE_ACCEPTED);
+    const row = integrations.view().integrations.find((each) => each.kind === "google");
+    if (!row) throw new Error("Google is connected here.");
+    // Asks you, so the read waits for the captain's click.
+    integrations.setRule(row.id, "read_message", false, row.runsRevision);
+    const id = google.deliver(LENA);
+    const call = `${INTEGRATIONS_COMMAND} call Google read_message '${JSON.stringify({ id })}' --reason '${REASON}'`;
+    const asked = collectEach([call], INTEGRATIONS_KEPT, "The read waits for the captain.");
+    await at.start("t-asked", "Read Lena's message.");
+    await expect
+      .poll(() => home.tasks.get("t-asked")?.outcome)
+      .toBe("The read waits for the captain.");
+    // The same task id through this computer's own channel keeps an ask too, before any pin.
+    const homeAsk = await integrations
+      .forTask("t-asked")
+      .call("Google", "read_message", { id }, undefined, REASON);
+    expect(homeAsk.asking).toBeDefined();
+    expect(asked[0]?.output).toContain("approval card");
+    integrations.configure(row.id, { onlyOn: at.deviceId });
+
+    const cards = home.supervisor.cards.snapshot().filter((card) => card.taskId === "t-asked");
+    expect(cards.length).toBeGreaterThan(0);
+    const click = () => {
+      for (const card of home.supervisor.cards.snapshot().filter((c) => c.taskId === "t-asked"))
+        home.supervisor.cardActions.act(card.id, "once", "chrome", undefined, {
+          id: `gesture-${card.id}`,
+          offerId: card.offerId,
+        });
+    };
+    click();
+    const outcomes = () =>
+      Object.fromEntries(
+        (home.tasks.get("t-asked")?.delivery?.writeAsks ?? []).map((ask) => [
+          ask.id,
+          ask.outcome?.kind,
+        ]),
+      );
+    await expect.poll(() => Object.values(outcomes()).filter(Boolean).length).toBe(2);
+    expect(outcomes()[homeAsk.asking as string]).toBe("refused");
+    expect(Object.values(outcomes())).toContain("ran");
+    expect(google.calls().length).toBeGreaterThan(0);
+  });
 });

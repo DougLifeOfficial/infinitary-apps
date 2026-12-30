@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { IntegrationAsk } from "@shared/writeAsk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { IntegrationAskStore } from "./askStore";
@@ -41,9 +41,10 @@ const PLACED: Record<string, string | null> = {
 };
 
 /** An approval store that keeps asks in memory, as the task record does. */
-function memoryAsks(): IntegrationAskStore {
+function memoryAsks(): IntegrationAskStore & { kept: Map<string, IntegrationAsk> } {
   const asks = new Map<string, IntegrationAsk>();
   return {
+    kept: asks,
     keep: (_taskId, ask) => {
       asks.set(ask.id, ask);
     },
@@ -67,8 +68,11 @@ function memoryAsks(): IntegrationAskStore {
   };
 }
 
-function setup() {
+function setup(whileNaming?: () => void) {
   const calls: string[] = [];
+  const offline = new Set<string>([OFFLINE_PHONE]);
+  const removed: string[] = [];
+  const asks = memoryAsks();
   const binding: IntegrationBinding = {
     kind: "mcp",
     connections: () =>
@@ -85,7 +89,14 @@ function setup() {
         };
       }),
     check: async () => {},
-    remove: () => {},
+    remove: async (id) => {
+      removed.push(id);
+    },
+    // Where a pending approval's wording is read, so a pin saved meanwhile can be observed.
+    scopeWords: async () => {
+      whileNaming?.();
+      return undefined;
+    },
     call: async (_id, _action, input) => {
       calls.push(JSON.stringify(input));
       return { text: "Release checklist: three items left." };
@@ -95,12 +106,12 @@ function setup() {
   const service = new IntegrationsService({
     bindings: [binding],
     store: new IntegrationSettingsStore(root),
-    asks: memoryAsks(),
+    asks,
     projectOf: () => "acme-api",
     placement: {
       of: (taskId) => PLACED[taskId] ?? null,
       name: (id) => NAMES[id],
-      takesWork: (id) => id !== OFFLINE_PHONE,
+      takesWork: (id) => !offline.has(id),
     },
   });
   const id = (name: string) =>
@@ -108,7 +119,7 @@ function setup() {
   // Always allowed, so only the pin can stop a call.
   service.setRule(id("Notes"), "read_note", true);
   service.setRule(id("Work notes"), "read_note", true);
-  return { root, service, id, calls };
+  return { root, service, id, calls, asks, offline, removed };
 }
 
 const read = { title: "Release checklist" };
@@ -256,17 +267,74 @@ describe("saving a pin from the picker", () => {
     expect(() => readFileSync(join(root, "use-on.json"), "utf8")).toThrow();
   });
 
-  it("refuses a computer that no longer runs work, and lifts a pin to one", () => {
+  it("refuses a computer that does not run work", () => {
     const { service, id } = setup();
     expect(() => service.configure(id("Notes"), { onlyOn: OFFLINE_PHONE })).toThrow(
       "not a paired computer that runs work",
     );
+  });
+
+  it("lifts a pin whose computer stopped running work, and the file no longer holds it", () => {
+    const { root, service, id, offline } = setup();
     service.configure(id("Notes"), { onlyOn: LAPTOP });
-    expect(() => service.configure(id("Notes"), { onlyOn: null })).not.toThrow();
+    offline.add(LAPTOP);
+    expect(() => service.configure(id("Notes"), { onlyOn: LAPTOP })).toThrow("runs work");
+    service.configure(id("Notes"), { onlyOn: null });
+    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))).toEqual({});
+    expect(service.view().integrations.find((entry) => entry.name === "Notes")?.onlyOn).toBe(
+      undefined,
+    );
+  });
+
+  it("writes Use on and the pin to the file once", () => {
+    const { service, id } = setup();
+    const writes = vi.spyOn(IntegrationSettingsStore.prototype, "writeUseOn");
+    service.configure(id("Notes"), { useOn: ["acme-api"], onlyOn: LAPTOP });
+    expect(writes).toHaveBeenCalledTimes(1);
+    writes.mockRestore();
+  });
+
+  it("drops the pin when the connection is removed", async () => {
+    const { root, service, id, removed } = setup();
+    const notes = id("Notes");
+    service.configure(notes, { useOn: ["acme-api"], onlyOn: LAPTOP });
+    await service.remove(notes);
+    expect(removed).toEqual([notes]);
+    expect(JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"))).toEqual({});
   });
 
   it("marks every row that takes Use on as able to pin", () => {
     const { service } = setup();
     expect(service.view().integrations.every((entry) => entry.canPin === true)).toBe(true);
+  });
+});
+
+describe("a pin and an ask the rule would raise", () => {
+  const reason = "Read the checklist.";
+
+  it("keeps no ask and no allowance, and never calls the provider, for the home's own channel", async () => {
+    const { service, id, asks, calls } = setup();
+    service.setRule(id("Notes"), "read_note", false);
+    service.configure(id("Notes"), { onlyOn: LAPTOP });
+    const answer = await service
+      .forTask("t-laptop")
+      .call("Notes", "read_note", read, undefined, reason);
+    expect(answer.text).toContain("pinned to tasks running on D_Laptop");
+    expect(asks.kept.size).toBe(0);
+    expect(asks.allowances?.("t-laptop")).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps no ask when a pin is saved while the approval's wording is read", async () => {
+    const later: { pin?: () => void } = {};
+    const { service, id, asks, calls } = setup(() => later.pin?.());
+    service.setRule(id("Notes"), "read_note", false);
+    later.pin = () => service.configure(id("Notes"), { onlyOn: LAPTOP });
+    const answer = await service
+      .forTask("t-laptop")
+      .call("Notes", "read_note", read, undefined, reason);
+    expect(answer.text).toContain("pinned to tasks running on D_Laptop");
+    expect(asks.kept.size).toBe(0);
+    expect(calls).toEqual([]);
   });
 });

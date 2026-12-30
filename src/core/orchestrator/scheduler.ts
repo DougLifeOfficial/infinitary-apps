@@ -1142,7 +1142,10 @@ export class Scheduler {
     const nextProject =
       changes.projectId === undefined ? record.projectId : changes.projectId || undefined;
     const project = record.task ? undefined : (nextProject ?? null);
-    const checked = changes.spec ? this.checkEvent(normalized(changes.spec)) : undefined;
+    // Settings sends the spec on every save, so a pinned connection is refused only once the rule is pointed at it (below).
+    const checked = changes.spec
+      ? this.checkEvent(normalized(changes.spec), undefined, false)
+      : undefined;
     const spec = checked?.spec ?? record.spec;
     // The rule keeps its connection unless the person pointed it at an
     // event again, so an edit never moves it onto a replacement unasked.
@@ -1155,7 +1158,7 @@ export class Scheduler {
       spec.kind !== "event"
         ? undefined
         : repointed || record.spec.kind !== "event"
-          ? (checked?.connection ?? this.checkEvent(spec).connection)
+          ? this.checkEvent(spec).connection
           : record.connection;
     // Only pointing the rule at an event or moving it to another project is checked against Use on.
     // Settings sends the rule's spec on every save, so a rename, a prompt edit or a From now on
@@ -1386,6 +1389,8 @@ export class Scheduler {
      * hold's rule, whose look reads its task's project.
      */
     project?: string | null,
+    /** False reads an edit that arms nothing new, so a pinned connection stays stopped without refusing it. */
+    arming = true,
   ): { spec: ScheduleSpec; connection?: string; watch?: ListenedWatch } {
     if (spec.kind !== "event") return { spec };
     const found = this.options.events?.find(spec.integration, spec.event);
@@ -1396,7 +1401,7 @@ export class Scheduler {
         `${refused ?? `Nothing connected tells "${spec.event}" from "${spec.integration}".`} ${inSeatCommands("The integrations tool")} lists each one's events.`,
       );
     }
-    if (found.pinnedTo || (project !== undefined && !letsUnderUseOn(found, project)))
+    if ((arming && found.pinnedTo) || (project !== undefined && !letsUnderUseOn(found, project)))
       throw new Error(ruleWordsUnderUseOn(found));
     if (
       Object.keys(spec.filter ?? {}).some(

@@ -174,6 +174,15 @@ export class ConnectionUseOnGate {
     return this.pinRefused(caller, row);
   }
 
+  /**
+   * What an await brought back, held back when a pin or Use on saved while it
+   * ran now refuses this caller, so no ask is kept from a route the pin refuses.
+   */
+  settled<T>(caller: IntegrationCaller, row: Row, answer: T): T | { refused: IntegrationAnswer } {
+    const late = this.refused(caller, row);
+    return late ? { refused: late } : answer;
+  }
+
   /** The computer a connection is pinned to, if any: tasks running there alone reach it. */
   pinOf(row: Row): string | undefined {
     if (!integrationTakesUseOn(row.binding.kind)) return undefined;
@@ -234,8 +243,12 @@ export class ConnectionUseOnGate {
   apply(row: Row, patch: { useOn?: readonly string[] | null; onlyOn?: string | null }): void {
     // Checked before either is written, so a refused pin leaves project access as it was.
     if (patch.onlyOn !== undefined) this.checkPin(row, patch.onlyOn);
-    if (patch.useOn !== undefined) this.save(row, patch.useOn);
-    if (patch.onlyOn !== undefined) this.savePin(row, patch.onlyOn);
+    if (patch.useOn !== undefined) this.checkTakes(row);
+    // One snapshot and one replacement, so a failed write leaves neither change.
+    const all = this.snapshot();
+    if (patch.useOn !== undefined) this.setUseOn(all, row, patch.useOn);
+    if (patch.onlyOn !== undefined) this.setPin(all, row, patch.onlyOn);
+    if (patch.useOn !== undefined || patch.onlyOn !== undefined) this.options.store.writeUseOn(all);
   }
 
   /** What a row's view carries of its Use on. */
@@ -269,6 +282,10 @@ export class ConnectionUseOnGate {
    * `unread`, so each stays refused until it is saved too.
    */
   save(row: Row, projects: readonly string[] | null): void {
+    this.apply(row, { useOn: projects });
+  }
+
+  private checkTakes(row: Row): void {
     if (!integrationTakesUseOn(row.binding.kind))
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
@@ -276,18 +293,25 @@ export class ConnectionUseOnGate {
           ? `${this.options.rowName(row)} takes no Use on: its rule belongs to no project, so a limit would stop it.`
           : `${this.options.rowName(row)} is where projects live, so every project on it keeps reaching it; it takes no Use on.`,
       );
-    const all: Record<string, SavedUseOn> =
+  }
+
+  /** The saved record to change, or a new one with every connection that takes Use on `unread` when it cannot be read. */
+  private snapshot(): Record<string, SavedUseOn> {
+    return (
       this.options.store.readUseOn() ??
       Object.fromEntries(
         this.options
           .rows()
           .filter((other) => integrationTakesUseOn(other.binding.kind))
           .map((other) => [other.connection.id, "unread" as const]),
-      );
+      )
+    );
+  }
+
+  private setUseOn(all: Record<string, SavedUseOn>, row: Row, projects: readonly string[] | null) {
     const saved = savedUseOn(projects);
     if (saved) all[row.connection.id] = saved;
     else delete all[row.connection.id];
-    this.options.store.writeUseOn(all);
   }
 
   /**
@@ -296,8 +320,7 @@ export class ConnectionUseOnGate {
    * as `save` does, so the connection stays refused until its Use on is saved.
    */
   savePin(row: Row, computer: string | null): void {
-    this.checkPin(row, computer);
-    this.writePin(row, computer);
+    this.apply(row, { onlyOn: computer });
   }
 
   /** Refuses a pin the connection or the computer cannot take; clearing one is always allowed on a kind that takes it. */
@@ -318,19 +341,10 @@ export class ConnectionUseOnGate {
       );
   }
 
-  private writePin(row: Row, computer: string | null): void {
-    const all: Record<string, SavedUseOn> =
-      this.options.store.readUseOn() ??
-      Object.fromEntries(
-        this.options
-          .rows()
-          .filter((other) => integrationTakesUseOn(other.binding.kind))
-          .map((other) => [other.connection.id, "unread" as const]),
-      );
+  private setPin(all: Record<string, SavedUseOn>, row: Row, computer: string | null) {
     const key = `${USE_ON_PIN_PREFIX}${row.connection.id}`;
     if (computer === null) delete all[key];
     else all[key] = [computer];
-    this.options.store.writeUseOn(all);
   }
 
   /** A removed connection's Use on goes with it; one added later is on All projects until set. */

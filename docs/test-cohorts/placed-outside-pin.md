@@ -5,5 +5,5 @@ the run's one build of the command process (`tests/helpers/axiProcessRunBundle.t
 forked as a computer's task channel,
 and a stand-in Google,
 with no git,
-at a budget of 10 s (one case,
-2.5 s measured).
+at a budget of 10 s (two cases,
+each measured at about 3 s).

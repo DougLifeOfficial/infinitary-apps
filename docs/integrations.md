@@ -1606,9 +1606,22 @@ The panel caller's cases in `service.test.ts` list and show only what a manifest
 `src/core/integrations/providers/inbox.test.ts` drives the inbox's door as `infinitary-axi note` does, with the integrations service and Scheduler: off it refuses, the key is 0600 in a 0700 folder, a drop answers a receipt at once and wakes the first mate with the event fenced, a repeated request id records once, a handled turn shows in the receipts, switched off it keeps the notes and tells no rule, and deleting it removes its folder; `src/core/axi/captainCommands.test.ts` runs the command itself through the local door (`docs/axi-commands.md`, "Tests").
 `tests/e2e/integrations-inbox.spec.ts` sees the command's box off and saying what it is, turns it on and links it by keys, sees its rule turned on with it, runs the copied command with a note, sees the first mate woken with the event and the receipt handled, and after turning it off and on again sees the same one rule listen again.
 `src/core/integrations/asks.test.ts` keeps a change as an ask that runs once on the click, and not at all once its action is off.
-`src/core/placed/placedOutside.pin.test.ts` pins Google's connection to a joined computer and shows its task reach it through that computer's task channel while the same task id through this Mac's channel is refused with words naming the pin and Google's servers see no second call;
+`src/core/placed/placedOutside.pin.test.ts` pins Google's connection to a joined computer
+and shows its task reach it through that computer's task channel while the same task id through this Mac's channel is refused with words naming the pin
+and Google's servers see no second call,
+and shows the captain's click on two kept asks
+running the one that came through that computer's link
+and refusing the one the home's own channel kept;
 `src/core/integrations/service.pin.test.ts` owns which callers,
-doors and words a pin refuses and how it is kept.
+doors and words a pin refuses and how it is kept,
+including one write for a combined save, a lift after the computer stopped running work, removal, and no ask kept when a pin lands while its wording is read;
+`src/core/orchestrator/schedulerUseOn.test.ts` holds a pinned connection refused when a rule is saved or repointed
+and an ordinary Settings save of a stopped rule still landing;
+`src/core/connection/integrationOnlyOnCompatibility.test.ts` holds both wire directions;
+`tests/e2e/integration-only-on.spec.ts` sees the computer field before Save and Cancel,
+Cancel dropping it,
+Save keeping it with the row's tag,
+and Any computer lifting it.
 
 `src/core/placed/placedOutside.test.ts`, "the integrations command on a computer that runs work", runs it from a real Pi crewmate's shell on a joined computer through that computer's launcher, command process and task channel and across the real connection to this Mac's integrations over a stand-in GitHub: list and show answer what is connected here, a read runs through this Mac's sign-in, a reasoned write raises a host card here, and its once-only choice sends exactly one request and returns its outcome to that crewmate, the instructions there carry the line, no file there holds the token, a computer that does not list the change gets neither the command nor the line, and an ask ahead from that shell keeps its row here on the task's ahead card and sends nothing.
 `src/core/integrations/providers/mcp/loopbackRule.bounded.test.ts` checks `restrictLoopbackMcp`'s rule over every written host form, port and scheme through the three address checks, with the key on and off; `loopbackPolicy.test.ts` beside it holds a saved server listed and unstarted while the key is on, with the roster line, the roster and `show` naming why, and `tests/e2e/mcp-loopback-policy.spec.ts` sees the held row, the refused forms, the sign-in refused before the browser opens and the row under Set by your organization.

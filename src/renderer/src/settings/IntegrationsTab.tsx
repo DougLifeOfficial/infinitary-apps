@@ -888,19 +888,18 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               setPendingPin(undefined);
               setUseOnOpen(null);
             }}
+            extra={
+              integration.canPin && (pinComputers.length > 0 || integration.onlyOn) ? (
+                <OnlyOnSelect
+                  id={`only-on-${integration.id}`}
+                  computers={pinComputers}
+                  value={pendingPin === undefined ? integration.onlyOn : (pendingPin ?? undefined)}
+                  onChange={setPendingPin}
+                />
+              ) : undefined
+            }
           />
         )}
-        {useOnOpen === integration.id &&
-          integration.takesUseOn &&
-          integration.canPin &&
-          (pinComputers.length > 0 || integration.onlyOn) && (
-            <OnlyOnSelect
-              id={`only-on-${integration.id}`}
-              computers={pinComputers}
-              value={pendingPin === undefined ? integration.onlyOn : (pendingPin ?? undefined)}
-              onChange={setPendingPin}
-            />
-          )}
         {forgeRemoving?.id === integration.id && forge && (
           <AccountRemoval
             account={forgeRemoving.account}

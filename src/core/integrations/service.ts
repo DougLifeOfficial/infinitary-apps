@@ -502,7 +502,8 @@ export class IntegrationsService {
         ? await this.insideJob(caller, row, view.name, spec, parsed, reason)
         : undefined;
     if (!runs && !placed) {
-      const named = await this.consent.scopeWords(caller, row, spec, parsed);
+      const words = this.consent.scopeWords(caller, row, spec, parsed);
+      const named = this.useOn.settled(caller, row, await words);
       if ("refused" in named)
         return audit(this.redacted(named.refused), checked, "none", "refused");
       // The place answers in its own time, in which the action may have changed.
@@ -719,8 +720,7 @@ export class IntegrationsService {
    * `askAhead`): each row is checked as its call would be and nothing runs.
    */
   private ahead(caller: TaskCaller, rows: unknown): Promise<AheadAnswer> {
-    const { taskId } = caller;
-    return askAhead(taskId, rows, {
+    return askAhead(caller.taskId, rows, {
       reader: this.consent.isReader(caller),
       asks: this.options.asks,
       check: async (one) => {
@@ -734,7 +734,8 @@ export class IntegrationsService {
         // Under Ask first no yes lets a change or send go, so none is kept ahead.
         if ("once" in covered)
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
-        const named = await this.consent.scopeWords(caller, row, spec, parsed);
+        const words = this.consent.scopeWords(caller, row, spec, parsed);
+        const named = this.useOn.settled(caller, row, await words);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
         return { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
       },

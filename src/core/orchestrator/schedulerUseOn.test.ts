@@ -29,6 +29,7 @@ function setup() {
   const integrations = new IntegrationsService({
     bindings: [standInIntegration({ dir: root })],
     store: new IntegrationSettingsStore(join(root, "integrations")),
+    placement: { of: () => null, name: () => "D_Laptop" },
   });
   const db = openInMemoryDatabase();
   const inbox = new InboxStore(db);
@@ -43,6 +44,7 @@ function setup() {
   });
   const id = integrations.view().integrations[0]?.id as string;
   const limit = (projects: string[] | null) => integrations.configure(id, { useOn: projects });
+  const pin = () => integrations.configure(id, { onlyOn: "dev-laptop" });
   const arrive = (itemId: string, summary: string) =>
     appendFileSync(items, `${JSON.stringify({ id: itemId, summary })}\n`);
   const tick = async () => {
@@ -60,7 +62,7 @@ function setup() {
     );
   const delivered = () => inbox.allFor(FIRSTMATE_RECIPIENT).length;
   const tasks = new TaskService({ db, strict: true, now: () => now });
-  return { scheduler, limit, arrive, tick, rule, delivered, db, tasks, now: () => now };
+  return { scheduler, limit, pin, arrive, tick, rule, delivered, db, tasks, now: () => now };
 }
 
 describe("an Automation rule on a connection limited by Use on", () => {
@@ -148,5 +150,38 @@ describe("an Automation rule on a connection limited by Use on", () => {
     expect(() => putOffs.check(until)).toThrow(
       "Stand-in's Use on lists only some projects, so a rule that listens to it needs one of them as its project.",
     );
+  });
+});
+
+// A pin to one computer (INAF-6's approved plan, part 5): a rule and a task's
+// wait read events as no task, so a pinned connection answers neither.
+describe("an Automation rule on a connection pinned to one computer", () => {
+  it("is refused when it is saved, naming the pin", () => {
+    const { pin, rule } = setup();
+    pin();
+    expect(() => rule("acme-api")).toThrow("Stand-in is pinned to D_Laptop");
+  });
+
+  it("stays stopped after the pin, keeps an ordinary Settings save, and refuses a repoint", async () => {
+    const { scheduler, pin, rule, arrive, tick, delivered } = setup();
+    const saved = rule("acme-api");
+    pin();
+    const view = automationRuleOf({ scheduler }, scheduler.rule(saved.id));
+    expect(view.stoppedBy).toBe("use-on");
+    const request = saveOf({ ...formOf(view), name: "Triage the new items" });
+    if (typeof request === "string") throw new Error(request);
+    const updated = scheduler.update(saved.id, {
+      name: request.name,
+      spec: request.spec,
+      prompt: request.prompt,
+      projectId: request.projectId ?? null,
+    });
+    expect(updated.name).toBe("Triage the new items");
+    expect(() =>
+      scheduler.update(saved.id, { spec: request.spec, prompt: request.prompt, reconnect: true }),
+    ).toThrow("pinned to D_Laptop");
+    arrive("a-1", "A new item");
+    await tick();
+    expect(delivered()).toBe(0);
   });
 });
