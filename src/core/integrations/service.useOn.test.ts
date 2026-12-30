@@ -529,9 +529,11 @@ describe("Use on for a connection", () => {
     expect(unchosenIn(recovering, "Fresh notes")).toBe(true);
     // A chosen list is the choice now and after a restart.
     recovering.configure(id, { useOn: ["acme-api"] });
-    expect(restarted(root, notes.names).view().integrations.find((e) => e.id === id)).toMatchObject(
-      { useOn: ["acme-api"] },
-    );
+    expect(
+      restarted(root, notes.names)
+        .view()
+        .integrations.find((e) => e.id === id),
+    ).toMatchObject({ useOn: ["acme-api"] });
   });
 
   it("makes the first All projects one outcome: a failed save leaves the row unchosen, and a saved one holds after a restart", async () => {

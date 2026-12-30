@@ -107,7 +107,10 @@ the first mate's `integration-settings` `useOn` is refused for an unchosen row, 
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
 Each add door saves the connections there are before it begins, in `use-on-pending.json`, and an add that cannot save them never starts.
 The doors are the add form, a sign-in, Discord's setup and the Secrets handoff that adds a connection.
-A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice, so it is unchosen whatever `use-on.json` says or fails to say, through an interruption, a failed write and a restart.
+A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
+so it is unchosen whatever `use-on.json` says or fails to say,
+through an interruption,
+a failed write and a restart.
 The door then marks each row that appeared while it ran, once each, with the `unchosen` entry, before the first view that shows the row is pushed, and drops the list once every such row has its entry.
 A panel's offer is never marked.
 If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
