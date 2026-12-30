@@ -184,6 +184,10 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
   };
 
   /** The request a use names, bound to the row's own token and Discord's address alone. */
+  /** The task calls waiting on a request as it will leave, by what is sent (`wire`). */
+  const pending = new Map<string, Array<() => string | undefined>>();
+  const wire = (method: string, url: string, body: unknown) =>
+    JSON.stringify([method, url, body ?? null]);
   const resolve = (input: unknown) => {
     const given = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
     const bot =
@@ -231,28 +235,54 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       label: m.integrationsDiscordUseLabel(),
       signIn: true,
       resolve,
-      send: (url, init) => apiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) }),
+      send: async (url, init) => {
+        // The last read before the request leaves, after Secrets lent the token: one waiting entry for an
+        // identical request that still holds goes with it, and with none left nothing is sent.
+        const waiting = pending.get(wire(init.method, url, init.body));
+        if (waiting?.length) {
+          const at = waiting.findIndex((one) => one() === undefined);
+          if (at < 0) throw new DiscordNotSent("this task's reach ended before the request left");
+          waiting.splice(at, 1);
+        }
+        return apiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+      },
     }),
   );
 
-  const send: DiscordSend = async (connection, call) => {
+  const send: DiscordSend = async (connection, call, stands) => {
     const bot = byId(connection);
-    const used = await options.keys.use({
-      id: crypto.randomUUID(),
-      reason: m.integrationsDiscordUseReason({ name: bot.bot.name }),
-      broker: DISCORD_BROKER,
-      input: {
-        connection,
-        method: call.method,
-        path: call.path,
-        query: Object.fromEntries(
-          Object.entries(call.query ?? {}).flatMap(([key, value]) =>
-            value === undefined ? [] : [[key, typeof value === "string" ? value : [...value]]],
-          ),
+    const input = {
+      connection,
+      method: call.method,
+      path: call.path,
+      query: Object.fromEntries(
+        Object.entries(call.query ?? {}).flatMap(([key, value]) =>
+          value === undefined ? [] : [[key, typeof value === "string" ? value : [...value]]],
         ),
-        ...(call.body !== undefined ? { body: JSON.stringify(call.body) } : {}),
-      },
-    });
+      ),
+      ...(call.body !== undefined ? { body: JSON.stringify(call.body) } : {}),
+    };
+    let ended: string | undefined;
+    const bound = stands ? resolve(input) : undefined;
+    const key = bound ? wire(bound.method, new URL(bound.url).href, bound.body) : undefined;
+    const entry = () => {
+      ended = stands?.();
+      return ended;
+    };
+    if (key) pending.set(key, [...(pending.get(key) ?? []), entry]);
+    const used = await options.keys
+      .use({
+        id: crypto.randomUUID(),
+        reason: m.integrationsDiscordUseReason({ name: bot.bot.name }),
+        broker: DISCORD_BROKER,
+        input,
+      })
+      .finally(() => {
+        const left = (key ? pending.get(key) : undefined)?.filter((one) => one !== entry) ?? [];
+        if (key) left.length ? pending.set(key, left) : pending.delete(key);
+      });
+    // The request did not leave: a refusal at the last read is no unknown outcome.
+    if (ended) throw new DiscordNotSent(ended);
     const response = used.state === "completed" ? used.result : undefined;
     // i18n-exempt: words served to the crew, which stay English
     // A use that ran and failed may have reached Discord; any other did not start.
@@ -363,23 +393,8 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
   const context = (bot: SavedBot, holds?: () => string | undefined): DiscordActionContext => ({
     bot: bot.bot.id,
     you: bot.team ? bot.team.you : bot.owner?.id,
-    // The request waits on Secrets for the token: a task whose reach ended meanwhile sends nothing.
-    request: (call: DiscordCall, needs) =>
-      discordRequest(
-        holds
-          ? {
-              ...reach,
-              send: async (connection, one) => {
-                const stopped = holds();
-                if (stopped) throw new DiscordNotSent(stopped);
-                return reach.send(connection, one);
-              },
-            }
-          : reach,
-        bot.id,
-        call,
-        needs,
-      ),
+
+    request: (call: DiscordCall, needs) => discordRequest(reach, bot.id, call, needs, holds),
     serverOf: async (channel) => {
       const key = JSON.stringify([bot.id, channel]);
       const known = serverOfChannel.get(key);

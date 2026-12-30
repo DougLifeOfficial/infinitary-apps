@@ -10,6 +10,7 @@ import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { integrationApprovalCard } from "../../../orchestrator/integrationApprovalCard";
 import { actionSignature, lastingYes, scopeOf } from "../../../yeses/integrationYeses";
 import { IntegrationSettingsStore, IntegrationsService } from "../..";
+import { IntegrationOutcomeUnknown } from "../../binding";
 import { DISCORD_ACTIONS, discordChannelScope } from "./discordActions";
 import { discordIntegration } from "./discordIntegration";
 
@@ -958,5 +959,36 @@ describe("a Discord row", () => {
     await world.binding.remove("discord");
     expect(world.binding.connections()).toEqual([]);
     expect((await world.secrets.entries()).length).toBe(0);
+  });
+});
+
+describe("a task's call that waits on Secrets for the bot's token", () => {
+  const listServers = (world: Awaited<ReturnType<typeof discordWorld>>, stopped?: string) =>
+    world.binding.call("discord", "list_servers", DISCORD_ACTIONS[0]?.input.parse({}), {
+      kind: "task",
+      taskId: "t-docs",
+      holds: () => stopped,
+    });
+
+  it("sends nothing once the task's reach ended before the request left, and is no unknown outcome", async () => {
+    const world = await discordWorld();
+    await world.binding.add({ token: world.discord.token });
+    const before = world.reached();
+    const answer = await listServers(world, "Not run: this task's reach changed.").catch(
+      (error: unknown) => error,
+    );
+    expect(world.reached()).toBe(before);
+    expect(answer instanceof Error ? answer.message : (answer as { text: string }).text).toContain(
+      "reach changed",
+    );
+    expect(answer instanceof IntegrationOutcomeUnknown).toBe(false);
+  });
+
+  it("sends the request while the task's reach still holds", async () => {
+    const world = await discordWorld();
+    await world.binding.add({ token: world.discord.token });
+    const before = world.reached();
+    expect((await listServers(world)).refused).toBeUndefined();
+    expect(world.reached()).toBe(before + 1);
   });
 });
