@@ -373,15 +373,15 @@ and each section holding only its file, persona name and the review selector wit
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
 The runbook list keeps a project's persona runbook id for that folder alone:
-a runbook anywhere else, installed or personal, whose id has the shape the writer gives (`review-personas-`, an optional slug, six hex digits) is not admitted and shows as not available,
+a runbook anywhere else, installed or personal, whose id has the shape the writer gives (`review-personas-`, a slug, a dash and six hex digits) is not admitted and shows as not available,
 and an add refuses such an id before it stages and again at the click,
-so no later add or folder can win the id before or after a save,
+so no later add or folder can win the id before or after a save, while a runbook whose id only starts alike keeps working,
 and a saved persona is the row and guidance the list and reviews read.
 The writer also asks the list (`Runbooks.holderOf`) before a save and refuses, touching nothing, if another runbook holds the id.
 A save refuses text naming a tool the app does not have.
 The last persona's delete leaves the manifest with no sections, which the runbook list hides unless the folder carries rules of its own, then removes the texts it named by name.
 The empty manifest stays in its folder, and any other file stays where it is, so the place reads as empty and a persona can be created again.
-Nothing is moved or removed after the manifest is published, so a file that arrives later is never displaced.
+Nothing is moved, and only the texts the earlier manifest named are removed, so a file that arrives later is never displaced.
 A staging folder is made exclusively, and a failed write removes only the files it put there.
 
 ## Built-ins

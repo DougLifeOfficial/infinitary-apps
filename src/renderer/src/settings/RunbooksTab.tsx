@@ -155,7 +155,7 @@ export function RunbooksTab() {
             {expanded(book.id) ? m.settingsRunbooksFilesClose() : m.settingsRunbooksView()}
           </Button>
         )}
-        {book.source === "personal" && sharing.offered && (
+        {book.source === "personal" && sharing.offered && !personaRunbooks.includes(book.id) && (
           <ShareButton item={mine} name={name} sharing={sharing} />
         )}
         {locked || replacedBy ? (

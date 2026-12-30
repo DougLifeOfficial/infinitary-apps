@@ -752,11 +752,11 @@ export class PluginInstaller {
     }
     if (staged.kind === "runbook") {
       try {
-        // The writer's ids stay its own through the click, whatever was staged before the first persona.
-        if (isReviewPersonaRunbookId(checkRunbookFiles(stagedDir).id))
-          throw new Error(
-            "This runbook's id is kept for a project's review personas. Choose another.",
-          );
+        // The record key, the folder and the manifest name one runbook, and the writer's ids stay its own through the click.
+        const stagedId = checkRunbookFiles(stagedDir).id;
+        if (stagedId !== id) throw new Error("its files now name another runbook.");
+        if (isReviewPersonaRunbookId(stagedId))
+          throw new Error("its id is kept for a project's review personas.");
       } catch (error) {
         await this.runDecline(id);
         this.options.broadcast({

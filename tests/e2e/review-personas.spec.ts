@@ -116,7 +116,11 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await expect(remove).toBeFocused();
     await page.keyboard.press("Enter");
     const confirm = row.getByRole("button", { name: m.settingsProjectsPersonasDelete() });
-    await pressKey(confirm, "Enter");
+    // The keys are the person's own: Cancel has focus, Tab reaches Delete, Enter confirms.
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(row).toHaveCount(0);
     await expect(create).toBeFocused();
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();

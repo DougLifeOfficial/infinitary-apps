@@ -130,7 +130,7 @@ describe("review personas", () => {
     ]);
   });
 
-  it("deletes a persona, and the project's folder with its last one", async () => {
+  it("deletes a persona, and leaves only the empty manifest with the last one", async () => {
     const { personal, books, personas, review } = setup();
     await personas.save("shop-repo", payments);
     const second = await personas.save("shop-repo", {

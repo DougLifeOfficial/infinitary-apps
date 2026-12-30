@@ -1061,10 +1061,15 @@ describe("adding runbooks through the panel installer's consent", () => {
       );
       expect(await h.installer.install({ source: "path", spec: taken })).toContain("already taken");
       expect(h.records.installed()).toEqual([]);
-      const alike = h.plugin("review-personas-notes", body("review-personas-notes"));
-      expect(await h.installer.install({ source: "path", spec: alike })).not.toContain(
-        "already taken",
-      );
+      for (const id of ["review-personas-notes", "review-personas-a123456"]) {
+        const alike = h.plugin(id, body(id));
+        await h.installer.install({ source: "path", spec: alike });
+        expect(h.records.pending().map((record) => record.id)).toContain(id);
+        h.supervisor.cardActions.act(consentCardId(id), "add");
+        await h.settled();
+        expect(h.records.get(id)).toMatchObject({ kind: "runbook", pending: null });
+        expect(h.books.list().find((book) => book.id === id)).toMatchObject({ enabled: true });
+      }
     } finally {
       h.personal.dispose();
     }

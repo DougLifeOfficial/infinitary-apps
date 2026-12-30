@@ -10,7 +10,7 @@ so its personas serve nothing there while the files stay; a build that reads `pe
 A save or delete retires only the text the earlier manifest named for that persona;
 deleting the last persona removes the texts and leaves the manifest with no sections, which the runbook list hides unless the folder carries rules of its own;
 every other file stays in place.
-The ids shaped like the writer's (`review-personas-`, an optional slug, six hex digits) belong to this writer's folder of that name, and any other runbook carrying one is not admitted.
+The ids shaped like the writer's (`review-personas-`, a slug, a dash and six hex digits) belong to this writer's folder of that name, and any other runbook carrying one is not admitted.
 The persona read names the runbook of each repository whose folder passes the writer's ownership proof,
 and only those rows are worded by the app; a folder it did not write keeps its own name and description.
 The Runbooks reply carries no persona marker.

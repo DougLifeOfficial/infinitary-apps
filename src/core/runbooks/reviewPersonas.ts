@@ -209,15 +209,9 @@ export class ReviewPersonas {
       const kept = sections.filter((s) => s.file !== removed.file);
       const next = { ...manifest, crew: kept };
       const texts = await this.texts(dir, kept);
-      if (kept.length > 0) {
-        await this.writeManifest(dir, next);
-        await this.retire(dir, [removed.file]);
-      } else
-        await this.remove(
-          dir,
-          next,
-          sections.map((section) => section.file),
-        );
+      // A last persona leaves the empty manifest in its folder: the place stays this writer's, and no step after the commit moves a file it did not write.
+      await this.writeManifest(dir, next);
+      await this.retire(dir, [removed.file]);
       this.heard();
       return {
         repoId,
@@ -319,17 +313,6 @@ export class ReviewPersonas {
    */
   private async retire(dir: string, files: string[]): Promise<void> {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
-  }
-  /**
-   * Removes a last persona without moving or deleting a file it did not write.
-   * The manifest is left with no sections, which the runbook list hides, then
-   * the texts it named go by name. The empty manifest stays in its folder, so
-   * the place remains this writer's and a persona can be created again, and no
-   * step after the commit can strand a person's file elsewhere.
-   */
-  private async remove(dir: string, manifest: RunbookManifest, files: string[]): Promise<void> {
-    await this.writeManifest(dir, manifest);
-    await this.retire(dir, files);
   }
   /** A name beside the runbooks folder, which the runbook list never reads, for what is staged whole. */
   private sibling(kind: string): string {

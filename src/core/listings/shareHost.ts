@@ -4,6 +4,8 @@ import type { GithubGatewayService } from "../orchestrator/githubGateway";
 import { type AppPaths, crewmateCardPicturesDir, crewmateShareDir } from "../paths";
 import { personalPanelFolders } from "../personal/offPanelInventory";
 import { keepPictureFile } from "../pi/cardImages";
+import { ReviewPersonas } from "../runbooks/reviewPersonas";
+import { checkRunbookFiles } from "../runbooks/runbookFiles";
 import type { Runbooks } from "../runbooks/runbooks";
 import { releaseSource } from "../update/releaseSource";
 import type { ShareHost } from "./shareCommand";
@@ -47,7 +49,7 @@ export function homeShareHost(parts: {
       })),
       ...parts.runbooks
         .list()
-        .filter((book) => book.source === "personal" && !book.error)
+        .filter((book) => book.source === "personal" && !book.error && !isPersonaStore(book.path))
         .flatMap(({ id, name, path }) =>
           path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],
         ),
@@ -59,4 +61,14 @@ export function homeShareHost(parts: {
     shareOf: (taskId) => githubGateway.shareOf(taskId),
     finish: (taskId) => githubGateway.finishShare(taskId),
   };
+}
+
+/** The persona writer's own folder stays out of Share: it is app storage the install check refuses, not a runbook the person wrote. */
+function isPersonaStore(folder: string | undefined): boolean {
+  if (!folder) return false;
+  try {
+    return ReviewPersonas.owns(checkRunbookFiles(folder));
+  } catch {
+    return false;
+  }
 }
