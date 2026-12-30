@@ -367,7 +367,8 @@ A persona that came on or changed after a review conversation opened is not carr
 since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
 A review assignment instead opens a new conversation (`CrewRenewals.reopenForPersonas`), whose open names the personas to the same check and serves them.
 Only the personas decide it: a change to other guidance, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
-A review resumed from its saved conversation, in this process or after a quit, is compared the same way at its assignment, and one whose opened personas are unknown starts a new conversation when any persona serves it.
+A review resumed from its saved conversation, in this process or after a quit, is compared the same way at its assignment.
+One whose opened personas are unknown starts a new conversation when any persona serves it.
 The selection the first turn serves is read under the review's own policy and facts, the same one its open named to the receiving computer.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
