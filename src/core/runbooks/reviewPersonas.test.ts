@@ -42,7 +42,9 @@ import { Runbooks } from "./runbooks";
 const bundle = join(__dirname, "../../../resources/runbooks");
 
 function setup(allowed = () => true) {
-  const personal = scratchDir("personas-");
+  // Inside a folder of its own, since the writer stages beside the runbooks folder and a shared parent would mix runs.
+  const personal = join(scratchDir("personas-"), "runbooks");
+  mkdirSync(personal);
   let states: Record<string, boolean> = {};
   const settings = {
     getRunbookStates: () => states,
@@ -474,20 +476,22 @@ describe("review personas", () => {
   it("never removes what another run already holds at its staging name", async () => {
     const { personal, personas } = setup();
     const held = join(personal, "..", ".review-personas-staging-bbbbbbbbbbbb");
+    rmSync(held, { recursive: true, force: true });
     mkdirSync(held);
     writeFileSync(join(held, "keep.txt"), "Another run's file.");
     injected.fixed = true;
     try {
       await expect(personas.save("shop-repo", payments)).rejects.toThrow();
+      expect(readFileSync(join(held, "keep.txt"), "utf8")).toBe("Another run's file.");
     } finally {
       injected.fixed = false;
+      rmSync(held, { recursive: true, force: true });
     }
-    expect(readFileSync(join(held, "keep.txt"), "utf8")).toBe("Another run's file.");
-    rmSync(held, { recursive: true });
   });
 
   it("refuses a save while an installed runbook holds the id, since that one wins the runbook list", async () => {
-    const personal = scratchDir("personas-");
+    const personal = join(scratchDir("personas-"), "runbooks");
+    mkdirSync(personal);
     const installed = scratchDir("installed-");
     const id = ReviewPersonas.runbookId("shop-repo");
     const held = join(installed, id);
