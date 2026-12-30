@@ -3,6 +3,7 @@ import { SET_ASIDE_TAG, withoutCutFile } from "../overflow";
 import type { InboxRow } from "../storage/inboxStore";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { WriteAnswered } from "./deliveryWakes";
+import { IntegrationAsks, type IntegrationAsksHost } from "./integrationAsks";
 import { waitingExcerpt } from "./waitingGuidance";
 import { innerFactsOf, mapGuidance, type WakeFacts } from "./wakes";
 
@@ -11,14 +12,22 @@ import { innerFactsOf, mapGuidance, type WakeFacts } from "./wakes";
 // so a value import of wakes.ts there, when startWakes.ts loads first, builds
 // them before startWakes.ts has finished and leaves its kinds unworded.
 
+export type { IntegrationAsks };
+
 /**
- * Redacts the receipts an earlier version saved in the inbox wherever they
- * are told again (docs/integrations.md, "Keys"). The crew
- * supervisor calls it once at start, before either lane serves a row.
+ * The crew supervisor's integration asks, made once at start with the
+ * receipts an earlier version saved in the inbox redacted wherever they are
+ * told again (docs/integrations.md, "Keys"), before either lane serves a row.
  */
-export function redactSavedReceipts(
-  options: Pick<CrewSupervisorOptions, "inbox" | "integrations">,
-): void {
+export function integrationAsksAtStart(
+  options: CrewSupervisorOptions,
+  host: IntegrationAsksHost,
+): IntegrationAsks {
+  redactSavedReceipts(options);
+  return new IntegrationAsks(options, host);
+}
+
+function redactSavedReceipts(options: Pick<CrewSupervisorOptions, "inbox" | "integrations">): void {
   const { inbox } = options;
   const redactKept = (text: string): string => options.integrations?.redactKept?.(text) ?? text;
   const redactQuote = (text: string): string => options.integrations?.redactQuote?.(text) ?? text;
