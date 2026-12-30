@@ -53,7 +53,7 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
  * reason (docs/audit-stream.md). An action the connection does not have stays
  * off it, as every refusal before a rule's decision does.
  */
-export function useOnRefusal(
+export function refusedByUseOn(
   gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
   audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
   names: { rowName(row: IntegrationRow): string },

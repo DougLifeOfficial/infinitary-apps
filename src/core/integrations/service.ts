@@ -68,8 +68,8 @@ import {
   type CallAt,
   type CallOutcome,
   callAudit,
-  useOnRefusal,
   callOutcome,
+  refusedByUseOn,
   takenApproval,
 } from "./callAudit";
 import { CallConsent } from "./callConsent";
@@ -636,7 +636,14 @@ export class IntegrationsService {
     | { row: Row; view: IntegrationView; spec: IntegrationActionSpec; parsed: unknown }
     | IntegrationAnswer
   > {
-    const refuse = useOnRefusal(this.useOn, this.options.audit, this.names, caller, action, input);
+    const refuse = refusedByUseOn(
+      this.useOn,
+      this.options.audit,
+      this.names,
+      caller,
+      action,
+      input,
+    );
     const rows = caller.kind === "panel" ? this.rowsForPanels() : this.rows();
     let row =
       caller.kind === "panel"
