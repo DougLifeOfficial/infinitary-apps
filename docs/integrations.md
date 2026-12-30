@@ -105,7 +105,8 @@ neither All projects nor Selected projects is ticked, Save stays off until one i
 Only the captain's saved picker replaces `unchosen` with a list or All projects:
 the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
-The first of any overlapping add doors saves the connections there are before it begins, in `use-on-pending.json`, and an add that cannot save them never starts.
+The first of any overlapping add doors saves the connections there are before it begins, in `use-on-pending.json`,
+leaving out any connection from an earlier add that still waits for its first choice, and an add that cannot save them never starts.
 The doors are the add form,
 a sign-in that can add a connection of a kind that takes Use on,
 and Add on the alternate-account offer,

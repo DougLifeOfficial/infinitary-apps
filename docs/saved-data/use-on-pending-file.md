@@ -2,6 +2,7 @@
 
 `integrations/use-on-pending.json` (0600) is `{"before": [...]}`,
 the ids of the connections there were when the first of any overlapping adds began,
+leaving out any connection from an earlier add that still waits for its first choice,
 saved before it saves anything (`docs/integrations.md`,
 "Use on").
 A connection that takes Use on,
@@ -14,7 +15,8 @@ so a `use-on.json` that later cannot be read still leaves that connection unchos
 while connections that were there before read `unread` and keep ordinary recovery.
 The captain's choice, Selected projects or All projects, adds the connection to the list;
 when none waits, the file is written as `{}`.
-The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot.
+The next add records any entry an interruption left unwritten before it replaces the list, and does not start when it cannot;
+the list it saves leaves out a connection that still waits for its first choice, so that connection stays unchosen.
 The captain's All projects for such a connection saves its `unchosen` entry first where it holds anything else,
 adds it to the list,
 then drops the entry;
