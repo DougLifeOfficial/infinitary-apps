@@ -354,6 +354,11 @@ export class TaskReachGate {
   withdraw(taskId: string, connection: string, by: TaskReachBy, why: string): void {
     const row = this.rowOf(connection);
     const host = this.options.host;
+    if (!why.trim())
+      // i18n-exempt: a refusal the first mate reads, which stays English
+      throw new IntegrationRefusal(
+        "Say why it is taken back: the reason goes on the task's timeline.",
+      );
     const kept = host?.entries(taskId) ?? [];
     const entry = kept.find((other) => other.connection === row.ref);
     if (!host || !entry) return;

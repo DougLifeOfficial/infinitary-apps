@@ -69,6 +69,14 @@ describe("a grant taken back while the connection prepares", () => {
 });
 
 describe("what a grant may name", () => {
+  it("takes nothing back without a reason for the timeline", () => {
+    const { service, give, held } = taskReachService();
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    expect(() => service.reach.withdraw("t-docs", "Work notes", "firstmate", "  ")).toThrow(/why/);
+    expect(held.entries.get("t-docs")).toHaveLength(1);
+  });
+
   it("refuses a named action that is Off", () => {
     const { service, give } = taskReachService();
     service.configure("mcp-work-notes", { tasksGiven: true });
