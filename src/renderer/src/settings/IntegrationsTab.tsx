@@ -30,7 +30,12 @@ import { SLACK_NAME } from "@shared/slack";
 import { isXAddress, X_CONNECTED_APPS_PAGE, X_CONSOLE_PAGE, X_NAME } from "@shared/x";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChipLead } from "../accounts/BrandMark";
-import { choicesForUseOn, UseOnPanel, useUseOnProjects } from "../accounts/UseOnPanel";
+import {
+  choicesForUseOn,
+  OnlyOnSelect,
+  UseOnPanel,
+  useUseOnProjects,
+} from "../accounts/UseOnPanel";
 import { useShellStore } from "../app/store";
 import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
@@ -46,6 +51,7 @@ import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
 import { splitIntegrations } from "./integrationSplit";
+import { useWorkComputers } from "./RunsOn";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -131,6 +137,11 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
   const useOnProjects = useUseOnProjects();
+  // The computers a connection can be pinned to; none until the first mate offers devices.
+  const pinComputers = (useWorkComputers() ?? []).map((each) => ({
+    id: each.deviceId,
+    name: each.name,
+  }));
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -846,6 +857,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
                   onOpen: () => setUseOnOpen(integration.id),
+                  onlyOnName: pinComputers.find((each) => each.id === integration.onlyOn)?.name,
                 }
               : undefined
           }
@@ -863,6 +875,18 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                   .then(setView),
             }}
             onClose={() => setUseOnOpen(null)}
+          />
+        )}
+        {useOnOpen === integration.id && integration.takesUseOn && pinComputers.length > 0 && (
+          <OnlyOnSelect
+            id={`only-on-${integration.id}`}
+            computers={pinComputers}
+            value={integration.onlyOn}
+            onSave={(computer) =>
+              window.infinitary.integrations
+                .configure(integration.id, { onlyOn: computer })
+                .then(setView)
+            }
           />
         )}
         {forgeRemoving?.id === integration.id && forge && (

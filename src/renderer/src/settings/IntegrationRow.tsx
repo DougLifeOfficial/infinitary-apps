@@ -9,7 +9,7 @@ import {
   integrationIsPanel,
 } from "@shared/integrations";
 import { useRef } from "react";
-import { menuItemForUseOn, type UseOnProject, UseOnTag } from "../accounts/UseOnPanel";
+import { menuItemForUseOn, OnlyOnTag, type UseOnProject, UseOnTag } from "../accounts/UseOnPanel";
 import { Badge, Button, RowMenu, StatusDot, type StatusDotTone } from "../design";
 import { forgeRowView } from "./ForgeSection";
 import { type GoogleClientState, googleNextWords } from "./GoogleClientSetup";
@@ -174,7 +174,9 @@ export function IntegrationRow({
    * projects picker under the row, and a limited row shows its quiet tag.
    * Absent on a code host's row, which takes none.
    */
-  useOn?: { projects: readonly UseOnProject[]; onOpen: () => void } | undefined;
+  useOn?:
+    | { projects: readonly UseOnProject[]; onOpen: () => void; onlyOnName?: string | undefined }
+    | undefined;
 }) {
   const row = integrationRowView(integration, way);
   // A panel has no sign-in to check or end: it leaves the list with its offer.
@@ -245,6 +247,9 @@ export function IntegrationRow({
           <Badge tone="ok">{row.badge}</Badge>
         )}
         {useOn && <UseOnTag useOn={integration.useOn} projects={useOn.projects} />}
+        {useOn && integration.onlyOn && (
+          <OnlyOnTag computer={useOn.onlyOnName ?? integration.onlyOn} />
+        )}
         <span className="fm-forges-sub">{integrationRowSub(integration, way, place)}</span>
       </span>
       <span className="fm-forges-action">

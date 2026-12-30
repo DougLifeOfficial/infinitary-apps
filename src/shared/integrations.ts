@@ -545,6 +545,13 @@ export const integrationViewSchema = z
      * work until Use on is saved again; absent otherwise.
      */
     useOnUnread: z.literal(true).optional(),
+    /**
+     * Only tasks running on this paired computer may reach it, by the
+     * computer's id (docs/integrations.md, "Use on"); absent is any task the
+     * limits above allow. Absent from a home older than the
+     * `integration-only-on` change.
+     */
+    onlyOn: z.string().min(1).max(128).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })
@@ -743,6 +750,8 @@ export const integrationSettingsPatchSchema = z
     actions: z.record(integrationActionNameSchema, z.boolean()).optional(),
     /** Use on: the projects whose work may reach it, or null for All projects. */
     useOn: useOnSchema.nullable().optional(),
+    /** Only tasks running on this computer, by id, may reach it; null is any task. */
+    onlyOn: z.string().min(1).max(128).nullable().optional(),
   })
   .strict();
 export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSchema>;

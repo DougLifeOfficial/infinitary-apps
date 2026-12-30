@@ -476,7 +476,7 @@ export class CrewToolHooks {
         ...(browserEligible ? { browserEligible: true as const } : {}),
         ...(browserEligible && browsers ? { browser: browsers.forTask(task.id) } : {}),
         ...(integrations && machines?.takesIntegrations?.(machine)
-          ? { integrations: integrations.forTask(task.id) }
+          ? { integrations: integrations.forTask(task.id, machine) }
           : {}),
         ...(files && machines?.takesFiles?.(machine) ? { files: files.forTask(task.id) } : {}),
         ...(command ? { secretsCatalog: { list: () => command.list() } } : {}),

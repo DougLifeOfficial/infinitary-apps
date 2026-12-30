@@ -51,6 +51,8 @@ import {
   GOOGLE_ACCOUNTS,
   GOOGLE_ACCOUNTS_UNREAD,
   HOME_ADDED_ADDRESSES,
+  INTEGRATION_ONLY_ON,
+  INTEGRATION_ONLY_ON_FIELDS,
   INTEGRATION_RUNS_AT,
   INTEGRATION_USE_ON,
   INTEGRATION_USE_ON_FIELDS,
@@ -265,6 +267,8 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, INTEGRATION_RUNS_AT) ? [] : ["runsAt"]),
     // A row's Use on and its other rows of one service, which an older view's strict integrations view cannot read.
     ...(listsChange(hello.changes, INTEGRATION_USE_ON) ? [] : INTEGRATION_USE_ON_FIELDS),
+    // A row's pin to one computer, which an older view's strict integrations view cannot read.
+    ...(listsChange(hello.changes, INTEGRATION_ONLY_ON) ? [] : INTEGRATION_ONLY_ON_FIELDS),
     // Further Google accounts, which an older view reads as one Google row.
     ...(listsChange(hello.changes, GOOGLE_ACCOUNTS) ? [] : [GOOGLE_ACCOUNTS_UNREAD]),
     // A browser sign-in's attempt, which an older view's strict integrations view cannot read.

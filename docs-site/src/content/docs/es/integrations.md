@@ -202,6 +202,7 @@ Cuando conectas una segunda cuenta de un servicio, Infinitary pregunta una vez a
 Un tripulante que trabaja en un proyecto que quedó fuera no ve esa conexión, y sus llamadas se rechazan, sin importar lo que hayas permitido antes.
 Las solicitudes propias de tu primer oficial y las automatizaciones sin proyecto solo alcanzan conexiones con **Todos los proyectos**, así que una automatización sobre una conexión limitada necesita uno de sus proyectos.
 La página de cada proyecto en Configuración → **Proyectos** lista las conexiones limitadas que su trabajo puede alcanzar.
+Debajo de los proyectos, **Solo tareas que se ejecutan en** puede fijar la conexión a una de tus computadoras que ejecutan trabajo: entonces solo responde a una tarea a través de esa computadora, y se rechazan el chat propio de tu primer oficial, una tarea en cualquier otra computadora y una tarea en esta.
 GitHub, GitLab, GitHub Enterprise y Bitbucket siempre sirven a todos los proyectos, y un panel conserva lo que permitiste en su propia tarjeta.
 
 ### En una computadora que administra tu organización {#on-a-computer-your-organization-manages}

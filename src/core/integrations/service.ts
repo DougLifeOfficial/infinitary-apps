@@ -61,6 +61,7 @@ import {
   type PanelCaller,
   PlaceError,
   requiredInputs,
+  type TaskCaller,
 } from "./binding";
 import { BrowserSignInWait } from "./browserSignInWait";
 import {
@@ -118,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, routedTask, taskCaller, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -181,6 +182,7 @@ export class IntegrationsService {
     this.useOn = new ConnectionUseOnGate({
       store: options.store,
       ...(options.projectOf ? { projectOf: options.projectOf } : {}),
+      ...(options.placement ? { placement: options.placement } : {}),
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
     });
@@ -247,7 +249,7 @@ export class IntegrationsService {
           view.account ? `signed in as ${view.account}` : undefined,
           row.shared ? `connection ${row.ref}` : undefined,
           // i18n-exempt: words served to the first mate, which stay English
-          view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
+          this.useOn.fact(view),
           view.paused ? "paused" : undefined,
           heldFacts(view).heldWhy,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
@@ -258,7 +260,7 @@ export class IntegrationsService {
       .join("; ");
     const notes = [
       rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
-      views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
+      ...this.useOn.notes(views),
     ].filter(Boolean);
     return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
   }
@@ -293,7 +295,7 @@ export class IntegrationsService {
       ...(view.renamed ? { renamed: view.renamed } : {}),
       ...(view.account ? { account: view.account } : {}),
       ...(row.shared ? { several: SEVERAL_WORDS } : {}),
-      ...(view.useOn || view.useOnUnread ? { useOn: USE_ON_ROSTER_WORDS } : {}),
+      ...this.useOn.entryWords(view),
       ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
@@ -601,7 +603,7 @@ export class IntegrationsService {
     const now = sameAction(this.rows(), { row, spec }, input);
     if (!placed || !now) return undefined;
     const view = this.viewOf(now.row);
-    const caller: IntegrationCaller = { kind: "task", taskId };
+    const caller = routedTask(taskId);
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
     return !barred && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
@@ -717,8 +719,8 @@ export class IntegrationsService {
    * A task's crewmate asks ahead for its job's calls (INF-7339 piece 3,
    * `askAhead`): each row is checked as its call would be and nothing runs.
    */
-  private ahead(taskId: string, rows: unknown): Promise<AheadAnswer> {
-    const caller: IntegrationCaller = { kind: "task", taskId };
+  private ahead(caller: TaskCaller, rows: unknown): Promise<AheadAnswer> {
+    const { taskId } = caller;
     return askAhead(taskId, rows, {
       reader: this.consent.isReader(caller),
       asks: this.options.asks,
@@ -831,7 +833,7 @@ export class IntegrationsService {
         : ask.by === "panel" && ask.panel
           ? // The captain's click runs exactly what was kept, as the panel that asked it.
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
-          : { kind: "task", taskId };
+          : routedTask(taskId);
     // Before the place starts, and again after, so a limit saved meanwhile holds.
     const early = this.useOn.refused(caller, row);
     if (early) return done({ kind: "refused", why: early.text });
@@ -1213,15 +1215,15 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /** What one task's crewmate reaches: every integration, under that task's rules. */
-  forTask(taskId: string): TaskIntegrations {
-    const caller: IntegrationCaller = { kind: "task", taskId };
+  forTask(taskId: string, via?: string): TaskIntegrations {
+    const caller = taskCaller(taskId, via);
     return {
       // Use on leaves out of the list every connection this task's project may not use.
       list: async () => this.roster((row) => !this.useOn.refused(caller, row)),
       show: async (name) => this.show(name, caller),
       call: (name, action, input, _signal, reason, replaces) =>
         this.call(caller, name, action, input, reason, undefined, undefined, replaces),
-      ahead: (rows) => this.ahead(taskId, rows),
+      ahead: (rows) => this.ahead(caller, rows),
     };
   }
 
@@ -1237,7 +1239,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       show: (name) => this.show(name),
       call: (caller, name, action, input, reason, replaces) =>
         this.call(caller, name, action, input, reason, undefined, undefined, replaces),
-      ahead: (rows) => this.ahead(taskId, rows),
+      ahead: (rows) => this.ahead(taskCaller(taskId), rows),
     });
   }
 
@@ -1572,7 +1574,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (off.size > 0) next.off = [...off].sort();
       else delete next.off;
     }
-    if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
+    this.useOn.apply(row, patch);
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);

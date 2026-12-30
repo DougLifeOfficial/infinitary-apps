@@ -93,10 +93,49 @@ A wait filed with a new task - `create_task`'s `waitsFor`, a plan's parts or a s
 A code host's connection - GitHub, GitLab, GitHub Enterprise, Bitbucket - takes no Use on (`integrationTakesUseOn`, `src/shared/integrations.ts`), so no project is cut off from where its code lives, nor does the inbox, whose rule belongs to no project; the service refuses the setting on either.
 A panel keeps its own Allow ("How a panel reaches them") and is never refused by Use on.
 
-Settings offers Use on in each connection row's menu, after Paused, with the projects picker AI accounts use, and the row's line shows how many projects it serves while it is limited.
+Use on also holds an optional pin,
+"Only tasks running on" one paired computer (INAF-6's approved plan,
+part 5),
+kept in the same file by the same writer as `pin:<connection id>`,
+a one-entry list of the computer's id,
+so an older build still reads the file whole and ignores the entry.
+A pinned connection answers a task only through that computer's work link:
+`crewToolHooks` gives `IntegrationsService.forTask` the computer a task's calls come from (`via`),
+and the home's own channel gives none.
+The home reads where the task runs from its own record of the placed conversation's device (`IntegrationsServiceOptions.placement`),
+never from the task's words,
+and the call must come through that same computer's link.
+The first mate's chat,
+a task running on this Mac,
+a task placed on another computer and the same task id through this Mac's own channel are refused,
+in words that name the pin,
+at the step Use on is checked,
+before any rule,
+yes or start of the place,
+on every door;
+a connection's list and a reader's list leave it out for them.
+The captain's click on a kept ask and a decision model's placing of a call inside a job run what a call already admitted through its route (`ROUTE_CHECKED`),
+so they still require the task to be placed on the pinned computer.
+An Automation rule and a task's wait read events as no task, so they are refused on a pinned connection and the rule says so as it does for a Use on that leaves it out.
+Only a connection that takes Use on takes a pin, a pin names a paired computer, and the pin goes with the connection when it is removed.
+An unreadable `use-on.json` refuses everyone but a panel, pin or not, and the save that starts it again drops the pins with it.
+The roster names the computer a pinned connection is pinned to, and its line says what a pin refuses.
+Unpinned connections behave as before.
+
+Settings offers Use on in each connection row's menu,
+after Paused,
+with the projects picker AI accounts use,
+and the row's line shows how many projects it serves while it is limited;
+under that picker,
+once the first mate offers computers that run work,
+"Only tasks running on" chooses one of them or Any computer,
+and a pinned row shows a quiet tag naming it.
 When a second connection of one service is added ("Several accounts"), the tab opens the new row's picker once, so the person chooses where each account serves.
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
-The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
+The first mate sets it with `integration-settings`'s `useOn`,
+the project ids or null for All projects,
+and the pin with `onlyOn`,
+a paired computer's id or null for any computer (`integration-only-on.md`).
 
 ## What an integration can tell
 
@@ -1437,6 +1476,9 @@ A crewmate on a computer that runs work (`docs/helper.md`) runs the same command
 That computer's task channel carries the command (`ComputerBrowsers`, `src/core/helper/browsers.ts`), and each list, show and call is asked of this Mac (`inf:work:integrations` for list and show, `inf:work:use-integration` for a call, `inf:work:ask-integrations-ahead` for an ask ahead, sent only to a home that lists `integrations-ask-ahead`; `integrationsAskedOfHome`, `src/core/helper/integrationsThere.ts`, which `SessionHost` gives each task).
 This Mac answers it through `IntegrationsService.forTask` under the same rules as for a task here, so each call follows this Mac's saved approval rule, and an action at Asks you is kept and presented here.
 A call is a change in the conversation's ledger (`docs/helper.md`, "Holding a conversation"): one asked again after a drop is answered from what this Mac kept, and one this Mac began without a kept answer is never run again.
+A connection pinned to that computer ("Use on") answers a task there only through this link,
+which the home names as the computer the task's calls come from;
+the same task id through this Mac's channel is refused.
 A command waiting on this Mac answers before its command process is stopped, and a call not yet sent when it stops is never sent later.
 
 The home grants the command, and its one line in the crewmate's instructions, only to a computer that has a task channel (its roster’s `taskCommands`, or `browsers` on an older contract) and runs the current contract major (`PlacedSessions.takesIntegrations`; `docs/contract.md`, "The version rule").
@@ -1554,6 +1596,10 @@ The panel caller's cases in `service.test.ts` list and show only what a manifest
 `src/core/integrations/providers/inbox.test.ts` drives the inbox's door as `infinitary-axi note` does, with the integrations service and Scheduler: off it refuses, the key is 0600 in a 0700 folder, a drop answers a receipt at once and wakes the first mate with the event fenced, a repeated request id records once, a handled turn shows in the receipts, switched off it keeps the notes and tells no rule, and deleting it removes its folder; `src/core/axi/captainCommands.test.ts` runs the command itself through the local door (`docs/axi-commands.md`, "Tests").
 `tests/e2e/integrations-inbox.spec.ts` sees the command's box off and saying what it is, turns it on and links it by keys, sees its rule turned on with it, runs the copied command with a note, sees the first mate woken with the event and the receipt handled, and after turning it off and on again sees the same one rule listen again.
 `src/core/integrations/asks.test.ts` keeps a change as an ask that runs once on the click, and not at all once its action is off.
+`src/core/placed/placedOutside.pin.test.ts` pins Google's connection to a joined computer and shows its task reach it through that computer's task channel while the same task id through this Mac's channel is refused with words naming the pin and Google's servers see no second call;
+`src/core/integrations/service.pin.test.ts` owns which callers,
+doors and words a pin refuses and how it is kept.
+
 `src/core/placed/placedOutside.test.ts`, "the integrations command on a computer that runs work", runs it from a real Pi crewmate's shell on a joined computer through that computer's launcher, command process and task channel and across the real connection to this Mac's integrations over a stand-in GitHub: list and show answer what is connected here, a read runs through this Mac's sign-in, a reasoned write raises a host card here, and its once-only choice sends exactly one request and returns its outcome to that crewmate, the instructions there carry the line, no file there holds the token, a computer that does not list the change gets neither the command nor the line, and an ask ahead from that shell keeps its row here on the task's ahead card and sends nothing.
 `src/core/integrations/providers/mcp/loopbackRule.bounded.test.ts` checks `restrictLoopbackMcp`'s rule over every written host form, port and scheme through the three address checks, with the key on and off; `loopbackPolicy.test.ts` beside it holds a saved server listed and unstarted while the key is on, with the roster line, the roster and `show` naming why, and `tests/e2e/mcp-loopback-policy.spec.ts` sees the held row, the refused forms, the sign-in refused before the browser opens and the row under Set by your organization.
 

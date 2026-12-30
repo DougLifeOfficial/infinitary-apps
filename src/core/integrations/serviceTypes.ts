@@ -19,6 +19,7 @@ import type {
 import type { InsideJobModels } from "./insideJob";
 import type { KeysReady } from "./keysReady";
 import type { IntegrationSettingsStore } from "./store";
+import type { PinPlacement } from "./useOn";
 
 /**
  * The shapes `IntegrationsService` (`service.ts`) is built with and answers
@@ -131,6 +132,12 @@ export type IntegrationsServiceOptions = {
    * Absent, every task is work tied to no project.
    */
   projectOf?: (taskId: string) => string | null;
+  /**
+   * Where the home records each task to run, and what a paired computer is
+   * called, which a connection's pin reads (docs/integrations.md, "Use on").
+   * Absent, no task is placed and no computer can be pinned to.
+   */
+  placement?: PinPlacement;
   /**
    * The captain changed an action's rule: a place's question up on a card
    * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).

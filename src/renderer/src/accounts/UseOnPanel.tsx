@@ -83,6 +83,66 @@ export function UseOnTag({
   );
 }
 
+/** The quiet tag beside a connection pinned to one computer's tasks (docs/integrations.md, "Use on"). */
+export function OnlyOnTag({ computer }: { computer: string }) {
+  const words = m.settingsIntegrationsOnlyOnTag({ computer });
+  const rest = useRestLabel(words, { fact: true });
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a fact shown on rest is a stop of its own, so the keyboard reads it as the pointer does
+    <span role="img" aria-label={words} tabIndex={0} {...rest} data-only-on-tag="" style={TAG}>
+      {words}
+    </span>
+  );
+}
+
+/**
+ * Use on's optional "Only tasks running on" one paired computer, under the
+ * projects picker: the connection answers a task only through that
+ * computer's work link. Any computer is the default.
+ */
+export function OnlyOnSelect({
+  id,
+  computers,
+  value,
+  onSave,
+}: {
+  id: string;
+  computers: readonly { id: string; name: string }[];
+  value: string | undefined;
+  onSave: (computer: string | null) => Promise<unknown>;
+}) {
+  const [refused, setRefused] = useState<string | null>(null);
+  // A saved computer no longer paired stays listed by its id so it can be lifted.
+  const listed =
+    value && !computers.some((each) => each.id === value)
+      ? [...computers, { id: value, name: value }]
+      : computers;
+  return (
+    <p data-only-on={id} style={{ padding: "0 18px 12px", margin: 0 }}>
+      <label htmlFor={id}>{m.settingsIntegrationsOnlyOnLabel()}</label>{" "}
+      <select
+        id={id}
+        value={value ?? ""}
+        onChange={(event) => {
+          setRefused(null);
+          onSave(event.target.value === "" ? null : event.target.value).catch((error: unknown) =>
+            setRefused(error instanceof Error ? error.message : String(error)),
+          );
+        }}
+        style={{ fontFamily: "var(--font-ui)" }}
+      >
+        <option value="">{m.settingsIntegrationsOnlyOnAny()}</option>
+        {listed.map((each) => (
+          <option key={each.id} value={each.id}>
+            {each.name}
+          </option>
+        ))}
+      </select>
+      {refused && <span role="alert"> {refused}</span>}
+    </p>
+  );
+}
+
 /**
  * The picker under a row: the shared projects picker
  * (`../settings/ProjectsPicker.tsx`) asking where to use this account. Its
