@@ -479,7 +479,7 @@ describe("Use on for a connection", () => {
 
   it("saves the row's denial, readable by the prior reader, before the provider saves the row, and leaves none for an add that fails", async () => {
     const { root, notes, service, addNew } = setup();
-    const add = notes.add;
+    const add = notes.add as NonNullable<typeof notes.add>;
     let seen: unknown;
     notes.add = async (input, claim) => {
       // The moment before the provider saves: the entry for the id it claimed is already on disk.
@@ -558,7 +558,7 @@ describe("Use on for a connection", () => {
   });
 
   it("keeps the captain the first to choose through a recovered scope file, and writes the row unchosen when the file is rebuilt", async () => {
-    const { root, notes, service, row } = setup();
+    const { root, notes, row } = setup();
     writeFileSync(join(root, "use-on.json"), "{ not json");
     // An add the provider saved a row for, interrupted before its entry could be written.
     new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
