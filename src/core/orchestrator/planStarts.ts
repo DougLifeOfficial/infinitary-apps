@@ -236,38 +236,53 @@ export function giveDeclared(
   filed: StartedPlan["filed"],
   approved: boolean,
 ): string[] {
+  return filed.flatMap((entry) =>
+    entry.kind === "part" ? giveDeclaredTo(host, planId, entry.id, entry.task.id, approved) : [],
+  );
+}
+
+/**
+ * One part's declared connections. The start calls it inside the filing's own
+ * write, so a part is never filed without the decision on what it was given
+ * (a refusal is part of the decision), and a replay of a filed plan gives
+ * nothing again: a connection the captain took back stays taken back.
+ */
+export function giveDeclaredTo(
+  host: PlanStartHost,
+  planId: string,
+  partId: string,
+  taskId: string,
+  approved: boolean,
+): string[] {
   const chain = host.options.tasks.get(planId)?.delivery?.requiredActionOffer?.chain;
   const refused: string[] = [];
-  for (const entry of filed) {
-    if (entry.kind !== "part") continue;
-    for (const declared of chain?.parts.find((part) => part.id === entry.id)?.connections ?? []) {
-      const reach = host.options.integrations?.reach;
-      if (!approved || !reach) {
-        refused.push(
-          // i18n-exempt: a tool answer served to the first mate, not shown to a person
-          `${entry.id}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button was not kept"}. Give it from the task's brief if the work needs it.`,
-        );
-        continue;
-      }
-      if (!declared.approved) {
-        refused.push(
-          // i18n-exempt: a tool answer served to the first mate, not shown to a person
-          `${entry.id}: ${declared.connection} was not given: what the captain approved could not be verified. Give it from the task's brief if the work needs it.`,
-        );
-        continue;
-      }
-      try {
-        reach.give({
-          taskId: entry.task.id,
-          connection: declared.connection,
-          actions: declared.actions,
-          by: "plan",
-          why: declared.why,
-          approved: declared.approved,
-        });
-      } catch (error) {
-        refused.push(`${entry.id}: ${error instanceof Error ? error.message : String(error)}`);
-      }
+  for (const declared of chain?.parts.find((part) => part.id === partId)?.connections ?? []) {
+    const reach = host.options.integrations?.reach;
+    if (!approved || !reach) {
+      refused.push(
+        // i18n-exempt: a tool answer served to the first mate, not shown to a person
+        `${partId}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button was not kept"}. Give it from the task's brief if the work needs it.`,
+      );
+      continue;
+    }
+    if (!declared.approved) {
+      refused.push(
+        // i18n-exempt: a tool answer served to the first mate, not shown to a person
+        `${partId}: ${declared.connection} was not given: what the captain approved could not be verified. Give it from the task's brief if the work needs it.`,
+      );
+      continue;
+    }
+    try {
+      reach.give({
+        taskId,
+        connection: declared.connection,
+        actions: declared.actions,
+        by: "plan",
+        why: declared.why,
+        approved: declared.approved,
+      });
+    } catch (error) {
+      refused.push(`${partId}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return refused;
@@ -307,6 +322,7 @@ export function startApprovedPlan(
   // (docs/card-authoring.md, "The You asked line"); one that is no approval
   // of theirs leaves the parts the origin their walk reaches through the plan.
   const origin = choiceOrigin(resolution);
+  const reachRefused: string[] = [];
   const started = startPlan(
     {
       tasks: host.options.tasks,
@@ -316,6 +332,9 @@ export function startApprovedPlan(
       file: (filing) => {
         const part = host.intake.plan(filing, undefined, true);
         if (origin) host.options.tasks.capture.saveOrigin(part.id, origin);
+        reachRefused.push(
+          ...giveDeclaredTo(host, planId, filing.part, part.id, origin !== undefined),
+        );
         return part;
       },
       ...(host.events ? { events: host.events.refusal } : {}),
@@ -350,8 +369,6 @@ export function startApprovedPlan(
         ]
       : [],
   );
-  // Given before the part is announced and before the sweep can start it, so no part is seen or started without what the captain approved for it.
-  const reachRefused = giveDeclared(host, planId, started.filed, origin !== undefined);
   host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
   // A plan of steps alone still needs its saved build, so only parts take its place.
   const replaced = parts.length

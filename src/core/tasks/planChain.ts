@@ -515,6 +515,8 @@ export function carefulFromAnswers(
 
 /** One part as plan() files it, by the ids its needs already resolved to. */
 export type PlanPartFiling = {
+  /** The part's id on the plan card, so the filing's own write can finish what the card declared for it. */
+  part: string;
   title: string;
   shortTitle?: string;
   intent: SpawnIntent;
@@ -685,6 +687,7 @@ export function startPlan(
             ...(part.moment === "tag" ? [tagWaitWords(part.moment_tag)] : []),
           ];
           const record = deps.file({
+            part: part.id,
             title: part.title,
             ...(part.short_title ? { shortTitle: part.short_title } : {}),
             intent: {

@@ -74,6 +74,17 @@ describe("a plan part's declared connections under the plan card's answer", () =
     expect(started.reachRefused).toEqual([expect.stringContaining("could not be verified")]);
   });
 
+  it("gives nothing again when the start is replayed, so a connection taken back stays taken back", async () => {
+    const { h, gave } = await plan();
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome");
+    await tick();
+    h.supervisor.startPlan(h.taskId);
+    expect(gave).toHaveLength(1);
+    const again = h.supervisor.startPlan(h.taskId);
+    if ("refused" in again) throw new Error(again.refused);
+    expect(gave).toHaveLength(1);
+  });
+
   it("gives nothing when the captain chose to abandon the plan", async () => {
     const { h, gave } = await plan();
     h.supervisor.cardActions.act(h.plan.id, "abandon", "chrome");
