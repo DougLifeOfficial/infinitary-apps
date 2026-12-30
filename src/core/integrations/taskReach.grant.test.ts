@@ -378,6 +378,27 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.asks.asks.size).toBe(1);
   });
 
+  it("ends an entry kept from before the file went unreadable when Use on is saved again straight back to marked", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    expect(carried).toHaveLength(1);
+    writeFileSync(join(w.root, "use-on.json"), "{not json");
+    w.service.configure("mcp-work-notes", { useOn: null, tasksGiven: true });
+    expect(w.held.host.entries("t-docs")).toEqual([]);
+    w.ran.length = 0;
+    expect((await w.callAs("t-docs", "read_note", { title: "A" })).refused).toBe("refused");
+    w.give("t-docs", "all");
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
   it("refuses an allowance for an action lost and returned across a re-give of the same broad scope", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });

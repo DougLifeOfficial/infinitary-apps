@@ -209,7 +209,7 @@ export class TaskReachGate {
     if (was === "unread" || (was === true) !== on)
       all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
-    this.crossed(row, was === true, on);
+    this.crossed(row, was, on);
   }
 
   /** The identity of this connection's unmarked time: null until a mark has crossed it. */
@@ -222,8 +222,10 @@ export class TaskReachGate {
    * The mark was saved. A connection without it carries no grant, so a crossing in either direction gives its
    * unmarked time a new identity (`bound`): what began on one side never runs on the other, a round trip included.
    */
-  private crossed(row: Row, was: boolean, on: boolean): void {
+  private crossed(row: Row, was: boolean | "unread", on: boolean): void {
     if (!on) this.end(row.ref, WHY.unmarked, () => true);
+    // What the mark was while the file could not be read is unknown, so entries kept from before it end too.
+    else if (was === "unread") this.end(row.ref, WHY.notMarked, () => true);
     if (was === on) return;
     if (on) this.options.host?.revokeAll(row.ref);
   }
@@ -271,7 +273,7 @@ export class TaskReachGate {
     if (was === "unread" || (was === true) !== on)
       all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
-    this.crossed(row, was === true, on);
+    this.crossed(row, was, on);
   }
 
   /** A removed connection's mark goes with it. */
