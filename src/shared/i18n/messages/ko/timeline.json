@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "지정한 모든 작업이 변경되었거나 꺼졌습니다",
   "timelineReachWhyClosed": "작업이 종료되었습니다",
   "timelineReachWhyNotMarked": "연결이 더 이상 부여받은 작업으로만 제한되지 않습니다",
+  "timelineReachWhyRecovered": "연결 설정이 다시 저장되어 다시 부여해야 합니다",
   "timelineReachWhyProject": "'사용 대상'에 이 작업의 프로젝트가 더 이상 포함되지 않습니다",
   "timelineReachWhyRemoved": "연결이 제거되었거나 교체되었습니다",
   "timelineReachWhySomeChanged": "지정한 작업이 변경되었거나 꺼졌습니다",

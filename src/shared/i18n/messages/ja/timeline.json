@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "指定した操作がすべて変更またはオフになりました",
   "timelineReachWhyClosed": "タスクが終了しました",
   "timelineReachWhyNotMarked": "接続がもう、渡されたタスクだけに限定されていません",
+  "timelineReachWhyRecovered": "接続の設定が保存し直されたため、あらためて渡す必要があります",
   "timelineReachWhyProject": "「使用先」にこのタスクのプロジェクトが含まれなくなりました",
   "timelineReachWhyRemoved": "接続が削除または置き換えられました",
   "timelineReachWhySomeChanged": "指定した操作が変更またはオフになりました",

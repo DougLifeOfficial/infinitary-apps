@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "chaque action nommée a changé ou a été désactivée",
   "timelineReachWhyClosed": "la tâche a été fermée",
   "timelineReachWhyNotMarked": "sa connexion n'est plus limitée aux tâches qui la reçoivent",
+  "timelineReachWhyRecovered": "les réglages de sa connexion ont été enregistrés de nouveau, il faut donc la redonner",
   "timelineReachWhyProject": "son « Utiliser sur » n'inclut plus le projet de cette tâche",
   "timelineReachWhyRemoved": "sa connexion a été supprimée ou remplacée",
   "timelineReachWhySomeChanged": "une action nommée a changé ou a été désactivée",

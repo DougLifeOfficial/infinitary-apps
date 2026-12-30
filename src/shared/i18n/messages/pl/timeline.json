@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "każda wymieniona akcja zmieniła się lub została wyłączona",
   "timelineReachWhyClosed": "zadanie zostało zamknięte",
   "timelineReachWhyNotMarked": "jego połączenie nie jest już ograniczone do zadań, którym je dano",
+  "timelineReachWhyRecovered": "ustawienia jego połączenia zapisano ponownie, więc trzeba je dać od nowa",
   "timelineReachWhyProject": "jego „Użyj w” nie obejmuje już projektu tego zadania",
   "timelineReachWhyRemoved": "jego połączenie usunięto lub zastąpiono",
   "timelineReachWhySomeChanged": "wymieniona akcja zmieniła się lub została wyłączona",

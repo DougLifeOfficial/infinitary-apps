@@ -8,7 +8,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { IntegrationOutcomeUnknown, PlaceError } from "../../binding";
-import { SameRequests } from "../../sameRequests";
+import { leavingNow, sendingAs } from "../../sendingContext";
 import type { GoogleKeptCalls, KeptCall } from "./keptCalls";
 
 /**
@@ -409,20 +409,6 @@ export function googleMcp(options: GoogleMcpOptions): {
   let connecting: Promise<Client> | undefined;
   let current: Client | undefined;
   let listed: Promise<ReadonlySet<string>> | undefined;
-  const sameCalls = new SameRequests();
-  const leavingKey = (tool: unknown, args: unknown) =>
-    `${String(tool)}\u0000${canonical((args ?? {}) as Record<string, unknown>)}`;
-
-  /** Why the tool call now leaving must not be sent, read as the one running caller's own (`SameRequests`). */
-  const mayLeave = (body: string | undefined): string | undefined => {
-    const params = (
-      body !== undefined
-        ? (jsonOf(body) as { params?: { name?: unknown; arguments?: unknown } } | undefined)
-        : undefined
-    )?.params;
-    return sameCalls.leaving(leavingKey(params?.name, params?.arguments));
-  };
-
   const send: typeof fetch = async (input, init) => {
     const body = typeof init?.body === "string" ? init.body : undefined;
     const call = body !== undefined && TOOL_CALL.test(body);
@@ -453,13 +439,13 @@ export function googleMcp(options: GoogleMcpOptions): {
       }
     };
     const token = await before(options.key);
-    const held = call ? mayLeave(body) : undefined;
+    const held = call ? leavingNow() : undefined;
     if (held) throw new GoogleStopped(held, false);
     let response = await attempt(token);
     if (response.status === 401) {
       const again = await before(() => options.renewed(token));
       // The retry is a new request: read the reach again after the renewal waited.
-      const retry = again !== undefined && call ? mayLeave(body) : undefined;
+      const retry = again !== undefined && call ? leavingNow() : undefined;
       if (retry) throw new GoogleStopped(retry, false);
       if (again !== undefined) response = await attempt(again);
       if (response.status === 401) {
@@ -637,10 +623,9 @@ export function googleMcp(options: GoogleMcpOptions): {
       if (stopped) throw new Error(stopped);
       if (answering) delete run.answer;
       let result: unknown;
-      const key = leavingKey(tool, args);
+      let stoppedAtLastRead: string | undefined;
       try {
-        result = await sameCalls.run(
-          key,
+        const sent = await sendingAs(
           () => run.holds?.(),
           () =>
             client.callTool(
@@ -664,9 +649,13 @@ export function googleMcp(options: GoogleMcpOptions): {
               { allowInputRequired: true } as never,
             ),
         );
+        if ("refused" in sent) stoppedAtLastRead = sent.refused;
+        else result = sent.value;
       } catch (error) {
         return failed(error, change);
       }
+      // Stopped at the last read: nothing left, so no outcome is unknown.
+      if (stoppedAtLastRead !== undefined) throw new Error(stoppedAtLastRead);
       if (isInputRequiredResult(result))
         throw new GoogleAsksToConfirm(
           confirmOf(options.service, tool, args, change, result as never, options.label, run),

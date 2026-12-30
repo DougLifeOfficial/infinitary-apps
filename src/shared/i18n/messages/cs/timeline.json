@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "každá jím pojmenovaná akce se změnila nebo byla vypnuta",
   "timelineReachWhyClosed": "úkol byl uzavřen",
   "timelineReachWhyNotMarked": "jeho připojení už není omezeno na úkoly, kterým bylo dáno",
+  "timelineReachWhyRecovered": "nastavení jeho připojení bylo uloženo znovu, proto je třeba je dát znovu",
   "timelineReachWhyProject": "jeho „Použít na“ už nezahrnuje projekt tohoto úkolu",
   "timelineReachWhyRemoved": "jeho připojení bylo odebráno nebo nahrazeno",
   "timelineReachWhySomeChanged": "akce, kterou pojmenoval, se změnila nebo byla vypnuta",

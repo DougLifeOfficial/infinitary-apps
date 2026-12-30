@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "تغيّر كل إجراء سمّاه أو أُوقف",
   "timelineReachWhyClosed": "أُغلقت المهمة",
   "timelineReachWhyNotMarked": "لم يعد اتصاله مقصورًا على المهام الممنوحة له",
+  "timelineReachWhyRecovered": "أُعيد حفظ إعدادات اتصاله، لذا يجب منحه من جديد",
   "timelineReachWhyProject": "لم يعد «الاستخدام على» يشمل مشروع هذه المهمة",
   "timelineReachWhyRemoved": "أُزيل اتصاله أو استُبدل",
   "timelineReachWhySomeChanged": "تغيّر إجراء سمّاه أو أُوقف",

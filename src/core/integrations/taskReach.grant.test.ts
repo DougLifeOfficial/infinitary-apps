@@ -399,6 +399,38 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.asks.asks.size).toBe(1);
   });
 
+  it("refuses an old entry, its click and its allowance when the recovery save stopped before the task records were cleaned", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    expect(carried).toHaveLength(1);
+    writeFileSync(join(w.root, "use-on.json"), "{not json");
+    // The app stops between the one write of the file and the cleanup of the task records.
+    const set = w.held.host.set;
+    w.held.host.set = () => {
+      throw new Error("stopped");
+    };
+    expect(() =>
+      w.service.configure("mcp-work-notes", { useOn: null, tasksGiven: true }),
+    ).toThrow();
+    w.held.host.set = set;
+    expect(w.held.host.entries("t-docs")).toHaveLength(1);
+    w.restart();
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
+    w.ran.length = 0;
+    const refused = await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(refused.refused).toBe("refused");
+    expect(w.ran).toEqual([]);
+    w.give("t-docs", "all");
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
   it("refuses an allowance for an action lost and returned across a re-give of the same broad scope", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });

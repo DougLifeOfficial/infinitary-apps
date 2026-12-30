@@ -43,8 +43,8 @@ import {
   IntegrationOutcomeUnknown,
 } from "../../binding";
 import { type HeldReason, serverBlockedWords, toolDeniedWords } from "../../heldWords";
-import { SameRequests } from "../../sameRequests";
 import { type IntegrationKeys, REDACTED } from "../../secrets";
+import { leavingNow, sendingAs } from "../../sendingContext";
 import { mcpCommandSwap } from "./commandSwap";
 import {
   followsLoopbackRule,
@@ -54,6 +54,7 @@ import {
   type McpFetch,
   readMcpDestination,
 } from "./guardedFetch";
+import { leavesWork } from "./leavesWork";
 import {
   actionsOf,
   eventsOf,
@@ -81,7 +82,6 @@ import {
   STAYS_ON_LINE,
   serverFacts,
 } from "./runs";
-import { callKey, requestKey } from "./sendingKey";
 import { serviceEventLooks, serviceOf } from "./serviceEvents";
 import { appDestinationOf, type McpChallenge, SIGN_IN_REQUEST_MS } from "./signIn";
 import { rateWaits, SLACK_ABOUT } from "./slack";
@@ -265,8 +265,6 @@ export function mcpIntegration(
   const challenges = new Map<string, McpChallenge>();
   // i18n-exempt: a service's name
   const slackWaits = rateWaits(now, "Slack");
-  /** Identical requests leave one at a time, so the one leaving is read by its own caller's reach. */
-  const sameCalls = new SameRequests();
   const lastRead = (caller: IntegrationCaller) =>
     caller.kind === "task" ? caller.holds?.() : undefined;
   const xWaits = rateWaits(now, X_NAME);
@@ -350,10 +348,9 @@ export function mcpIntegration(
         restrict(),
       );
       const reached = notingCallStatus(
-        guardedMcpFetch(destination, options.resolve, undefined, (init) => {
-          const key = requestKey(server.id, init);
-          return key ? sameCalls.leaving(key) : undefined;
-        }),
+        guardedMcpFetch(destination, options.resolve, undefined, (init) =>
+          leavesWork(init) ? leavingNow() : undefined,
+        ),
       );
       if (isSlackAddress(runs.url)) link.slack = true;
       if (isXAddress(runs.url)) link.x = true;
@@ -1115,20 +1112,20 @@ export function mcpIntegration(
         // The link may have taken a while: a task whose reach ended meanwhile reads nothing.
         const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
         if (stopped) throw new McpConnectError(stopped);
-        let ended: string | undefined;
+        let read: Awaited<
+          ReturnType<typeof sendingAs<Awaited<ReturnType<typeof link.client.readResource>>>>
+        >;
         try {
-          return resourceAnswer(
-            await sameCalls.run(
-              callKey(id, "resources/read", { uri }),
-              () => (ended = lastRead(caller)),
-              () => link.client.readResource({ uri }),
-            ),
+          read = await sendingAs(
+            () => lastRead(caller),
+            () => link.client.readResource({ uri }),
           );
         } catch (error) {
-          // The request did not leave: a refusal at the last read is no unknown outcome.
-          if (ended) throw new McpConnectError(ended);
           throw signedOutBy(id, error) ?? error;
         }
+        // The request did not leave: a refusal at the last read is no unknown outcome.
+        if ("refused" in read) throw new McpConnectError(read.refused);
+        return resourceAnswer(read.value);
       }
       const service = serviceOf(server);
       const tool = offeredTools(server, service).find((entry) => entry.action === action);
@@ -1156,20 +1153,19 @@ export function mcpIntegration(
         if (stopped) throw new McpConnectError(stopped);
         return { client, definition };
       };
-      let result: CallToolResult;
-      let ended: string | undefined;
+      let result: CallToolResult | undefined;
+      let stoppedAtLastRead: string | undefined;
       try {
-        result = await sameCalls.run(
-          callKey(id, "tools/call", { name: tool.tool, arguments: input }),
-          () => (ended = lastRead(caller)),
+        const sent = await sendingAs(
+          () => lastRead(caller),
           () =>
             callListedTool(input as Record<string, unknown>, ready, async () =>
               refresh(id, linked()),
             ),
         );
+        if ("refused" in sent) stoppedAtLastRead = sent.refused;
+        else result = sent.value;
       } catch (thrown) {
-        // The request did not leave: a refusal at the last read is no unknown outcome.
-        if (ended) throw new McpConnectError(ended);
         const refusedUnrun = thrown instanceof HeadersRefusedError;
         const error = refusedUnrun ? thrown.cause : thrown;
         // A key the server refused, or one that could not be renewed, never reached the tool.
@@ -1192,6 +1188,9 @@ export function mcpIntegration(
         // The call left for the server: whether its tool acted is not known.
         throw new IntegrationOutcomeUnknown(why, why);
       }
+      // The request did not leave: a refusal at the last read is no unknown outcome.
+      if (stoppedAtLastRead !== undefined) throw new McpConnectError(stoppedAtLastRead);
+      if (!result) throw new McpConnectError("the call returned nothing");
       // X passes its API's 402 on in the tool's own failed answer.
       return service === "x"
         ? credits.answered(id, server.name, result)

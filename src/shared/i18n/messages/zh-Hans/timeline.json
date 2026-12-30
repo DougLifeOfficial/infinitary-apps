@@ -40,6 +40,7 @@
   "timelineReachWhyAllChanged": "它列出的每个操作都已更改或关闭",
   "timelineReachWhyClosed": "任务已关闭",
   "timelineReachWhyNotMarked": "其连接不再限定为已授予的任务",
+  "timelineReachWhyRecovered": "其连接的设置已重新保存，因此需要重新授予",
   "timelineReachWhyProject": "其“使用范围”不再包含此任务的项目",
   "timelineReachWhyRemoved": "其连接已被移除或替换",
   "timelineReachWhySomeChanged": "它列出的某个操作已更改或关闭",

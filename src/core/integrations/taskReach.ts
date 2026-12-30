@@ -84,6 +84,7 @@ type Why = string | SaidPart;
 const WHY = {
   unmarked: { m: "timelineReachWhyUnmarked" },
   notMarked: { m: "timelineReachWhyNotMarked" },
+  recovered: { m: "timelineReachWhyRecovered" },
   project: { m: "timelineReachWhyProject" },
   removed: { m: "timelineReachWhyRemoved" },
   allChanged: { m: "timelineReachWhyAllChanged" },
@@ -225,7 +226,7 @@ export class TaskReachGate {
   private crossed(row: Row, was: boolean | "unread", on: boolean): void {
     if (!on) this.end(row.ref, WHY.unmarked, () => true);
     // What the mark was while the file could not be read is unknown, so entries kept from before it end too.
-    else if (was === "unread") this.end(row.ref, WHY.notMarked, () => true);
+    else if (was === "unread") this.end(row.ref, WHY.recovered, () => true);
     if (was === on) return;
     if (on) this.options.host?.revokeAll(row.ref);
   }
@@ -293,8 +294,19 @@ export class TaskReachGate {
     };
   }
 
+  /**
+   * An entry holds only under the crossing identity its grant began with. The mark and that identity are one write
+   * of `use-on.json`, so saving a recovered mark ends every entry given before it even if the cleanup in the task
+   * store never ran.
+   */
+  private live(row: Row, entry: TaskReachEntry): boolean {
+    return entry.grant.startsWith(`${this.unmarkedOf(row) ?? ""}:`);
+  }
+
   private entryOf(taskId: string, row: Row): TaskReachEntry | undefined {
-    return this.options.host?.entries(taskId).find((entry) => entry.connection === row.ref);
+    return this.options.host
+      ?.entries(taskId)
+      .find((entry) => entry.connection === row.ref && this.live(row, entry));
   }
 
   /**
@@ -571,7 +583,7 @@ export class TaskReachGate {
       // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal("Name at least one action, or give all or reads.");
     const kept = host.entries(taskId);
-    const earlier = kept.find((entry) => entry.connection === row.ref);
+    const earlier = kept.find((entry) => entry.connection === row.ref && this.live(row, entry));
     if (!earlier && kept.length >= TASK_REACH_MAX_ENTRIES)
       // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal(`A task holds at most ${TASK_REACH_MAX_ENTRIES} connections.`);
@@ -586,7 +598,7 @@ export class TaskReachGate {
       connection: row.ref,
       name,
       actions,
-      grant: earlier?.grant ?? randomUUID(),
+      grant: earlier?.grant ?? `${this.unmarkedOf(row) ?? ""}:${randomUUID()}`,
       by,
       why: why.slice(0, 1000),
       at: this.options.now(),
@@ -761,6 +773,7 @@ export class TaskReachGate {
     entry: TaskReachEntry,
   ): SaidPart | { rest: TaskReachEntry; words: SaidPart } | undefined {
     if (this.marked(row) !== true) return WHY.notMarked;
+    if (!this.live(row, entry)) return WHY.recovered;
     if (this.options.useOn.refused({ kind: "task", taskId }, row)) return WHY.project;
     if (entry.actions.kind !== "named") return undefined;
     const holds = entry.actions.actions.filter((action) => {
