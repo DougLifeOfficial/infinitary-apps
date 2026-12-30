@@ -636,14 +636,7 @@ export class IntegrationsService {
     | { row: Row; view: IntegrationView; spec: IntegrationActionSpec; parsed: unknown }
     | IntegrationAnswer
   > {
-    const refuse = refusedByUseOn(
-      this.useOn,
-      this.options.audit,
-      this.names,
-      caller,
-      action,
-      input,
-    );
+    const refuse = refusedByUseOn(this.useOn, this.options.audit, this.names);
     const rows = caller.kind === "panel" ? this.rowsForPanels() : this.rows();
     let row =
       caller.kind === "panel"
@@ -657,7 +650,7 @@ export class IntegrationsService {
     if (this.consent.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
-    const outside = refuse(row);
+    const outside = refuse(caller, row, action, input);
     if (outside) return outside;
     if (row.settings.paused)
       return {
@@ -683,7 +676,7 @@ export class IntegrationsService {
     );
     if (!("connection" in row)) return row;
     if (row.ref !== ref) return { text: m.integrationsMcpEditChanged(), refused: "refused" };
-    const limited = refuse(row);
+    const limited = refuse(caller, row, action, input);
     if (limited) return limited;
     const view = this.viewOf(row);
     if (view.paused)

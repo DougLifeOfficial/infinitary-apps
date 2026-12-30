@@ -57,11 +57,13 @@ export function refusedByUseOn(
   gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
   audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
   names: { rowName(row: IntegrationRow): string },
+): (
   caller: IntegrationCaller,
+  row: IntegrationRow,
   action: string,
   input: unknown,
-): (row: IntegrationRow) => IntegrationAnswer | undefined {
-  return (row) => {
+) => IntegrationAnswer | undefined {
+  return (caller, row, action, input) => {
     const outside = gate.refused(caller, row);
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (outside && spec) {
