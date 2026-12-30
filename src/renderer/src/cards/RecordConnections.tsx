@@ -20,8 +20,8 @@ export function connectionWords(entry: Entry): string {
  * back as the captain (docs/integrations.md, "Only tasks given it"). The rows
  * are always the task's own subscribed entries, so a connection the first
  * mate gives again is never hidden by an older answer. A press marks its row
- * busy until the entry is gone or the press fails, which keeps Remove for a
- * retry; once the row goes, focus moves to the next Remove.
+ * busy until the withdrawal settles, so a connection given again under the same reference keeps its
+ * Remove, and a failed press keeps Remove for a retry; once the row goes, focus moves to the next Remove.
  */
 export function RecordConnections({
   taskId,
@@ -54,11 +54,22 @@ export function RecordConnections({
     setFailed(null);
     pressed.current.add(entry.connection);
     setBusy((now) => new Set(now).add(entry.connection));
+    // The last row's removal unmounts this list, so focus first goes to the record around it, which stays.
+    if (entries.length === 1) {
+      const around = list.current?.closest<HTMLElement>("[data-record-cell]")?.parentElement;
+      if (around) {
+        around.tabIndex = -1;
+        around.focus({ preventScroll: true });
+      }
+    }
+    const settled = () =>
+      setBusy((now) => new Set([...now].filter((connection) => connection !== entry.connection)));
     window.infinitary.integrations
       .reach(taskId, entry.connection, "none", m.cardRecordConnectionRemoveReason(), "captain")
+      .then(settled)
       .catch(() => {
         pressed.current.delete(entry.connection);
-        setBusy((now) => new Set([...now].filter((connection) => connection !== entry.connection)));
+        settled();
         setFailed(entry.connection);
       });
   };
