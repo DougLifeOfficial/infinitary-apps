@@ -1580,9 +1580,13 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (off.size > 0) next.off = [...off].sort();
       else delete next.off;
     }
-    if (patch.useOn !== undefined || patch.tasksGiven !== undefined) this.reach.beforeUseOnSave();
-    if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
-    if (patch.tasksGiven !== undefined) this.reach.setMarked(row, patch.tasksGiven);
+    if (patch.useOn !== undefined && patch.tasksGiven !== undefined)
+      this.reach.saveTogether(row, patch.useOn, patch.tasksGiven);
+    else if (patch.useOn !== undefined || patch.tasksGiven !== undefined) {
+      this.reach.beforeUseOnSave();
+      if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
+      else if (patch.tasksGiven !== undefined) this.reach.setMarked(row, patch.tasksGiven);
+    }
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);
