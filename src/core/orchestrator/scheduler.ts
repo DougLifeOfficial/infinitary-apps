@@ -729,7 +729,7 @@ export class Scheduler {
         current.state === "enabled" &&
         current.revision === record.revision &&
         current.cursor === record.cursor &&
-        !events.find(integration, event)?.pinnedTo
+        !(events.pinned ? events.pinned(found.integration) : events.find(integration, event)?.pinnedTo)
         ? current
         : undefined;
     };

@@ -193,8 +193,12 @@ export class ConnectionUseOnGate {
 
   /** The computer a connection is pinned to, if any: tasks running there alone reach it. */
   pinOf(row: Row): string | undefined {
-    if (!integrationTakesUseOn(row.binding.kind)) return undefined;
-    const pin = this.options.store.readUseOn()?.[`${USE_ON_PIN_PREFIX}${row.connection.id}`];
+    return integrationTakesUseOn(row.binding.kind) ? this.pinOfId(row.connection.id) : undefined;
+  }
+
+  /** The saved pin of a connection id, read from the saved record alone, so a recheck after an await reads no connections. */
+  pinOfId(id: string): string | undefined {
+    const pin = this.options.store.readUseOn()?.[`${USE_ON_PIN_PREFIX}${id}`];
     return Array.isArray(pin) ? pin[0] : undefined;
   }
 

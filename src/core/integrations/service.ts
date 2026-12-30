@@ -361,11 +361,7 @@ export class IntegrationsService {
     return this.listenableIn(this.rows(), integration, event);
   }
 
-  /**
-   * `listenable` and `look` from one read of what is connected, read at first
-   * use, for a caller asking about many rules in one synchronous pass (the
-   * Automation list, the scheduler's tick); a look takes its row before it awaits.
-   */
+  /** `listenable` and `look` from one read of what is connected, for a pass over many rules; a look takes its row before it awaits. */
   reading(): Pick<IntegrationsService, "listenable" | "look"> {
     let rows: Row[] | undefined;
     const read = () => (rows ??= this.rows());
@@ -375,6 +371,8 @@ export class IntegrationsService {
         this.look(id, event, cursor, filter, connection, reader, project, read()),
     };
   }
+
+  readonly pinned = (id: string): boolean => this.useOn.pinOfId(id) !== undefined;
 
   private listenableIn(
     rows: Row[],
