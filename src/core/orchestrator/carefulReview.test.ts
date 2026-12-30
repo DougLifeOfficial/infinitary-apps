@@ -397,6 +397,20 @@ describe("Careful work committed with no review open", () => {
       expect(wake.split(`start ${key} when it can`)).toHaveLength(2);
     });
 
+    it("hands the first mate no review and claims no start for a stopped report, then one once it is started", async () => {
+      const b = await builder({ hostStarts: true });
+      b.commit();
+      askEffect(b);
+      b.h.tasks.starts.setQueued(b.taskId, "unqueue-task", { actor: "captain" });
+      const ops = b.h.ops.length;
+      await b.reports("call", ASK, { needsFirstmate: "Steer the flush owner." });
+      await tick();
+      expect(asks(b, ops)).toHaveLength(1);
+      expect(handoffs(b, ops)).toEqual([]);
+      expect(b.h.ops.slice(ops).join("\n")).not.toContain("Careful work");
+      expect(reviewsOf(b)).toHaveLength(0);
+    });
+
     // A later report call counts before its report is recorded at its turn's end.
     it("files nothing for the old offer once a later report call counts, then one for the later report", async () => {
       const b = await builder({ hostStarts: true });

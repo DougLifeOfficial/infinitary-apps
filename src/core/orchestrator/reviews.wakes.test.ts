@@ -26,6 +26,7 @@ import type { CrewmateSpec } from "./crewSession";
 import { IDLE_NUDGE_TEXT } from "./idleWakes";
 import { REVIEW_NEW_HEAD_NEXT, REVIEWER_IDLE_NEXT, reviewFindingsNext } from "./reportWakes";
 import { renderReviewHistory } from "./reviewHistory";
+import { Reviews } from "./reviews";
 import { mayWait } from "./routineWakes";
 import { renderWake } from "./wakes";
 
@@ -627,6 +628,73 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(reading.reads).toBe(readsTold);
       expect(ops.length).toBe(beforeTwice + 1);
     } finally {
+      repo.dispose();
+    }
+  });
+
+  it("steers its open reviewer nothing when a newer report call counts before the held read of the old one returns", async () => {
+    const repo = gitRepo();
+    try {
+      const FIXED = "fedcba9876543210fedcba9876543210fedcba98";
+      const builder = fakeCrewmate();
+      const reviewer = fakeCrewmate();
+      const { supervisor, tasks, repos, ops, workspace, specs } = setup(builder, {
+        routedModel: { provider: "openai-codex", id: "gpt-5.5" },
+        crewmates: [reviewer],
+      });
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+      });
+      await tick();
+      await reportTurn(builder, builderId, BUILDER_REPORT);
+      vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
+      const { taskId: reviewId } = await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 needs a repair.", {
+        code: "findings",
+        findings: [RACY],
+      });
+      const returns = () =>
+        received(reviewer)
+          .split("\n")
+          .filter((line) => line.startsWith("Host handoff from"));
+      const before = returns().length;
+      const handoff = vi.spyOn(Reviews.prototype, "returnToReview");
+      // The old report's read of the builder's version waits on git.
+      const git: { release: () => void } = { release: () => undefined };
+      vi.mocked(workspace.branchHead).mockImplementation(
+        () =>
+          new Promise<string>((resolve) => {
+            git.release = () => resolve(FIXED);
+          }),
+      );
+      await supervisor.steer.steerCrewmate(builderId, "Repair F1.");
+      await tick();
+      vi.mocked(workspace.branchHead).mockClear();
+      const opsBefore = ops.length;
+      const sorted = reportTurn(builder, builderId, "Committed the flush repair for F1.");
+      await vi.waitFor(() => expect(vi.mocked(workspace.branchHead)).toHaveBeenCalled());
+      // A newer call of the same turn counts while that read waits.
+      await specs.at(0)?.onReport?.("Still running the meter suite.", undefined, {
+        checkBack: { minutes: 20, waitingFor: "the meter suite" },
+      });
+      git.release();
+      await sorted;
+      for (let i = 0; i < 6; i++) await tick();
+      // The old report's handoff resolves without steering; the newer call owns the reviewer.
+      await expect(handoff.mock.results[0]?.value).resolves.toBe("none");
+      expect(returns()).toHaveLength(before);
+      expect(ops.slice(opsBefore).join("\n")).not.toContain("steer");
+    } finally {
+      vi.restoreAllMocks();
       repo.dispose();
     }
   });

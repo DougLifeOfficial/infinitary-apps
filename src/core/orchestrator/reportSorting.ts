@@ -144,12 +144,13 @@ const IDLE_RULES: ReadonlySet<string> = new Set<IdleRule>([
 ]);
 
 /** A report wake without the review its version owes, proof it waits on or child it retries. */
-function withoutReviewDirections(wake: TypedWake): TypedWake {
+function withoutReviewDirections(wake: TypedWake, openReview = false): TypedWake {
   return wake.facts.kind === "report"
     ? {
         ...wake,
         facts: {
           ...wake.facts,
+          ...(openReview ? { review: undefined } : {}),
           carefulUnreviewed: undefined,
           proofUnread: undefined,
           unstartedReview: undefined,
@@ -204,14 +205,16 @@ export class ReportSorting {
         ? this.noteWorkRuns(task, declared, turn.closingText === true)
         : this.core.tasks.get(task.id)?.workRuns === true;
     const open = builder !== undefined && this.core.openReviewOf(builder.id) !== undefined;
-    const hands = open && !runs;
-    if (builder && open && !hands) {
+    // A newer report call owns the open reviewer's handoff and its held read.
+    const current = () => this.core.options.tasks.turns.reportCallsMade(task.id) === reportCall;
+    const hands = open && !runs && current();
+    if (builder && open && !hands && current()) {
       const held = this.core.reviews.answerReturn(builder, false, turn.heard);
       if (held === "held" || held === "backlog") returned = held;
     }
     if (builder && hands) {
       try {
-        returned = await this.core.reviews.returnToReview(builder, report, turn.heard);
+        returned = await this.core.reviews.returnToReview(builder, report, turn.heard, current);
         if (
           returned === "returned" &&
           !declared?.needsFirstmate &&
@@ -608,11 +611,14 @@ export class ReportSorting {
     // carries its other facts, asks and filings and none of the review's.
     const obsolete = this.core.options.tasks.turns.reportCallsMade(task.id) !== reportCall;
     const read = this.reportWake(task, report, turn, declared, false, returned);
-    const parts = obsolete ? { ...read, wake: withoutReviewDirections(read.wake) } : read;
-    const sorted = this.sortFacts(task, turn, declared, parts, returned);
-    const facts: ReportSortFacts = obsolete
+    const sorted = this.sortFacts(task, turn, declared, read, returned);
+    // A stopped task starts and hands over no review until a recorded start.
+    const quiet = obsolete || sorted.inBacklog;
+    const parts = quiet ? { ...read, wake: withoutReviewDirections(read.wake, obsolete) } : read;
+    const facts: ReportSortFacts = quiet
       ? {
           ...sorted,
+          ...(obsolete ? { reviewReread: false } : {}),
           carefulUnreviewed: undefined,
           proofUnread: undefined,
           unstartedReview: undefined,
