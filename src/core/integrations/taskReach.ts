@@ -206,7 +206,8 @@ export class TaskReachGate {
     const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
-    if ((was === true) !== on) all[crossKey(row.connection.id)] = [randomUUID()];
+    if (was === "unread" || (was === true) !== on)
+      all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
     this.crossed(row, was === true, on);
   }
@@ -267,7 +268,8 @@ export class TaskReachGate {
     const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
-    if ((was === true) !== on) all[crossKey(row.connection.id)] = [randomUUID()];
+    if (was === "unread" || (was === true) !== on)
+      all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
     this.crossed(row, was === true, on);
   }
@@ -590,12 +592,12 @@ export class TaskReachGate {
     const was = earlier ? coveredBy(earlier) : undefined;
     const now = coveredBy(entry);
     // An action that comes back after being lost starts its own identity: a call taken before it was lost never runs under it, and every other action keeps its yeses.
-    if (was) {
-      const returned: Record<string, string> = {};
-      for (const name of now)
-        returned[name] = was.has(name) ? (earlier?.returned?.[name] ?? "") : randomUUID();
-      entry.returned = Object.fromEntries(Object.entries(returned).filter(([, id]) => id));
-    }
+    // Every earlier id stays, the ones of actions out of reach now included, so a re-give of the same scope
+    // never makes a lost action's return look like it was never lost; an empty id marks one tracked and unchanged.
+    const returned: Record<string, string> = { ...earlier?.returned };
+    for (const name of now)
+      returned[name] = was && !was.has(name) ? randomUUID() : (returned[name] ?? "");
+    entry.returned = returned;
     host.set(taskId, [...kept.filter((other) => other.connection !== row.ref), entry]);
     // Narrowing is by what the entry covers now and then by how far it reaches: reads, or named reads, may cover alike today.
     // An all or reads entry made a fixed list is narrower too, though today's actions match: the future ones are out.

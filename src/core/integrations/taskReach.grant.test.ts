@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { IntegrationAllowance } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -354,6 +356,44 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     w.service.configure("mcp-work-notes", { paused: false });
     w.hidden.delete("read_note");
     w.service.configure("mcp-work-notes", { paused: false });
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
+  it("refuses an allowance taken before the file went unreadable, after Use on is saved again with no mark", async () => {
+    const w = taskReachService();
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    expect(carried).toHaveLength(1);
+    writeFileSync(join(w.root, "use-on.json"), "{not json");
+    w.service.configure("mcp-work-notes", { useOn: null, tasksGiven: false });
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
+  it("refuses an allowance for an action lost and returned across a re-give of the same broad scope", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    w.service.configure("mcp-work-notes", { paused: false });
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    const carried = (w.asks.store.allowances?.("t-docs") ?? []) as IntegrationAllowance[];
+    w.give("t-docs", "all");
+    w.hidden.add("read_note");
+    w.service.configure("mcp-work-notes", { paused: false });
+    w.give("t-docs", "all");
+    w.hidden.delete("read_note");
+    w.service.configure("mcp-work-notes", { paused: false });
+    for (const one of carried) w.asks.store.allow?.("t-docs", one);
     w.ran.length = 0;
     await w.callAs("t-docs", "read_note", { title: "A" });
     expect(w.ran).toEqual([]);
