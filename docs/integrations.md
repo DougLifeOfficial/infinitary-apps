@@ -119,12 +119,15 @@ reads,
 or named actions each bound by its signature as a kept yes is (`actionSignature`,
 `src/core/yeses/integrationYeses.ts`).
 It sits in the task record's delivery (`taskReach`, `src/core/tasks/taskDeliveries.ts`), so no migration is needed, and the task's page lists the connections given with their actions.
-The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, with its reason, which goes on the task's timeline only, never on the audit stream; the host sets who gave it.
+The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, with its reason, which goes on the task's timeline only, never on the audit stream;
+the host sets who gave it.
 The captain takes one back with Remove beside it on the task's page, a keyboard button that sends the same channel's `captain` value, so the timeline and the audit event name the captain.
-The picker's one Save writes Use on and the mark together, and an unread mark opens the picker ticked, so saving it again recovers the limit without widening it; a home that cannot keep the mark does not offer the tick (`takesTasksGiven` on its view).
+The picker's one Save writes Use on and the mark together, and an unread mark opens the picker ticked, so saving it again recovers the limit without widening it;
+a home that cannot keep the mark does not offer the tick (`takesTasksGiven` on its view).
 An entry for a connection Use on leaves the task's project out is refused, and so is one for a connection that is not marked.
 A child, a follow-up, a program's part and a review child start with none, since a new row carries no delivery.
-A plan part may declare `connections` (a connection, its actions as all, reads or names, and why); once the plan is approved and the part is filed, the host gives them with `by: plan`, only to that part, and a refused one is reported on the plan.
+A plan part may declare `connections` (a connection, its actions as all, reads or names, and why); once the plan is approved and the part is filed, the host gives them with `by: plan`,
+only to that part, and a refused one is reported on the plan.
 
 The door checks entries after Use on and before any rule on every door Use on checks:
 a call,
@@ -142,7 +145,8 @@ the connection is removed,
 replaced or no longer marked,
 Use on no longer lists the task's project,
 or a named action changed or was turned Off (which narrows the entry to the actions still holding).
-Ending, narrowing, or giving back a different set revokes explicitly: the task's kept yeses for the actions no longer covered go, and each ask still waiting for one is refused, so a grant that comes back later asks again.
+Ending, narrowing, or giving back a different set revokes explicitly: the task's kept yeses for the actions no longer covered go, and each ask still waiting for one is refused,
+so a grant that comes back later asks again.
 The reach is read fresh after every wait (the server's preparation, the reviewer, the scope words, the keys), and an action the entry does not name is refused by name before the connection starts.
 A kept ask clicked after its entry ended is refused.
 A close leaves one timeline line and one audit event for each connection the task still held.
