@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "redact-saved-integration-receipts",
+      "reason": "A key a connection holds is now replaced in a place's words on what already ran each time they are told again to the crew or kept in an outcome; those words name what ran, not keys, so nothing a person sees changes in ordinary use."
+    }
+  ]
+}

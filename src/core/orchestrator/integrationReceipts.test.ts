@@ -1,0 +1,241 @@
+import type { IntegrationAsk } from "@shared/writeAsk";
+import { describe, expect, it, vi } from "vitest";
+import {
+  endTurn,
+  fakeCrewmate,
+  fakeCrewTimersEachTest,
+  intentOf,
+  reboot,
+  setup,
+  tick,
+} from "../../../tests/helpers/crewHarness";
+import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
+import { renderWake } from "./wakes";
+
+fakeCrewTimersEachTest();
+
+/**
+ * A question a place asked partway through an action keeps a receipt
+ * naming what already ran, in the place's own words, so a key its
+ * connection holds can be among them. Intent, from a review finding: the
+ * host's own joins - a card's Not now, a send that throws after the click,
+ * a connection replaced while the question waited and a click a stop left
+ * untold - tell a saved receipt redacted in the recorded outcome and the
+ * wake. The receipts here are synthetic; the integrations' redactor
+ * stand-in replaces their one kept key, as the service's does.
+ */
+
+const KEY = "ya29.synthetic-kept-key";
+const MARK = "[stand-in key]";
+const RAN = `Before Google asked, this action already ran Google Drive create_file (id 1sheetLens7-${KEY}), which no answer undoes.`;
+const RAN_REDACTED =
+  "Before Google asked, this action already ran Google Drive create_file (id 1sheetLens7-[stand-in key]), which no answer undoes.";
+
+const tabs = (id: string, by?: "firstmate"): IntegrationAsk => ({
+  id,
+  kind: "integration",
+  ...(by ? { by } : {}),
+  integration: "google",
+  connection: "google#1",
+  place: "Google",
+  action: "create_spreadsheet",
+  label: "Make a Google Sheet",
+  description: "Makes a Google Sheet with the tabs and rows given.",
+  effect: "changes",
+  signature: '["Make a Google Sheet","changes"]',
+  reason: "Track the lens rentals.",
+  input: JSON.stringify({ title: "Lens rental", tabs: ["Lenses"] }),
+  confirm: {
+    message: "**Update** the spreadsheet Lens rental?",
+    options: [{ value: "ALLOW_ONCE", label: "Allow once" }],
+    state: '{"tool":"update_spreadsheet"}',
+    asker: "Google Sheets",
+    ran: RAN,
+  },
+  at: 2,
+});
+
+const integrations = (standing: Set<string> = new Set(["google#1"])) => ({
+  forTask: () => ({}) as never,
+  standing: { refs: () => standing },
+  redact: (text: string) => text.split(KEY).join(MARK),
+});
+
+/** A task whose crewmate waits on the question's card, and what that crewmate has heard. */
+async function waitingTask(send = vi.fn(), standing?: Set<string>) {
+  const crewmate = fakeCrewmate();
+  const h = setup(crewmate, {
+    sendTakenIntegrationAsk: send,
+    integrations: integrations(standing),
+  });
+  // Withdrawing an ask kept for a replaced connection starts once these are set.
+  h.supervisor.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+  const { taskId } = await h.supervisor.intake.commission({
+    title: "Track lens rentals",
+    intent: intentOf("track lens rentals"),
+  });
+  await tick();
+  const ask = tabs("ia-tabs");
+  h.tasks.delivery.keepWriteAsk(taskId, ask);
+  h.supervisor.integrationAsks.askIntegration(taskId, ask);
+  await endTurn(crewmate, taskId, "Google's question waits on the captain.");
+  const heard = () =>
+    [...crewmate.promptCalls, ...crewmate.steer.mock.calls.map(([text]) => String(text))].join(
+      "\n",
+    );
+  const outcome = () =>
+    h.tasks.get(taskId)?.delivery?.writeAsks?.find((kept) => kept.id === ask.id)?.outcome;
+  const press = (pick: (action: { declines?: boolean; label: string }) => boolean) => {
+    const cardId = `integration-ask-${ask.id}`;
+    const card = h.supervisor.cards.get(cardId);
+    const action = card?.actions.find(pick);
+    h.supervisor.cardActions.act(
+      cardId,
+      action?.id ?? "",
+      "chrome",
+      { answers: [] },
+      { id: "gesture-0001", offerId: card?.offerId },
+    );
+  };
+  return { h, crewmate, taskId, ask, heard, outcome, press };
+}
+
+describe("a saved receipt the host tells again keeps no key", () => {
+  it("names what ran, redacted, when the captain says Not now on the task's card", async () => {
+    const send = vi.fn();
+    const { heard, outcome, press } = await waitingTask(send);
+
+    press((action) => action.declines === true);
+    await tick();
+    await tick();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(outcome()).toEqual({
+      kind: "refused",
+      why: `The captain chose Not now. Nothing ran. ${RAN_REDACTED}`,
+      declined: true,
+    });
+    expect(heard()).toContain(RAN_REDACTED);
+    expect(heard()).not.toContain(KEY);
+  });
+
+  it("names what ran, redacted, when the send throws after the captain's click", async () => {
+    const send = vi.fn(async () => {
+      throw new Error("the record could not be read");
+    });
+    const { heard, outcome, press } = await waitingTask(send);
+
+    press((action) => action.label === "Allow once");
+    await tick();
+    await tick();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(outcome()).toEqual({
+      kind: "unknown",
+      why: `the record could not be read. ${RAN_REDACTED}`,
+    });
+    expect(heard()).toContain(RAN_REDACTED);
+    expect(heard()).not.toContain(KEY);
+  });
+
+  it("names what ran, redacted, when the first mate's send throws after the click", async () => {
+    const h = setup(fakeCrewmate(), {
+      sendTakenIntegrationAsk: async () => {
+        throw new Error("the record could not be read");
+      },
+      integrations: integrations(),
+    });
+    h.supervisor.setFirstmateHooks({
+      notifyOp: (wake, origin, ref) => {
+        h.inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref);
+      },
+      retryConverse: vi.fn(),
+    });
+    const cardId = h.supervisor.integrationAsks.askIntegrationForFirstmate(
+      tabs("ia-fm-tabs", "firstmate"),
+    );
+    const row = h.tasks.capture.openCardTaskFor(cardId);
+    const card = h.supervisor.cards.get(cardId);
+    const allow = card?.actions.find((action) => action.label === "Allow once");
+
+    h.supervisor.cardActions.act(
+      cardId,
+      allow?.id ?? "",
+      "chrome",
+      { answers: [] },
+      { id: "gesture-0001", offerId: card?.offerId },
+    );
+    await tick();
+    await tick();
+
+    expect(h.tasks.get(row?.id ?? "")?.delivery?.writeAsks?.[0]?.outcome).toEqual({
+      kind: "unknown",
+      why: `the record could not be read. ${RAN_REDACTED}`,
+    });
+    const wakes = h.inbox
+      .allFor(FIRSTMATE_RECIPIENT)
+      .map((wake) => renderWake(wake))
+      .filter((text) => text.includes("ia-fm-tabs"));
+    expect(wakes).toHaveLength(1);
+    expect(wakes[0]).toContain(RAN_REDACTED);
+    expect(wakes[0]).not.toContain(KEY);
+  });
+
+  it("names what ran, redacted, when the connection was replaced while the question waited", async () => {
+    const standing = new Set(["google#1"]);
+    const { h, outcome } = await waitingTask(vi.fn(), standing);
+
+    standing.delete("google#1");
+    standing.add("google#2");
+    h.supervisor.integrationAsks.withdrawReplaced();
+    await tick();
+
+    expect(outcome()).toEqual({
+      kind: "refused",
+      why: `Google was removed or replaced since it was asked; ask again. ${RAN_REDACTED}`,
+    });
+  });
+
+  it("names what ran, redacted, for a click a stop left untold, and in an outcome an earlier build recorded", async () => {
+    const { h, taskId, ask } = await waitingTask();
+    const earlier: IntegrationAsk = { ...tabs("ia-earlier"), at: 3 };
+    h.tasks.delivery.keepWriteAsk(taskId, earlier);
+    // The click took both, then the app stopped before anyone heard; an earlier
+    // build had recorded one outcome with the receipt as the place wrote it.
+    h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
+    h.tasks.delivery.takeWriteAsk(taskId, earlier.id, ask.id);
+    h.tasks.delivery.recordWriteAskOutcome(taskId, earlier.id, {
+      kind: "refused",
+      why: `The captain chose Not now. Nothing ran. ${RAN}`,
+      declined: true,
+    });
+
+    const crewmate = fakeCrewmate();
+    const restarted = reboot(
+      { paths: h.paths, db: h.db, workspace: h.workspace },
+      async () => crewmate,
+      {
+        sendTakenIntegrationAsk: vi.fn(),
+        integrations: integrations(),
+      },
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await tick();
+    await tick();
+
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((kept) => kept.id === ask.id)?.outcome,
+    ).toEqual({
+      kind: "unknown",
+      why: `The app stopped part way through that click, so this may or may not have run. ${RAN_REDACTED}`,
+    });
+    const told = [
+      ...crewmate.promptCalls,
+      ...crewmate.steer.mock.calls.map(([text]) => String(text)),
+    ].join("\n");
+    expect(told).toContain(`may or may not have run. ${RAN_REDACTED}`);
+    expect(told).toContain(`Nothing ran. ${RAN_REDACTED}`);
+    expect(told).not.toContain(KEY);
+    await restarted.disposeAll();
+  });
+});

@@ -1082,6 +1082,8 @@ export type CrewSupervisorOptions = {
     ) => IntegrationRule | undefined;
     /** Every connection reference still kept (`IntegrationsService.standing`). */
     standing?: { refs: () => ReadonlySet<string> };
+    /** Text with every key a connection holds now replaced (`IntegrationsService.redact`). */
+    redact?: (text: string) => string;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

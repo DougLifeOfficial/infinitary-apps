@@ -220,7 +220,8 @@ export function keepConfirm(
  * The place asked again about a call the captain answered: the same call
  * is kept as a new ask with the new question, on a new card. It answers why
  * the answered ask ran nothing, for that ask's outcome, and the new ask
- * once it is kept.
+ * once it is kept. `redact` replaces the keys the connections hold now
+ * (`IntegrationsService.redact`).
  */
 export function confirmAgain(
   asks: IntegrationAskStore | undefined,
@@ -228,6 +229,7 @@ export function confirmAgain(
   answered: IntegrationAsk,
   confirm: IntegrationConfirm,
   now: number,
+  redact: (text: string) => string,
 ): { why: string; confirming?: string } {
   const {
     scope: _scope,
@@ -238,8 +240,10 @@ export function confirmAgain(
     outcome: _outcome,
     ...asked
   } = answered;
-  // A question asked again on a retry that reused the earlier changes still names them.
-  const ran = confirm.ran ?? answered.confirm?.ran;
+  // A question asked again on a retry that reused the earlier changes still names them,
+  // redacted again: a question kept before receipts were redacted holds the place's words.
+  const earlier = confirm.ran ?? answered.confirm?.ran;
+  const ran = earlier && redact(earlier);
   // A place's question again about a call the app never asked about is still one.
   const unasked = answered.confirm?.unasked;
   const again: IntegrationAsk = {
@@ -261,12 +265,33 @@ export function confirmAgain(
 /**
  * An outcome of a question the place asked partway through an action
  * (`IntegrationConfirm.ran`): a refusal or an unknown outcome also names what
- * already ran, so a question that never runs still tells the crew.
+ * already ran, so a question that never runs still tells the crew. The
+ * receipt is redacted as it joins (`redact`, the keys the connections hold
+ * now), since a question kept before receipts were redacted holds the
+ * place's words as they came.
  */
-export function withRan(ask: WriteAsk, outcome: WriteAskOutcome): WriteAskOutcome {
+export function withRan(
+  ask: WriteAsk,
+  outcome: WriteAskOutcome,
+  redact: (text: string) => string,
+): WriteAskOutcome {
   const ran = ask.kind === "integration" ? ask.confirm?.ran : undefined;
   if (!ran || (outcome.kind !== "refused" && outcome.kind !== "unknown")) return outcome;
-  return { ...outcome, why: `${outcome.why.replace(/\.?$/, ".")} ${ran}` };
+  return { ...outcome, why: `${outcome.why.replace(/\.?$/, ".")} ${redact(ran)}` };
+}
+
+/**
+ * An outcome kept for such a question, told again after a stop: one a build
+ * before receipts were redacted recorded holds the receipt as the place
+ * wrote it, so its words are redacted once more.
+ */
+export function keptWithRan(
+  ask: WriteAsk,
+  outcome: WriteAskOutcome,
+  redact: (text: string) => string,
+): WriteAskOutcome {
+  if (ask.kind !== "integration" || !ask.confirm?.ran || !("why" in outcome)) return outcome;
+  return { ...outcome, why: redact(outcome.why) };
 }
 
 /**

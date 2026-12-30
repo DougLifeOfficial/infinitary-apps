@@ -12,6 +12,7 @@ import {
   allowIntegrationReads,
   askChanges,
 } from "../../../../../tests/helpers/integrationApprovals";
+import { REDACTED } from "../../secrets";
 import { GOOGLE_SCOPES } from "./client";
 
 /**
@@ -588,6 +589,39 @@ describe("Google's questions inside a Docs or Sheets action", () => {
       `Google Drive create_file (id ${file})`,
     );
     expect(titled(world, "Lens rental")).toHaveLength(1);
+  });
+
+  // From a review finding: a question an earlier build kept holds Google's
+  // words verbatim, so the live access key can sit in its receipt, and what
+  // the host tells of it passes the binding's redactor. The receipt here is
+  // synthetic.
+  it("names the made spreadsheet with the access key replaced when Not now answers a question an earlier build kept", async () => {
+    const world = await signedIn();
+    const { question, file } = await askedAfterTheFile(world);
+    const key = world.google.seen.findLast((seen) => seen.authorization)?.authorization;
+    const access = key?.replace(/^Bearer /, "") ?? "";
+    expect(access).not.toBe("");
+    const kept = world.tasks.get("task-1")?.delivery?.writeAsks?.find((ask) => ask.id === question);
+    if (kept?.kind !== "integration" || !kept.confirm) throw new Error("Sheets' question is kept");
+    const older = {
+      ...kept,
+      id: "iaolderquest1",
+      confirm: {
+        ...kept.confirm,
+        ran: `Before Google asked, this action already ran Google Drive create_file (id ${file}) under ${access}, which no answer undoes.`,
+      },
+    };
+    world.tasks.delivery.keepWriteAsk("task-1", older);
+
+    const declined = await world.integrations.sendAsk("task-1", older.id, "deny");
+
+    const said = `Google Drive create_file (id ${file}) under ${REDACTED}, which no answer undoes.`;
+    expect(declined.outcome.kind === "refused" && declined.outcome.why).toContain(said);
+    const recorded = world.tasks
+      .get("task-1")
+      ?.delivery?.writeAsks?.find((ask) => ask.id === older.id)?.outcome;
+    expect(recorded).toEqual(declined.outcome);
+    expect(JSON.stringify(recorded)).not.toContain(access);
   });
 
   // The app quits or the sign-in goes between Google's question and the click:

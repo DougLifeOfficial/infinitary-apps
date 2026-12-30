@@ -785,7 +785,7 @@ export class IntegrationsService {
     }
     const ask = taken.ask;
     const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
-      if (!told) outcome = withRan(ask, outcome);
+      if (!told) outcome = withRan(ask, outcome, this.redact);
       asks?.record(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
@@ -930,11 +930,8 @@ export class IntegrationsService {
     if (answer.confirm) {
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.
-      const sent = done(
-        { kind: "refused", ...confirmAgain(this.options.asks, taskId, ask, answer.confirm, now) },
-        undefined,
-        true,
-      );
+      const again = confirmAgain(this.options.asks, taskId, ask, answer.confirm, now, this.redact);
+      const sent = done({ kind: "refused", ...again }, undefined, true);
       return allowance ? { ...sent, allowance } : sent;
     }
     const sent = unknown
@@ -959,9 +956,8 @@ export class IntegrationsService {
   }
 
   /** Text with every key a kind holds in memory replaced, for whatever leaves the service. */
-  private redact(text: string): string {
-    return this.options.bindings.reduce((out, binding) => binding.redact?.(out) ?? out, text);
-  }
+  readonly redact = (text: string): string =>
+    this.options.bindings.reduce((out, binding) => binding.redact?.(out) ?? out, text);
 
   private redacted(answer: IntegrationAnswer): IntegrationAnswer {
     return { ...answer, text: this.redact(answer.text) };
@@ -1020,7 +1016,7 @@ export class IntegrationsService {
       // The place's question: nothing ran, and its words go to the captain
       // alone, kept in the ask until an answer read now would go.
       if (called.confirm) {
-        const { message, question } = called.confirm;
+        const { message, question, ran } = called.confirm;
         const kept = (words: string) =>
           keptLabel ? fenced(redact(words), this.fence(keptLabel, caller, false)) : redact(words);
         return {
@@ -1030,6 +1026,7 @@ export class IntegrationsService {
               ...called.confirm,
               message: kept(message),
               ...(question === undefined ? {} : { question: kept(question) }),
+              ...(ran === undefined ? {} : { ran: redact(ran) }),
             },
           },
         };
