@@ -340,7 +340,9 @@ export class ConnectionUseOnGate {
    * saved list of what was there before. All projects adds the row to that
    * list while its entry still refuses it, then drops the entry: a failure
    * of the second write, or an interruption between, leaves it refused as
-   * unchosen on both readers and the save failed.
+   * unchosen on both readers and the save failed. `configure` calls it after
+   * its other settings are written, so a failure of those never reports a
+   * failed save of a choice that took.
    */
   save(row: Row, projects: readonly string[] | null): void {
     if (!integrationTakesUseOn(row.binding.kind))

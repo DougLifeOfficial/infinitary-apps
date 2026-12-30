@@ -1577,7 +1577,6 @@ Do not repeat this call; read ${name} to check what happened first.`
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);
-    // Last, so a write of the other settings that fails never reports a failed save of a choice that took.
     if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
     const view = this.changed();
     // Only once the switch is saved, since a redrawn question reads it (`actionRule`).
