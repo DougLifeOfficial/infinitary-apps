@@ -712,11 +712,12 @@ describe("Google's questions inside a Docs or Sheets action", () => {
 
     expect(kept?.kind === "integration" && kept.confirm?.ran).toBe(ran(REDACTED));
     expect(redactKept(ran(key))).toBe(ran(REDACTED));
-    const clipped = `${ran(key).slice(0, ran(key).indexOf(key) + key.length)}…`;
-    expect(redactKept(clipped)).toBe(
-      `Before Google asked, this action already ran Google Drive create_file (id 1nEw(a), B(${REDACTED}…`,
-    );
     const quote = `Name the sheet Lens rentals 2027. ${ran(key)}`;
+    expect(redactQuote(quote)).toBe(`Name the sheet Lens rentals 2027. ${ran(REDACTED)}`);
+    const clipped = `${quote.slice(0, quote.indexOf(key) + key.length)}…`;
+    expect(redactQuote(clipped)).toBe(
+      `Name the sheet Lens rentals 2027. Before Google asked, this action already ran Google Drive create_file (id 1nEw(a), B(${REDACTED}…`,
+    );
     const cut = capWithOverflow(quote, SET_ASIDE_TAG, {
       limit: quote.indexOf(key) + key.length,
       measure: true,
