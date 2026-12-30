@@ -21,6 +21,6 @@ is `{}` or cannot be read names none,
 and every connection keeps the choice its entry says;
 a damaged list therefore protects nothing for a connection whose entry was never written.
 A build that has Use on but not this part reads `use-on.json` alone and ignores this file,
-so it reads a connection with no entry as All projects until the entry is written, and for good if it never can be;
-the entry the add writes right after the connection is saved is the one it reads,
+so it reads a connection with no entry as All projects;
+the add writes the entry before the provider saves the connection, so only a connection an older build or an interrupted add left without one reads that way,
 and a build before Use on reads neither file.

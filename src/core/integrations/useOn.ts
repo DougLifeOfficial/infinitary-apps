@@ -243,10 +243,11 @@ export class ConnectionUseOnGate {
   }
 
   /**
-   * A row that came in under an add and has no entry saved is taken back
-   * out, and the add fails saying so. Only the door's own rows are taken back:
-   * an overlapping door's unfinished row is left to that door. A row that cannot be taken
-   * out stays saved, and stays refused as unchosen through a restart only
+   * Takes back only a row this door reserved that the readable list still
+   * omits and that has no entry: the entry is written before the provider saves, so this is a
+   * row whose entry was lost, and an All projects the captain saved meanwhile stands. An
+   * overlapping door's unfinished row is left to that door. A row that cannot be taken
+   * out stays saved and stays refused as unchosen, through a restart only
    * while the saved list (`awaiting`) can still be read, until the captain chooses.
    */
   private async discardUnwritten(own: { ids: ReadonlySet<string> }): Promise<void> {

@@ -501,6 +501,44 @@ describe("Use on for a connection", () => {
     expect(service.view().integrations.map((entry) => entry.name)).not.toContain("Failed notes");
   });
 
+  it("saves the denial before a fresh bot's row when its token comes through the Secrets field, and leaves none when the add fails", async () => {
+    const { root, notes, service, row } = setup();
+    let seen: unknown;
+    let fail = false;
+    notes.keyField = {
+      id: "notes",
+      takes: "a token",
+      target: async () => ({
+        name: "Notes",
+        field: "Token",
+        sentTo: [],
+        adds: true,
+        replaces: false,
+        at: () => null,
+        give: async (_key, claim) => {
+          claim("mcp-notes-3");
+          seen = JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"));
+          if (fail) throw new Error("the service refused the token");
+          notes.names.push("Fresh bot");
+        },
+      }),
+      holding: () => [],
+    } as unknown as typeof notes.keyField;
+    const place = service.keyHandOver.places().find((entry) => entry.id === "notes");
+    const give = async () => {
+      const target = await place?.find({ with: {} }, { kind: "firstmate" });
+      if (!target || "refused" in target) throw new Error("no target");
+      await target.give({ value: Buffer.from("t"), keep: () => "" } as never);
+    };
+    await give();
+    expect(seen).toEqual({ "mcp-notes-3": [UNCHOSEN_PROJECT] });
+    expect(row("Fresh bot").useOnUnchosen).toBe(true);
+    notes.names.pop();
+    fail = true;
+    await expect(give()).rejects.toThrow("the service refused the token");
+    expect(new IntegrationSettingsStore(root).readUseOn()?.["mcp-notes-3"]).toBeUndefined();
+  });
+
   it("keeps a first choice the captain saved while its add is still running, and a late removal of an old row never erases a replacement's denial", async () => {
     const { root, notes, service, row } = setup();
     let release = () => {};

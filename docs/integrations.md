@@ -146,10 +146,8 @@ A picker that sends only Use on writes nothing else, and a patch that sends more
 A choice that saved is never reported failed because another setting sent with it could not be saved.
 While `use-on.json` cannot be read, such a row is unchosen and the first mate cannot choose for it; the next save of another row writes it unchosen, not unread.
 A list that cannot be read is treated as no list, so a connection saved before an add keeps the choice it had, and a row added while it is unreadable keeps only the `unchosen` entry.
-If that entry could not be written and the row could not be taken back out,
-nothing but the list says the row is new,
-and an unreadable list then leaves it as any saved connection:
-this is a case where a new row can read as All projects on this build.
+If that entry cannot be written, the add stops before the provider saves anything.
+A row an older build or an interruption left without an entry, whose list is also lost or unreadable, reads as All projects on this build.
 The list names connection ids, not row instances, so a readable list protects only the exact row it left out: a replacement that reuses a listed id reads as established.
 A version with Use on but without this part ignores the list and reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`),
 so it serves nothing on that row while the entry stands.
