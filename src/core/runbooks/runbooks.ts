@@ -23,7 +23,6 @@ import {
   PolicyLocked,
   type PolicyLocks,
 } from "@shared/managedPolicy";
-import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import { type RunbookRule, runbookRuleId } from "@shared/runbookRules";
 import { runbookName } from "@shared/runbookWords";
 import {
@@ -385,6 +384,25 @@ export class Runbooks {
     this.personalMade();
     this.changed();
   }
+  /**
+   * The ids a project's persona writer holds: a personal folder named for its id whose manifest is the writer's own and carries no rules, empty state included.
+   * A look-alike runbook with no such folder holds nothing, and a folder named for another id holds nothing.
+   */
+  personaStoreIds(): string[] {
+    const ids: string[] = [];
+    for (const dir of this.personalFolders()) {
+      try {
+        if (
+          ReviewPersonas.owns(checkRunbookFiles(dir)) &&
+          checkRunbookFiles(dir).id === basename(dir)
+        )
+          ids.push(basename(dir));
+      } catch {
+        // An unreadable folder holds nothing.
+      }
+    }
+    return ids;
+  }
   /** The folder of the runbook the list admits under `id` after a fresh read, or none: the one identity decision every reader and the review personas' writer share. */
   holderOf(id: string): string | undefined {
     return this.scan().entries.find((entry) => entry.manifest.id === id)?.dir;
@@ -452,16 +470,7 @@ export class Runbooks {
       ...installed.map((dir) => ({ dir, source: "installed" as const })),
       ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
     ];
-    // A persona store holds its id only while its own folder is there, so a book that merely looks like one is left alone.
-    const personaStores = new Set<string>();
-    for (const { dir, source } of folders) {
-      if (source !== "personal" || !isReviewPersonaRunbookId(basename(dir))) continue;
-      try {
-        if (ReviewPersonas.owns(checkRunbookFiles(dir))) personaStores.add(basename(dir));
-      } catch {
-        // An unreadable folder holds nothing.
-      }
-    }
+    const personaStores = new Set(this.personaStoreIds());
     for (const { dir, source } of folders) {
       try {
         const { rules, ...manifest } = checkRunbookFiles(

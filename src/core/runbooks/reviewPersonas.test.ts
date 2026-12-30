@@ -600,6 +600,20 @@ describe("review personas", () => {
     expect(readdirSync(other)).toEqual(["runbook.json"]);
   });
 
+  it("names a persona store by its own folder, empty state included, and not a persona manifest in a folder named for another id", async () => {
+    const { personal, books, personas } = setup();
+    const id = ReviewPersonas.runbookId("shop-repo");
+    expect(books.personaStoreIds()).toEqual([]);
+    const only = (await personas.save("shop-repo", payments)).personas[0] as ReviewPersona;
+    expect(books.personaStoreIds()).toEqual([id]);
+    await personas.delete("shop-repo", only.id);
+    expect(books.personaStoreIds()).toEqual([id]);
+    const copy = join(personal, "a-copy");
+    mkdirSync(copy);
+    writeFileSync(join(copy, "runbook.json"), readFileSync(join(personal, id, "runbook.json")));
+    expect(books.personaStoreIds()).toEqual([id]);
+  });
+
   it("admits a folder that has the empty persona manifest and rules of its own, and serves the rule", () => {
     const { personal, books } = setup();
     const id = ReviewPersonas.runbookId("shop-repo");

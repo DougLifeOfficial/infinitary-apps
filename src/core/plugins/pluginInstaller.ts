@@ -754,8 +754,11 @@ export class PluginInstaller {
         // The record key, the folder and the manifest name one runbook, and the writer's ids stay its own through the click.
         const stagedId = checkRunbookFiles(stagedDir).id;
         if (stagedId !== id) throw new Error("its files now name another runbook.");
-        // A personal runbook of this id (a project's persona store included) would be shadowed by the added one.
-        if (this.options.runbooks?.list().some((b) => b.id === stagedId && b.source === "personal"))
+        // A personal runbook of this id, or a persona store holding it hidden, would be shadowed by the added one.
+        if (
+          this.options.runbooks?.list().some((b) => b.id === stagedId && b.source === "personal") ||
+          this.options.runbooks?.personaStoreIds().includes(stagedId)
+        )
           throw new Error("that name is already taken.");
       } catch (error) {
         await this.runDecline(id);

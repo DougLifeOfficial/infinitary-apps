@@ -20,6 +20,7 @@ import {
 } from "../personal/compiler";
 import { errorText } from "../personal/errorText";
 import { extensionSources } from "../personal/liveWorkspace";
+import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { checkRunbookFiles, RunbookFileError } from "../runbooks/runbookFiles";
 import type { ConsentPanel } from "./consentWords";
 import { lintPanelSources } from "./pluginLint";
@@ -140,6 +141,13 @@ async function checkRunbookTree(
   try {
     const manifest = checkRunbookFiles(dir);
     const id = manifest.id;
+    // A project's persona storage is the app's own and has nothing to add or share.
+    if (ReviewPersonas.owns(manifest))
+      return {
+        refusal: "it is a project's review persona storage, which the app keeps itself.",
+        file: "runbook.json",
+        fix: "Edit personas in Settings, Projects.",
+      };
     const isBuiltin = (name: string) => options.builtins().some((book) => book.id === name);
     if (!isInstallableId(id) || isBuiltin(id) || (await options.reservedIds()).includes(id))
       return {
