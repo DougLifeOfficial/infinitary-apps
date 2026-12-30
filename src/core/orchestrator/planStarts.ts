@@ -216,22 +216,34 @@ export function checkPlanDeclaration(
 
 /**
  * Each started part's declared connections, given before the sweep starts the
- * part. A refusal (a connection not limited to tasks given it, one Use on
- * keeps out) leaves that one out and is named for the first mate, never a
- * reason to hold the plan.
+ * part, and only where the captain's kept choice of a button that does not
+ * decline approved the plan (`approved`): an acknowledgement, a deferral or an
+ * answer by the app is no approval of what the plan declares. A refusal (a
+ * connection not limited to tasks given it, one Use on keeps out, or a host
+ * with no way to give) leaves that one out and is named for the first mate,
+ * never a reason to hold the plan.
  */
 export function giveDeclared(
   host: PlanStartHost,
   planId: string,
   filed: StartedPlan["filed"],
+  approved: boolean,
 ): string[] {
   const chain = host.options.tasks.get(planId)?.delivery?.requiredActionOffer?.chain;
   const refused: string[] = [];
   for (const entry of filed) {
     if (entry.kind !== "part") continue;
     for (const declared of chain?.parts.find((part) => part.id === entry.id)?.connections ?? []) {
+      const reach = host.options.integrations?.reach;
+      if (!approved || !reach) {
+        refused.push(
+          // i18n-exempt: a tool answer served to the first mate, not shown to a person
+          `${entry.id}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button was not kept"}. Give it from the task's brief if the work needs it.`,
+        );
+        continue;
+      }
       try {
-        host.options.integrations?.reach?.give({
+        reach.give({
           taskId: entry.task.id,
           connection: declared.connection,
           actions: declared.actions,
@@ -324,7 +336,7 @@ export function startApprovedPlan(
       : [],
   );
   host.intake.announcePlanned(parts.map((part) => host.options.tasks.get(part.id) ?? part));
-  const reachRefused = giveDeclared(host, planId, started.filed);
+  const reachRefused = giveDeclared(host, planId, started.filed, origin !== undefined);
   // A plan of steps alone still needs its saved build, so only parts take its place.
   const replaced = parts.length
     ? open.filter((task) => host.pendingStarts.has(task.id) && giveWay(host, task, parts))

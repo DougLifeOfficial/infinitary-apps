@@ -43,6 +43,7 @@ describe("a plan part's declared connections", () => {
       ),
       "plan-1",
       filed,
+      true,
     );
     expect(refused).toEqual([]);
     expect(gave).toEqual([
@@ -77,6 +78,7 @@ describe("a plan part's declared connections", () => {
       ),
       "plan-1",
       filed,
+      true,
     );
     expect(refused).toEqual(["docs: Calendar is not limited to tasks given it."]);
     expect(gave).toEqual(["Work notes"]);
