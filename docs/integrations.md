@@ -124,9 +124,9 @@ The door then marks each row that appeared while it ran,
 once each,
 with the `unchosen` entry,
 before the first view that shows the row is pushed,
-and drops the list once no row is owed an entry:
-a row that has its entry,
-has a saved choice or has gone needs none.
+and drops the list once no connection waits for its first choice:
+a row waits until the captain saves its choice or it is gone,
+whether or not it has its entry.
 A panel's offer is never marked.
 A provider names a new row's id before it first saves the row (MCP and Discord through the add's `claim`, a Google sign-in or alternate-account Add as it begins),
 and the door saves that row's `unchosen` entry then, before the row exists.

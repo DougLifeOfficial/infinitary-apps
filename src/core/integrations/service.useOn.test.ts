@@ -555,6 +555,18 @@ describe("Use on for a connection", () => {
     expect(row("Notes")).toMatchObject({ useOnUnread: true });
   });
 
+  it("keeps the first of two connections added before any choice unchosen when the scope file cannot be read", async () => {
+    const { root, service, row, addNew } = setup();
+    await addNew("First fresh");
+    await addNew("Second fresh");
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    for (const name of ["First fresh", "Second fresh"]) {
+      expect(row(name)).toMatchObject({ useOnUnchosen: true });
+      expect(() => service.useOn.refuseUnchosen(row(name).id)).toThrow();
+    }
+    expect(row("Notes")).toMatchObject({ useOnUnread: true });
+  });
+
   it("drops the saved list once every first choice is made, All projects included", async () => {
     const { root, service, row, addNew } = setup();
     await addNew("Fresh notes");

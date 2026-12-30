@@ -215,10 +215,11 @@ export class ConnectionUseOnGate {
 
   /**
    * Rows that came in under an add and have no entry, or a recovered `unread`
-   * one, in a readable record get the unchosen one, and the list of what was there before is dropped
-   * once nothing is owed. Where the record cannot take the entry the list
-   * stays, and with it the row's refusal. `strict` throws on that, so a new
-   * add does not start over a row still owed.
+   * one, in a readable record get the unchosen one. The list of what was
+   * there before stays until every such row has the captain's first choice,
+   * and goes then; where the record cannot take an entry it stays too, and
+   * with it the row's refusal. `strict` throws on that, so a new add does
+   * not start over a row still owed.
    */
   private settle(strict: boolean): void {
     try {
