@@ -128,6 +128,11 @@ export type IntegrationActionSpec = {
   warns?: (input: unknown) => IntegrationAsk["warns"];
 };
 
+/** Words an earlier run kept, through a kind's `redactKept`, or its `redact` when it has none. */
+export function keptRedacted(binding: IntegrationBinding, text: string): string {
+  return binding.redactKept ? binding.redactKept(text) : (binding.redact?.(text) ?? text);
+}
+
 /**
  * The input names an action's schema requires at its top level, for the
  * integrations list beside each action's rule: a caller that never opened
@@ -507,6 +512,13 @@ export type IntegrationBinding = {
    * never reaches the kind's code at all.
    */
   redact?: (text: string) => string;
+  /**
+   * `redact` for words an earlier run kept, such as a place's receipt or an
+   * outcome told again: a key the kind no longer holds in memory, renewed
+   * since or from before a restart, is replaced too, known by its shape.
+   * Never used on an answer, where text of that shape may be anyone's words.
+   */
+  redactKept?: (text: string) => string;
   /**
    * Its answers and event summaries carry words anyone can write, such as
    * a message or an invitation: the label they reach every agent under,

@@ -99,10 +99,9 @@ export { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 export const GOOGLE_OTHER_ACCOUNT_WAIT_MS = 10 * 60_000;
 
 /**
- * Google's access keys, which begin `ya29.`. Words an earlier run kept, such
- * as a place's receipt, can hold a key no longer in memory, renewed since or
- * from before a restart, so a key of this shape is replaced as well as the
- * keys in memory. A period after the key is left: it ends the sentence.
+ * Google's access keys, which begin `ya29.`, as `redactKept` knows them in
+ * words an earlier run kept. A period after the key is left: it ends the
+ * sentence.
  */
 const ACCESS_KEY = /ya29\.[\w-]+(?:\.[\w-]+)*/g;
 
@@ -474,6 +473,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     await options.keys.forgetHidden(other.key);
     options.changed();
   };
+  const redact = (text: string) => {
+    let out = text;
+    for (const account of accounts.values()) out = account.redact(out);
+    const token = held?.other.issued.accessToken;
+    return token ? out.split(token).join(REDACTED) : out;
+  };
 
   return {
     /**
@@ -555,12 +560,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         void account.close();
       }
     },
-    redact: (text) => {
-      let out = text;
-      for (const account of accounts.values()) out = account.redact(out);
-      const token = held?.other.issued.accessToken;
-      return (token ? out.split(token).join(REDACTED) : out).replace(ACCESS_KEY, REDACTED);
-    },
+    redact,
+    redactKept: (text) => redact(text).replace(ACCESS_KEY, REDACTED),
     call: (id, action, input, caller, confirmed) => byId(id).call(action, input, caller, confirmed),
     look: (id, event, cursor, filter) => byId(id).look(event, cursor, filter),
     close: async () => {

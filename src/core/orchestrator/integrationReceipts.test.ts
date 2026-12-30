@@ -9,7 +9,9 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
-import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
+import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
+import type { WriteAnswered } from "./deliveryWakes";
+import { writeAnsweredOnce } from "./integrationAsks";
 import { renderWake } from "./wakes";
 
 fakeCrewTimersEachTest();
@@ -20,9 +22,10 @@ fakeCrewTimersEachTest();
  * connection holds can be among them. These cases hold the host's own joins
  * of a saved receipt to the integrations' redactor - a card's Not now, a
  * send that throws after the click, a connection replaced while the
- * question waited and a click a stop left untold - in the recorded outcome
- * and the wake. The receipts are synthetic; the redactor stand-in replaces
- * their one kept key, as the service's does.
+ * question waited, a click a stop left untold and a wake an earlier build
+ * queued - in the recorded outcome and the wake. The receipts are
+ * synthetic; the redactor stand-in replaces their one kept key, as the
+ * service's does.
  */
 
 const KEY = "ya29.synthetic-kept-key";
@@ -58,7 +61,7 @@ const tabs = (id: string, by?: "firstmate"): IntegrationAsk => ({
 const integrations = (standing: Set<string> = new Set(["google#1"])) => ({
   forTask: () => ({}) as never,
   standing: { refs: () => standing },
-  redact: (text: string) => text.split(KEY).join(MARK),
+  redactKept: (text: string) => text.split(KEY).join(MARK),
 });
 
 /** A task whose crewmate waits on the question's card, and what that crewmate has heard. */
@@ -249,6 +252,76 @@ describe("a saved receipt the host tells again keeps no key", () => {
     expect(told).toContain(`Nothing ran. ${RAN_REDACTED}`);
     expect(told).toContain(`(ask ia-again). ${RAN_REDACTED} The rest has not run`);
     expect(told).not.toContain(KEY);
+    await restarted.disposeAll();
+  });
+
+  it("names what ran, redacted, in write-answered wakes an earlier build queued that no lane served", async () => {
+    const { h, taskId, ask } = await waitingTask();
+    const earlier: IntegrationAsk = { ...tabs("ia-earlier"), at: 3 };
+    h.tasks.delivery.keepWriteAsk(taskId, earlier);
+    const cardId = h.supervisor.integrationAsks.askIntegrationForFirstmate(
+      tabs("ia-fm-tabs", "firstmate"),
+    );
+    const row = h.tasks.capture.openCardTaskFor(cardId)?.id ?? "";
+    await h.supervisor.disposeAll();
+    // An earlier build's click: its outcomes recorded, the press told and one
+    // wake queued on each lane with the receipt as the place wrote it, then
+    // the app stopped before either lane served them.
+    const notNow = `The captain chose Not now. Nothing ran. ${RAN}`;
+    const cut = `The app stopped part way through that click, so this may or may not have run. ${RAN}`;
+    h.tasks.delivery.takeWriteAsk(taskId, ask.id, ask.id);
+    h.tasks.delivery.takeWriteAsk(taskId, earlier.id, ask.id);
+    h.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, { kind: "refused", why: notNow });
+    h.tasks.delivery.recordWriteAskOutcome(taskId, earlier.id, { kind: "unknown", why: cut });
+    h.tasks.delivery.pressTold(taskId, ask.id);
+    const said = { call: "create_spreadsheet", place: "Google" };
+    const queued: WriteAnswered = {
+      kind: "write-answered",
+      ask: ask.id,
+      ...said,
+      outcome: "refused",
+      why: notNow,
+      also: [{ ask: earlier.id, ...said, outcome: "unknown", why: cut }],
+    };
+    const earlierInbox = new InboxStore(h.db);
+    earlierInbox.enqueueSteerOnce(taskId, { facts: queued, once: writeAnsweredOnce(ask.id) });
+    const fm: WriteAnswered = {
+      kind: "write-answered",
+      to: "firstmate",
+      ask: "ia-fm-tabs",
+      ...said,
+      outcome: "unknown",
+      why: cut,
+    };
+    earlierInbox.enqueueWake(
+      FIRSTMATE_RECIPIENT,
+      { facts: fm, once: writeAnsweredOnce("ia-fm-tabs") },
+      "agent",
+      row,
+    );
+
+    const crewmate = fakeCrewmate();
+    const restarted = reboot(
+      { paths: h.paths, db: h.db, workspace: h.workspace },
+      async () => crewmate,
+      { sendTakenIntegrationAsk: vi.fn(), integrations: integrations() },
+    );
+    restarted.setFirstmateHooks({ notifyOp: vi.fn(), retryConverse: vi.fn() });
+    await restarted.watch.sweepInbox(Date.now());
+    await tick();
+
+    const told = [
+      ...crewmate.promptCalls,
+      ...crewmate.steer.mock.calls.map(([text]) => String(text)),
+    ].join("\n");
+    expect(told).toContain(`Nothing ran. ${RAN_REDACTED}`);
+    expect(told).toContain(`may or may not have run. ${RAN_REDACTED}`);
+    expect(told.split(`ask ${ask.id} (create_spreadsheet)`)).toHaveLength(2);
+    expect(told).not.toContain(KEY);
+    // The first mate's lane is not run here; it serves each row as renderWake words it.
+    const firstmate = earlierInbox.allFor(FIRSTMATE_RECIPIENT).map((wake) => renderWake(wake));
+    expect(firstmate.filter((text) => text.includes(RAN_REDACTED))).toHaveLength(1);
+    expect(firstmate.join("\n")).not.toContain(KEY);
     await restarted.disposeAll();
   });
 });

@@ -220,8 +220,8 @@ export function keepConfirm(
  * The place asked again about a call the captain answered: the same call
  * is kept as a new ask with the new question, on a new card. It answers why
  * the answered ask ran nothing, for that ask's outcome, and the new ask
- * once it is kept. `redact` replaces the keys the connections hold now
- * (`IntegrationsService.redact`).
+ * once it is kept. `redact` replaces the keys in the receipt it carries
+ * (`IntegrationsService.redactKept`).
  */
 export function confirmAgain(
   asks: IntegrationAskStore | undefined,
@@ -266,9 +266,9 @@ export function confirmAgain(
  * An outcome of a question the place asked partway through an action
  * (`IntegrationConfirm.ran`): a refusal or an unknown outcome also names what
  * already ran, so a question that never runs still tells the crew. The
- * receipt is redacted as it joins (`redact`, the keys the connections hold
- * now), since a question kept before receipts were redacted holds the
- * place's words as they came.
+ * receipt is redacted as it joins (`redact`, `IntegrationsService.redactKept`),
+ * since a question kept before receipts were redacted holds the place's
+ * words as they came.
  */
 export function withRan(
   ask: WriteAsk,

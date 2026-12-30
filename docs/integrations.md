@@ -496,10 +496,12 @@ Settings -> Secrets lists the key as kept for a sign-in made here, with Manage i
 The integration's actions keep their own approvals ("The rules").
 A run without Secrets, such as a computer with no system secret store, keeps no key, so a kind that needs one cannot sign in there.
 A key the binding holds in memory, such as an access key, is replaced by "[a kept key]" in every answer and refusal that leaves the service (`IntegrationBinding.redact`), so a place that echoes it back cannot pass it to a caller.
-A place's words on what already ran before it asked (`IntegrationConfirm.ran`) are replaced the same way each time the host tells them again.
+A place's words on what already ran before it asked (`IntegrationConfirm.ran`) are told again with only their keys replaced, so what ran stays named.
 That covers the place's next question on the same call, a refused or unknown outcome's why and the wake that carries it (`confirmAgain`, `withRan`).
-Words an earlier version kept can hold a key no longer in memory, so Google also replaces any key shaped like its access keys.
-An integration's refused or unknown outcome told again at start is replaced again, whatever its ask holds (`keptWithRan`).
+These words, and outcomes an earlier version kept, pass `IntegrationBinding.redactKept`: the keys in memory, and for Google any key shaped like its access keys.
+A key renewed since or kept before a restart is no longer in memory, so only its shape finds it; an answer never passes `redactKept`, so its words keep that shape.
+At start, an integration's refused or unknown outcome told again (`keptWithRan`) is replaced again, whatever its ask holds.
+So is the why in a `write-answered` wake an earlier version queued and no lane served yet, in place: the wake keeps its place, its once-name and what ran.
 Removing an integration forgets its key in Secrets.
 No kind takes a key typed into its row except a signed-out Discord row, which takes its bot's new token in a field under it through `inf:integrations:discord` ("Discord"); the older request that set a key, `inf:integrations:secret`, refuses every slot.
 An MCP server's keys move into Secrets too, and its Runs line keeps only references to them ("MCP servers").

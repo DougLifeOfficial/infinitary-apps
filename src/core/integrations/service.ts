@@ -58,6 +58,7 @@ import {
   type IntegrationKeyGiven,
   type IntegrationLook,
   IntegrationOutcomeUnknown,
+  keptRedacted,
   type PanelCaller,
   PlaceError,
   requiredInputs,
@@ -785,7 +786,7 @@ export class IntegrationsService {
     }
     const ask = taken.ask;
     const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
-      if (!told) outcome = withRan(ask, outcome, this.redact);
+      if (!told) outcome = withRan(ask, outcome, this.redactKept);
       asks?.record(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
@@ -930,7 +931,7 @@ export class IntegrationsService {
     if (answer.confirm) {
       const now = (this.options.now ?? Date.now)();
       // confirmAgain's words name what ran, for the answered ask and the new one alike.
-      const again = confirmAgain(this.options.asks, taskId, ask, answer.confirm, now, this.redact);
+      const again = confirmAgain(asks, taskId, ask, answer.confirm, now, this.redactKept);
       const sent = done({ kind: "refused", ...again }, undefined, true);
       return allowance ? { ...sent, allowance } : sent;
     }
@@ -958,6 +959,10 @@ export class IntegrationsService {
   /** Text with every key a kind holds in memory replaced, for whatever leaves the service. */
   readonly redact = (text: string): string =>
     this.options.bindings.reduce((out, binding) => binding.redact?.(out) ?? out, text);
+
+  /** `redact` for words an earlier run kept, such as a receipt told again (`keptRedacted`). */
+  readonly redactKept = (text: string): string =>
+    this.options.bindings.reduce((out, binding) => keptRedacted(binding, out), text);
 
   private redacted(answer: IntegrationAnswer): IntegrationAnswer {
     return { ...answer, text: this.redact(answer.text) };
@@ -1026,7 +1031,7 @@ export class IntegrationsService {
               ...called.confirm,
               message: kept(message),
               ...(question === undefined ? {} : { question: kept(question) }),
-              ...(ran === undefined ? {} : { ran: redact(ran) }),
+              ...(ran === undefined ? {} : { ran: this.redactKept(ran) }),
             },
           },
         };

@@ -624,6 +624,20 @@ describe("Google's questions inside a Docs or Sheets action", () => {
     expect(JSON.stringify(recorded)).not.toContain(access);
   });
 
+  // A value that names Google's key shape in passing, as a guide to its
+  // sign-ins might, is a value like any other: the shape is matched only in
+  // words an earlier run kept, never in an answer.
+  it("reads a cell shaped like a Google access key as the sheet holds it", async () => {
+    const world = await signedIn();
+    const sheet = budget();
+    sheet.tabs?.[0]?.rows.push(["Sample key in the setup guide", "ya29.example"]);
+    world.google.files.set(sheet.id, sheet);
+
+    const read = await call(world, "read_sheet", { id: sheet.id, range: "Costs!A4:B4" });
+
+    expect(parsed(read.text).values).toEqual([["Sample key in the setup guide", "ya29.example"]]);
+  });
+
   // The app quits or the sign-in goes between Google's question and the click:
   // the made file's answer is gone, so the retry makes no second sheet.
   it("makes no second spreadsheet when the app let go of the made one before the click", async () => {

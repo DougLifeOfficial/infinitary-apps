@@ -56,7 +56,10 @@ export class IntegrationAsks {
   constructor(
     private readonly options: CrewSupervisorOptions,
     private readonly host: IntegrationAsksHost,
-  ) {}
+  ) {
+    // The supervisor makes this once at start, before either lane serves a row.
+    this.redactQueued();
+  }
 
   /**
    * The held integration call is presented immediately by its owner, not
@@ -382,8 +385,37 @@ export class IntegrationAsks {
     return refused.flatMap(({ ask }) => (ask.kind === "web" ? [ask] : []));
   }
 
-  /** Text with every key a connection holds now replaced, for a place's receipt told again. */
-  readonly redact = (text: string): string => this.options.integrations?.redact?.(text) ?? text;
+  /** A place's receipt or a kept outcome told again, its keys replaced (`redactKept`). */
+  readonly redactKept = (text: string): string =>
+    this.options.integrations?.redactKept?.(text) ?? text;
+
+  /**
+   * A `write-answered` wake an earlier version queued and no lane served yet
+   * tells an integration's refused or unknown outcome in the words it
+   * recorded, which can hold a receipt as the place wrote it. Each such
+   * outcome's why, in the wake's first row or in `also`, is replaced again
+   * in place (`InboxStore.revise`): the row keeps its id, its place in the
+   * lane and its once-name, and nothing is sent or told again.
+   */
+  private redactQueued(): void {
+    const { inbox, tasks } = this.options;
+    for (const row of inbox.allOfKind("write-answered")) {
+      const { also, ...first } = row.facts;
+      const owner = first.to === "firstmate" ? row.ref : row.recipient;
+      const asks = (owner && tasks.get(owner)?.delivery?.writeAsks) || [];
+      let changed = false;
+      const redacted = <T extends Omit<WriteAnswered, "kind" | "to" | "also">>(one: T): T => {
+        const integration = asks.find((ask) => ask.id === one.ask)?.kind === "integration";
+        if (!integration || one.why === undefined) return one;
+        if (one.outcome !== "refused" && one.outcome !== "unknown") return one;
+        const why = this.redactKept(one.why);
+        changed ||= why !== one.why;
+        return { ...one, why };
+      };
+      const facts = { ...redacted(first), ...(also ? { also: also.map(redacted) } : {}) };
+      if (changed) inbox.revise(row.id, { facts, ...(row.ways ? { ways: row.ways } : {}) });
+    }
+  }
 
   /** The captain's rule now for the action a place's question is about, when its connection is still the one asked. */
   private actionRule(ask: IntegrationAsk): IntegrationRule | undefined {
@@ -446,7 +478,7 @@ export class IntegrationAsks {
         task.id,
         stale.map((ask) => {
           const why = replacedWhy(ask.place);
-          const outcome = withRan(ask, { kind: "refused", why }, this.redact);
+          const outcome = withRan(ask, { kind: "refused", why }, this.redactKept);
           return { askId: ask.id, why: outcome.kind === "refused" ? outcome.why : why };
         }),
       );
@@ -649,7 +681,7 @@ export class IntegrationAsks {
       const sent = await send(rowId, took, choice, id === askId ? pick : undefined).catch(
         (caught: unknown): WriteAskSent => {
           const why = caught instanceof Error ? caught.message : String(caught);
-          const unknown = ask && withRan(ask, { kind: "unknown", why }, this.redact);
+          const unknown = ask && withRan(ask, { kind: "unknown", why }, this.redactKept);
           if (unknown) delivery.recordWriteAskOutcome(rowId, id, unknown);
           return {
             ok: false,

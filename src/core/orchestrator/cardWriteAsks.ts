@@ -125,7 +125,7 @@ export class CardWriteAsks {
         const outcome = withRan(
           ask,
           { kind: "refused", why, declined: true },
-          this.core.integrationAsks.redact,
+          this.core.integrationAsks.redactKept,
         );
         delivery.recordWriteAskOutcome(taskId, id, outcome);
         outcomes.push({
@@ -174,7 +174,7 @@ export class CardWriteAsks {
         const why = caught instanceof Error ? caught.message : String(caught);
         const ask = "ask" in took ? took.ask : undefined;
         const unknown = ask
-          ? withRan(ask, { kind: "unknown", why }, this.core.integrationAsks.redact)
+          ? withRan(ask, { kind: "unknown", why }, this.core.integrationAsks.redactKept)
           : undefined;
         if (ask && unknown) delivery.recordWriteAskOutcome(taskId, id, unknown);
         return {
@@ -300,7 +300,7 @@ export class CardWriteAsks {
   /** What the record says came of a taken ask; one with no outcome kept is unknown from here on. */
   private keptSent(taskId: string, ask: WriteAsk): WriteAskSent {
     const share = "share" in ask ? ask.share : undefined;
-    const { redact } = this.core.integrationAsks;
+    const { redactKept: redact } = this.core.integrationAsks;
     const outcome = ask.outcome
       ? keptWithRan(ask, ask.outcome, redact)
       : withRan(
