@@ -28,3 +28,22 @@ export function splitIntegrations<T extends Pick<IntegrationView, "kind" | "host
   }
   return { codeHosts, connections, inbox };
 }
+
+/**
+ * A home that does not list `canPin` is older than the pin: its rows get no
+ * field and a save carries only Use on, which that home would otherwise refuse
+ * as an unknown `onlyOn`.
+ */
+export function showsPinField(
+  integration: Pick<IntegrationView, "canPin" | "onlyOn">,
+  workComputers: number,
+): boolean {
+  return Boolean(integration.canPin && (workComputers > 0 || integration.onlyOn));
+}
+
+export function pinPatch(
+  integration: Pick<IntegrationView, "canPin">,
+  pending: string | null | undefined,
+): { onlyOn?: string | null } {
+  return pending !== undefined && integration.canPin ? { onlyOn: pending } : {};
+}

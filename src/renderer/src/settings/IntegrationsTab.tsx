@@ -50,7 +50,7 @@ import { InboxDeleteRow, InboxSection } from "./IntegrationInbox";
 import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
-import { splitIntegrations } from "./integrationSplit";
+import { pinPatch, showsPinField, splitIntegrations } from "./integrationSplit";
 import { useWorkComputers } from "./RunsOn";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
@@ -878,9 +878,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                 window.infinitary.integrations
                   .configure(integration.id, {
                     useOn: projects,
-                    ...(pendingPin !== undefined && integration.canPin
-                      ? { onlyOn: pendingPin }
-                      : {}),
+                    ...pinPatch(integration, pendingPin),
                   })
                   .then(setView),
             }}
@@ -889,7 +887,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               setUseOnOpen(null);
             }}
             extra={
-              integration.canPin && (pinComputers.length > 0 || integration.onlyOn) ? (
+              showsPinField(integration, pinComputers.length) ? (
                 <OnlyOnSelect
                   id={`only-on-${integration.id}`}
                   computers={pinComputers}

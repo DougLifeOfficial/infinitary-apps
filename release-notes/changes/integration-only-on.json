@@ -6,7 +6,11 @@
       "title": "Keep a connection for tasks running on one of your computers",
       "body": "A connection's Use on question in Settings → Integrations, Connections now has an optional Only tasks running on, where you pick one of your paired computers that runs work. A pinned connection answers a task only through that computer: the same task reached from this computer, your first mate's own chat and a task that runs anywhere else are refused before any rule or approval is read, and the refusal names the pin. Connections you leave on Any computer behave as before, and a pinned row shows a small tag with the computer's name.",
       "area": "settings",
-      "noPicture": "The pin is one extra choice and a small tag in the existing Use on question; no new screen was captured for it.",
+      "picture": {
+        "dark": "integration-only-on-dark.webp",
+        "light": "integration-only-on-light.webp",
+        "alt": "Settings, Integrations, Connections: the Use Notes on question open, with All projects chosen and an Only tasks running on choice set to a computer named Mac mini, above Save and Cancel."
+      },
       "docsSite": ["integrations"],
       "provenance": { "origin": "change" }
     }

@@ -11,7 +11,7 @@ import { FIRST_CONTACT_TIMEOUT_MS } from "./helperContact";
 import { type HelperRun, startHelper } from "./helperRun";
 import { type LaunchedApp, launchApp } from "./launch";
 import { minimumWindowSize, resizeWindow } from "./layout";
-import { regionShot } from "./pictures";
+import { heroShot, regionShot } from "./pictures";
 import { MCP_NOTES_NAME } from "./scenarios/mcpNotes";
 import { settingsSection } from "./settings";
 import { pressKey, runFromSearch } from "./windowKeys";
@@ -23,7 +23,9 @@ import { pressKey, runFromSearch } from "./windowKeys";
  *
  * - Promised result: the picker's computer field sits before Save and Cancel,
  *   Cancel leaves the pin as it was, Save keeps it and the row says where, and
- *   choosing Any computer lifts it, all from the keyboard.
+ *   choosing Any computer lifts it. Opening the picker, Tab from the field to
+ *   Save, and Save and Cancel go by key; the choice itself is made with the
+ *   select's own `selectOption`, so picking an option by key is not covered here.
  * - Data: the Notes stand-in server and one paired computer that runs work,
  *   joined as another macOS user and made reachable by its helper.
  * - Completion signal: the row's saved view and its tag.
@@ -121,7 +123,10 @@ test("the picker holds the computer choice until Save, Cancel drops it, and Any 
     await expect(save(picker)).toBeFocused();
     await select.selectOption(deviceId);
     expect(await pinned(page)).toBeUndefined();
-    if (evidenceDir) await regionShot(picker, join(evidenceDir, "only-on-picker-after.png"));
+    if (evidenceDir) {
+      await regionShot(picker, join(evidenceDir, "only-on-picker-after.png"));
+      await heroShot(app, page, { region: picker, name: "integration-only-on" });
+    }
     await pressKey(cancel(picker), "Enter");
     await expect(picker).toHaveCount(0);
     expect(await pinned(page)).toBeUndefined();
