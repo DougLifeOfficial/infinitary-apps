@@ -6,10 +6,14 @@ export function memoryAsks() {
   const asks = new Map<string, IntegrationAsk>();
   const allowances = new Map<string, IntegrationAllowance[]>();
   const outcomes: WriteAskOutcome[] = [];
-  const keep = (ask: IntegrationAsk) => asks.set(ask.id, ask);
+  const owner = new Map<string, string>();
+  const keep = (ask: IntegrationAsk, taskId?: string) => {
+    if (taskId) owner.set(ask.id, taskId);
+    return asks.set(ask.id, ask);
+  };
   const store: IntegrationAskStore = {
-    keep: (_taskId, ask) => {
-      keep(ask);
+    keep: (taskId, ask) => {
+      keep(ask, taskId);
     },
     keepForFirstmate: (ask) => {
       keep(ask);
@@ -36,7 +40,8 @@ export function memoryAsks() {
   /** What `TaskDeliveries.revokeIntegrationYeses` does on the task record. */
   const revoke = (taskId: string, connection: string, keep: (action: string) => boolean) => {
     for (const [id, ask] of asks)
-      if (ask.connection === connection && !keep(ask.action)) asks.delete(id);
+      if (owner.get(id) === taskId && ask.connection === connection && !keep(ask.action))
+        asks.delete(id);
     allowances.set(
       taskId,
       (allowances.get(taskId) ?? []).filter(
