@@ -191,7 +191,7 @@ export class ConnectionUseOnGate {
           (row) =>
             integrationTakesUseOn(row.binding.kind) &&
             this.awaiting(row.connection.id) &&
-            all?.[row.connection.id] === undefined,
+            (all?.[row.connection.id] === undefined || all[row.connection.id] === "unread"),
         );
       if (owed.length > 0) {
         if (!all) throw new Error("use-on.json cannot be read");
@@ -318,7 +318,8 @@ export class ConnectionUseOnGate {
     if (!integrationTakesUseOn(row.binding.kind)) return;
     const id = row.connection.id;
     const all = this.options.store.readUseOn();
-    if (!all || all[id] !== undefined) return;
+    // A rebuilt record marks a row it cannot place `unread`, which the first mate may still settle.
+    if (!all || (all[id] !== undefined && all[id] !== "unread")) return;
     all[id] = "unchosen";
     try {
       this.options.store.writeUseOn(all);
@@ -336,10 +337,10 @@ export class ConnectionUseOnGate {
    *
    * The first choice of a connection that came in under an add is one
    * durable outcome either way. A list is the entry, and it wins over the
-   * saved list of what was there before. All projects drops the entry, which
-   * leaves the row unchosen while the saved list lacks it, and then adds it
-   * to that list: a failure of either, or an interruption between, leaves it
-   * refused as unchosen and the save failed.
+   * saved list of what was there before. All projects adds the row to that
+   * list while its entry still refuses it, then drops the entry: a failure
+   * of the second write, or an interruption between, leaves it refused as
+   * unchosen on both readers and the save failed.
    */
   save(row: Row, projects: readonly string[] | null): void {
     if (!integrationTakesUseOn(row.binding.kind))
@@ -367,12 +368,19 @@ export class ConnectionUseOnGate {
       this.options.store.writeUseOn(all);
       return;
     }
-    // The entry goes first: a row that came in under an add stays unchosen without it, so a failure here or
-    // before the next write changes nothing. Only then is the row added to the saved list, which is the choice.
+    // The row joins the saved list first, while its entry still refuses it on both readers, so the choice
+    // commits at one write: the entry's removal. A failure before it changes nothing, and one after it leaves
+    // the row refused as unchosen with the save failed.
+    const before = this.options.store.readUseOnPending();
+    const entry = all[id];
+    if (before && !before.has(id)) {
+      // An unreadable record is started again first, so the entry the row keeps is the denial.
+      if (!this.options.store.readUseOn()) this.options.store.writeUseOn(all);
+      this.options.store.writeUseOnPending([...before, id]);
+    }
+    if (entry === undefined) return;
     delete all[id];
     this.options.store.writeUseOn(all);
-    const before = this.options.store.readUseOnPending();
-    if (before && !before.has(id)) this.options.store.writeUseOnPending([...before, id]);
   }
 
   /**

@@ -105,24 +105,26 @@ neither All projects nor Selected projects is ticked, Save stays off until one i
 Only the captain's saved picker replaces `unchosen` with a list or All projects:
 the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
 A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
-Each add door saves the connections there are before it begins, in `use-on-pending.json`, and an add that cannot save them never starts.
-The doors are the add form, a sign-in, Discord's setup and the Secrets handoff that adds a connection.
+The first of any overlapping add doors saves the connections there are before it begins, in `use-on-pending.json`, and an add that cannot save them never starts.
+The doors are the add form, a sign-in of a kind that takes Use on, Discord's setup and the Secrets handoff that adds a connection; a code host's or the inbox's sign-in takes no part.
 A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
-so it is unchosen whatever `use-on.json` says or fails to say,
+so it is unchosen whatever `use-on.json` holds for it (no entry, an unread one or none at all),
 through an interruption,
 a failed write and a restart.
 The door then marks each row that appeared while it ran, once each, with the `unchosen` entry, before the first view that shows the row is pushed, and drops the list once every such row has its entry.
 A panel's offer is never marked.
 If an entry cannot be written, because the saved record cannot be read or the write fails, that row is taken back out and the add is refused, saying so.
 A row whose removal also fails stays saved and unchosen: the list is kept, and the refusal says so.
-Doors that overlap share the list, and a row is told from another door's by lacking its entry, not by when it appeared.
+Doors that overlap share the list, and a row still lacking its entry is one a door has not finished, whichever door added it.
 The provider saves a connection before its entry is written, so a short window exists in which an older build, which ignores the list, would read the row as All projects; this build does not.
 The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
 The captain's choice for such a row is one outcome.
 Selected projects writes its list, which is the entry.
-All projects drops the entry and then adds the row to the list; the row stays unchosen while either write fails or has not run, and the save reports the failure.
+All projects adds the row to the list while its entry still refuses it, then drops the entry; the row stays unchosen, on both readers, until that second write, and the save reports a failure of either.
+A choice that saved is never reported failed because another setting sent with it could not be saved.
 While `use-on.json` cannot be read, such a row is unchosen and the first mate cannot choose for it; the next save of another row writes it unchosen, not unread.
-A list that cannot be read is treated as no list, so a connection saved before an add keeps the choice it had.
+A list that cannot be read is treated as no list, so a connection saved before an add keeps the choice it had, and a row added while it is unreadable keeps only the `unchosen` entry.
+The prior Use on build refuses a row only through that entry, not through the list, so a row saved by a provider before its entry is written stays open to that build until the entry is written; this build does not.
 A version with Use on but without this part reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`), so it serves nothing on that row, and ignores the list.
 A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.

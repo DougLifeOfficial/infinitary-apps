@@ -1,4 +1,5 @@
 import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
+import { integrationTakesUseOn } from "@shared/integrations";
 import type { CoreServices } from "../coreServices";
 import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "../signInReturns";
 
@@ -34,9 +35,11 @@ export function integrationHandlers(
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
     "inf:integrations:sign-in": async (kind, consent, target) => {
-      const signedIn = await services.integrations.useOn.addingDoor(() =>
-        services.integrations.signIn(kind, consent, target),
-      );
+      // A code host and the inbox take no Use on, so their sign-in never waits on its first choice.
+      const signIn = () => services.integrations.signIn(kind, consent, target);
+      const signedIn = integrationTakesUseOn(kind)
+        ? await services.integrations.useOn.addingDoor(signIn)
+        : await signIn();
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
       if (kind === "inbox") services.integrationInbox.added(say);
       return signedIn;

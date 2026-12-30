@@ -536,6 +536,38 @@ describe("Use on for a connection", () => {
     ).toMatchObject({ useOn: ["acme-api"] });
   });
 
+  it("keeps the captain the first to choose when a rebuilt record left the new row unread, after the next add settles", async () => {
+    const { root, notes } = setup();
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    const names = [...notes.names, "Fresh notes"];
+    const id = restarted(root, names)
+      .view()
+      .integrations.find((entry) => entry.name === "Fresh notes")?.id as string;
+    writeFileSync(join(root, "use-on.json"), JSON.stringify({ [id]: "unread" }));
+    const next = restarted(root, names);
+    await next.useOn.addingDoor(() => next.add("mcp", { name: "Later notes" }));
+    // The list is gone now, so only the entry says the first choice is still the captain's.
+    expect(new IntegrationSettingsStore(root).readUseOn()?.[id]).toBe("unchosen");
+    expect(() => next.useOn.refuseUnchosen(id)).toThrow("no Use on chosen");
+  });
+
+  it("leaves a row unchosen when the other settings sent with its first choice cannot be saved", () => {
+    const { root, notes } = setup();
+    new IntegrationSettingsStore(root).writeUseOnPending(["mcp-notes-1", "mcp-notes-2"]);
+    const names = [...notes.names, "Fresh notes"];
+    const fresh = restarted(root, names);
+    const id = fresh.view().integrations.find((entry) => entry.name === "Fresh notes")?.id ?? "";
+    const write = vi.spyOn(IntegrationSettingsStore.prototype, "write").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    try {
+      expect(() => fresh.configure(id, { useOn: ["acme-api"], paused: true })).toThrow("disk full");
+    } finally {
+      write.mockRestore();
+    }
+    expect(unchosenIn(fresh, "Fresh notes")).toBe(true);
+  });
+
   it("makes the first All projects one outcome: a failed save leaves the row unchosen, and a saved one holds after a restart", async () => {
     const { root, notes, service, row } = setup();
     // The record cannot be read, so only the list saved before the add keeps the surviving row unchosen.

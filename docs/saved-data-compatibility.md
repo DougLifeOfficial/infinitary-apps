@@ -1060,7 +1060,7 @@ An older build never reads the file: after a downgrade, a limited connection ser
 This build reads a file that is there but cannot be parsed as serving no work on any connection that takes Use on,
 never as All projects,
 and the first save writes it afresh with every other such connection marked `unread`,
-except one that came in under an add not yet recorded in `use-on-pending.json`,
+except one that came in under an add whose first choice is not saved yet (it is not in `use-on-pending.json`),
 which is written unchosen (`docs/saved-data/use-on-pending-file.md`).
 
 ## Read a resource's fixed description
