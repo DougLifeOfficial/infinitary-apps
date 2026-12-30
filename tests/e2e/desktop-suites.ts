@@ -355,6 +355,7 @@ export const DESKTOP_SUITES = [
   "task-browser-offscreen.spec.ts",
   "task-browser-opened-window.spec.ts",
   "task-browser-pictures.spec.ts",
+  "task-connections.spec.ts",
   "task-browser-return-kept.spec.ts",
   "task-browser-rules.spec.ts",
   "task-browser-small-view.spec.ts",
