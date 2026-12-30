@@ -37,7 +37,7 @@ import { signInHost } from "./forgeKinds";
 import type { ForgesView } from "./forges";
 import { handoverLines } from "./handoverActions";
 import * as m from "./i18n/messages.generated.ts";
-import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
+import { englishOf, type Said, type SaidPart, said, saidPart } from "./i18n/said";
 import { integrationLines, integrationsBrief, projectSignInFacts } from "./integrationActions";
 import {
   INTEGRATIONS_SIGN_IN_HOST,
@@ -96,6 +96,13 @@ import { signInsUnansweredInEnglish, workSetupWordsInEnglish } from "./workSetup
 export type { ActionLine, ActionTier, HandoverOffer };
 
 /** An integration as the catalog reads it back: its settings, without its actions' words. */
+/** A review persona's Activity line, its name kept as the person wrote it (docs/i18n.md, "Saved facts"). */
+function reviewPersonaDone(change: "saved" | "deleted", v: Record<string, unknown>): SaidPart {
+  return saidPart(change === "saved" ? "feedReviewPersonaSaved" : "feedReviewPersonaDeleted", {
+    name: v.name as string,
+  });
+}
+
 /**
  * What the captain's own sign-in click started, read from the channel it
  * called (SCR-523: a click carries no catalog value, so the line once read
@@ -1496,8 +1503,8 @@ const actionLines = {
     line: "Create or edit a project's review persona when asked: a section a review of that project's changes also reads. Give repoId from the projects; omit id to create, or give a persona's id from the current list to edit it. when lists file-name patterns (such as src/payments/** or *.sql); empty means every review. It serves from the next review.",
     toRequest: (v) => [v.repoId, { id: v.id, name: v.name, when: v.when, text: v.text }],
     readValue: (current) => ({ projects: current }),
-    // i18n-exempt: activity trail line matching sibling catalog actions
-    done: (v) => `saved review persona ${v.name as string}`,
+    done: (v) => englishOf(reviewPersonaDone("saved", v)),
+    donePart: (v) => reviewPersonaDone("saved", v),
   },
   "review-persona-delete": {
     area: "projects",
@@ -1509,8 +1516,8 @@ const actionLines = {
     line: "Delete a project's review persona when asked, by the id in the current list. Reviews after it no longer read it.",
     toRequest: (v) => [v.repoId, v.id],
     readValue: (current) => ({ projects: current }),
-    // i18n-exempt: activity trail line matching sibling catalog actions
-    done: (v) => `deleted review persona ${v.name as string}`,
+    done: (v) => englishOf(reviewPersonaDone("deleted", v)),
+    donePart: (v) => reviewPersonaDone("deleted", v),
   },
   "personal-resources": {
     area: "intelligence",

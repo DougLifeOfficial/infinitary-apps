@@ -87,6 +87,7 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await typeInto(first, ADDED);
     await pressKey(first, "Escape");
     await expect(editor).toHaveCount(0);
+    await expect(edit).toBeFocused();
     await expect(row).toContainText(NAME);
     await expect(row).not.toContainText(ADDED);
 
@@ -104,10 +105,12 @@ test("a project's review personas are created, edited and deleted by keys alone"
     await untilFocused(cancel);
     await pressKey(cancel, "Enter");
     await expect(row).toHaveCount(1);
+    await expect(remove).toBeFocused();
     await pressKey(remove, "Enter");
     const confirm = row.getByRole("button", { name: m.settingsProjectsPersonasDelete() });
     await pressKey(confirm, "Enter");
     await expect(row).toHaveCount(0);
+    await expect(create).toBeFocused();
     await expect(personas.locator("[data-review-personas-empty]")).toBeVisible();
     expect(await page.evaluate(() => window.infinitary.settings.reviewPersonas())).toEqual([]);
 

@@ -158474,6 +158474,10 @@
                 "personal"
               ]
             },
+            "reviewPersonas": {
+              "type": "boolean",
+              "const": true
+            },
             "error": {
               "type": "string"
             },
@@ -158847,6 +158851,10 @@
                 "personal"
               ]
             },
+            "reviewPersonas": {
+              "type": "boolean",
+              "const": true
+            },
             "error": {
               "type": "string"
             },
@@ -159090,6 +159098,10 @@
                 "personal"
               ]
             },
+            "reviewPersonas": {
+              "type": "boolean",
+              "const": true
+            },
             "error": {
               "type": "string"
             },
@@ -159332,6 +159344,10 @@
                 "installed",
                 "personal"
               ]
+            },
+            "reviewPersonas": {
+              "type": "boolean",
+              "const": true
             },
             "error": {
               "type": "string"
@@ -159989,6 +160005,10 @@
                 "installed",
                 "personal"
               ]
+            },
+            "reviewPersonas": {
+              "type": "boolean",
+              "const": true
             },
             "error": {
               "type": "string"

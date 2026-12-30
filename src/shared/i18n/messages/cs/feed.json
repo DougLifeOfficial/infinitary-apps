@@ -302,6 +302,8 @@
   "feedReviewFindings": "Posouzení našlo, co opravit",
   "feedReviewPassed": "Úspěšně posouzeno",
   "feedReviewPassedRisk": "Úspěšně posouzeno, riziko: {risk}",
+  "feedReviewPersonaDeleted": "smazal personu posouzení {name}",
+  "feedReviewPersonaSaved": "uložil personu posouzení {name}",
   "feedReviewSettlesRepair": "Posouzení verze {head} rozhodne i o tom, zda její oprava zachovala schválenou změnu, takže se žádná samostatná kontrola nespouští",
   "feedReviewUpdated": "Posouzení aktualizováno",
   "feedRunProjectHereInstead": "Chcete-li úkol spouštět raději {here}, nastavte u projektu {project} volbu „Běží na“ na {computer}.",

@@ -7,3 +7,5 @@ A repository's personas live in `runbooks/review-personas-<repository id>-<hash>
 An older build rejects the manifest, since `runbookSectionSchema` is strict, and lists the folder as an unreadable personal runbook with its reason,
 so its personas serve nothing there while the files stay; a build that reads `persona` serves them again.
 Deleting the last persona removes the manifest and its text file, and the folder when nothing else is in it.
+The app lists and words a folder as its own persona runbook only when it passes the writer's ownership proof; a folder it did not write keeps its own name and description.
+A window showing the personas reads again on the `runbooks_changed` event.

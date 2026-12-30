@@ -89,11 +89,16 @@ describe("the built-in runbooks' words", () => {
       name: "Shop",
       description: "",
       source: "personal" as const,
+      reviewPersonas: true as const,
     };
     expect(inLanguage("de", () => runbookName(book))).toBe("Review-Personas: Shop");
     expect(inLanguage("de", () => runbookDescription(book))).toMatch(
       /^Was ein Review dieses Projekts/,
     );
     expect(inLanguage(SOURCE_LANGUAGE, () => runbookName(book))).toBe("Review personas: Shop");
+    // A personal runbook of a similar id that the app did not write keeps its author's words.
+    const authored = { ...book, name: "Mine", description: "Mine too", reviewPersonas: undefined };
+    expect(inLanguage("de", () => runbookName(authored))).toBe("Mine");
+    expect(inLanguage("de", () => runbookDescription(authored))).toBe("Mine too");
   });
 });

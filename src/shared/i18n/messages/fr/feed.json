@@ -293,6 +293,8 @@
   "feedReviewFindings": "La revue a trouvé des points à corriger",
   "feedReviewPassed": "Revue réussie",
   "feedReviewPassedRisk": "Revue réussie, risque {risk}",
+  "feedReviewPersonaDeleted": "a supprimé la persona de revue {name}",
+  "feedReviewPersonaSaved": "a enregistré la persona de revue {name}",
   "feedReviewSettlesRepair": "La relecture de {head} décide aussi si sa réparation a gardé la modification que vous avez approuvée, donc aucune vérification séparée ne démarre",
   "feedReviewUpdated": "Revue mise à jour",
   "feedRunProjectHereInstead": "Pour l’exécuter {here} à la place, réglez {project} pour qu’il s’exécute sur {computer}.",

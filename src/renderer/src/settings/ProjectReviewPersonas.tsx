@@ -56,14 +56,16 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
     );
   }, [repoId]);
   // Another window or the first mate may have changed them: read again when this
-  // window is back and whenever the runbooks change, never over an open editor.
+  // window is back and whenever the runbooks change, never over an open editor; a read that began before a save or delete is dropped.
   const resting = phase.kind === "rest";
   useEffect(() => {
     load();
   }, [load]);
   useEffect(() => {
     if (!resting) return;
-    const stop = window.infinitary.settings.onAddedChange(load);
+    const stop = window.infinitary.events.on((event) => {
+      if (event.type === "runbooks_changed") load();
+    });
     window.addEventListener("focus", load);
     return () => {
       stop();
@@ -98,6 +100,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
       })
       .then(
         (change) => {
+          reads.current++;
           setPersonas(change.personas);
           rest();
         },
@@ -114,6 +117,7 @@ export function ProjectReviewPersonas({ repoId }: { repoId: string }) {
     setPhase({ kind: "deleting", persona });
     window.infinitary.settings.deleteReviewPersona(repoId, persona.id).then(
       (change) => {
+        reads.current++;
         setPersonas(change.personas);
         back.current = "create";
         setPhase({ kind: "rest" });

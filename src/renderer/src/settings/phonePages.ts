@@ -32,7 +32,7 @@ import { catalogEntry, isOneActiveProvider, type ProviderView } from "@shared/pr
 import type { AccountSpend, QuotaSnapshotView } from "@shared/quota";
 import { hostTakesBatches, projectDeliveryChoices, type RepoView } from "@shared/repos";
 import type { ProjectRunbookView, RunbookView } from "@shared/runbooks";
-import { runbookName, runbooksSummary } from "@shared/runbookWords";
+import { runbookDescription, runbookName, runbooksSummary } from "@shared/runbookWords";
 import { type DeviceSignIns, signInPlace, wordedPlace } from "@shared/signIns";
 import type { ProjectView } from "@shared/tasks";
 import { DEFAULT_USAGE_QUERY, type UsageSummary, type UsageUnit, usageValue } from "@shared/usage";
@@ -1275,8 +1275,8 @@ export function runbooksPage(input: { books: RunbookView[]; home: string }): Pho
   const { books, home } = input;
   const row = (book: RunbookView): PhoneRunbook => ({
     id: book.id,
-    name: book.name,
-    description: book.description,
+    name: book.reviewPersonas ? runbookName(book) : book.name,
+    description: book.reviewPersonas ? runbookDescription(book) : book.description,
     enabled: book.enabled,
     ...(book.added ? addedLines(runbookName(book), book.added) : {}),
     ...(book.error ? { error: book.error } : {}),

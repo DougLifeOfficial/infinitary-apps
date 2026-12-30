@@ -302,6 +302,8 @@
   "feedReviewFindings": "Recenzja znalazła rzeczy do poprawy",
   "feedReviewPassed": "Recenzja zaliczona",
   "feedReviewPassedRisk": "Recenzja zaliczona, ryzyko: {risk}",
+  "feedReviewPersonaDeleted": "usunął personę recenzji {name}",
+  "feedReviewPersonaSaved": "zapisał personę recenzji {name}",
   "feedReviewSettlesRepair": "Recenzja wersji {head} rozstrzyga też, czy naprawa zachowała zatwierdzoną przez ciebie zmianę, więc osobna kontrola się nie uruchamia",
   "feedReviewUpdated": "Recenzja zaktualizowana",
   "feedRunProjectHereInstead": "Aby zamiast tego uruchomić je {here}, ustaw dla projektu {project} opcję „Działa na” na {computer}.",

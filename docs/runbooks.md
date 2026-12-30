@@ -347,11 +347,17 @@ limited to that repository by its `projects` list: a `runbook.json` with one cre
 never given twice and kept when it is renamed.
 The runbook's name is the repository's name and its description is empty,
 since `runbookName` and `runbookDescription` (`src/shared/runbookWords.ts`) word a persona runbook in the app's language wherever Runbooks lists it.
-It is on from its first persona, since an absent switch reads as on, and the folder goes with the last persona.
-Each save writes the text before the manifest, the manifest by rename, and tells `Runbooks` to read the folder again, so an edit serves from the next review.
+It is on from its first persona, since an absent switch reads as on.
+Writes to one repository run one at a time.
+A save stages the whole runbook in a scratch folder and admits it there first,
+writes the text under a name no other write shares, then publishes the manifest by one rename, so a refused save leaves the earlier personas serving;
+once the manifest is renamed the save has happened, and a failure to tell `Runbooks` to read the folder again does not turn it into a refusal.
+An edit serves from the next review.
+The Settings page reads again on the `runbooks_changed` event when no editor is open, and a read that began before its own save or delete is dropped.
 A name is unique within a repository, case aside.
-The folder is the writer's only when it passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment), its manifest carries this repository's id and project,
-and it holds personas alone; any other folder at that place is refused as it is, and a read of it fails rather than reading as none.
+The place is the writer's only when nothing is there, or the folder is empty, or it passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment),
+its manifest carries this repository's id and project, and it holds only persona sections with one text file each;
+any other folder, an unreadable one included, is refused as it is and never written, and a read of it fails rather than reading as none.
 A save refuses text naming a tool the app does not have, and puts every file back if the written folder would not pass admission.
 The last persona's delete removes the manifest and its text file only, then the folder when it is empty.
 A policy that sets `disablePersonalResources` refuses every write, as it serves no personal runbook.

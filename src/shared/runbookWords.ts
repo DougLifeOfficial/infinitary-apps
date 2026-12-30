@@ -1,6 +1,5 @@
 import { APP_PANEL_TITLE_WORDS } from "./appPanelWords.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { REVIEW_PERSONA_RUNBOOK_PREFIX } from "./reviewPersonas.ts";
 import type { RunbookView } from "./runbooks.ts";
 
 /** The Runbooks tab's words, shared with its keyboard journeys. */
@@ -116,7 +115,10 @@ export const BUILTIN_RUNBOOK_PANEL_TITLES: Readonly<Record<string, () => string>
   "batches-panel": APP_PANEL_TITLE_WORDS["batches-panel"],
 };
 
-type ShownRunbook = Pick<RunbookView, "id" | "name" | "description" | "source" | "panels">;
+type ShownRunbook = Pick<
+  RunbookView,
+  "id" | "name" | "description" | "source" | "panels" | "reviewPersonas"
+>;
 
 function builtinWords(book: Pick<RunbookView, "id" | "source">) {
   return book.source === "builtin" && Object.hasOwn(BUILTIN_RUNBOOK_WORDS, book.id)
@@ -125,7 +127,9 @@ function builtinWords(book: Pick<RunbookView, "id" | "source">) {
 }
 
 /** A runbook's name as Settings shows it: a built-in's in the app's words, any other as its author wrote it. */
-export function runbookName(book: Pick<RunbookView, "id" | "name" | "source">): string {
+export function runbookName(
+  book: Pick<RunbookView, "id" | "name" | "source" | "reviewPersonas">,
+): string {
   if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookName({ name: book.name });
   return builtinWords(book)?.name() ?? book.name;
 }
@@ -135,9 +139,9 @@ export function runbookDescription(book: ShownRunbook): string {
   return builtinWords(book)?.description() ?? book.description;
 }
 
-/** A project's review personas runbook, which the app writes: its manifest holds the project's name and no words of its own. */
-function isPersonaRunbook(book: Pick<RunbookView, "id" | "source">): boolean {
-  return book.source === "personal" && book.id.startsWith(REVIEW_PERSONA_RUNBOOK_PREFIX);
+/** A project's review personas runbook the app's own writer made (`ReviewPersonas.owns`): its manifest holds the project's name and no words of its own. */
+function isPersonaRunbook(book: Pick<RunbookView, "reviewPersonas">): boolean {
+  return book.reviewPersonas === true;
 }
 
 /** The titles of the panels a runbook shows, a built-in's in the app's words. */

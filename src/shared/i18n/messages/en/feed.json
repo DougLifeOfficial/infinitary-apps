@@ -284,6 +284,8 @@
   "feedReviewFindings": "The review found things to fix",
   "feedReviewPassed": "Passed its review",
   "feedReviewPassedRisk": "Passed its review, {risk} risk",
+  "feedReviewPersonaDeleted": "deleted the review persona {name}",
+  "feedReviewPersonaSaved": "saved the review persona {name}",
   "feedReviewSettlesRepair": "The review of {head} also decides whether its repair kept the change you approved, so no separate check starts",
   "feedReviewUpdated": "Review updated",
   "feedRunProjectHereInstead": "To run it {here} instead, set {project} to run on {computer}.",

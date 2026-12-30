@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { describe, expect, it } from "vitest";
@@ -70,6 +70,10 @@ describe("review personas", () => {
   it("serves a persona with no files to every review of its project", async () => {
     const { books, personas, review } = setup();
     await personas.save("shop-repo", { name: "Always", when: [], text: "Read the whole change." });
+    const crew = books.crew(review("shop-repo", ["README.md"]));
+    // Named for the session's policy check even though its text rides the brief, as a file-reached one is.
+    expect(crew.served.map(({ id }) => id)).toContain(ReviewPersonas.runbookId("shop-repo"));
+    expect(crew.text).not.toContain("Read the whole change.");
     const facts = review("shop-repo", ["README.md"]);
     const served = "Review persona: Always\n\nRead the whole change.";
     // Served once, on the per-round path: a reused review's handoff replaces it there when it is edited.
@@ -215,5 +219,91 @@ describe("review personas", () => {
     writeFileSync(join(folder, "notes.md"), "The person's own notes.");
     await personas.delete("shop-repo", only.id);
     expect(readdirSync(folder)).toEqual(["notes.md"]);
+  });
+
+  it("keeps every write of two overlapping saves to one project, and refuses the second of one name", async () => {
+    const { personas } = setup();
+    await Promise.all([
+      personas.save("shop-repo", payments),
+      personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." }),
+    ]);
+    expect((await personas.list("shop-repo")).map((p) => p.name).sort()).toEqual([
+      "Payments",
+      "Secrets",
+    ]);
+    const same = await Promise.allSettled([
+      personas.save("shop-repo", { name: "Links", when: [], text: "One." }),
+      personas.save("shop-repo", { name: "links", when: [], text: "Two." }),
+    ]);
+    expect(same.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await personas.list("shop-repo")).toHaveLength(3);
+  });
+
+  it("refuses a folder that holds files with no manifest, or a manifest that brings more than personas", async () => {
+    const { personal, personas } = setup();
+    const folder = join(personal, ReviewPersonas.runbookId("shop-repo"));
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "notes.md"), "The person's own notes.");
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(readdirSync(folder)).toEqual(["notes.md"]);
+    rmSync(join(folder, "notes.md"));
+    writeFileSync(
+      join(folder, "runbook.json"),
+      JSON.stringify({
+        id: ReviewPersonas.runbookId("shop-repo"),
+        name: "Shop",
+        description: "",
+        author: "You",
+        version: "1.0.0",
+        projects: ["shop-repo"],
+        firstmate: "guide.md",
+      }),
+    );
+    writeFileSync(join(folder, "guide.md"), "A guide the app did not write.");
+    await expect(personas.list("shop-repo")).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(readdirSync(folder).sort()).toEqual(["guide.md", "runbook.json"]);
+  });
+
+  it("reports a change as made when only telling the runbook list fails", async () => {
+    const { personal, personas } = setup();
+    const quiet = new ReviewPersonas(
+      personal,
+      {
+        allowed: () => true,
+        changed: () => {
+          throw new Error("list unavailable");
+        },
+      },
+      () => [{ id: "shop-repo", name: "Shop" }],
+    );
+    const change = await quiet.save("shop-repo", payments);
+    expect(change.personas.map((p) => p.name)).toEqual(["Payments"]);
+    expect((await personas.list("shop-repo")).map((p) => p.name)).toEqual(["Payments"]);
+  });
+
+  it("marks only the runbook its own writer made as the app's words", async () => {
+    const { personal, books, personas } = setup();
+    await personas.save("shop-repo", payments);
+    const lookalike = join(personal, "review-personas-mine");
+    mkdirSync(lookalike);
+    writeFileSync(
+      join(lookalike, "runbook.json"),
+      JSON.stringify({
+        id: "review-personas-mine",
+        name: "Mine",
+        description: "Mine too",
+        author: "Me",
+        version: "1",
+      }),
+    );
+    const marked = books
+      .list()
+      .filter((book) => book.reviewPersonas)
+      .map((book) => book.id);
+    expect(marked).toEqual([ReviewPersonas.runbookId("shop-repo")]);
   });
 });

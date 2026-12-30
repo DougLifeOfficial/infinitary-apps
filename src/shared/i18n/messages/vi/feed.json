@@ -275,6 +275,8 @@
   "feedReviewFindings": "Rà soát phát hiện những điểm cần sửa",
   "feedReviewPassed": "Đã qua rà soát",
   "feedReviewPassedRisk": "Đã qua rà soát, rủi ro {risk}",
+  "feedReviewPersonaDeleted": "đã xóa persona đánh giá {name}",
+  "feedReviewPersonaSaved": "đã lưu persona đánh giá {name}",
   "feedReviewSettlesRepair": "Lượt rà soát {head} cũng xác định xem bản sửa có giữ nguyên thay đổi bạn đã duyệt hay không, nên không chạy kiểm tra riêng",
   "feedReviewUpdated": "Đã cập nhật rà soát",
   "feedRunProjectHereInstead": "Để chạy {here} thay vì đó, hãy đặt {project} chạy trên {computer}.",

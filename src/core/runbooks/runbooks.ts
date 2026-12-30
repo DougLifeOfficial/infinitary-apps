@@ -50,6 +50,7 @@ import { watchTree } from "../treeWatch";
 import { readRunbookPiece, runbookFiles } from "./browse";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
+import { ReviewPersonas } from "./reviewPersonas";
 import { checkRunbookFiles, panelTitle, runbookRulesOf } from "./runbookFiles";
 
 /**
@@ -632,6 +633,9 @@ export class Runbooks {
         enabled: states[manifest.id] ?? !manifest.startsOff,
         source,
         ...(source === "personal" ? { path: dir } : {}),
+        ...(source === "personal" && ReviewPersonas.owns(manifest)
+          ? { reviewPersonas: true as const }
+          : {}),
         ...(source === "personal" && blocked
           ? { policyOff: true as const }
           : source === "installed" && sourceBlocked.has(manifest.id)
@@ -1030,9 +1034,10 @@ export class Runbooks {
           sections.length > 0 ||
           entry.manifest.skills ||
           // Its section may ride a review's brief in any later round, so the session names it from the start.
-          crewSectionsOf(entry.manifest).some(({ when }) => {
-            if (!when?.changes || facts.kind !== "review") return false;
-            const { changes: _changes, ...rest } = when;
+          crewSectionsOf(entry.manifest).some(({ when, persona }) => {
+            // The same rule `reviewSections` serves by: file-reached sections and every persona.
+            if (!(when?.changes || persona) || facts.kind !== "review") return false;
+            const { changes: _changes, ...rest } = when ?? {};
             return runbookMatches(rest, facts);
           }),
       )
