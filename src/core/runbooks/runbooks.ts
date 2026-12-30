@@ -50,6 +50,7 @@ import { watchTree } from "../treeWatch";
 import { readRunbookPiece, runbookFiles } from "./browse";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
+import { ReviewPersonas } from "./reviewPersonas";
 import { checkRunbookFiles, panelTitle, runbookRulesOf } from "./runbookFiles";
 
 /**
@@ -383,6 +384,10 @@ export class Runbooks {
     this.personalMade();
     this.changed();
   }
+  /** The folder of the runbook the list admits under `id` after a fresh read, or none: the one identity decision every reader and the review personas' writer share. */
+  holderOf(id: string): string | undefined {
+    return this.scan().entries.find((entry) => entry.manifest.id === id)?.dir;
+  }
   private scan(kept = false): Scan {
     const installed = this.installed();
     const key = installed.join("\0");
@@ -457,6 +462,8 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
+        // A project's persona runbook with no persona left is the writer's empty state, not a runbook.
+        if (source === "personal" && ReviewPersonas.isEmpty(manifest)) continue;
         if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
         entries.push({
           manifest,

@@ -60,6 +60,7 @@ function setup(allowed = () => true) {
         books.personalWritten();
         heard++;
       },
+      holderOf: (id: string) => books.holderOf(id),
     },
     () => [
       { id: "shop-repo", name: "Shop" },
@@ -314,6 +315,7 @@ describe("review personas", () => {
         changed: () => {
           throw new Error("list unavailable");
         },
+        holderOf: () => undefined,
       },
       () => [{ id: "shop-repo", name: "Shop" }],
     );
@@ -442,7 +444,6 @@ describe("review personas", () => {
     const saved = await personas.save("shop-repo", { ...payments, id, text: "Replaced." });
     expect(readFileSync(join(folder, "notes.abcdef.md"), "utf8")).toBe("Someone's own notes.");
     await personas.delete("shop-repo", saved.personas[0]?.id as string);
-    // The last persona is gone and the person's file stays: the place reads as empty, and a new persona can be made without moving anything by hand.
     expect(readdirSync(folder).sort()).toEqual(["notes.abcdef.md", "runbook.json"]);
     expect(await personas.list("shop-repo")).toEqual([]);
     const again = await personas.save("shop-repo", { name: "Secrets", when: [], text: "No keys." });
@@ -456,7 +457,6 @@ describe("review personas", () => {
     const staged = () => readdirSync(staging).filter((f) => f.startsWith(".review-personas-"));
     await personas.save("shop-repo", payments);
     expect(staged()).toEqual([]);
-    // A move that fails leaves neither a folder at the place nor a staged one beside the runbooks.
     injected.stage = true;
     try {
       await expect(personas.save("site-repo", payments)).rejects.toThrow("injected");
@@ -484,6 +484,52 @@ describe("review personas", () => {
     }
     expect(readFileSync(join(held, "keep.txt"), "utf8")).toBe("Another run's file.");
     rmSync(held, { recursive: true });
+  });
+
+  it("refuses a save while an installed runbook holds the id, since that one wins the runbook list", async () => {
+    const personal = scratchDir("personas-");
+    const installed = scratchDir("installed-");
+    const id = ReviewPersonas.runbookId("shop-repo");
+    const held = join(installed, id);
+    mkdirSync(held);
+    writeFileSync(
+      join(held, "runbook.json"),
+      JSON.stringify({ id, name: "Added", description: "Added.", author: "Me", version: "1.0.0" }),
+    );
+    const books = new Runbooks(
+      bundle,
+      { getRunbookStates: () => ({}), setRunbookStates: () => {} },
+      () => [held],
+      personal,
+      undefined,
+      () => true,
+    );
+    const personas = new ReviewPersonas(
+      personal,
+      {
+        allowed: () => true,
+        changed: () => books.personalWritten(),
+        holderOf: (x) => books.holderOf(x),
+      },
+      () => [{ id: "shop-repo", name: "Shop" }],
+    );
+    await expect(personas.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasFolderTaken(),
+    );
+    expect(existsSync(join(personal, id))).toBe(false);
+    expect(readdirSync(held)).toEqual(["runbook.json"]);
+  });
+
+  it("keeps the empty state a last delete leaves beside a person's file out of the runbook list", async () => {
+    const { personal, books, personas } = setup();
+    const only = (await personas.save("shop-repo", payments)).personas[0] as ReviewPersona;
+    const id = ReviewPersonas.runbookId("shop-repo");
+    expect(books.list().some((book) => book.id === id)).toBe(true);
+    writeFileSync(join(personal, id, "notes.md"), "The person's own notes.");
+    await personas.delete("shop-repo", only.id);
+    expect(readdirSync(join(personal, id)).sort()).toEqual(["notes.md", "runbook.json"]);
+    expect(books.list().some((book) => book.id === id)).toBe(false);
+    expect(await personas.all()).toEqual([]);
   });
 
   it("is not stopped by an unrelated malformed runbook, and a folder the list would not admit holds no identity", async () => {

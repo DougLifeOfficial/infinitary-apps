@@ -33,6 +33,8 @@ export interface PersonaRunbooks {
   allowed(): boolean;
   /** Reads the personal folder again and tells the runbook list and the project registry. */
   changed(): void;
+  /** The folder of the runbook the list admits under an id, which is the one reviews read; none when no runbook holds it. */
+  holderOf(id: string): string | undefined;
 }
 
 /** The manifest keys the writer makes; any other key means the folder carries something it did not write. */
@@ -106,6 +108,11 @@ export class ReviewPersonas {
           section.when.kind[0] === "review",
       )
     );
+  }
+
+  /** Whether a manifest is the writer's own with no persona left: what a last delete beside a person's file keeps, never served or listed. */
+  static isEmpty(manifest: RunbookManifest): boolean {
+    return ReviewPersonas.owns(manifest) && crewSectionsOf(manifest).length === 0;
   }
 
   /** Every project repository's personas, leaving out those with none or that cannot be read. */
@@ -276,12 +283,12 @@ export class ReviewPersonas {
       },
     );
     if (!found) {
-      await this.unclaimed(dir, repoId);
+      this.unclaimed(dir, repoId);
       return undefined;
     }
     if (!found.isDirectory()) throw refuse();
     if ((await readdir(dir)).length === 0) {
-      await this.unclaimed(dir, repoId);
+      this.unclaimed(dir, repoId);
       return undefined;
     }
     let manifest: RunbookManifest;
@@ -291,28 +298,19 @@ export class ReviewPersonas {
       throw refuse();
     }
     if (manifest.projects?.[0] !== repoId || !ReviewPersonas.owns(manifest)) throw refuse();
-    await this.unclaimed(dir, repoId);
+    this.unclaimed(dir, repoId);
     return manifest;
   }
   /**
-   * Refuses while another personal runbook folder that the runbook list would
-   * admit holds this project's persona runbook id: the list keeps the first it
-   * admits, so a save here would report guidance no review reads. A folder it
-   * would not admit cannot win and is left out; neither is touched.
+   * Refuses while the runbook list admits another runbook under this project's
+   * persona runbook id (an installed one, or a personal one with rules, included):
+   * the list keeps the first it admits, so a save here would report guidance no
+   * review reads. The list owns that decision; neither folder is touched.
    */
-  private async unclaimed(dir: string, repoId: string): Promise<void> {
-    const id = ReviewPersonas.runbookId(repoId);
-    for (const entry of await readdir(this.root).catch(() => [] as string[])) {
-      const other = join(this.root, entry);
-      if (other === dir) continue;
-      let admitted: string | undefined;
-      try {
-        admitted = checkRunbookFiles(other).id;
-      } catch {
-        // Not admitted by the runbook list, so it holds no identity.
-      }
-      if (admitted === id) throw new Error(m.settingsProjectsPersonasFolderTaken());
-    }
+  private unclaimed(dir: string, repoId: string): void {
+    const holder = this.runbooks.holderOf(ReviewPersonas.runbookId(repoId));
+    if (holder !== undefined && holder !== dir)
+      throw new Error(m.settingsProjectsPersonasFolderTaken());
   }
   /**
    * Removes text files the superseded manifest named: only what this writer
@@ -323,23 +321,20 @@ export class ReviewPersonas {
     for (const file of files) await rm(join(dir, file), { force: true }).catch(() => {});
   }
   /**
-   * Removes a last persona. A folder holding only the manifest and the texts it
-   * names is moved aside whole, then those files and the folder are removed by
-   * name. Any other file in it stays where it is, and the manifest is left
-   * with no sections, still this writer's shape, so the place reads as empty
-   * and a persona can be created again with nothing moved by hand.
+   * Removes a last persona in place, never moving a file it did not write: the
+   * manifest is left with no sections first, which the runbook list hides, then
+   * the texts it named go by name. When nothing else is in the folder the manifest
+   * and folder go too; when anything is, that stays where it is and the empty
+   * manifest keeps the place this writer's, so a persona can be created again.
    */
   private async remove(dir: string, manifest: RunbookManifest, files: string[]): Promise<void> {
-    const entries = await readdir(dir);
-    if (entries.every((entry) => entry === "runbook.json" || files.includes(entry))) {
-      const gone = this.sibling("retired");
-      await rename(dir, gone);
-      await this.retire(gone, [...files, "runbook.json"]);
-      await rmdir(gone).catch(() => {});
-      return;
-    }
     await this.writeManifest(dir, manifest);
     await this.retire(dir, files);
+    const entries = await readdir(dir).catch(() => [] as string[]);
+    if (entries.length !== 1 || entries[0] !== "runbook.json") return;
+    await rm(join(dir, "runbook.json"), { force: true });
+    // A file that arrived since the listing stays, and the empty manifest goes back so the place is not left foreign.
+    await rmdir(dir).catch(() => this.writeManifest(dir, manifest).catch(() => {}));
   }
   /** A name beside the runbooks folder, which the runbook list never reads, for what is staged or retired whole. */
   private sibling(kind: string): string {

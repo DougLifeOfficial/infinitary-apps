@@ -372,12 +372,13 @@ this repository's id as the only project, no description, the writer's author an
 and each section holding only its file, persona name and the review selector with optional file patterns.
 Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
 Files in a proven folder that its manifest does not name stay as they are.
-A save is refused, touching nothing, while another personal runbook folder that passes the same admission carries this project's persona runbook id,
-since the runbook list keeps the first it admits and the save would report guidance no review reads.
-A folder that fails admission, or an installed runbook, holds no identity here: the former cannot win, and the latter is not checked by the writer.
+A save is refused, touching nothing, while the runbook list admits another runbook under this project's persona runbook id,
+an installed one or a personal one with rules included, since the list keeps the first it admits and the save would report guidance no review reads.
+The writer asks the list itself (`Runbooks.holderOf`) rather than judging a folder on its own, and a folder the list does not admit holds no identity.
 A save refuses text naming a tool the app does not have.
-The last persona's delete moves the folder aside whole when it holds only the manifest and the texts it names, then removes those files by name.
-When another file is in the folder, that file stays and the manifest is left with no sections, so the place reads as empty and a persona can be created again.
+The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.
+When nothing else is in the folder the manifest and the folder go too;
+when another file is, that file stays where it is and the empty manifest stays, so the place reads as empty and a persona can be created again.
 A staging folder is made exclusively, and a failed write removes only the files it put there.
 
 ## Built-ins

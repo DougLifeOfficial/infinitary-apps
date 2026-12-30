@@ -8,7 +8,8 @@ the id is never reused, each save renews the revision tail, and a name already t
 An older build rejects the manifest, since `runbookSectionSchema` is strict, and lists the folder as an unreadable personal runbook with its reason,
 so its personas serve nothing there while the files stay; a build that reads `persona` serves them again.
 A save or delete retires only the text the earlier manifest named for that persona;
-deleting the last persona moves the folder aside whole when it holds only the manifest and those texts, else it keeps the other files and leaves a manifest with no sections.
+deleting the last persona removes the texts and, when nothing else is in the folder, the folder;
+another file stays in place beside a manifest with no sections, which the runbook list hides.
 The persona read names the runbook of each repository whose folder passes the writer's ownership proof,
 and only those rows are worded by the app; a folder it did not write keeps its own name and description.
 The Runbooks reply carries no persona marker.
