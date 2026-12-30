@@ -1591,6 +1591,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "Permitido para tareas abiertas",
   "settingsIntegrationsTaskYesesNote": "Cada una dura mientras su tarea está abierta y pasa a una tarea que retome su trabajo.",
+  "settingsIntegrationsTasksGiven": "Solo tareas a las que se da",
+  "settingsIntegrationsTasksGivenHint": "Una tarea usa esta conexión solo cuando el primer oficial se la da.",
   "settingsIntegrationsThroughCli": "a través de GitHub CLI",
   "settingsIntegrationsTitle": "Integraciones",
   "settingsIntegrationsUnreachable": "no se pudo contactar",

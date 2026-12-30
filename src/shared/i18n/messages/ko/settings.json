@@ -1517,6 +1517,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "열린 작업에 허용됨",
   "settingsIntegrationsTaskYesesNote": "각각 해당 작업이 열려 있는 동안 유지되며, 그 일을 이어받는 작업에도 이어집니다.",
+  "settingsIntegrationsTasksGiven": "부여받은 작업에서만",
+  "settingsIntegrationsTasksGivenHint": "작업은 일등 항해사가 부여한 경우에만 이 연결을 사용합니다.",
   "settingsIntegrationsThroughCli": "GitHub CLI를 통해",
   "settingsIntegrationsTitle": "연동",
   "settingsIntegrationsUnreachable": "연락이 닿지 않았음",

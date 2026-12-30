@@ -1591,6 +1591,8 @@
   "settingsIntegrationsTaskYes": "{action} : {place}",
   "settingsIntegrationsTaskYeses": "Autorisé pour les tâches ouvertes",
   "settingsIntegrationsTaskYesesNote": "Chacune dure tant que sa tâche est ouverte, et passe à une tâche qui reprend son travail.",
+  "settingsIntegrationsTasksGiven": "Seulement les tâches à qui elle est donnée",
+  "settingsIntegrationsTasksGivenHint": "Une tâche n'utilise cette connexion que si le second la lui donne.",
   "settingsIntegrationsThroughCli": "via GitHub CLI",
   "settingsIntegrationsTitle": "Intégrations",
   "settingsIntegrationsUnreachable": "injoignable",

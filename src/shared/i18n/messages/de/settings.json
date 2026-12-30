@@ -1554,6 +1554,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "Für offene Aufgaben erlaubt",
   "settingsIntegrationsTaskYesesNote": "Jede gilt, solange ihre Aufgabe offen ist, und geht auf eine Aufgabe über, die ihre Arbeit übernimmt.",
+  "settingsIntegrationsTasksGiven": "Nur für Aufgaben, denen sie gegeben wird",
+  "settingsIntegrationsTasksGivenHint": "Eine Aufgabe nutzt diese Verbindung nur, wenn der Erste Offizier sie ihr gibt.",
   "settingsIntegrationsThroughCli": "über GitHub CLI",
   "settingsIntegrationsTitle": "Integrationen",
   "settingsIntegrationsUnreachable": "nicht erreichbar",

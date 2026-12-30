@@ -241,7 +241,9 @@ describe("only tasks given it over every case up to its bound", () => {
             // A list names only the actions a task was given.
             if (marked && caller === "task none") expect(result.listing, label).toBeUndefined();
             if (marked && caller === "task reads") {
-              const names = (result.listing?.actions as { name: string }[]).map((a) => a.name);
+              const names = (result.listing?.actions as { name: string }[] | undefined)?.map(
+                (a) => a.name,
+              );
               expect(names, label).toEqual(["read_note"]);
             }
           }

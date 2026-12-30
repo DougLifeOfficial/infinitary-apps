@@ -1702,6 +1702,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "مسموح للمهام المفتوحة",
   "settingsIntegrationsTaskYesesNote": "يبقى كلٌّ منها ما دامت مهمته مفتوحة، وينتقل إلى مهمة تتولى عملها.",
+  "settingsIntegrationsTasksGiven": "للمهام التي مُنحت إياه فقط",
+  "settingsIntegrationsTasksGivenHint": "لا تستخدم المهمة هذا الاتصال إلا إذا منحها إياه الضابط الأول.",
   "settingsIntegrationsThroughCli": "عبر GitHub CLI",
   "settingsIntegrationsTitle": "التكاملات",
   "settingsIntegrationsUnreachable": "تعذّر الوصول إليه",

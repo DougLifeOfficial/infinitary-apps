@@ -96,6 +96,7 @@ export function UseOnPanel({
   offer,
   onClose,
   framed = false,
+  children,
 }: {
   account: string;
   useOn: readonly string[] | undefined;
@@ -103,6 +104,8 @@ export function UseOnPanel({
   onClose: () => void;
   /** Its row's frame draws its box and indent (`.fm-subs-panel`), so it draws none of its own. */
   framed?: boolean;
+  /** What a surface adds under the picker, such as a connection's task limit. */
+  children?: React.ReactNode;
 }) {
   const save = (projects: string[] | null) => {
     if (projects === null) return offer.onSave(null);
@@ -122,6 +125,7 @@ export function UseOnPanel({
         onSave={save}
         onClose={onClose}
       />
+      {children}
     </div>
   );
 }

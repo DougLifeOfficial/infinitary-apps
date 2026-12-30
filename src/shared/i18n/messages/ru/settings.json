@@ -1628,6 +1628,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "Разрешено для открытых задач",
   "settingsIntegrationsTaskYesesNote": "Каждое действует, пока его задача открыта, и переходит к задаче, которая продолжит её работу.",
+  "settingsIntegrationsTasksGiven": "Только задачам, которым она выдана",
+  "settingsIntegrationsTasksGivenHint": "Задача использует это подключение, только если первый помощник выдал его этой задаче.",
   "settingsIntegrationsThroughCli": "через GitHub CLI",
   "settingsIntegrationsTitle": "Интеграции",
   "settingsIntegrationsUnreachable": "не удалось связаться",

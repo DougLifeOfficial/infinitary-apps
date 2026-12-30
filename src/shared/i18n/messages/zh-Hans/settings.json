@@ -1517,6 +1517,8 @@
   "settingsIntegrationsTaskYes": "{action}：{place}",
   "settingsIntegrationsTaskYeses": "已为未关闭的任务允许",
   "settingsIntegrationsTaskYesesNote": "每一项在其任务打开期间有效，并延续到接手其工作的任务。",
+  "settingsIntegrationsTasksGiven": "仅限获得授权的任务",
+  "settingsIntegrationsTasksGivenHint": "只有大副把此连接交给某个任务时，该任务才会使用它。",
   "settingsIntegrationsThroughCli": "通过 GitHub CLI",
   "settingsIntegrationsTitle": "集成",
   "settingsIntegrationsUnreachable": "无法连接到它",

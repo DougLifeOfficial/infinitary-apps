@@ -203,6 +203,8 @@ A crewmate working in a project left out doesn't see that connection, and its ca
 Your first mate's own requests, and automations tied to no project, reach only connections on **All projects**, so an automation on a limited connection needs one of its projects.
 Each project's page in Settings → **Projects** lists the limited connections its work may reach.
 GitHub, GitLab, GitHub Enterprise and Bitbucket always serve every project, and a panel keeps what you allowed on its own card.
+Under the picker, tick **Only tasks given it**, and a task reaches that connection only when your first mate gives it from the task's brief, with the reason on the task's timeline.
+A task's page lists what it was given, and the access ends when the task closes.
 
 ### On a computer your organization manages
 

@@ -863,7 +863,27 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                   .then(setView),
             }}
             onClose={() => setUseOnOpen(null)}
-          />
+          >
+            <label
+              data-tasks-given={integration.id}
+              title={m.settingsIntegrationsTasksGivenHint()}
+              style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
+            >
+              <input
+                type="checkbox"
+                checked={integration.tasksGiven !== undefined}
+                onChange={(event) =>
+                  void window.infinitary.integrations
+                    .configure(integration.id, { tasksGiven: event.currentTarget.checked })
+                    .then(setView)
+                    .catch((caught: unknown) =>
+                      setError(caught instanceof Error ? caught.message : String(caught)),
+                    )
+                }
+              />
+              {m.settingsIntegrationsTasksGiven()}
+            </label>
+          </UseOnPanel>
         )}
         {forgeRemoving?.id === integration.id && forge && (
           <AccountRemoval

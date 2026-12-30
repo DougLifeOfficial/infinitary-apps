@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { taskReachService } from "../../../tests/helpers/taskReachService";
 
@@ -70,5 +72,24 @@ describe("an entry ends", () => {
     give("t-docs", "all");
     await service.remove("mcp-work-notes");
     expect(held.entries.get("t-docs")).toEqual([]);
+  });
+});
+
+/** The unread rule INAF-6's plan keeps from Use on: a limit that cannot be read is treated as the closest one. */
+describe("an unreadable use-on.json", () => {
+  it("serves no task a marked connection it was given, until Use on is saved again", async () => {
+    const { root, service, give, callAs, ran } = taskReachService();
+    service.setRule("mcp-work-notes", "read_note", true);
+    service.configure("mcp-work-notes", { tasksGiven: true });
+    give("t-docs", "all");
+    expect((await callAs("t-docs", "read_note", { title: "A" })).refused).toBeUndefined();
+    writeFileSync(join(root, "use-on.json"), "{ not json");
+    const refused = await callAs("t-docs", "read_note", { title: "A" });
+    expect(refused.refused).toBe("refused");
+    expect(ran).toEqual(["read_note"]);
+    service.configure("mcp-work-notes", { useOn: null });
+    expect(service.view().integrations.find((row) => row.id === "mcp-work-notes")?.tasksGiven).toBe(
+      "unread",
+    );
   });
 });

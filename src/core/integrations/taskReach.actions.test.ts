@@ -48,9 +48,9 @@ describe("the actions an entry gives", () => {
     give("t-docs", ["read_note"]);
     const listed = await service.forTask("t-docs").list();
     const entry = listed.find((row) => row.name === "Work notes");
-    expect((entry?.actions as { name: string }[]).map((action) => action.name)).toEqual([
-      "read_note",
-    ]);
+    expect(
+      (entry?.actions as { name: string }[] | undefined)?.map((action) => action.name),
+    ).toEqual(["read_note"]);
     const shown = (await service.forTask("t-docs").show("Work notes")) as {
       actions: { name: string }[];
     };

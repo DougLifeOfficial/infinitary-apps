@@ -1517,6 +1517,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "Đã cho phép cho các tác vụ đang mở",
   "settingsIntegrationsTaskYesesNote": "Mỗi quyền có hiệu lực khi tác vụ đó còn mở, và chuyển sang tác vụ tiếp nhận công việc của nó.",
+  "settingsIntegrationsTasksGiven": "Chỉ các tác vụ được cấp",
+  "settingsIntegrationsTasksGivenHint": "Một tác vụ chỉ dùng kết nối này khi thuyền phó thứ nhất cấp nó cho tác vụ đó.",
   "settingsIntegrationsThroughCli": "qua GitHub CLI",
   "settingsIntegrationsTitle": "Tích hợp",
   "settingsIntegrationsUnreachable": "không thể liên lạc",

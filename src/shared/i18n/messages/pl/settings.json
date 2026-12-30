@@ -1628,6 +1628,8 @@
   "settingsIntegrationsTaskYes": "{action}: {place}",
   "settingsIntegrationsTaskYeses": "Dozwolone dla otwartych zadań",
   "settingsIntegrationsTaskYesesNote": "Każda trwa, dopóki jej zadanie jest otwarte, i przechodzi na zadanie, które przejmuje jego pracę.",
+  "settingsIntegrationsTasksGiven": "Tylko zadania, którym ją nadano",
+  "settingsIntegrationsTasksGivenHint": "Zadanie używa tego połączenia tylko wtedy, gdy pierwszy oficer mu je nada.",
   "settingsIntegrationsThroughCli": "przez GitHub CLI",
   "settingsIntegrationsTitle": "Integracje",
   "settingsIntegrationsUnreachable": "poza zasięgiem",
