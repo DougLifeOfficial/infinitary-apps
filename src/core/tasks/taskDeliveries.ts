@@ -878,9 +878,10 @@ export class TaskDeliveries {
   }
 
   /**
-   * End an open task's waiting asks and kept yeses for one connection's
-   * actions `keep` does not name (`TaskReachGate`): its allowances go, and
-   * each ask still waiting is refused, never sent.
+   * End an open task's kept yeses for one connection's actions `keep` does
+   * not name (`TaskReachGate`). Its waiting asks end through the approval
+   * lifecycle (`IntegrationAsks.withdrawReached`), which also takes the card
+   * down and tells the asker.
    */
   revokeIntegrationYeses(id: string, connection: string, keep: (action: string) => boolean): void {
     this.writer.write(() => {
@@ -890,30 +891,13 @@ export class TaskDeliveries {
       const integrationAllowances = held.filter(
         (one) => one.connection !== connection || keep(one.action),
       );
-      const refusals = (record.delivery?.writeAsks ?? []).flatMap((ask) =>
-        ask.kind === "integration" &&
-        ask.connection === connection &&
-        ask.sentAt === undefined &&
-        !keep(ask.action)
-          ? // i18n-exempt: the asker reads this outcome in its tool answer, which stays English
-            [
-              {
-                askId: ask.id,
-                why: "The task was taken back from this connection, so this ask ended.",
-              },
-            ]
-          : [],
-      );
-      const at = this.writer.now();
-      const done = refuseWaiting(record.delivery?.writeAsks ?? [], refusals, at);
-      if (integrationAllowances.length === held.length && done.refused.length === 0) return;
+      if (integrationAllowances.length === held.length) return;
       this.writer.patch(id, {
         delivery: this.writer.mergeDelivery(record, {
           integrationAllowances:
             integrationAllowances.length > 0 ? integrationAllowances : undefined,
-          ...(done.refused.length > 0 ? { writeAsks: done.asks } : {}),
         }),
-        updatedAt: at,
+        updatedAt: this.writer.now(),
       });
     })();
   }

@@ -1,5 +1,5 @@
 import type { TaskReachEntry } from "@shared/taskReach";
-import type { IntegrationAllowance, WriteAsk } from "@shared/writeAsk";
+import type { IntegrationAllowance } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { seedProject } from "../workspace/seedProject";
@@ -96,19 +96,9 @@ describe("the connections given to a task on its record", () => {
   });
 
   // What ended with the reach ends with it on the record.
-  it("ends a waiting ask and a kept yes for an action no longer covered, and keeps the covered ones", () => {
+  it("ends a kept yes for an action no longer covered, and keeps the covered ones (waiting asks end through the approval lifecycle)", () => {
     const { tasks } = setup();
     seedTask(tasks, { id: "parent", title: "Schema work", repoId: "r1", status: "running" });
-    const ask = (id: string, action: string, connection = ENTRY.connection): WriteAsk => ({
-      id,
-      kind: "integration",
-      integration: "prisma",
-      connection,
-      place: "Prisma",
-      action,
-      input: "{}",
-      at: 1_000,
-    });
     const allowance = (action: string, connection = ENTRY.connection): IntegrationAllowance => ({
       connection,
       action,
@@ -119,12 +109,6 @@ describe("the connections given to a task on its record", () => {
       at: 1_000,
       card: "card-1",
     });
-    for (const one of [
-      ask("read", "read_schema"),
-      ask("push", "push_schema"),
-      ask("other", "x", "c-other"),
-    ])
-      tasks.delivery.keepWriteAsk("parent", one);
     for (const one of [
       allowance("read_schema"),
       allowance("push_schema"),
@@ -137,10 +121,6 @@ describe("the connections given to a task on its record", () => {
       (action) => action === "read_schema",
     );
     const kept = tasks.get("parent")?.delivery;
-    const waiting = (kept?.writeAsks ?? [])
-      .filter((one) => one.sentAt === undefined)
-      .map((one) => one.id);
-    expect(waiting.sort()).toEqual(["other", "read"]);
     expect((kept?.integrationAllowances ?? []).map((one) => one.action).sort()).toEqual([
       "read_schema",
       "x",

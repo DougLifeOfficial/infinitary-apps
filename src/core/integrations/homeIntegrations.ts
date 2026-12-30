@@ -311,8 +311,11 @@ export function startHomeIntegrations(options: {
           .listLive()
           .flatMap((record) => (record.delivery?.taskReach?.length ? [record.id] : [])),
       set: (taskId, entries) => tasks.delivery.setTaskReach(taskId, entries, now()),
-      revoke: (taskId, connection, keep) =>
-        tasks.delivery.revokeIntegrationYeses(taskId, connection, keep),
+      // The card comes down and the asker hears once, as for a replaced connection.
+      revoke: (taskId, connection, keep) => {
+        options.crew().integrationAsks.withdrawReached(taskId, connection, keep);
+        tasks.delivery.revokeIntegrationYeses(taskId, connection, keep);
+      },
       note: (taskId, text) => tasks.note(taskId, text, { news: false, feed: true, actor: "host" }),
       audit: (taskId, event) => options.audit?.(taskId, { name: "integration.reach", ...event }),
     },

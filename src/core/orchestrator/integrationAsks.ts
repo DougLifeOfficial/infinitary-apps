@@ -439,20 +439,53 @@ export class IntegrationAsks {
           !standing.has(ask.connection),
       );
       if (stale.length === 0) continue;
-      const refused = this.options.tasks.delivery.refuseWriteAsks(
-        task.id,
-        stale.map((ask) => {
-          const why = replacedWhy(ask.place);
-          const outcome = withRan(ask, { kind: "refused", why });
-          return { askId: ask.id, why: outcome.kind === "refused" ? outcome.why : why };
-        }),
-      );
-      if (refused.length === 0) continue;
-      for (const card of new Set(refused.map(({ ask }) => cardOf(ask))))
-        if (this.up(card)) this.showAsks(task.id, card);
-      this.showWaiting(task.id);
-      this.tellWithdrawn(task, refused);
+      this.withdrawRows(task, stale, (ask) => replacedWhy(ask.place));
     }
+  }
+
+  /**
+   * Withdraw each ask still waiting for a connection's actions a task's
+   * reach no longer covers (`TaskReachGate`), as `withdrawReplaced` does: the
+   * card comes down or is drawn without it, and the asker hears once.
+   */
+  withdrawReached(taskId: string, connection: string, keep: (action: string) => boolean): void {
+    const task = this.options.tasks.get(taskId);
+    if (!task) return;
+    const stale = (task.delivery?.writeAsks ?? []).filter(
+      (ask) =>
+        ask.kind === "integration" &&
+        ask.sentAt === undefined &&
+        ask.connection === connection &&
+        !keep(ask.action),
+    );
+    // i18n-exempt: the asker reads this outcome in its tool answer, which stays English
+    this.withdrawRows(
+      task,
+      stale,
+      (ask) =>
+        `${ask.place} was taken back from this task, so the ask ended; ask again if it is given back`,
+    );
+  }
+
+  private withdrawRows(
+    task: TaskRecord,
+    stale: readonly WriteAsk[],
+    reason: (ask: IntegrationAsk) => string,
+  ): void {
+    if (stale.length === 0) return;
+    const refused = this.options.tasks.delivery.refuseWriteAsks(
+      task.id,
+      stale.map((ask) => {
+        const why = ask.kind === "integration" ? reason(ask) : "";
+        const outcome = withRan(ask, { kind: "refused", why });
+        return { askId: ask.id, why: outcome.kind === "refused" ? outcome.why : why };
+      }),
+    );
+    if (refused.length === 0) return;
+    for (const card of new Set(refused.map(({ ask }) => cardOf(ask))))
+      if (this.up(card)) this.showAsks(task.id, card);
+    this.showWaiting(task.id);
+    this.tellWithdrawn(task, refused);
   }
 
   /**
