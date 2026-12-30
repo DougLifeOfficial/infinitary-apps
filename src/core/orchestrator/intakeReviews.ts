@@ -174,11 +174,13 @@ export class IntakeReviews {
     // The reviewer reads the commit the builder's working copy has checked
     // out and its evidence, including unpublished repairs to an existing PR.
     if (input.host && !input.host.stands())
+      // i18n-exempt: caught by the app's own start, never shown
       throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
     const facts = await this.host.reviews.reviewFacts(builder);
     const { headSha, prUrl } = facts;
     if (input.host && (headSha !== input.host.head || !input.host.stands()))
       throw new ReviewOfferSuperseded(
+        // i18n-exempt: caught by the app's own start, never shown
         `${handle}'s checkout moved on from the ready version ${input.host.head.slice(0, 7)}.`,
       );
     if (input.passAnswers) {
@@ -188,6 +190,7 @@ export class IntakeReviews {
     const open = this.host.openReviewOf(builder.id);
     if (open) {
       throw new ReviewAlreadyOpen(
+        // i18n-exempt: served to the first mate as a tool refusal
         `${handle} already has a review open: ${open.key || open.id} "${open.title}". Steer it to re-review at the new head instead of spawning another.`,
       );
     }
@@ -264,10 +267,12 @@ export class IntakeReviews {
         const raced = this.host.openReviewOf(builder.id);
         if (raced) {
           throw new ReviewAlreadyOpen(
+            // i18n-exempt: served to the first mate as a tool refusal
             `${handle} already has a review open: ${raced.key || raced.id} "${raced.title}". Steer it to re-review at the new head instead of spawning another.`,
           );
         }
         if (input.host && !input.host.stands())
+          // i18n-exempt: caught by the app's own start, never shown
           throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
         this.options.tasks.create({
           id: taskId,
