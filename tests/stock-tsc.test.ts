@@ -7,10 +7,6 @@ import type TypeScript from "typescript";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "./helpers/scratchDirs";
 
-// The captain's ask: stock tsc in this repository refuses at once and names
-// `pnpm typecheck`, while the library and tsserver keep working for the tools
-// and editors that load them (patches/typescript@5.9.3.patch; docs/testing.md,
-// "The required typecheck").
 const root = resolve(import.meta.dirname, "..");
 const typescriptFolder = join(root, "node_modules", "typescript");
 const pinned = (
@@ -18,6 +14,12 @@ const pinned = (
     dependencies: Record<string, string>;
   }
 ).dependencies.typescript;
+
+// A synchronous child holds the test worker, so Vitest's own limit cannot end a
+// launcher or tsserver that stalls; each child gets 2 s, which keeps the two
+// launcher runs of one case inside the file's 5 s budget
+// (docs/test-cohorts/stock-tsc-budget.md).
+const childLimitMs = 2_000;
 
 /** A project with one type error: stock tsc prints TS2322 on stdout and exits 2. */
 function projectWithTypeError(): string {
@@ -54,7 +56,14 @@ describe("stock tsc", () => {
     ({ file, args }) => {
       const cwd = projectWithTypeError();
       for (const words of [["-p", "tsconfig.json"], ["--version"]]) {
-        const run = spawnSync(file, [...args, ...words], { cwd, env: hostEnv(), encoding: "utf8" });
+        const run = spawnSync(file, [...args, ...words], {
+          cwd,
+          env: hostEnv(),
+          encoding: "utf8",
+          timeout: childLimitMs,
+        });
+        expect(run.error, words.join(" ")).toBeUndefined();
+        expect(run.signal, words.join(" ")).toBeNull();
         expect(run.stderr, words.join(" ")).toContain("`pnpm typecheck`");
         expect(run.stdout, words.join(" ")).toBe("");
         expect(run.status, words.join(" ")).toBe(1);
@@ -76,8 +85,11 @@ describe("stock tsc", () => {
         input: `${JSON.stringify({ seq: 1, type: "request", command: "status" })}\n`,
         env: hostEnv(),
         encoding: "utf8",
+        timeout: childLimitMs,
       },
     );
+    expect(server.error).toBeUndefined();
+    expect(server.signal).toBeNull();
     expect(server.status, server.stderr).toBe(0);
     expect(server.stdout).toContain(
       JSON.stringify({
