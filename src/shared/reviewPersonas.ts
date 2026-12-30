@@ -32,6 +32,9 @@ export const projectReviewPersonasSchema = z.strictObject({
   repoId: z.string(),
   /** The id of the runbook that holds them, so a Runbooks list can word it without the home's list carrying a marker. */
   runbookId: z.string(),
+  /** The persona folder's place, and whether the runbook list admits it, so a row is told by its folder and never by its id alone. */
+  path: z.string(),
+  admitted: z.boolean(),
   personas: z.array(reviewPersonaSchema),
 });
 export type ProjectReviewPersonas = z.infer<typeof projectReviewPersonasSchema>;

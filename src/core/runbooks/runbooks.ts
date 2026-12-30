@@ -505,10 +505,7 @@ export class Runbooks {
         // A project with no persona left has the writer's empty state, which is not a runbook.
         if (persona && ReviewPersonas.isEmpty(manifest)) continue;
         if (entries.some((entry) => entry.manifest.id === manifest.id)) {
-          if (persona)
-            throw new Error(
-              "Another runbook already uses this name, so these review personas are not served.",
-            );
+          if (persona) throw new Error(m.settingsProjectsPersonasIdShadowed());
           continue;
         }
         entries.push({

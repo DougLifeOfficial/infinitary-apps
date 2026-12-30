@@ -25,7 +25,6 @@ import {
 import type { CoreServices } from "./coreServices";
 import { priceSteps } from "./models/priceSteps";
 import { modelLookup } from "./pi/modelRuntime";
-import { ReviewPersonas } from "./runbooks/reviewPersonas";
 
 /**
  * Settings' channels that only hand their arguments to one service and emit
@@ -105,13 +104,7 @@ export function plainSettingsChannels(
     "inf:settings:review-personas:get": async (repoId?: string) =>
       repoId === undefined
         ? await services.reviewPersonas.all()
-        : [
-            {
-              repoId,
-              runbookId: ReviewPersonas.runbookId(repoId),
-              personas: await services.reviewPersonas.list(repoId),
-            },
-          ],
+        : [services.reviewPersonas.entry(repoId, await services.reviewPersonas.list(repoId))],
     "inf:settings:review-personas:save": (repoId: string, draft: ReviewPersonaDraft) =>
       services.reviewPersonas.save(repoId, draft),
     "inf:settings:review-personas:delete": (repoId: string, id: string) =>

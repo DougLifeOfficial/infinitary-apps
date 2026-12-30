@@ -2310,6 +2310,7 @@
   "settingsProjectsPersonasEvery": "每次審查",
   "settingsProjectsPersonasFolderTaken": "此專案的角色資料夾中有不屬於角色的內容，因此沒有做任何變更。",
   "settingsProjectsPersonasGone": "此角色已不存在。請重新載入專案。",
+  "settingsProjectsPersonasIdShadowed": "另一份作業手冊已使用此專案的角色所需的名稱，因此這些角色未被使用。請重新命名或移除那份手冊以使用它們。",
   "settingsProjectsPersonasIdTaken": "另一份作業手冊已使用此專案的角色所需的名稱，因此沒有儲存任何內容。請先重新命名或移除那份手冊。",
   "settingsProjectsPersonasLoadFailed": "無法讀取此專案的審查角色。",
   "settingsProjectsPersonasName": "名稱",

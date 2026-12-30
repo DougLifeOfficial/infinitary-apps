@@ -2565,6 +2565,7 @@
   "settingsProjectsPersonasEvery": "كل مراجعة",
   "settingsProjectsPersonasFolderTaken": "مجلد شخصيات هذا المشروع يحتوي على ما ليس من شخصياته، لذلك لم يتغير شيء.",
   "settingsProjectsPersonasGone": "هذه الشخصية لم تعد موجودة. أعد تحميل المشروع.",
+  "settingsProjectsPersonasIdShadowed": "يستخدم دليل تشغيل آخر الاسم الذي تحتاجه شخصيات هذا المشروع، لذلك لا تُستخدم. غيّر اسم ذلك الدليل أو أزله لاستخدامها.",
   "settingsProjectsPersonasIdTaken": "يستخدم دليل تشغيل آخر الاسم الذي تحتاجه شخصيات هذا المشروع، لذلك لم يُحفظ شيء. غيّر اسم ذلك الدليل أو أزله أولًا.",
   "settingsProjectsPersonasLoadFailed": "تعذّرت قراءة شخصيات المراجعة لهذا المشروع.",
   "settingsProjectsPersonasName": "الاسم",

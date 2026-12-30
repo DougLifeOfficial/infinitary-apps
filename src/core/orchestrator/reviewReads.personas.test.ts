@@ -1,28 +1,37 @@
 /**
- * The review of the persona editor: a review's first assignment after a quit, or a later one, is
- * read with the files its change touches, a conversation holding other persona instructions than
- * those files apply gives the turn back unspent, and a first read that fails keeps the prepared
- * assignment only while no guidance depends on the files it could not read.
+ * The review of the persona editor: a review's first assignment, after a quit or not, is read with the
+ * files its change touches. A conversation holding other persona instructions than those files apply
+ * gives the turn back unspent. A first read that fails, or reads no files, waits for the next sweep
+ * while guidance depends on them and then delivers the same assignment, never closing the review.
  */
 import { describe, expect, it } from "vitest";
-import { UseOnRefusal } from "../placed/crewMachines";
+import { intentOf } from "../../../tests/helpers/crewHarness";
+import { NotOpenThere, UseOnRefusal } from "../placed/crewMachines";
 import type { TaskRuntime } from "./crewRuntime";
 import { ReviewReads, type ReviewReadsHost } from "./reviewReads";
 
 const HEAD = "a".repeat(40);
+const GUIDE = "Persona Payments\nCheck the totals.";
 
-function reads(options: { changed: boolean; guidance: boolean; unreadable?: boolean }) {
+function reads(options: {
+  changed?: boolean;
+  guidance?: boolean;
+  /** The reads of the builder's files, each answered in turn: an error, or the files the change touches. */
+  files: (string[] | null | Error)[];
+}) {
   const asked: string[][] = [];
+  const answers = [...options.files];
   const review = {
     id: "review",
     parentId: "builder",
     shape: { kind: "review" },
     deviceId: null,
     delivery: { headSha: HEAD },
+    intent: intentOf("Review the shelf"),
     prompt: "Review the shelf.",
     createdAt: 1,
   };
-  const builder = { id: "builder", deviceId: null, delivery: {} };
+  const builder = { id: "builder", deviceId: null, delivery: {}, title: "Sort the shelf" };
   const host = {
     options: {
       tasks: {
@@ -32,47 +41,67 @@ function reads(options: { changed: boolean; guidance: boolean; unreadable?: bool
       inbox: { get: () => undefined },
     },
     reviewFacts: async () => {
-      if (options.unreadable) throw new Error("The builder's checkout could not be read.");
-      return { headSha: HEAD, changedFiles: ["src/shop.ts"] };
+      const next = answers.shift();
+      if (next instanceof Error) throw next;
+      return {
+        builderTitle: "Sort the shelf",
+        builderGoal: "Sort the shelf",
+        branch: "sort-shelf",
+        headSha: HEAD,
+        builderReport: "Sorted.",
+        evidenceDir: "/there/evidence",
+        changedFiles: next ?? null,
+        history: [],
+        allowed: [],
+        proofFiles: [],
+      };
     },
     briefs: () => ({
-      personasChanged: (_id: string, files: readonly string[]) => {
+      reviewAssignment: async (_builder: string, _review: string, files: readonly string[]) => {
         asked.push([...files]);
-        return options.changed;
+        return { changed: options.changed === true, sections: [GUIDE] };
       },
-      servesReviewGuidance: () => options.guidance,
+      servesReviewGuidance: () => options.guidance !== false,
     }),
     claimRepair: () => {},
-    taskDelivery: () => undefined,
+    taskDelivery: () => "direct-pr",
     outOfReach: () => false,
   } as unknown as ReviewReadsHost;
-  return { reads: new ReviewReads(host), asked, task: { id: "review" } as TaskRuntime };
+  const owner = new ReviewReads(host);
+  return { owner, asked, task: { id: "review" } as TaskRuntime, review };
 }
 
 describe("a review's assignment and the persona instructions its conversation holds", () => {
   it("gives the turn back unspent when the conversation holds other persona instructions than its change's files apply", async () => {
-    const { reads: owner, asked, task } = reads({ changed: true, guidance: true });
+    const { owner, asked, task } = reads({ changed: true, files: [["src/shop.ts"]] });
     await expect(owner.refreshReview(task)).rejects.toBeInstanceOf(UseOnRefusal);
     expect(asked).toEqual([["src/shop.ts"]]);
   });
 
-  it("goes on to the assignment when the persona instructions are the same", async () => {
-    const { reads: owner, task } = reads({ changed: false, guidance: true });
-    await expect(owner.refreshReview(task)).rejects.toThrow("no recorded brief");
+  it("serves the guidance read with the comparison on the first turn, the assignment brief unchanged", async () => {
+    const { owner, task } = reads({ files: [["src/shop.ts"]] });
+    const served = await owner.refreshReview(task);
+    expect(served?.text).toContain(GUIDE);
   });
 
-  it("keeps the turn unspent when the first read of the change's files fails and guidance depends on them", async () => {
-    const {
-      reads: owner,
-      asked,
-      task,
-    } = reads({ changed: true, guidance: true, unreadable: true });
-    await expect(owner.refreshReview(task)).rejects.toThrow("could not be read");
+  it("waits for the next sweep, unspent, when the first read fails while guidance depends on it, then delivers the same assignment", async () => {
+    const { owner, task } = reads({
+      files: [new Error("The builder's checkout could not be read."), ["src/shop.ts"]],
+    });
+    await expect(owner.refreshReview(task)).rejects.toBeInstanceOf(NotOpenThere);
+    expect(owner.awaitsBuilder({ id: "review", delivery: { headSha: HEAD } } as never)).toBe(true);
+    owner.swept("review");
+    expect((await owner.refreshReview(task))?.text).toContain(GUIDE);
+  });
+
+  it("does not read a change whose files were not listed as one with no files", async () => {
+    const { owner, asked, task } = reads({ files: [null] });
+    await expect(owner.refreshReview(task)).rejects.toBeInstanceOf(NotOpenThere);
     expect(asked).toEqual([]);
   });
 
   it("serves the prepared assignment when the first read fails and no guidance depends on the files", async () => {
-    const { reads: owner, task } = reads({ changed: true, guidance: false, unreadable: true });
+    const { owner, task } = reads({ guidance: false, files: [new Error("unreadable")] });
     await expect(owner.refreshReview(task)).resolves.toBeUndefined();
   });
 });

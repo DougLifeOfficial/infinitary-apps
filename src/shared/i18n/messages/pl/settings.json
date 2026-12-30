@@ -2463,6 +2463,7 @@
   "settingsProjectsPersonasEvery": "Każda recenzja",
   "settingsProjectsPersonasFolderTaken": "Folder person tego projektu zawiera coś, co nie jest personą, więc nic nie zmieniono.",
   "settingsProjectsPersonasGone": "Ta persona już nie istnieje. Wczytaj projekt ponownie.",
+  "settingsProjectsPersonasIdShadowed": "Inny runbook już używa nazwy, której potrzebują persony tego projektu, więc nie są używane. Zmień nazwę tego runbooka lub go usuń, aby ich używać.",
   "settingsProjectsPersonasIdTaken": "Inny runbook już używa nazwy, której potrzebują persony tego projektu, więc nic nie zapisano. Najpierw zmień nazwę tego runbooka lub go usuń.",
   "settingsProjectsPersonasLoadFailed": "Nie udało się odczytać person recenzji tego projektu.",
   "settingsProjectsPersonasName": "Nazwa",

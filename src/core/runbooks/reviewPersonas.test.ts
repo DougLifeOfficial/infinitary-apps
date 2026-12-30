@@ -607,6 +607,33 @@ describe("review personas", () => {
     books.personalWritten();
     expect(row().map((book) => book.name)).toEqual(["Imported"]);
     expect(books.list().map((book) => book.id)).toContain(`unreadable:${join(store, id)}`);
+    // The persona read tells a reader which folder is the personas and that the list does not admit it, so the ordinary row keeps its own words and Share.
+    expect(personas.entry("shop-repo", [])).toMatchObject({
+      path: join(store, id),
+      admitted: false,
+    });
+    expect(row().map((book) => [book.name, book.source, book.path === join(store, id)])).toEqual([
+      ["Imported", "personal", false],
+    ]);
+  });
+
+  it("gives way and leaves nothing when an add of the same id lands between the first save's check and its publication", async () => {
+    const { personal } = setup();
+    let asked = 0;
+    const racing = new ReviewPersonas(
+      personal,
+      {
+        allowed: () => true,
+        // The add publishes after the first answer and before the writer looks again.
+        holdsOrdinary: () => ++asked > 1,
+        changed: () => {},
+      },
+      () => [{ id: "shop-repo", name: "Shop" }],
+    );
+    await expect(racing.save("shop-repo", payments)).rejects.toThrow(
+      m.settingsProjectsPersonasIdTaken(),
+    );
+    expect(readdirSync(personal)).toEqual([]);
   });
 
   it("reads a persona folder only under its own name, and leaves a runbook that only looks like one ordinary", async () => {

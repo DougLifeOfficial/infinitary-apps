@@ -76,7 +76,9 @@ export function usePhonePages(mac: ViewMac) {
   const folder = useReading("folder", () => api.repos.folder());
   const books = useReading("books", () => api.settings.getRunbooks());
   const personaRunbooks = useReading("persona-runbooks", () =>
-    api.settings.reviewPersonas().then((all) => all.map((entry) => entry.runbookId)),
+    api.settings
+      .reviewPersonas()
+      .then((all) => all.map(({ path, admitted }) => ({ path, admitted }))),
   );
   const automations = useCatalogReading<AutomationList>("automation.list", {});
   const [period, setPeriod] = useState<UsagePeriod>(PHONE_USAGE_QUERY.period);

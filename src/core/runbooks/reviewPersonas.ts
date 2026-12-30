@@ -122,13 +122,24 @@ export class ReviewPersonas {
     for (const { id } of this.repositories()) {
       try {
         const personas = await this.list(id);
-        if (personas.length > 0)
-          found.push({ repoId: id, runbookId: ReviewPersonas.runbookId(id), personas });
+        if (personas.length > 0) found.push(this.entry(id, personas));
       } catch {
         // One unreadable folder leaves that project out; its own page says why.
       }
     }
     return found;
+  }
+
+  /** A project's personas with the runbook that holds them and whether the runbook list admits it, so a reader tells its row by folder. */
+  entry(repoId: string, personas: ReviewPersona[]): ProjectReviewPersonas {
+    const runbookId = ReviewPersonas.runbookId(repoId);
+    return {
+      repoId,
+      runbookId,
+      path: this.dir(repoId),
+      admitted: !this.runbooks.holdsOrdinary(runbookId),
+      personas,
+    };
   }
 
   /** One project's personas; throws when the folder at its place is not this writer's, so an unreadable one never reads as none. */
@@ -189,6 +200,12 @@ export class ReviewPersonas {
         section.file,
         texts.get(section.file) as string,
       );
+      // An add of the same id can publish between the check above and the rename; whichever of the two finishes second sees the other and gives way.
+      if (!owned && this.runbooks.holdsOrdinary(next.id)) {
+        await rm(dir, { recursive: true, force: true });
+        this.heard();
+        throw new Error(m.settingsProjectsPersonasIdTaken());
+      }
       // Published: a text the manifest before this one named is this writer's to retire, and a failure to is not the save's.
       if (owned && earlierFile) await this.retire(dir, [earlierFile]);
       this.heard();

@@ -141,23 +141,21 @@ function isPersonaRunbook(book: Marked): boolean {
   return book.reviewPersonas === true;
 }
 
-/** Whether a personal runbook sits in the folder its id names, so a same-id row from another folder borrows no mark. */
-function foldedInto(book: Pick<RunbookView, "path">, id: string): boolean {
-  return book.path === undefined || book.path.split(/[\\/]/).filter(Boolean).pop() === id;
-}
-
 /**
- * Marks the personal runbooks named by `runbookIds`, which the home's
- * persona read lists only for folders its writer proved its own. The mark
+ * Marks the rows whose folder is one the home's persona read names as admitted,
+ * which it lists only for folders its writer proved its own. A row is told by its
+ * folder, so an ordinary runbook holding the same id is never marked. The mark
  * lives on the reader's side so a home's Runbooks reply keeps the shape every
  * desktop that views it already parses.
  */
 export function markReviewPersonaRunbooks<T extends Pick<RunbookView, "id" | "source" | "path">>(
   books: T[],
-  runbookIds: readonly string[],
+  folders: readonly { path: string; admitted: boolean }[],
 ): (T & Marked)[] {
   return books.map((book) =>
-    book.source === "personal" && runbookIds.includes(book.id) && foldedInto(book, book.id)
+    book.source === "personal" &&
+    book.path !== undefined &&
+    folders.some((entry) => entry.admitted && entry.path === book.path)
       ? { ...book, reviewPersonas: true as const }
       : book,
   );

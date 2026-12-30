@@ -769,7 +769,7 @@ export class PluginInstaller {
         return;
       }
     }
-    await this.commit(id, staged, record);
+    if (!(await this.commit(id, staged, record))) return;
     // Only what the card said is counted, and only once the add is whole.
     if (staged.counted)
       this.options.counted?.finished({ listing, installedAt: record.installedAt });
@@ -780,7 +780,11 @@ export class PluginInstaller {
     return this.options.counted?.counts({ listing, installedAt }) ? { counted: true } : {};
   }
 
-  private async commit(id: string, staged: StagedPlugin, previous?: PluginRecord): Promise<void> {
+  private async commit(
+    id: string,
+    staged: StagedPlugin,
+    previous?: PluginRecord,
+  ): Promise<boolean> {
     const target = join(this.options.pluginsDir, id);
     const old = join(this.options.stagingDir, `.old-${id}-${randomUUID()}`);
     // Read before the files move: an update keeps a switch its owner turned off.
@@ -790,12 +794,27 @@ export class PluginInstaller {
     );
     const on = !listedUpdate || this.options.runbooks?.isOn(id);
     await mkdir(this.options.pluginsDir, { recursive: true });
-    if (await isDirectory(target)) await rename(target, old);
+    const replaced = await isDirectory(target);
+    if (replaced) await rename(target, old);
     await rename(join(this.options.stagingDir, id), target).catch(async (error) => {
       if (await isDirectory(old)) await rename(old, target);
       throw error;
     });
     await rm(old, { recursive: true, force: true });
+    // Checked and committed with no wait between, so a first save of review personas under this id either sees this runbook or is seen here.
+    if (
+      staged.kind === "runbook" &&
+      !replaced &&
+      this.options.runbooks?.personaStoreIds().includes(id)
+    ) {
+      await rm(target, { recursive: true, force: true });
+      await this.runDecline(id);
+      this.options.broadcast({
+        type: "firstmate_note",
+        text: "Could not add the runbook: that name is already taken.",
+      });
+      return false;
+    }
     this.options.records.commit(id, staged);
     this.options.cards.withdraw(consentCardId(id), "superseded");
     if (staged.kind === "runbook") {
@@ -816,7 +835,7 @@ export class PluginInstaller {
           ),
         });
         await this.options.refresh();
-        return;
+        return true;
       }
       const replacement = this.turnsOff(id, manifest.replaces)?.name;
       this.options.broadcast({
@@ -825,7 +844,7 @@ export class PluginInstaller {
       });
       // Its panels show once the click is through, the agreement recorded.
       await this.options.refresh();
-      return;
+      return true;
     }
     const panelsOn = this.options.panelsOn();
     this.options.broadcast({
@@ -835,6 +854,7 @@ export class PluginInstaller {
         : panelAddedLine(staged.title, staged.name, panelsOn),
     });
     await this.options.refresh();
+    return true;
   }
 
   private async runDecline(id: string): Promise<void> {

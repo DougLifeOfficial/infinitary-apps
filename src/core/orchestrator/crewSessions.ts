@@ -251,6 +251,7 @@ export class CrewSessions {
     task.backend = binding.backend;
     let runbookSkills: SessionSpec["runbookSkills"];
     let servedRunbooks: SessionSpec["runbooks"];
+    let keepOpened: (() => void) | undefined;
     if (this.core.options.runbooks) {
       await this.core.briefs.readProjectFiles(task.id);
       const served = this.core.options.runbooks.crew(
@@ -259,16 +260,17 @@ export class CrewSessions {
       );
       servedRunbooks = runbooksUnder(served.served, policy);
       const opened = this.core.options.tasks.get(task.id);
-      if (readsBuilder(opened) && opened?.parentId)
-        this.core.briefs.noteReviewOpened(
+      if (readsBuilder(opened) && opened?.parentId) {
+        // What the open served is kept only once the task accepts the conversation,
+        // so a refused open leaves the earlier one's association and its restart as they were.
+        const ids = servedRunbooks.map(({ id }) => id);
+        const personas = this.core.briefs.personaSelectionOf(
           task.id,
-          servedRunbooks.map(({ id }) => id),
-          this.core.briefs.personaSelectionOf(
-            task.id,
-            this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
-          ),
-          Boolean(crewmate.resumeToken) && !crewmate.fresh,
+          this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
         );
+        const resumed = Boolean(crewmate.resumeToken) && !crewmate.fresh;
+        keepOpened = () => this.core.briefs.noteReviewOpened(task.id, ids, personas, resumed);
+      }
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
       });
@@ -378,8 +380,12 @@ export class CrewSessions {
       );
     // A reopen writes what replaced the earlier conversation only once the
     // task took this one (`acceptOpened`).
-    if (crewmate.resumeToken) this.carries.set(session, carry);
-    else carry();
+    const accepted = () => {
+      carry();
+      keepOpened?.();
+    };
+    if (crewmate.resumeToken) this.carries.set(session, accepted);
+    else accepted();
     return session;
   }
 

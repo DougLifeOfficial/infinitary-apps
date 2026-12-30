@@ -73,6 +73,8 @@ test("a project's review personas are created, edited and deleted by keys alone"
       {
         repoId: repo.id,
         runbookId: expect.stringMatching(/^review-personas-[0-9a-f]+-[0-9a-f]{6}$/),
+        path: expect.stringContaining(join(launched.userDataDir, "review-personas")),
+        admitted: true,
         personas: [
           {
             id: expect.stringMatching(/^payments-[0-9a-f]{8}$/),
@@ -83,6 +85,19 @@ test("a project's review personas are created, edited and deleted by keys alone"
         ],
       },
     ]);
+
+    // The keys alone: from Create, real Tab presses reach the saved instructions, Edit and Delete in turn.
+    await focusOn(create);
+    await page.keyboard.press("Tab");
+    await expect(instructions.locator("summary")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      row.getByRole("button", { name: m.settingsProjectsPersonasEditNamed({ name: NAME }) }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      row.getByRole("button", { name: m.settingsProjectsPersonasDeleteNamed({ name: NAME }) }),
+    ).toBeFocused();
 
     await heroShot(app, page, { region: personas, name: "review-personas" });
 
@@ -211,6 +226,23 @@ test("a project's review personas are created, edited and deleted by keys alone"
         name: "Secrets",
         when: [],
         text: "No keys in the change.",
+      },
+    ]);
+    // An asked Edit is read back from the writer, apart from the line Activity shows.
+    await ask("review-persona", {
+      repoId: repo.id,
+      id: asked?.personas[0]?.id,
+      name: "Secrets",
+      when: ["*.env"],
+      text: "No keys, and no env files.",
+    });
+    const [edited] = await page.evaluate(() => window.infinitary.settings.reviewPersonas());
+    expect(edited?.personas).toEqual([
+      {
+        id: asked?.personas[0]?.id,
+        name: "Secrets",
+        when: ["*.env"],
+        text: "No keys, and no env files.",
       },
     ]);
     await ask("review-persona-delete", { repoId: repo.id, id: asked?.personas[0]?.id });

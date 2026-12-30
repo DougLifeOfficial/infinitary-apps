@@ -370,10 +370,14 @@ each is its runbook id and name, its selector and a hash of what it says, so onl
 When they differ, the assignment's words go back unspent (`UseOnRefusal`) and a new conversation opens (`CrewRenewals.reopenForPersonas`),
 whose open names the personas to the same check and serves them.
 A change to other guidance or to a persona the change's files do not apply, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
-The personas a conversation opened with are kept on the review's record (`delivery.servedPersonas`), so a review resumed after a quit is compared the same way.
+The personas a conversation opened with are kept on the review's record (`delivery.servedPersonas`) only once the task accepts that conversation,
+so a refused open leaves the earlier association and the restart still owed,
+and a review resumed after a quit is compared the same way.
 One whose opened personas are unknown, such as a record from before they were kept, starts a new conversation when any persona applies.
-A first read of the change's files that fails keeps the prepared assignment only while no guidance depends on those files; otherwise the turn waits unspent.
-The selection the first turn serves is read under the review's own policy and facts, the same one its open named to the receiving computer.
+A first read of the change's files that fails, or lists no files, keeps the prepared assignment only while no guidance depends on those files;
+otherwise the turn goes back unspent and its lane reads again at the next sweep (`NotOpenThere`), never ending the review.
+The comparison and the text served are one read with no wait inside it (`CrewBrief.reviewAssignment`), under the review's own policy and facts, the ones its open named to the receiving computer,
+so a text is only ever the one the comparison accepted.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
@@ -385,8 +389,12 @@ The runbook list reads the added and personal runbooks first and the persona fol
 A folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
 A runbook already admitted under a persona runbook's id keeps its row, switch, guidance and Share, and the persona folder with that id shows as not available.
 A first save of a project's personas is refused while an admitted runbook holds the persona runbook's id, saying so, and nothing is written.
+A first save and an add of one id can cross at publication: each looks again once its own files are in place, and the one that finishes second removes what it wrote and reports the refusal,
+so a reported save and the admitted runbook agree.
 The Share and Add checks tell a persona folder by its place in the persona store (`Runbooks.isPersonaFolder`, `personaStoreIds`),
-and an add of an id the store holds is refused at staging and at the click.
+and Settings tells a row by the folder the persona read names as admitted (`ProjectReviewPersonas.path`, `admitted`),
+so an ordinary runbook of the same id keeps its words and Share, and Share is not offered on an id of that shape before the read answers,
+and an add of an id the store holds is refused at staging, at the click and as its files move in.
 A saved persona is the row and guidance the list and reviews read.
 A save refuses text naming a tool the app does not have.
 The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.

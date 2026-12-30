@@ -2412,6 +2412,7 @@
   "settingsProjectsPersonasEvery": "Chaque revue",
   "settingsProjectsPersonasFolderTaken": "Le dossier des personas de ce projet contient autre chose que ses personas ; rien n'a été modifié.",
   "settingsProjectsPersonasGone": "Cette persona n'existe plus. Rechargez le projet.",
+  "settingsProjectsPersonasIdShadowed": "Une autre procédure utilise déjà le nom dont les personas de ce projet ont besoin ; elles ne sont donc pas utilisées. Renommez-la ou retirez-la pour les utiliser.",
   "settingsProjectsPersonasIdTaken": "Une autre procédure utilise déjà le nom dont les personas de ce projet ont besoin ; rien n'a été enregistré. Renommez-la ou retirez-la d'abord.",
   "settingsProjectsPersonasLoadFailed": "Impossible de lire les personas de revue de ce projet.",
   "settingsProjectsPersonasName": "Nom",

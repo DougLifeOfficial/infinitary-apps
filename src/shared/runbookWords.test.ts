@@ -108,19 +108,24 @@ describe("the built-in runbooks' words", () => {
     expect(inLanguage("de", () => runbookDescription(authored))).toBe("Mine too");
   });
 
-  it("marks a personal runbook only when the home's persona read names its id", () => {
+  it("marks a personal runbook only when the home's persona read admits its folder, whatever its id", () => {
     const owned = {
       id: "review-personas-shop-1a2b3c",
       source: "personal" as const,
-      path: "/home/me/runbooks/review-personas-shop-1a2b3c",
+      path: "/home/me/review-personas/review-personas-shop-1a2b3c",
     };
-    const elsewhere = { ...owned, path: "/home/me/other/folder" };
+    // An ordinary runbook that holds the same id in a folder of its own is not the personas.
+    const sameId = { ...owned, path: "/home/me/runbooks/imported" };
     const lookalike = { id: "review-personas-mine", source: "personal" as const };
-    const builtin = { id: "review-personas-shop-1a2b3c", source: "builtin" as const };
+    const builtin = { ...owned, source: "builtin" as const };
+    const read = (admitted: boolean) => [{ path: owned.path, admitted }];
     expect(
-      markReviewPersonaRunbooks([owned, lookalike, builtin, elsewhere], [owned.id]).map(
+      markReviewPersonaRunbooks([owned, sameId, lookalike, builtin], read(true)).map(
         (b) => b.reviewPersonas,
       ),
     ).toEqual([true, undefined, undefined, undefined]);
+    expect(markReviewPersonaRunbooks([owned], read(false)).map((b) => b.reviewPersonas)).toEqual([
+      undefined,
+    ]);
   });
 });

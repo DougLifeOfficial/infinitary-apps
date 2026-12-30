@@ -1225,6 +1225,27 @@ export class CrewBrief {
   ): Promise<string[]> {
     if (!this.options.runbooks) return [];
     await this.readProjectFiles(builderId);
+    return this.sectionsNow(builderId, changes, reviewId);
+  }
+
+  /**
+   * What a review's assignment is served for the files its change touches, read once with no wait
+   * inside: whether the personas those files apply differ from the ones its accepted conversation
+   * holds, and the guidance text under that same read, so a text is never one the comparison did
+   * not see. A true `changed` means no text is served and the lane opens a new conversation.
+   */
+  async reviewAssignment(
+    builderId: string,
+    reviewId: string,
+    changes: readonly string[],
+  ): Promise<{ changed: boolean; sections: string[] }> {
+    await this.readProjectFiles(builderId);
+    const changed = this.personasChanged(reviewId, changes);
+    return { changed, sections: changed ? [] : this.sectionsNow(builderId, changes, reviewId) };
+  }
+
+  private sectionsNow(builderId: string, changes: readonly string[], reviewId?: string): string[] {
+    if (!this.options.runbooks) return [];
     // A review is served under its own policy and facts, as its open serves it, so what
     // a persona's text says and what the receiving computer checks are the same selection.
     const own = reviewId ?? builderId;

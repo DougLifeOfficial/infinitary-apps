@@ -30,7 +30,7 @@ function world(enabled = true) {
   const press = (item = { kind: OWN.kind, id: OWN.id } as Parameters<typeof startShare>[0]) =>
     startShare(item, {
       items: async () => [OWN],
-      runbooks: { list: () => [{ ...GUIDE, enabled }], isPersonaFolder: () => false },
+      runbooks: { list: () => [{ ...GUIDE, enabled }] },
       tasks,
       intake: { commission: commission as never },
     });

@@ -2412,6 +2412,7 @@
   "settingsProjectsPersonasEvery": "Toda revisão",
   "settingsProjectsPersonasFolderTaken": "A pasta de personas deste projeto contém algo que não são suas personas, então nada foi alterado.",
   "settingsProjectsPersonasGone": "Essa persona não existe mais. Recarregue o projeto.",
+  "settingsProjectsPersonasIdShadowed": "Outro manual já usa o nome de que as personas deste projeto precisam, então elas não são usadas. Renomeie ou remova esse manual para usá-las.",
   "settingsProjectsPersonasIdTaken": "Outro manual já usa o nome de que as personas deste projeto precisam, então nada foi salvo. Renomeie ou remova esse manual primeiro.",
   "settingsProjectsPersonasLoadFailed": "Não foi possível ler as personas de revisão deste projeto.",
   "settingsProjectsPersonasName": "Nome",

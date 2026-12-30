@@ -33,7 +33,7 @@ export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
   /** The persona instructions a review conversation holds (`CrewBrief.personasChanged`). */
-  briefs: () => Pick<CrewBrief, "personasChanged" | "servesReviewGuidance">;
+  briefs: () => Pick<CrewBrief, "reviewAssignment" | "servesReviewGuidance">;
   claimRepair: Reviews["claimRepair"];
   taskDelivery: CrewFacts["taskDelivery"];
   outOfReach: CrewFacts["outOfReach"];
@@ -191,22 +191,39 @@ export class ReviewReads {
     // provider failure, takes the builder's newer commit like any later
     // turn (INF-3141). A head that cannot be read then keeps the prepared one.
     const firstAssignment = keepsFirstAssignment(review);
-    const facts = await this.host
+    // Without the files the change touches, the guidance for them cannot be chosen consistently:
+    // the turn goes back unspent and its lane reads again at the next sweep, never ending the review.
+    const unread = () => {
+      this.lostTurns.add(review.id);
+      return new NotOpenThere(review.id);
+    };
+    const refreshed = await this.host
       .reviewFacts(builder, read?.head, review.id)
       .catch((caught: unknown) => {
-        // Without the files the change touches, the guidance for them cannot be chosen consistently: that turn waits unspent.
-        if (firstAssignment && !this.host.briefs().servesReviewGuidance(review.id))
-          return undefined;
-        throw caught;
+        if (!firstAssignment) throw caught;
+        if (this.host.briefs().servesReviewGuidance(review.id)) throw unread();
+        return undefined;
       });
-    if (!facts) {
+    if (!refreshed) {
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
       return kept ? { text: kept } : undefined;
     }
-    // A conversation that holds other persona instructions than this change applies continues in a new one:
-    // this turn's words go back unspent, and the lane opens it (`CrewRenewals.reopenForPersonas`).
-    if (this.host.briefs().personasChanged(review.id, facts.changedFiles ?? []))
-      throw new UseOnRefusal(review.id);
+    if (!refreshed.changedFiles && this.host.briefs().servesReviewGuidance(review.id))
+      throw unread();
+    // The comparison with what the conversation holds and the text served are one read
+    // (`CrewBrief.reviewAssignment`). A conversation holding other persona instructions than this
+    // change applies continues in a new one: this turn's words go back unspent, and the lane
+    // opens it (`CrewRenewals.reopenForPersonas`).
+    const guidance = await this.host
+      .briefs()
+      .reviewAssignment(builder.id, review.id, refreshed.changedFiles ?? []);
+    if (guidance.changed) throw new UseOnRefusal(review.id);
+    const facts = {
+      ...refreshed,
+      ...(guidance.sections.length > 0
+        ? { changeSections: guidance.sections }
+        : { changeSections: undefined }),
+    };
     // A later turn whose prompt came back unread has moved the record's head already, so the brief
     // told this one only when it names it.
     if (

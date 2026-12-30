@@ -1088,6 +1088,36 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
+  it("withdraws an add whose id a first save of review personas took while its files moved in, so the save and the admitted runbook agree", async () => {
+    // Intent: a first save and an add of one id can cross at publication; whichever finishes second gives way.
+    const h = await harness();
+    try {
+      const id = ReviewPersonas.runbookId("shop-repo");
+      const dir = h.plugin(id, {
+        "runbook.json": JSON.stringify({
+          id,
+          version: "1.0.0",
+          name: "Guidance",
+          description: "Some guidance.",
+          author: "Studio",
+          firstmate: "firstmate.json",
+        }),
+        "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
+      });
+      await h.installer.install({ source: "path", spec: dir });
+      // The store holds the id only once the files have moved: the click's own check saw none.
+      let looks = 0;
+      vi.spyOn(h.books, "personaStoreIds").mockImplementation(() => (++looks > 1 ? [id] : []));
+      h.supervisor.cardActions.act(consentCardId(id), "add");
+      await h.settled();
+      expect(h.records.get(id)?.pending ?? null).toBeNull();
+      expect(h.records.installed().map((record) => record.id)).not.toContain(id);
+      expect(existsSync(join(h.paths.pluginsDir, id))).toBe(false);
+      expect(h.books.list().some((book) => book.id === id)).toBe(false);
+    } finally {
+      h.personal.dispose();
+    }
+  });
   // The runbooks key (docs/managed-policy.md, "The runbooks key"): a runbook
   // the home's policy locks serves as locked, so adding it leaves its switch
   // as the policy sets it rather than turning it on.

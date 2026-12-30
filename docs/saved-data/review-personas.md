@@ -12,7 +12,7 @@ deleting the last persona removes the texts and leaves the manifest with no sect
 every other file stays in place.
 A runbook already admitted under a persona runbook's id keeps its place, and the persona folder with that id is not served.
 A review's record keeps `delivery.servedPersonas`, the personas its conversation opened with (runbook id and name, selector, hash of its text),
-so a resumed review is compared with them; a record without it reads as unknown.
+so a resumed review is compared with them; it is written only when the task accepts the conversation; a record without it reads as unknown.
 The persona read names the runbook of each repository whose folder passes the writer's ownership proof,
 and only those rows are worded by the app; a folder it did not write keeps its own name and description.
 The Runbooks reply carries no persona marker, so an older desktop reads a newer home's reply as it always did.

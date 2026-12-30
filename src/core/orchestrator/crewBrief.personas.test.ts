@@ -64,8 +64,12 @@ function world(record: { delivery?: { servedPersonas?: unknown } } = {}) {
   );
   const facts = () =>
     brief.runbookFacts("review", { delivery: "direct-pr", rigor: "reviewed" } as never, "pi");
-  const open = (resumed = false) =>
-    brief.noteReviewOpened("review", [], brief.personaSelectionOf("review", facts()), resumed);
+  const open = (resumed = false) => {
+    const selection = brief.personaSelectionOf("review", facts());
+    // The runbooks a conversation opens with are the ones whose personas it holds.
+    const ids = selection.map(({ id }) => id.split("/")[0] as string);
+    brief.noteReviewOpened("review", ids, selection, resumed);
+  };
   const addGuide = () => {
     const dir = join(own, "plain");
     mkdirSync(dir);
@@ -157,5 +161,24 @@ describe("a review conversation and the personas it was served", () => {
     expect(brief.personasChanged("review", SRC)).toBe(false);
     await personas.save("shop-repo", payments);
     expect(brief.personasChanged("review", SRC)).toBe(true);
+  });
+
+  it("serves a persona's text only with the comparison that accepted it, and no text when the conversation holds other instructions", async () => {
+    const { personas, brief, open } = world();
+    const saved = await personas.save("shop-repo", payments);
+    open();
+    const served = await brief.reviewAssignment("builder", "review", SRC);
+    expect(served.changed).toBe(false);
+    expect(served.sections.join("\n")).toContain("Check the totals.");
+    const id = saved.personas[0]?.id as string;
+    await personas.save("shop-repo", { ...payments, id, text: "Check the totals twice." });
+    expect(await brief.reviewAssignment("builder", "review", SRC)).toEqual({
+      changed: true,
+      sections: [],
+    });
+    open();
+    const again = await brief.reviewAssignment("builder", "review", SRC);
+    expect(again.changed).toBe(false);
+    expect(again.sections.join("\n")).toContain("Check the totals twice.");
   });
 });
