@@ -124,7 +124,8 @@ A tab offers each unchosen row's picker once, one at a time, from one queue that
 whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
 A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),
 so that window's Projects page shows it limited and none can save it a preselected default.
-That window's Integrations row has no field that shows a limit without acting on a real setting, so it shows the row as connected until the window updates.
+That window's Integrations row has no field that shows a limit without acting on a real setting, so it shows the row's real provider health and Pause, with no scope, until the window updates.
+A window from before Use on shows no scope anywhere.
 The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
 and one for a code host or the inbox is refused as taking none.
 The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
