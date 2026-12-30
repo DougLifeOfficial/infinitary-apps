@@ -118,8 +118,13 @@ A kept ask records the computer whose link carried the request (`IntegrationAsk.
 and the captain's click and a decision model's placing of a call inside a job run with that same route,
 so the pin is read again with both the task's placement and the original work link;
 an ask made through the home's own channel, or before the pin, is refused at the click.
-An Automation rule and a task's wait read events as no task, so a pinned connection is refused at the listening they arm (`ListenedEvent.pinnedTo`) and at each look, and the refusal says so as it does for a Use on that leaves it out.
-Only a connection that takes Use on takes a pin, a pin names a paired computer that runs work (`PinPlacement.takesWork`), a lift is always allowed, and the pin goes with the connection when it is removed.
+An Automation rule and a task's wait read events as no task,
+so a pinned connection is refused at the listening they arm (`ListenedEvent.pinnedTo`) and at each look,
+and the refusal says so as it does for a Use on that leaves it out.
+Only a connection that takes Use on takes a pin,
+a pin names a paired computer that runs work (`PinPlacement.takesWork`),
+a lift is always allowed,
+and the pin goes with the connection when it is removed.
 A save that carries a pin and a project list checks the pin first, so a refused pin leaves the projects as they were.
 An unreadable `use-on.json` refuses everyone but a panel, pin or not, and the save that starts it again drops the pins with it.
 The roster names the computer a pinned connection is pinned to, and its line says what a pin refuses.
