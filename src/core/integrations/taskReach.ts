@@ -36,6 +36,8 @@ import type { ConnectionUseOnGate } from "./useOn";
 
 /** The key a connection's mark is kept under in `use-on.json`. */
 export const markKey = (id: string): string => `~${id}`;
+/** Where a connection's unmarked time keeps its identity, in the mark's own file so it outlives a restart. */
+const crossKey = (id: string): string => `^${id}`;
 const MARKED = ["tasks"] as const;
 
 /**
@@ -160,9 +162,6 @@ function covers(entry: TaskReachEntry, spec: IntegrationActionSpec): boolean {
 }
 
 export class TaskReachGate {
-  /** The identity of each connection's unmarked time since the app started it, once a mark has crossed it. */
-  private readonly unmarked = new Map<string, string>();
-
   constructor(
     private readonly options: {
       store: IntegrationSettingsStore;
@@ -207,8 +206,15 @@ export class TaskReachGate {
     const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
+    if ((was === true) !== on) all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
     this.crossed(row, was === true, on);
+  }
+
+  /** The identity of this connection's unmarked time: null until a mark has crossed it. */
+  private unmarkedOf(row: Row): string | null {
+    const saved = this.options.store.readUseOn()?.[crossKey(row.connection.id)];
+    return Array.isArray(saved) ? (saved[0] ?? null) : null;
   }
 
   /**
@@ -218,7 +224,6 @@ export class TaskReachGate {
   private crossed(row: Row, was: boolean, on: boolean): void {
     if (!on) this.end(row.ref, WHY.unmarked, () => true);
     if (was === on) return;
-    this.unmarked.set(row.ref, randomUUID());
     if (on) this.options.host?.revokeAll(row.ref);
   }
 
@@ -262,6 +267,7 @@ export class TaskReachGate {
     const was = this.marked(row);
     if (on) all[markKey(row.connection.id)] = [...MARKED];
     else delete all[markKey(row.connection.id)];
+    if ((was === true) !== on) all[crossKey(row.connection.id)] = [randomUUID()];
     this.options.store.writeUseOn(all);
     this.crossed(row, was === true, on);
   }
@@ -269,8 +275,9 @@ export class TaskReachGate {
   /** A removed connection's mark goes with it. */
   forget(id: string): void {
     const all = this.options.store.readUseOn();
-    if (all?.[markKey(id)] === undefined) return;
+    if (all?.[markKey(id)] === undefined && all?.[crossKey(id)] === undefined) return;
     delete all[markKey(id)];
+    delete all[crossKey(id)];
     this.options.store.writeUseOn(all);
   }
 
@@ -312,9 +319,7 @@ export class TaskReachGate {
     });
     // A wait that began under a mark does not outlive it, and one that began without it does not carry into a mark.
     if (marked === false)
-      return grant !== undefined && grant !== (this.unmarked.get(row.ref) ?? null)
-        ? changed()
-        : undefined;
+      return grant !== undefined && grant !== this.unmarkedOf(row) ? changed() : undefined;
     if (marked === "unread")
       return {
         // i18n-exempt: words served to the crew, which stay English
@@ -413,7 +418,7 @@ export class TaskReachGate {
   bound(taskId: string, ref: string, action?: string): string | null {
     const row = this.options.rows().find((other) => other.ref === ref);
     if (!row || !integrationTakesUseOn(row.binding.kind)) return null;
-    if (this.marked(row) === false) return this.unmarked.get(ref) ?? null;
+    if (this.marked(row) === false) return this.unmarkedOf(row);
     const entry = this.entryOf(taskId, row);
     return entry ? heldGrant(entry, action) : "";
   }
@@ -728,8 +733,14 @@ export class TaskReachGate {
           held[spec.name]?.startsWith(LOST),
       )
       .map((spec) => spec.name);
-    if (lost.length + gone.length + back.length === 0) return undefined;
+    // Every covered action is tracked from the first read (an empty id changes no held grant), so one that
+    // later leaves the connection is seen to have left and returns under a new identity.
+    const tracked = row.connection.actions
+      .filter((spec) => covers(entry, spec) && held[spec.name] === undefined)
+      .map((spec) => spec.name);
+    if (lost.length + gone.length + back.length + tracked.length === 0) return undefined;
     const returned = { ...held };
+    for (const name of tracked) returned[name] = "";
     for (const name of [...lost, ...gone]) returned[name] = `${LOST}${randomUUID()}`;
     for (const name of back) returned[name] = randomUUID();
     return { entry: { ...entry, returned }, names: [...lost, ...gone] };

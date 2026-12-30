@@ -324,6 +324,38 @@ describe("a wait that crosses a change in the mark, in the connection or in what
     expect(w.asks.asks.size).toBe(1);
   });
 
+  it("refuses an allowance taken before a mark came and went, after the home started again", async () => {
+    const w = taskReachService();
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.service.configure("mcp-work-notes", { tasksGiven: false });
+    w.restart();
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
+  it("refuses an allowance for an action that left the connection and came back under an all entry", async () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true });
+    w.give("t-docs", "all");
+    w.service.configure("mcp-work-notes", { paused: false });
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    const [kept] = [...w.asks.asks.keys()];
+    await w.service.sendAsk("t-docs", kept as string, "task");
+    w.hidden.add("read_note");
+    w.service.configure("mcp-work-notes", { paused: false });
+    w.hidden.delete("read_note");
+    w.service.configure("mcp-work-notes", { paused: false });
+    w.ran.length = 0;
+    await w.callAs("t-docs", "read_note", { title: "A" });
+    expect(w.ran).toEqual([]);
+    expect(w.asks.asks.size).toBe(1);
+  });
+
   it("keeps a click for an action a narrowing left covered", async () => {
     const w = taskReachService();
     w.service.configure("mcp-work-notes", { tasksGiven: true });

@@ -42,6 +42,8 @@ export function taskReachService(
   const ran: string[] = [];
   const actions = { read: { ...READ }, send: { ...SEND } };
   /** The connection's id, which a replacement under the same name changes. */
+  /** Actions the connection stops offering, as a provider that drops one from its catalog does. */
+  const hidden = new Set<string>();
   const identity = { id: "mcp-work-notes" };
   const binding: IntegrationBinding = {
     kind: "mcp",
@@ -53,7 +55,7 @@ export function taskReachService(
         service: mcpService(ADDRESS),
         account: null,
         health: "ok" as const,
-        actions: [actions.read, actions.send],
+        actions: [actions.read, actions.send].filter((spec) => !hidden.has(spec.name)),
       },
     ],
     prepare: async () => during.prepare?.(),
@@ -82,14 +84,20 @@ export function taskReachService(
   } = {};
   const asks = memoryAsks();
   const held = memoryReach(asks.revoke, asks.revokeAll);
-  const service = new IntegrationsService({
-    bindings: [binding],
-    store: new IntegrationSettingsStore(root),
-    projectOf: record?.projectOf ?? ((taskId) => projects[taskId] ?? "home-site"),
-    reach: record?.reach ?? held.host,
-    asks: asks.store,
-    now: () => clock.t,
-  });
+  const build = () =>
+    new IntegrationsService({
+      bindings: [binding],
+      store: new IntegrationSettingsStore(root),
+      projectOf: record?.projectOf ?? ((taskId) => projects[taskId] ?? "home-site"),
+      reach: record?.reach ?? held.host,
+      asks: asks.store,
+      now: () => clock.t,
+    });
+  let service = build();
+  /** The home started again: a new service over the same saved files, asks and entries. */
+  const restart = () => {
+    service = build();
+  };
   const give = (taskId: string, given: "all" | "reads" | string[]) =>
     service.reach.give({
       taskId,
@@ -100,5 +108,21 @@ export function taskReachService(
     });
   const callAs = (taskId: string, action: string, input: unknown) =>
     service.forTask(taskId).call("Work notes", action, input, undefined, "Sam asked");
-  return { root, ran, actions, identity, service, held, asks, give, callAs, clock, during };
+  return {
+    root,
+    ran,
+    actions,
+    identity,
+    hidden,
+    get service() {
+      return service;
+    },
+    restart,
+    held,
+    asks,
+    give,
+    callAs,
+    clock,
+    during,
+  };
 }
