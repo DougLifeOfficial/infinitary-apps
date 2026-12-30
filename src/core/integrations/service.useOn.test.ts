@@ -515,7 +515,7 @@ describe("Use on for a connection", () => {
         adds: true,
         replaces: false,
         at: () => null,
-        give: async (_key, claim) => {
+        give: async (_key: unknown, claim: (id: string) => boolean) => {
           claim("mcp-notes-3");
           seen = JSON.parse(readFileSync(join(root, "use-on.json"), "utf8"));
           if (fail) throw new Error("the service refused the token");
