@@ -406,8 +406,6 @@ describe("a call Use on refuses, on the audit stream", () => {
     (telemetry: OrgTelemetry) => (caller: IntegrationCaller, call: IntegrationCallAudit) =>
       telemetry.audit(caller.kind === "task" ? caller.taskId : "firstmate", call);
 
-  /** A service on a real collector with the details switch on, Notes limited to a project t1 is not in. */
-  /** Hooks that count how often the place was started and called, and read them. */
   function counted() {
     const n = { started: 0, called: 0 };
     return {
@@ -423,6 +421,7 @@ describe("a call Use on refuses, on the audit stream", () => {
     };
   }
 
+  /** A service on a real collector with the details switch on, Notes limited to a project t1 is not in. */
   async function limited(extra: Parameters<typeof notesService>[2] = {}) {
     const org = await collector();
     const telemetry = await telemetryOn(
@@ -521,18 +520,17 @@ describe("a call Use on refuses, on the audit stream", () => {
     await closeCollectors();
   });
 
-  /** One refused, use-on record with approval none and no input; any other record is the first call's ask. */
-  const refusedOnce = (arrived: Record<string, unknown>[]) => {
-    const refused = arrived.filter((r) => r["integration.outcome"] === "refused");
-    expect(refused).toHaveLength(1);
-    expect(refused[0]).toMatchObject({
-      "integration.approval": "none",
-      "integration.refusal": "use-on",
-      "integration.caller": "task",
-      "integration.task_id": "t1",
-    });
-    expect(refused[0]).not.toHaveProperty("integration.input");
-  };
+  /** Each record as [outcome, approval, refusal, task id, whether it carries input], in arrival order. */
+  const sequence = (arrived: Record<string, unknown>[]) =>
+    arrived.map((r) => [
+      r["integration.outcome"],
+      r["integration.approval"],
+      r["integration.refusal"],
+      r["integration.task_id"],
+      "integration.input" in r,
+    ]);
+  const refusedRow = ["refused", "none", "use-on", "t1", false];
+  const askedRow = ["asked", "none", undefined, "t1", true];
 
   it("records one refusal, started once and never called, when the limit is saved as the place prepares a direct call", async () => {
     let limit = () => {};
@@ -554,7 +552,7 @@ describe("a call Use on refuses, on the audit stream", () => {
       .forTask("t1")
       .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     expect(refused.refused).toBe("refused");
-    refusedOnce(await audits(telemetry, org.arrived, 1));
+    expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([refusedRow]);
     expect(place.counts()).toEqual([1, 0]);
     expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
     telemetry.stop();
@@ -586,14 +584,14 @@ describe("a call Use on refuses, on the audit stream", () => {
     service.setRule("mcp-notes", "list_notes", true);
     const refused = await service.forTask("t1").call("Notes", "list_notes", {}, undefined, why);
     expect(refused.refused).toBe("refused");
-    refusedOnce(await audits(telemetry, org.arrived, 1));
+    expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([refusedRow]);
     expect(place.counts()).toEqual([1, 0]);
     telemetry.stop();
     await closeCollectors();
   });
 
-  it("records one refusal for a kept call, and none for a kept preview, when the limit is saved as the click prepares the place", async () => {
-    for (const preview of [false, true]) {
+  async function keptThenLimitedAsTheClickPrepares(preview: boolean) {
+    {
       let limit = () => {};
       const place = counted();
       const org = await collector();
@@ -614,25 +612,30 @@ describe("a call Use on refuses, on the audit stream", () => {
       if (preview) await service.forTask("t1").ahead?.([call]);
       else await service.forTask("t1").call(call.name, call.action, call.input, undefined, why);
       armed = true;
+      const before = place.counts();
       const sent = await service.sendAsk("t1", latest().id, "task");
       expect(sent.outcome.kind).toBe("refused");
-      expect(place.counts()[1]).toBe(0);
+      // The click prepared the place once, as the limit was saved, and never called it.
+      expect(place.counts()).toEqual([before[0] + 1, before[1]]);
       if (preview) {
         // A real call afterwards shows the collector was reachable, and the click added nothing.
         service.configure("mcp-notes", { useOn: null });
         armed = false;
         await service.forTask("t1").call(call.name, call.action, call.input, undefined, why);
-        const arrived = await audits(telemetry, org.arrived, 1);
-        expect(arrived.map((r) => r["integration.outcome"])).toEqual(["asked"]);
+        expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([askedRow]);
       } else {
-        const arrived = await audits(telemetry, org.arrived, 2);
-        expect(arrived.map((r) => r["integration.outcome"])).toEqual(["asked", "refused"]);
-        refusedOnce(arrived);
+        expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
       }
       telemetry.stop();
       await closeCollectors();
     }
-  });
+  }
+
+  it("records one refusal for a kept call when the limit is saved as the click prepares the place", () =>
+    keptThenLimitedAsTheClickPrepares(false));
+
+  it("records nothing for a kept preview when the limit is saved as the click prepares the place", () =>
+    keptThenLimitedAsTheClickPrepares(true));
 
   it("keeps an ask-ahead preview off the stream", async () => {
     const { org, telemetry, service } = await limited();
@@ -662,17 +665,7 @@ describe("a call Use on refuses, on the audit stream", () => {
     expect(sent.outcome.kind).toBe("refused");
     // The early check refuses before the place starts: the click prepared and called nothing.
     expect(place.counts()).toEqual(before);
-    const arrived = await audits(telemetry, org.arrived, 2);
-    expect(
-      arrived.map((r) => [
-        r["integration.approval"],
-        r["integration.outcome"],
-        r["integration.refusal"],
-      ]),
-    ).toEqual([
-      ["none", "asked", undefined],
-      ["none", "refused", "use-on"],
-    ]);
+    expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
     telemetry.stop();
     await closeCollectors();
   });
@@ -697,19 +690,8 @@ describe("a call Use on refuses, on the audit stream", () => {
     const before = place.counts();
     // Always allow keeps the rule, which saves the limit before the place is called.
     await service.sendAsk("t1", latest().id, "always");
-    const arrived = await audits(telemetry, org.arrived, 2);
-    expect(
-      arrived.map((r) => [
-        r["integration.approval"],
-        r["integration.outcome"],
-        r["integration.refusal"],
-      ]),
-    ).toEqual([
-      ["none", "asked", undefined],
-      ["none", "refused", "use-on"],
-    ]);
     // The refused call's arguments are no part of its record, though the final door had them parsed.
-    expect(arrived[1]).not.toHaveProperty("integration.input");
+    expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
     // The click prepared the place once and never called it: the final door refused.
     expect(place.counts()).toEqual([before[0] + 1, before[1]]);
     telemetry.stop();
