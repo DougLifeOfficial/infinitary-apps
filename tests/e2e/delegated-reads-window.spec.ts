@@ -110,6 +110,11 @@ test("a restart ends a delegated entry, and adding the same read again makes it 
     });
   };
   await launched.page.evaluate(addRead, { name: MCP_NOTES_NAME });
+  const beforeRestart = await launched.page.evaluate(() =>
+    window.infinitary.integrations.delegatedReads.view(),
+  );
+  expect(beforeRestart.entries).toHaveLength(1);
+  expect(beforeRestart.entries[0]?.live).toBe(true);
   await launched.close();
   launched = undefined;
 
