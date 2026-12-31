@@ -642,6 +642,8 @@ describe("action permissions and channel parity", () => {
     }
     expect(ACTION_NAMES.filter((name) => ACTIONS[name].tier === "judgment")).toEqual([
       "direction",
+      // The approved connector-isolation plan: which connections a task is given from its brief is the first mate's judgment.
+      "integration-give",
       // INF-8894's approved plan, part 3: when to offer an allowance reader is the first mate's judgment.
       "allowance-reader-offer",
       // The captain's word on INF-4421: a held batch's Try again needs no word of theirs.
