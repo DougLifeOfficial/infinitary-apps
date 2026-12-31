@@ -47,6 +47,7 @@ test("a saved off over an unreadable policy still reads off after a restart, and
   const parsed = readFileSync(policy, "utf8");
 
   const unreadable = "{ not json";
+  // e2e-fixture: mutation -- the policy file corrupted in scratch, the unreadable state under test.
   writeFileSync(policy, unreadable);
   launched = await launchApp({ userDataDir });
   await launched.page.evaluate(() => window.infinitary.integrations.delegatedReads.turnOff());
@@ -55,6 +56,7 @@ test("a saved off over an unreadable policy still reads off after a restart, and
   await launched.close();
   launched = undefined;
 
+  // e2e-fixture: mutation -- the kept bytes put back in scratch, so the policy parses and says on.
   writeFileSync(policy, parsed);
   launched = await launchApp({ userDataDir });
   const afterRestart = await launched.page.evaluate(() =>
