@@ -20,12 +20,18 @@ export function looksAt(
     !!listened &&
     listened.connection === record.connection &&
     !listened.paused &&
+    !listened.pinnedTo &&
     (record.task !== undefined || letsUnderUseOn(listened, record.projectId ?? null))
   );
 }
 
 /** Why a rule may not listen to a connection its Use on keeps from the rule's project. */
-export function ruleWordsUnderUseOn(found: Pick<ListenedEvent, "name" | "useOn">): string {
+export function ruleWordsUnderUseOn(
+  found: Pick<ListenedEvent, "name" | "useOn" | "pinnedTo">,
+): string {
+  if (found.pinnedTo)
+    // i18n-exempt: served to the first mate in English, as every refusal of a rule's save here
+    return `${found.name} is pinned to ${found.pinnedTo}, so only a task running there reaches it; a rule or a wait reads it as no task, so none listens to it. The captain changes the pin in Settings → Integrations.`;
   // i18n-exempt: served to the first mate in English, as every refusal of a rule's save here
   return found.useOn === "unread"
     ? `The app could not read which projects may use ${found.name}, so no rule listens to it until the captain sets its Use on again in Settings → Integrations.`
@@ -34,10 +40,10 @@ export function ruleWordsUnderUseOn(found: Pick<ListenedEvent, "name" | "useOn">
 
 /** Whether the connection's Use on lets a rule of `project` listen (docs/integrations.md, "Use on"). */
 export function letsUnderUseOn(
-  listened: Pick<ListenedEvent, "useOn">,
+  listened: Pick<ListenedEvent, "useOn" | "pinnedTo">,
   project: string | null,
 ): boolean {
-  return listened.useOn !== "unread" && usedOn(listened.useOn, project);
+  return !listened.pinnedTo && listened.useOn !== "unread" && usedOn(listened.useOn, project);
 }
 
 /**
@@ -45,7 +51,8 @@ export function letsUnderUseOn(
  * changes only with the connection's Use on or the rule's project.
  */
 export function stopUnderUseOn(record: RuleFacts, found: ListenedEvent): RuleStop | undefined {
-  return record.task !== undefined || letsUnderUseOn(found, record.projectId ?? null)
+  return !found.pinnedTo &&
+    (record.task !== undefined || letsUnderUseOn(found, record.projectId ?? null))
     ? undefined
     : { words: ruleWordsUnderUseOn(found), by: "use-on" };
 }

@@ -42,7 +42,6 @@ import {
   PLACE_TOO_LONG,
   scopeOf,
   signatureHolds,
-  type YesRow,
 } from "../yeses/integrationYeses";
 import { coverReviewed, MODE_WORDS, modeKeepOf } from "../yeses/outsideYeses";
 import { markShared, SEVERAL_WORDS, sharedServiceRefusal } from "./accounts";
@@ -60,7 +59,7 @@ import {
   IntegrationOutcomeUnknown,
   type PanelCaller,
   PlaceError,
-  requiredInputs,
+  type TaskCaller,
 } from "./binding";
 import { BrowserSignInWait } from "./browserSignInWait";
 import {
@@ -110,6 +109,7 @@ import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
 import { writeRules } from "./ruleWrites";
 import { type PlacedCall, placedLine, screenCall, stillHeld } from "./screenCall";
+import { listedAction, partlyRefused, partlyStopped, redactedWhy, yesRow } from "./serviceRows";
 import {
   type IntegrationListen,
   IntegrationRefusal,
@@ -118,7 +118,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, taskCaller } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -140,22 +140,12 @@ export {
   type TaskIntegrations,
 } from "./serviceTypes";
 
-function yesRow(row: Row): YesRow {
-  return { id: row.connection.id, ref: row.ref, actions: row.connection.actions };
-}
-
 /** A placed call (`IntegrationsService.insideJob`) with its connection and action as checked again. */
 type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationActionSpec };
 
 /** What a crewmate hears of an integration ask the captain answered Not now. */
 // i18n-exempt: words served to the crew, which stay English
 export const NOT_NOW_WHY = "The captain chose Not now. Nothing ran.";
-
-/** One action as a list names it: its rule, and the inputs it requires when it has any. */
-function listedAction(spec: IntegrationActionSpec, rule: string): Record<string, unknown> {
-  const required = requiredInputs(spec);
-  return { name: spec.name, rule, ...(required.length > 0 ? { required } : {}) };
-}
 
 export class IntegrationsService {
   private readonly browserSignIn = new BrowserSignInWait(() => this.changed());
@@ -181,6 +171,7 @@ export class IntegrationsService {
     this.useOn = new ConnectionUseOnGate({
       store: options.store,
       ...(options.projectOf ? { projectOf: options.projectOf } : {}),
+      ...(options.placement ? { placement: options.placement } : {}),
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
     });
@@ -247,7 +238,7 @@ export class IntegrationsService {
           view.account ? `signed in as ${view.account}` : undefined,
           row.shared ? `connection ${row.ref}` : undefined,
           // i18n-exempt: words served to the first mate, which stay English
-          view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
+          this.useOn.fact(view),
           view.paused ? "paused" : undefined,
           heldFacts(view).heldWhy,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
@@ -258,7 +249,7 @@ export class IntegrationsService {
       .join("; ");
     const notes = [
       rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
-      views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
+      ...this.useOn.notes(views),
     ].filter(Boolean);
     return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
   }
@@ -293,7 +284,7 @@ export class IntegrationsService {
       ...(view.renamed ? { renamed: view.renamed } : {}),
       ...(view.account ? { account: view.account } : {}),
       ...(row.shared ? { several: SEVERAL_WORDS } : {}),
-      ...(view.useOn || view.useOnUnread ? { useOn: USE_ON_ROSTER_WORDS } : {}),
+      ...this.useOn.entryWords(view),
       ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
@@ -370,11 +361,7 @@ export class IntegrationsService {
     return this.listenableIn(this.rows(), integration, event);
   }
 
-  /**
-   * `listenable` and `look` from one read of what is connected, read at first
-   * use, for a caller asking about many rules in one synchronous pass (the
-   * Automation list, the scheduler's tick); a look takes its row before it awaits.
-   */
+  /** `listenable` and `look` over one read of what is connected, shared by a pass over many rules; the roster is read once for the pass, not once per rule. */
   reading(): Pick<IntegrationsService, "listenable" | "look"> {
     let rows: Row[] | undefined;
     const read = () => (rows ??= this.rows());
@@ -497,10 +484,11 @@ export class IntegrationsService {
     const runs = yes !== undefined;
     const placed =
       replaces === undefined && "screen" in covered && covered.screen && caller.kind === "task"
-        ? await this.insideJob(caller.taskId, row, view.name, spec, parsed, reason)
+        ? await this.insideJob(caller, row, view.name, spec, parsed, reason)
         : undefined;
     if (!runs && !placed) {
-      const named = await this.consent.scopeWords(caller, row, spec, parsed);
+      const words = () => this.consent.scopeWords(caller, row, spec, parsed);
+      const named = await this.useOn.settled(caller, row, words);
       if ("refused" in named)
         return audit(this.redacted(named.refused), checked, "none", "refused");
       // The place answers in its own time, in which the action may have changed.
@@ -587,7 +575,7 @@ export class IntegrationsService {
    * once what the captain's click would check (`sendTaken`) holds again.
    */
   private async insideJob(
-    taskId: string,
+    caller: TaskCaller,
     row: Row,
     name: string,
     spec: IntegrationActionSpec,
@@ -597,13 +585,12 @@ export class IntegrationsService {
     const jobs = this.options.jobs;
     if (!jobs) return undefined;
     const host = { models: jobs.models, asks: this.options.asks, yeses: this.yeses };
-    const placed = await screenCall(host, taskId, row.ref, name, spec, input, reason);
+    const placed = await screenCall(host, caller.taskId, row.ref, name, spec, input, reason);
     const now = sameAction(this.rows(), { row, spec }, input);
     if (!placed || !now) return undefined;
     const view = this.viewOf(now.row);
-    const caller: IntegrationCaller = { kind: "task", taskId };
     const barred = this.consent.isReader(caller) || this.fileRefusal(caller, view.name, now.spec);
-    return !barred && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
+    return !barred && stillHeld(host, caller.taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
       : undefined;
   }
@@ -717,9 +704,8 @@ export class IntegrationsService {
    * A task's crewmate asks ahead for its job's calls (INF-7339 piece 3,
    * `askAhead`): each row is checked as its call would be and nothing runs.
    */
-  private ahead(taskId: string, rows: unknown): Promise<AheadAnswer> {
-    const caller: IntegrationCaller = { kind: "task", taskId };
-    return askAhead(taskId, rows, {
+  private ahead(caller: TaskCaller, rows: unknown): Promise<AheadAnswer> {
+    return askAhead(caller.taskId, rows, {
       reader: this.consent.isReader(caller),
       asks: this.options.asks,
       check: async (one) => {
@@ -733,7 +719,8 @@ export class IntegrationsService {
         // Under Ask first no yes lets a change or send go, so none is kept ahead.
         if ("once" in covered)
           return { refused: { text: AHEAD_WORDS.askFirst, refused: "refused" } };
-        const named = await this.consent.scopeWords(caller, row, spec, parsed);
+        const words = () => this.consent.scopeWords(caller, row, spec, parsed);
+        const named = await this.useOn.settled(caller, row, words);
         if ("refused" in named) return { refused: this.redacted(named.refused) };
         return { call: this.asked(caller, row, view.name, spec, parsed, named.words) };
       },
@@ -786,6 +773,7 @@ export class IntegrationsService {
     const ask = taken.ask;
     const done = (outcome: WriteAskOutcome, answer?: string, told = false): IntegrationAskSent => {
       if (!told) outcome = withRan(ask, outcome);
+      if (ask.confirm?.ran) outcome = redactedWhy(outcome, (text) => this.redact(text));
       asks?.record(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "ran" || outcome.kind === "allowed",
@@ -795,6 +783,10 @@ export class IntegrationsService {
         outcome,
         ...(answer !== undefined ? { answer } : {}),
       };
+    };
+    const stopped = (why: string) => {
+      const partly = partlyStopped(ask.confirm?.ran, why, (text) => this.redact(text));
+      return partly ? done(partly, undefined, true) : done({ kind: "refused", why });
     };
     if (choice === "deny")
       return done({
@@ -831,10 +823,10 @@ export class IntegrationsService {
         : ask.by === "panel" && ask.panel
           ? // The captain's click runs exactly what was kept, as the panel that asked it.
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
-          : { kind: "task", taskId };
+          : taskCaller(taskId, ask.via);
     // Before the place starts, and again after, so a limit saved meanwhile holds.
     const early = this.useOn.refused(caller, row);
-    if (early) return done({ kind: "refused", why: early.text });
+    if (early) return stopped(early.text);
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
     try {
       await row.binding.prepare?.(row.connection.id);
@@ -866,7 +858,7 @@ export class IntegrationsService {
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
     const outside = this.useOn.refused(caller, row);
-    if (outside) return done({ kind: "refused", why: outside.text });
+    if (outside) return stopped(outside.text);
     const noFile = this.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
     // The policy may have changed while the ask waited for the captain.
@@ -940,7 +932,9 @@ export class IntegrationsService {
     const sent = unknown
       ? done({ kind: "unknown", why: answer.text })
       : answer.refused
-        ? done({ kind: "refused", why: answer.text })
+        ? answer.refused === "refused" && this.useOn.refused(caller, row)
+          ? stopped(answer.text)
+          : done({ kind: "refused", why: answer.text })
         : {
             ...done({ kind: "ran" }, answer.text),
             ...(keptLabelOf(row) === undefined ? {} : { dated: true as const }),
@@ -1017,8 +1011,11 @@ export class IntegrationsService {
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
-      // The place's question: nothing ran, and its words go to the captain
-      // alone, kept in the ask until an answer read now would go.
+      // A pin saved while the call ran refuses the question before any card can
+      // carry it; what the call completed before asking is still named.
+      const late = called.confirm && this.useOn.refused(caller, row);
+      if (late) return partlyRefused(late, called.confirm?.ran, redact);
+      // The place's question goes to the captain alone, kept in the ask until an answer read now would go.
       if (called.confirm) {
         const { message, question } = called.confirm;
         const kept = (words: string) =>
@@ -1028,6 +1025,7 @@ export class IntegrationsService {
             text: "",
             confirm: {
               ...called.confirm,
+              ...(called.confirm.ran ? { ran: redact(called.confirm.ran) } : {}),
               message: kept(message),
               ...(question === undefined ? {} : { question: kept(question) }),
             },
@@ -1213,15 +1211,15 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /** What one task's crewmate reaches: every integration, under that task's rules. */
-  forTask(taskId: string): TaskIntegrations {
-    const caller: IntegrationCaller = { kind: "task", taskId };
+  forTask(taskId: string, via?: string): TaskIntegrations {
+    const caller = taskCaller(taskId, via);
     return {
       // Use on leaves out of the list every connection this task's project may not use.
       list: async () => this.roster((row) => !this.useOn.refused(caller, row)),
       show: async (name) => this.show(name, caller),
       call: (name, action, input, _signal, reason, replaces) =>
         this.call(caller, name, action, input, reason, undefined, undefined, replaces),
-      ahead: (rows) => this.ahead(taskId, rows),
+      ahead: (rows) => this.ahead(caller, rows),
     };
   }
 
@@ -1237,7 +1235,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       show: (name) => this.show(name),
       call: (caller, name, action, input, reason, replaces) =>
         this.call(caller, name, action, input, reason, undefined, undefined, replaces),
-      ahead: (rows) => this.ahead(taskId, rows),
+      ahead: (rows) => this.ahead(taskCaller(taskId), rows),
     });
   }
 
@@ -1572,7 +1570,7 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (off.size > 0) next.off = [...off].sort();
       else delete next.off;
     }
-    if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
+    this.useOn.apply(row, patch);
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);

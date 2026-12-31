@@ -19,6 +19,7 @@ import type {
 import type { InsideJobModels } from "./insideJob";
 import type { KeysReady } from "./keysReady";
 import type { IntegrationSettingsStore } from "./store";
+import type { PinPlacement } from "./useOn";
 
 /**
  * The shapes `IntegrationsService` (`service.ts`) is built with and answers
@@ -132,6 +133,12 @@ export type IntegrationsServiceOptions = {
    */
   projectOf?: (taskId: string) => string | null;
   /**
+   * Where the home records each task to run, and what a paired computer is
+   * called, which a connection's pin reads (docs/integrations.md, "Use on").
+   * Absent, no task is placed and no computer can be pinned to.
+   */
+  placement?: PinPlacement;
+  /**
    * The captain changed an action's rule: a place's question up on a card
    * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).
    */
@@ -227,6 +234,10 @@ export type IntegrationListen = {
    * code host's connection, `unread` while the app cannot read it.
    */
   useOn?: readonly string[] | "unread";
+  /** The computer the connection is pinned to, by name: a rule or a wait, which read as no task, is refused. */
+  pinnedTo?: string;
+  /** Whether the connection is pinned now, read from the saved record alone, for a recheck after a look awaited; a connection that can be pinned carries it even while unpinned. */
+  pinnedNow?: () => boolean;
   /**
    * The event is a watch (docs/integrations.md, "A watch"): the sign-in its
    * reads go through, whose waits every watch on it keeps, and whether a

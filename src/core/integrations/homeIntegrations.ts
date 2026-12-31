@@ -44,6 +44,7 @@ import type { IntegrationKeys } from "./secrets";
 import { IntegrationsService } from "./service";
 import type { CrewModeReach, IntegrationCallAudit } from "./serviceTypes";
 import { IntegrationSettingsStore } from "./store";
+import type { PinPlacement } from "./useOn";
 
 /**
  * The home's integrations wiring (docs/integrations.md): GitHub over the
@@ -118,6 +119,8 @@ export function startHomeIntegrations(options: {
   directionYeses?: () => NonNullable<IntegrationPlacesView["directions"]>;
   /** The computer port, read late because it starts after the integrations. */
   port: () => ComputerPort;
+  /** Where each task runs and what a paired computer is called, which a connection's pin reads. */
+  placement: PinPlacement;
   /** The home's sender of the organization's audit events (`OrgTelemetry.audit`, docs/audit-stream.md). */
   audit?: (owner: string, call: IntegrationCallAudit) => void;
   /** The crew's mode and the action gate's reviewer, which the one consent check reads. */
@@ -302,6 +305,7 @@ export function startHomeIntegrations(options: {
     },
     // Use on reads a task's project (docs/integrations.md, "Use on").
     projectOf: (taskId) => tasks.get(taskId)?.projectId ?? null,
+    placement: options.placement,
     // An unsafe data reader's calls follow its own rule (docs/agents-reach.md).
     readers: {
       is: (taskId) => tasks.get(taskId)?.shape?.unsafe_data_reader === true,

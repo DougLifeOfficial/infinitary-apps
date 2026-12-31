@@ -168,6 +168,7 @@ export const DESKTOP_SUITES = [
   "integration-joined-asks.spec.ts",
   "integration-place-allow.spec.ts",
   "integration-place-always.spec.ts",
+  "integration-only-on.spec.ts",
   "integration-use-on.spec.ts",
   "integrations-accounts.spec.ts",
   "integrations-google-accounts.spec.ts",

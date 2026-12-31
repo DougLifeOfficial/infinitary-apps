@@ -34,8 +34,11 @@ import type { HostReading } from "./answerWatch";
  */
 export type IntegrationCaller =
   | { kind: "firstmate"; clicked?: true }
-  | { kind: "task"; taskId: string; clicked?: true }
+  | { kind: "task"; taskId: string; clicked?: true; via?: string }
   | { kind: "panel"; panel: PanelCaller };
+
+/** A task's crewmate as a caller. */
+export type TaskCaller = Extract<IntegrationCaller, { kind: "task" }>;
 
 /**
  * One panel as a caller: `key` names it for its asks and its kept words

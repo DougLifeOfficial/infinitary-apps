@@ -72371,6 +72371,15 @@
                   "type": "boolean",
                   "const": true
                 },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -72715,6 +72724,18 @@
                           "minLength": 1,
                           "maxLength": 128
                         }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "onlyOn": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
                       },
                       {
                         "type": "null"
@@ -73278,6 +73299,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -74129,6 +74159,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -74984,6 +75023,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -76229,6 +76277,15 @@
                   "type": "boolean",
                   "const": true
                 },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77065,6 +77122,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -77920,6 +77986,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -78808,6 +78883,15 @@
                   "type": "boolean",
                   "const": true
                 },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79674,6 +79758,15 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "onlyOn": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "canPin": {
                       "type": "boolean",
                       "const": true
                     },
@@ -80591,6 +80684,15 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "onlyOn": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "canPin": {
                       "type": "boolean",
                       "const": true
                     },
@@ -81515,6 +81617,15 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "onlyOn": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "canPin": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82357,6 +82468,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -83205,6 +83325,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -84105,6 +84234,15 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "onlyOn": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "canPin": {
                       "type": "boolean",
                       "const": true
                     },
@@ -85012,6 +85150,15 @@
                   "type": "boolean",
                   "const": true
                 },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -85841,6 +85988,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },
@@ -225410,6 +225566,15 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "onlyOn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "canPin": {
                   "type": "boolean",
                   "const": true
                 },

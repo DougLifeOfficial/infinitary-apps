@@ -550,6 +550,15 @@ export function startPlacedHome(options: {
             allowances: (taskId) => tasks.delivery.integrationAllowances(taskId),
           },
           reads: outsideReads,
+          // A pinned connection reads where the home records each task to run, as `createServices` wires it.
+          placement: {
+            of: (taskId) => tasks.get(taskId)?.deviceId ?? null,
+            name: (deviceId) =>
+              options
+                .pairing()
+                .list()
+                .find((each) => each.id === deviceId)?.name,
+          },
           files: {
             refusal: (taskId): string | undefined => supervisor.sessions.outsideFileRefusal(taskId),
             save: (taskId, name, bytes): Promise<{ file: string; path: string }> =>

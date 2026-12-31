@@ -723,10 +723,12 @@ export class Scheduler {
     const unchanged = () => {
       if (signal.aborted) return;
       const current = this.options.store.get(record.id);
+      // A pin saved while the look or the screen ran drops its answer too, by a fresh pin check that reads no connection list.
       return current &&
         current.state === "enabled" &&
         current.revision === record.revision &&
-        current.cursor === record.cursor
+        current.cursor === record.cursor &&
+        !found.pinnedNow?.()
         ? current
         : undefined;
     };
@@ -1142,7 +1144,10 @@ export class Scheduler {
     const nextProject =
       changes.projectId === undefined ? record.projectId : changes.projectId || undefined;
     const project = record.task ? undefined : (nextProject ?? null);
-    const checked = changes.spec ? this.checkEvent(normalized(changes.spec)) : undefined;
+    // Settings sends the spec on every save, so a pinned connection is refused only once the rule is pointed at it (below).
+    const checked = changes.spec
+      ? this.checkEvent(normalized(changes.spec), undefined, false)
+      : undefined;
     const spec = checked?.spec ?? record.spec;
     // The rule keeps its connection unless the person pointed it at an
     // event again, so an edit never moves it onto a replacement unasked.
@@ -1155,7 +1160,7 @@ export class Scheduler {
       spec.kind !== "event"
         ? undefined
         : repointed || record.spec.kind !== "event"
-          ? (checked?.connection ?? this.checkEvent(spec).connection)
+          ? this.checkEvent(spec).connection
           : record.connection;
     // Only pointing the rule at an event or moving it to another project is checked against Use on.
     // Settings sends the rule's spec on every save, so a rename, a prompt edit or a From now on
@@ -1187,6 +1192,7 @@ export class Scheduler {
       (record.state === "completed" && spec.kind === "once" && spec.at > now)
         ? "enabled"
         : record.state;
+    if (state === "enabled" && record.state !== "enabled") this.refusePinned(spec);
     const nextFire =
       record.state === "paused" && state === "enabled" && !rescheduled
         ? resumeFire(spec, record.nextFire, now)
@@ -1261,6 +1267,13 @@ export class Scheduler {
     return { next, recalled };
   }
 
+  /** Turning a rule on or resuming it arms its listener, so a pinned connection refuses it as a new rule would be. */
+  private refusePinned(spec: ScheduleSpec): void {
+    const found =
+      spec.kind === "event" ? this.options.events?.find(spec.integration, spec.event) : undefined;
+    if (found?.pinnedTo) throw new Error(ruleWordsUnderUseOn(found));
+  }
+
   /**
    * Back to enabled at the next FUTURE occurrence: the paused interval is
    * not replayed, and an interval keeps its anchor.
@@ -1275,6 +1288,7 @@ export class Scheduler {
     if (record.spec.kind === "once" && record.spec.at <= now) {
       throw new Error("That time has passed. Pick a new future date to run it again.");
     }
+    this.refusePinned(record.spec);
     // An event rule listens again from now, so the paused time is not replayed.
     const { cursor: _paused, ...kept } = record;
     const next: ScheduleRecord = {
@@ -1386,6 +1400,8 @@ export class Scheduler {
      * hold's rule, whose look reads its task's project.
      */
     project?: string | null,
+    /** False reads an edit that arms nothing new, so a pinned connection stays stopped without refusing it. */
+    arming = true,
   ): { spec: ScheduleSpec; connection?: string; watch?: ListenedWatch } {
     if (spec.kind !== "event") return { spec };
     const found = this.options.events?.find(spec.integration, spec.event);
@@ -1396,7 +1412,7 @@ export class Scheduler {
         `${refused ?? `Nothing connected tells "${spec.event}" from "${spec.integration}".`} ${inSeatCommands("The integrations tool")} lists each one's events.`,
       );
     }
-    if (project !== undefined && !letsUnderUseOn(found, project))
+    if ((arming && found.pinnedTo) || (project !== undefined && !letsUnderUseOn(found, project)))
       throw new Error(ruleWordsUnderUseOn(found));
     if (
       Object.keys(spec.filter ?? {}).some(

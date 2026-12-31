@@ -202,6 +202,7 @@ Quand vous connectez un deuxième compte d’un service, Infinitary demande une 
 Un membre d’équipage qui travaille dans un projet laissé de côté ne voit pas cette connexion, et ses appels sont refusés, quoi que vous ayez autorisé avant.
 Les demandes propres de votre second, et les automatisations liées à aucun projet, n’atteignent que les connexions sur **Tous les projets** : une automatisation sur une connexion limitée a donc besoin de l’un de ses projets.
 La page de chaque projet dans Réglages → **Projets** liste les connexions limitées que son travail peut atteindre.
+Sous les projets, **Seulement les tâches exécutées sur** peut épingler la connexion à l’un de vos ordinateurs qui exécutent du travail : elle ne répond alors à une tâche que par cet ordinateur, et la conversation propre de votre second, une tâche sur un autre ordinateur et une tâche sur celui-ci sont refusées.
 GitHub, GitLab, GitHub Enterprise et Bitbucket servent toujours tous les projets, et un panneau garde ce que vous avez autorisé sur sa propre carte.
 
 ### Sur un ordinateur géré par votre organisation {#on-a-computer-your-organization-manages}

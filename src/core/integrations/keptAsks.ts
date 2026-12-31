@@ -170,6 +170,7 @@ export function askOf(call: AskedCall): IntegrationAsk {
           panel: { key: caller.panel.key, title: caller.panel.title },
         }
       : {}),
+    ...(caller.kind === "task" && caller.via !== undefined ? { via: caller.via } : {}),
     integration: call.integration,
     connection: call.connection,
     place: call.name,

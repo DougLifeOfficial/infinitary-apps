@@ -202,6 +202,7 @@ Khi bạn kết nối tài khoản thứ hai của một dịch vụ, Infinitary
 Thủy thủ làm việc trong dự án không được chọn sẽ không thấy kết nối đó, và các lệnh gọi của họ bị từ chối, dù trước đó bạn đã cho phép gì.
 Yêu cầu riêng của thuyền phó và các tự động hóa không gắn với dự án nào chỉ đến được các kết nối đặt **Tất cả dự án**, nên tự động hóa trên kết nối bị giới hạn cần một trong các dự án của nó.
 Trang của mỗi dự án trong Cài đặt → **Dự án** liệt kê các kết nối bị giới hạn mà công việc của dự án đó được truy cập.
+Bên dưới các dự án, **Chỉ các tác vụ đang chạy trên** có thể ghim kết nối vào một trong các máy tính chạy công việc của bạn: khi đó nó chỉ trả lời một tác vụ qua máy tính đó, còn cuộc trò chuyện riêng của thuyền phó, tác vụ trên máy tính khác và tác vụ trên máy này đều bị từ chối.
 GitHub, GitLab, GitHub Enterprise và Bitbucket luôn phục vụ mọi dự án, và bảng điều khiển giữ những gì bạn đã cho phép trên thẻ của chính nó.
 
 ### Trên máy tính do tổ chức của bạn quản lý {#on-a-computer-your-organization-manages}

@@ -48,6 +48,13 @@ const groupRuleSchema = z.strictObject({
 export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 
 const USE_ON_FILE = "use-on.json";
+/**
+ * A connection's pin to one computer is kept in this file under
+ * `pin:<connection id>` as a list of that one computer's id, so an older
+ * build, which reads every value as a project list and every key as a
+ * connection id, still reads the file whole and ignores the entry.
+ */
+export const USE_ON_PIN_PREFIX = "pin:";
 
 /** A connection's saved Use on: its projects, or `unread` (`useOn`). */
 export type SavedUseOn = UseOn | "unread";
@@ -447,7 +454,13 @@ export class IntegrationSettingsStore {
     }
     try {
       return z
-        .record(z.string().min(1).max(64), z.union([useOnSchema, z.literal("unread")]))
+        .record(
+          z
+            .string()
+            .min(1)
+            .max(USE_ON_PIN_PREFIX.length + 64),
+          z.union([useOnSchema, z.literal("unread")]),
+        )
         .parse(JSON.parse(text));
     } catch {
       return undefined;

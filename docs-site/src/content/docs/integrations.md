@@ -202,6 +202,7 @@ When you connect a second account of a service, Infinitary asks once which proje
 A crewmate working in a project left out doesn't see that connection, and its calls are refused, whatever you allowed before.
 Your first mate's own requests, and automations tied to no project, reach only connections on **All projects**, so an automation on a limited connection needs one of its projects.
 Each project's page in Settings → **Projects** lists the limited connections its work may reach.
+Below the projects, **Only tasks running on** can pin the connection to one of your computers that runs work: it then answers a task only through that computer, and your first mate's own chat, a task on any other computer and a task on this one are refused.
 GitHub, GitLab, GitHub Enterprise and Bitbucket always serve every project, and a panel keeps what you allowed on its own card.
 
 ### On a computer your organization manages

@@ -1067,7 +1067,8 @@ export type CrewSupervisorOptions = {
    * through `infinitary-integrations-axi` on its task channel. Absent, it has none.
    */
   integrations?: {
-    forTask: (taskId: string) => TaskIntegrations;
+    /** `via` is the computer whose work link carries the task's calls; absent is the home's own channel. */
+    forTask: (taskId: string, via?: string) => TaskIntegrations;
     /** An unsafe data reader's reach, which its typed tools call (`IntegrationsService.forReader`). */
     forReader?: (taskId: string) => TaskIntegrations;
     /**

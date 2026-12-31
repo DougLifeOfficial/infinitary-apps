@@ -78,6 +78,7 @@ export function ProjectsPicker({
   saved,
   onSave,
   onClose,
+  extra,
 }: {
   /** What the picker sets, for its data attribute. */
   name: string;
@@ -93,6 +94,8 @@ export function ProjectsPicker({
   /** Saves null for All projects or the list; a rejection keeps it open with its words. */
   onSave: (projects: string[] | null) => Promise<unknown> | undefined;
   onClose: () => void;
+  /** A field of the same setting, drawn before Save and Cancel so Tab and Escape treat it as part of the picker. */
+  extra?: React.ReactNode;
 }) {
   const [selected, setSelected] = useState(saved !== undefined);
   const [chosen, setChosen] = useState<string[]>(() => [...(saved ?? [])]);
@@ -310,6 +313,7 @@ export function ProjectsPicker({
           </fieldset>
         </div>
       )}
+      {extra}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Button
           variant="primary"

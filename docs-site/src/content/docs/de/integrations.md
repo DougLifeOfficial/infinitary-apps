@@ -202,6 +202,7 @@ Wenn du ein zweites Konto eines Dienstes verbindest, fragt Infinitary einmal, we
 Ein Crewmitglied, das in einem nicht ausgewählten Projekt arbeitet, sieht diese Verbindung nicht, und seine Aufrufe werden abgelehnt, egal was du vorher erlaubt hast.
 Die eigenen Anfragen deines Ersten Offiziers und Automatisierungen ohne Projekt erreichen nur Verbindungen mit **Alle Projekte**, deshalb braucht eine Automatisierung auf einer eingeschränkten Verbindung eines ihrer Projekte.
 Die Seite jedes Projekts unter Einstellungen → **Projekte** listet die eingeschränkten Verbindungen, die seine Arbeit erreichen darf.
+Unter den Projekten kann **Nur Aufgaben, die laufen auf** die Verbindung an einen deiner Computer binden, die Arbeit ausführen: Sie antwortet dann einer Aufgabe nur über diesen Computer, und der eigene Chat deines Ersten Offiziers, eine Aufgabe auf einem anderen Computer und eine Aufgabe auf diesem Computer werden abgelehnt.
 GitHub, GitLab, GitHub Enterprise und Bitbucket dienen immer allen Projekten, und ein Panel behält, was du auf seiner eigenen Karte erlaubt hast.
 
 ### Auf einem Computer, den deine Organisation verwaltet {#on-a-computer-your-organization-manages}

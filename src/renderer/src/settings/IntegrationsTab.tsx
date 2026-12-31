@@ -30,7 +30,12 @@ import { SLACK_NAME } from "@shared/slack";
 import { isXAddress, X_CONNECTED_APPS_PAGE, X_CONSOLE_PAGE, X_NAME } from "@shared/x";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChipLead } from "../accounts/BrandMark";
-import { choicesForUseOn, UseOnPanel, useUseOnProjects } from "../accounts/UseOnPanel";
+import {
+  choicesForUseOn,
+  OnlyOnSelect,
+  UseOnPanel,
+  useUseOnProjects,
+} from "../accounts/UseOnPanel";
 import { useShellStore } from "../app/store";
 import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
@@ -45,7 +50,8 @@ import { InboxDeleteRow, InboxSection } from "./IntegrationInbox";
 import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
-import { splitIntegrations } from "./integrationSplit";
+import { pinPatch, showsPinField, splitIntegrations } from "./integrationSplit";
+import { useWorkComputers } from "./RunsOn";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
@@ -130,7 +136,14 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
+  // The computer picked in the open picker, held until its Save; undefined is no change.
+  const [pendingPin, setPendingPin] = useState<string | null | undefined>(undefined);
   const useOnProjects = useUseOnProjects();
+  // The computers a connection can be pinned to; none until the first mate offers devices.
+  const pinComputers = (useWorkComputers() ?? []).map((each) => ({
+    id: each.deviceId,
+    name: each.name,
+  }));
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -845,7 +858,11 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
             integration.takesUseOn
               ? {
                   projects: choicesForUseOn(useOnProjects, integration.useOn),
-                  onOpen: () => setUseOnOpen(integration.id),
+                  onOpen: () => {
+                    setPendingPin(undefined);
+                    setUseOnOpen(integration.id);
+                  },
+                  onlyOnName: pinComputers.find((each) => each.id === integration.onlyOn)?.name,
                 }
               : undefined
           }
@@ -859,10 +876,26 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               // The write's own refusal rejects, so the picker stays open with its words.
               onSave: (projects) =>
                 window.infinitary.integrations
-                  .configure(integration.id, { useOn: projects })
+                  .configure(integration.id, {
+                    useOn: projects,
+                    ...pinPatch(integration, pendingPin),
+                  })
                   .then(setView),
             }}
-            onClose={() => setUseOnOpen(null)}
+            onClose={() => {
+              setPendingPin(undefined);
+              setUseOnOpen(null);
+            }}
+            extra={
+              showsPinField(integration, pinComputers.length) ? (
+                <OnlyOnSelect
+                  id={`only-on-${integration.id}`}
+                  computers={pinComputers}
+                  value={pendingPin === undefined ? integration.onlyOn : (pendingPin ?? undefined)}
+                  onChange={setPendingPin}
+                />
+              ) : undefined
+            }
           />
         )}
         {forgeRemoving?.id === integration.id && forge && (
