@@ -11,9 +11,7 @@ import {
 
 /**
  * The first mate's reads of a project's folder (docs/axi-commands.md, "The
- * first mate's commands"). They are served only as verbs of its command
- * tool, never as typed tools: a first mate whose commands are off hands a
- * read to a crewmate as before. When to read rather than hand the ask on is
+ * first mate's commands"). When to read rather than hand the ask on is
  * the first mate's judgment, said once, in the read's own description.
  */
 
@@ -113,7 +111,10 @@ export function createProjectReadTools(lookup: ProjectFolderOf) {
         }),
       ),
       text: Type.Optional(
-        Type.String({ description: "A regular expression a matching line holds" }),
+        Type.String({
+          description:
+            "A regular expression a matching line holds; start it with (?i) to match in any case",
+        }),
       ),
       under: Type.Optional(
         Type.String({

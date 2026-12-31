@@ -141,6 +141,18 @@ describe("searching a project", () => {
     expect(both.matches.map((match) => match.path)).toEqual(["README.md"]);
   });
 
+  // Intent: INF-15552, from INF-15538's reading of the captain's first mate on commands: two
+  // searches wrote a case-insensitive match as a leading (?i), which JavaScript refuses.
+  it("matches in any case for an expression that starts with (?i)", async () => {
+    const { project } = layout();
+    const found = await searchProject(project, { text: "(?i)litres_per" });
+    expect(found.matches).toEqual([
+      { path: "src/meter.ts", line: 1, text: "export const LITRES_PER_PULSE = 0.5;" },
+      { path: "src/meter.ts", line: 4, text: "  return pulses * LITRES_PER_PULSE;" },
+    ]);
+    expect((await searchProject(project, { text: "litres_per" })).matches).toEqual([]);
+  });
+
   it("stops at its result cap and says so", async () => {
     const { project } = layout();
     mkdirSync(join(project, "many"));
@@ -154,28 +166,31 @@ describe("searching a project", () => {
   // The expression's time grows with the line's length exponentially, so its thread is still
   // matching when the clock reaches the limit: the search answers only at the limit, and its
   // answering at all shows this thread was never held.
+  // At the limit the search answers only once its thread has stopped, which takes real time that
+  // a loaded runner stretches past any count of turns, so the test waits on the answer itself.
   it("answers a slow expression's search when its time is up, not before", async () => {
     const { project } = layout();
     mkdirSync(join(project, "slow"));
     writeFileSync(join(project, "slow", "bundle.js"), `${"a".repeat(64)}!\n`);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     try {
-      let answer: Awaited<ReturnType<typeof searchProject>> | undefined;
-      void searchProject(project, { text: "^(a|aa)+$", under: "slow" }).then((found) => {
-        answer = found;
+      let early: Awaited<ReturnType<typeof searchProject>> | undefined;
+      const search = searchProject(project, { text: "^(a|aa)+$", under: "slow" });
+      void search.then((found) => {
+        early = found;
       });
-      const turns = async () => {
-        for (let turn = 0; answer === undefined && turn < 10_000; turn += 1)
-          await new Promise((next) => setImmediate(next));
-      };
       while (vi.getTimerCount() === 0) await new Promise((next) => setImmediate(next));
       vi.advanceTimersByTime(SEARCH_MATCH_MS - 1);
-      await turns();
-      expect(answer).toBeUndefined();
+      for (let turn = 0; early === undefined && turn < 10_000; turn += 1)
+        await new Promise((next) => setImmediate(next));
+      expect(early).toBeUndefined();
       vi.advanceTimersByTime(1);
-      await turns();
-      expect(answer?.stopped).toBe("time");
-      expect(answer?.matches).toEqual([]);
+      // Checked before the wait below, which would otherwise hold until the test's own time limit
+      // and leave this fake clock installed for the files after it in the worker.
+      expect(vi.getTimerCount(), "the search's time limit has fired").toBe(0);
+      const answer = await search;
+      expect(answer.stopped).toBe("time");
+      expect(answer.matches).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

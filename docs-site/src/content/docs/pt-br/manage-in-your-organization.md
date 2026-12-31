@@ -1,77 +1,4 @@
 ---
-source:
-  start:
-    "996347c04e756ac3"
-  "#what-you-can-turn-off":
-    "aee144d2a9279662"
-  "#allow-only-some-kinds-of-remote-connection":
-    "b459c032b5882e9b"
-  "#ask-the-person-before-another-device-drives-a-computer":
-    "afd182ab4ca0e4e3"
-  "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
-  "#the-reviewers-rules":
-    "e5a1fb566fedc593"
-  "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
-  "#allow-only-some-mcp-servers":
-    "43eda37d3572713d"
-  "#the-addresses-of-infinitarys-own-mcp-connections":
-    "4c5abda72eb12768"
-  "#mcp-servers-on-this-computer":
-    "eadece9f0b8894eb"
-  "#turn-off-skills-and-the-persons-own-resources":
-    "5fe18e9916fc6466"
-  "#limit-what-the-crews-browser-opens":
-    "f66158fa7677477e"
-  "#keep-sign-ins-to-your-organizations-accounts":
-    "e0c30b9396bd948f"
-  "#allow-runbooks-and-panels-only-from-places-you-choose":
-    "b9786bafc9b58378"
-  "#download-the-samples":
-    "08f91a2323145966"
-  "#where-the-policy-lives":
-    "02e77818291fbab3"
-  "#on-a-mac":
-    "645ff194b2de3ae1"
-  "#on-windows":
-    "c23dbab501f94316"
-  "#on-linux-or-as-a-file-on-any-computer":
-    "eaa7155044bb5e4b"
-  "#the-strictest-value-wins":
-    "1318ffac50392861"
-  "#serve-the-policy-from-your-own-address":
-    "ee0604c45b0b09a0"
-  "#what-the-address-answers":
-    "4d92d93e26ab946a"
-  "#how-each-computer-reads-it":
-    "191d5d4a4676b70b"
-  "#what-people-see-on-a-managed-computer":
-    "df6635a9fe5bc014"
-  "#what-the-keys-leave-out":
-    "cd605f70e0780c4b"
-  "#send-usage-errors-and-an-audit-log-to-your-collector":
-    "f8a79c67f5187092"
-  "#the-managed-settings-file":
-    "79c91f2078ffd095"
-  "#keep-the-collectors-token-out-of-the-file":
-    "3e2e6bce455f7caa"
-  "#what-arrives":
-    "89c997088b75a360"
-  "#the-audit-events":
-    "4fdab5b94a3bacad"
-  "#forward-audit-events-to-your-siem":
-    "abc321695ed3b305"
-  "#notice-a-computer-that-stops-reporting":
-    "bab1f76afa9a90de"
-  "#what-the-audit-log-leaves-out":
-    "b8c39dcd133b423f"
-  "#infinitary-is-its-own-harness":
-    "d9d106eb6360d399"
-  "#carry-over-a-claude-code-or-codex-policy":
-    "574e2da20251fd52"
-  "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
 title: Gerenciar o Infinitary na sua organização
 description: Para administradores. Desative o navegador da tripulação, o acesso remoto, o Diagnóstico e os relatórios de uso próprios de uma pessoa, limite os sites que o navegador da tripulação abre e as contas em que ele faz login, peça uma permissão antes que outro dispositivo controle um computador, limite o quanto a tripulação faz por conta própria e execute seus próprios hooks antes de cada ação da tripulação, limite os servidores MCP que ela alcança, as habilidades que ela lê e de onde vêm os manuais e painéis dela, nos computadores que você gerencia, com um perfil do Mac, a Política de Grupo do Windows ou um arquivo de política, e envie uso, erros e um registro de auditoria ao seu próprio coletor.
 ---
@@ -88,12 +15,15 @@ Cada ajuste é um interruptor: `true` desativa a parte dele, e `false`, ou deix�
 | --- | --- |
 | `disableBrowser` | O navegador da tripulação. Nenhuma tarefa abre uma página da web em um navegador próprio, e uma tarefa não tem a aba **Navegador**. Um navegador já aberto é fechado. |
 | `disableRemoteAccess` | Toda conexão vinda de outro dispositivo ou para ele. Celulares, tablets e outros computadores não conseguem parear nem se conectar, e o Tailscale integrado, as conexões por SSH, as cópias do imediato mantidas em outro computador e os avisos no celular param. Só a própria janela e a linha de comando do computador gerenciado alcançam o imediato dele. |
-| `disableDiagnostics` | O Diagnóstico. O Infinitary não guarda nem envia Diagnóstico do computador gerenciado nem dos celulares pareados com ele, e esquece seu ID de instalação e os eventos que aguardavam envio. |
+| `disableDiagnostics` | O Diagnóstico. O Infinitary não guarda nem envia Diagnóstico do computador gerenciado nem dos celulares pareados com ele, e esquece seu ID de instalação e os eventos que aguardavam envio. Também não conta nada do que é adicionado pela **Comunidade**. |
+| `disableCardSharing` | O compartilhamento de cartões como links. Nenhum cartão oferece **Compartilhar**, e os links abertos continuam listados nos Ajustes para copiar ou encerrar. |
 | `disableUsageConnection` | Os relatórios de uso próprios da pessoa. Nenhuma conexão de relatórios pode ser adicionada ou editada nos Ajustes, e uma já salva não envia nada, enquanto **Remover** continua disponível. Uma configuração de relatórios da empresa nos ajustes gerenciados do Claude Code não é essa conexão e continua enviando relatórios. |
+| `disableSecretsWithoutAsking` | **Sempre permitida** para segredos guardados. Ajustes → **Segredos** mostra a opção desativada, o cartão de um segredo não oferece **Sempre permitir**, e cada segredo em Sempre permitida volta a perguntar antes de cada uso. O ajuste continua salvo e volta a valer quando a política é retirada. |
 
 Cada computador lê a própria política.
 Quando uma tarefa roda em outro dos computadores da pessoa, ela segue a mais rígida das políticas dos dois computadores, então uma política no computador onde o imediato mora também vale para o trabalho que ele manda para outro lugar.
-O Diagnóstico e a conexão de relatórios de uso enviam só do computador onde o imediato mora, então `disableDiagnostics` e `disableUsageConnection` valem lá.
+O Diagnóstico, a conexão de relatórios de uso e os cartões compartilhados enviam só do computador onde o imediato mora, então `disableDiagnostics`, `disableUsageConnection` e `disableCardSharing` valem lá.
+Segredos também decide cada uso nesse computador, então `disableSecretsWithoutAsking` vale lá.
 
 Uma versão do Infinitary que não conhece uma chave a lista nos Ajustes e não desativa nada por ela.
 
@@ -117,6 +47,9 @@ Quando vários lugares definem a lista, só continuam permitidos os tipos que to
 Um lugar que não pode ser lido não permite nenhum tipo.
 Uma conexão de um tipo que sai da lista é fechada na hora.
 
+`this-computer-users` não resiste a um encaminhamento: se alguém passar uma conexão de outro computador pelo computador gerenciado, esse outro computador conta como outra conta dele e pode receber trabalho.
+O Infinitary não consegue distinguir os dois casos de forma confiável; por isso, onde nenhum outro computador pode rodar trabalho, deixe de fora tanto `work-computers` quanto `this-computer-users`.
+
 Cada exemplo traz a lista: no perfil do Mac, exclua `disableRemoteAccess` e as duas linhas do comentário em volta da lista; no Windows, habilite **Allow only some kinds of remote access** e coloque um tipo em cada linha; com arquivos, exclua `disableRemoteAccess` de `managed-policy.json` e adicione `remote-access.json` a `managed-policy.d`.
 No Windows, definir essa política como **Desabilitado**, ou habilitá-la sem nenhuma linha, não limita nada, assim como **Não configurado**; para não permitir nenhum tipo, habilite **Turn off remote access** (`disableRemoteAccess`).
 
@@ -129,6 +62,7 @@ Em um computador cuja própria política o define como `true`, nenhum outro disp
 - uma janela em outro computador, ou um celular ou tablet, controlando o imediato que vive ali.
 
 A pessoa responde na janela do Infinitary nesse computador, em uma notificação do sistema com **Permitir** e **Agora não**, ou, em um computador sem tela, com `work allow` e `work end` em um terminal.
+Para permitir que uma janela ou um telefone controle um imediato sem tela, execute `infinitary allow` em um terminal no computador do imediato.
 Um programa que a tripulação iniciou não pode responder.
 Uma permissão nomeia o dispositivo que pediu e dura 8 horas, a menos que a pessoa a encerre antes nos Ajustes ou com `work end`.
 Uma atualização pergunta toda vez, nomeando a versão que está ali e a versão para a qual mudaria.
@@ -149,6 +83,8 @@ Cada pessoa escolhe **Ações da tripulação** em Ajustes → **Geral**: o quan
 
 Ler arquivos, e editar dentro da própria cópia do projeto do tripulante, rodam em todos os modos.
 O modo vale para todo modelo que a tripulação usa, seja qual for o provedor que o executa.
+As chamadas de uma integração e as escritas no GitHub seguem o modo dentro da própria verificação de consentimento do app: suas leituras rodam em todos os modos, em **Revisão automática** o revisor confere cada mudança ou envio antes que um sim anterior o deixe passar, e em **Perguntar antes** cada mudança ou envio roda só depois do sim da pessoa no seu próprio cartão, uma vez.
+Em todos os modos, uma tarefa que entrega seu trabalho continua escrevendo no próprio projeto no GitHub sem cartão e sem revisão.
 
 Enquanto nenhum lugar define `allowedApprovalModes`, todos os modos são permitidos e **Acesso total** é o padrão.
 Quando um lugar a define, um modo continua permitido só quando todo lugar que a define lista esse modo.
@@ -204,6 +140,7 @@ Eles rodam antes dos hooks próprios de cada pessoa, em cada ação que cobrem, 
 ```
 
 Cada evento guarda grupos de hooks, e o `matcher` de cada grupo nomeia as ações que ele cobre em todo modelo, como `Bash` para comandos de shell ou `Edit|Write` para edições e arquivos novos.
+Todo tripulante chama as ferramentas do próprio Infinitary, como seus relatórios e cartões, como comandos de shell como `infinitary-task-axi report`, então um hook de `Bash` também vê essas chamadas; um guarda que recusa comandos que não conhece precisa deixá-las passar, ou a tripulação não consegue relatar.
 O Infinitary executa hooks `command` em `PreToolUse`, antes de uma ação, e em `PostToolUse`, depois dela; Ajustes lista um hook de qualquer outro evento ou tipo como não executado.
 Um hook responde como no Claude Code: antes de uma ação, o código de saída 2 ou `deny` a para, e `ask` a segura até o sim da pessoa; depois de uma ação, o código de saída 2 ou `block` faz o resultado dela falhar.
 Um hook que não consegue iniciar, ou que passa do seu `timeout` em segundos (60 quando omitido), para a ação, ou faz o resultado dela falhar depois.
@@ -451,6 +388,10 @@ Quando mais de um lugar define uma chave, o valor mais rígido vence: uma parte 
 Um lugar que define uma chave como `false` nunca reativa o que outro lugar desativou, então a única forma de suspender um ajuste é excluí-lo de todos os lugares que o definem.
 Para `allowedApprovalModes`, um modo continua permitido só quando todo lugar que define a chave o lista, `autoReview` soma as regras de todos os lugares, e `hooks` soma os hooks de todos os lugares.
 
+Em um Mac, uma chave que um perfil para o computador todo e um perfil para uma conta definem ao mesmo tempo é a única exceção.
+O macOS mantém só o valor do computador para essa conta, mesmo que seja menos rígido, e não soma nenhuma lista, então o Infinitary nunca vê o valor da conta.
+Coloque o valor mais rígido no perfil do computador; uma chave que só o perfil da conta define continua valendo para essa conta.
+
 Um lugar que contém uma política mas não pode ser lido por inteiro, como um arquivo que não é JSON válido ou um valor do tipo errado, conta como desativando todas as partes e permite só **Perguntar antes**.
 Os Ajustes o mostram, para você ver qual lugar corrigir.
 
@@ -506,6 +447,8 @@ Para implantar em etapas, dê a cada grupo de computadores um perfil ou arquivo 
 Ajustes → **Geral** mostra **Definido pela sua organização**, só em um computador que você gerencia, com uma linha para cada chave que você define e o lugar de onde ela vem.
 Nada ali pode ser alterado no app.
 Um lugar que não pode ser lido, e chaves ou valores que esta versão não conhece, ganham cada um uma linha própria.
+A linha de um lugar que não pode ser lido também diz por quê, como nenhuma resposta em 10 segundos ou uma chave cujo valor é do tipo errado, e desde quando.
+Quando um perfil ou uma chave do registro já lido uma vez não responde em 10 segundos, a última leitura dele ainda vale por até 60 segundos, e uma linha diz desde quando ele não responde e até quando essa leitura vale; depois disso, ele conta como um lugar que não pode ser lido.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Ajustes, Geral, com Definido pela sua organização entre Redefinir o Infinitary e Compartilhamento: Navegadores das tarefas e Conexões de outros dispositivos mostram Desativado, vindos do perfil de configuração." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Ajustes, Geral, com Definido pela sua organização entre Redefinir o Infinitary e Compartilhamento: Navegadores das tarefas e Conexões de outros dispositivos mostram Desativado, vindos do perfil de configuração." width="984" height="492" />
@@ -515,8 +458,11 @@ Um lugar que não pode ser lido, e chaves ou valores que esta versão não conhe
 - Com o acesso remoto desativado, Ajustes → **Dispositivos** diz que sua organização o desativou e não oferece nenhuma forma de parear.
   Os dispositivos pareados continuam listados e se conectam de novo quando a política é suspensa, sem parear outra vez.
   O iPhone ou iPad da pessoa mostra o computador gerenciado como fora de alcance.
+  A primeira abertura oferece só **Este computador** como lugar onde o imediato mora, com a linha da sua organização abaixo (veja [Primeira abertura](/pt-br/first-launch/#on-a-computer-your-organization-manages)).
 - Com só alguns tipos de conexão remota permitidos, Ajustes → **Dispositivos** mostra os tipos que sua organização permite e oferece adicionar só esses.
   O interruptor **Pode controlar seu imediato** ou **Pode aceitar trabalho** de um computador pareado aparece desativado quando o tipo dele fica de fora, com sua organização como motivo.
+  A primeira abertura oferece só as escolhas que esses tipos deixam abertas: **Este computador** sempre, e **Outro computador** e **Um que já está rodando** só quando `computer-windows` é permitido.
+  A linha sobre mudar o imediato depois só aparece quando `work-computers` é permitido.
 - Com o Diagnóstico desativado, a linha dele em Ajustes → **Geral** mostra **Desativado**, com o lugar que o define, no lugar do interruptor.
 - Com os relatórios de uso desativados, a linha deles em Ajustes → **Inteligência** mostra **Desativado** do mesmo jeito, e oferece só **Remover** para uma conexão já salva.
 - Com uma permissão exigida, a linha dela nomeia a regra, e cada permissão em vigor aparece listada com **Encerrar todas as permissões** ao lado.
@@ -771,6 +717,11 @@ Um modelo em qualquer um deles responde a duas políticas, a desta página e a d
   Uma ação que o Claude Code retém para uma pessoa só roda depois do sim da pessoa em um cartão.
   Quando sua política do Claude Code força o modo automático, o próprio revisor do Claude decide cada ação, com suas regras `autoReview` passadas a ele como a configuração `autoMode` dele, e o revisor do Infinitary não é consultado também, então duas revisões nunca se somam.
   Ajustes → **Geral** mostra uma política do Claude Code que desativa a opção de ignorar permissões, e diz em qual modo os tripulantes do Claude trabalham.
+  Quando o sandbox dele não deixa nenhum comando sair (`allowUnsandboxedCommands` como `false`), os comandos de um tripulante não chegam ao Infinitary, então um tripulante do Claude roda os comandos próprios do Infinitary pela ferramenta `mcp__infinitary__app_command` do Infinitary, e todo outro comando continua no sandbox.
+  O Infinitary executa esses comandos no próprio processo, fora do sandbox, como faz para cada tripulante, então as regras de rede e de arquivos do sandbox não os limitam: o navegador da tripulação abre páginas dentro dos [próprios limites dele](#limit-what-the-crews-browser-opens), as integrações chegam aos serviços delas, e o Infinitary lê os arquivos que um comando nomeia, como o corpo de um cartão.
+  Ali o Infinitary recusa cada comando que o faria iniciar um programa fora do sandbox.
+  Um hook vê essas chamadas pelo nome dessa ferramenta, e o Infinitary verifica cada uma como verifica uma ação em qualquer outro modelo, já que o revisor do Claude deixa as ferramentas próprias do Infinitary com o Infinitary.
+  Quando sua política também aceita só as próprias regras de permissão (`allowManagedPermissionRulesOnly`), o revisor do Claude decide essas chamadas também, e o revisor do Infinitary não é consultado.
 - O **Antigravity** roda o próprio loop de agente sob a conta Google da pessoa e os termos do Google.
   Ele pergunta ao Infinitary antes de cada ação, e o Infinitary responde a cada uma pela mesma verificação de todos os outros modelos, com o próprio revisor em **Revisão automática**.
   Uma ação que o Antigravity recusa por conta própria continua recusada.

@@ -1,17 +1,29 @@
+import { randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 import {
   ALREADY_UNDER_WAY,
-  cardChangedNote,
+  cardInstructions,
+  earlierResultNote,
   missedRequestNote,
+  openingCard,
+  silentCardNote,
   wholeResult,
 } from "../prompts/liveVoiceCall";
 import { HeardTurns, MID_REQUEST_MS } from "./heardTurns";
 import {
+  type Carry,
+  count,
   parse,
+  providerError,
   REFUSED_SETUP,
+  RETOLD_BYTES,
+  recentTurns,
+  type SessionFields,
   type Socket,
+  socketClosed,
   untilReady,
   upsampler,
+  type VoiceClosedDetail,
   type VoiceEvents,
   type VoiceSession,
   type VoiceSetup,
@@ -91,11 +103,37 @@ export async function openGptLiveVoice(input: {
   model: string;
   setup: VoiceSetup;
   events: VoiceEvents;
+  /** What a session opened partway through the call starts from. */
+  carry?: Carry;
+  /** Only the speaker: GPT-Live takes no speed, and its eagerness stays low. */
+  fields?: Pick<SessionFields, "speaker">;
 }): Promise<VoiceSession> {
-  const { socket, events } = input;
+  const { socket, events, carry } = input;
   const format = { type: "audio/pcm", rate: 24_000 };
-  const { marking, typed } = input.setup;
-  const message = { type: "message", role: "user", content: [{ type: "input_text", text: typed }] };
+  const { typed } = input.setup;
+  const marking = carry ? cardInstructions(input.setup.marking, carry.card) : input.setup.marking;
+  const typedMessage = (text: string) => ({
+    type: "message",
+    role: "user",
+    content: [{ type: "input_text", text }],
+  });
+  // What was said so far, as the earlier text GPT-Live takes in `session.input`
+  // (8,192 tokens by default, and a token is at least a byte). A last turn of
+  // the captain's would be answered again, so the history ends on the voice's.
+  const retold = carry ? recentTurns(carry.said, RETOLD_BYTES) : [];
+  while (retold.at(-1)?.role === "USER") retold.pop();
+  const history = [
+    ...retold.map((turn) =>
+      turn.role === "USER"
+        ? typedMessage(turn.text)
+        : {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "output_text", text: turn.text }],
+          },
+    ),
+    ...(typed ? [typedMessage(typed)] : []),
+  ];
   await untilReady(
     socket,
     (message) =>
@@ -111,8 +149,13 @@ export async function openGptLiveVoice(input: {
           session: {
             model: input.model,
             instructions: marking,
-            ...(typed ? { input: [message] } : {}),
-            audio: { format, output: { voice: "marin" } },
+            ...(history.length > 0 ? { input: history } : {}),
+            audio: { format, output: { voice: input.fields?.speaker ?? "marin" } },
+            // At its default eagerness GPT-Live can begin answering "What's the
+            // next card?" as "next" ends, describe the card in front and mark
+            // nothing; at low, 1.2 waited for the whole request in live replay
+            // runs. It takes this only in the session's start.
+            speech_eagerness: "low",
             delegation: { type: "client" },
           },
         }),
@@ -136,7 +179,8 @@ export async function openGptLiveVoice(input: {
   let timer: NodeJS.Timeout | undefined;
   let lastWords = 0;
   let asked = false;
-  let card: string | undefined;
+  let card: string | undefined = carry?.card;
+  const opening = openingCard(Boolean(carry));
   // The session's clock moves only with the audio it is sent: without any, it
   // reads no note and never speaks.
   let lastAudioIn = 0;
@@ -147,9 +191,8 @@ export async function openGptLiveVoice(input: {
 
   const results: { id: string; result: string; speak: boolean; until: number }[] = [];
   let telling: NodeJS.Timeout | undefined;
-  // Where the captain's words, the voice's and its marks end on the session's timeline.
+  // Where the captain's words and the voice's marks end on the session's timeline.
   let captainEnd = 0;
-  let voiceEnd = 0;
   let markedAt = 0;
   let lastVoice = 0;
   const tellResults = () => {
@@ -157,7 +200,7 @@ export async function openGptLiveVoice(input: {
     for (let next = results[0]; next && !closed; next = results[0]) {
       const now = Date.now();
       const answered =
-        markedAt >= captainEnd || (voiceEnd > captainEnd && now - lastVoice >= ANSWERED_MS);
+        markedAt >= captainEnd || (heard.answered(captainEnd) && now - lastVoice >= ANSWERED_MS);
       if (!answered && now < Math.max(next.until, lastWords + MID_REQUEST_MS)) {
         telling = setTimeout(tellResults, 100);
         return;
@@ -166,7 +209,8 @@ export async function openGptLiveVoice(input: {
       // way, and the result would then take their place for good.
       const request = answered ? undefined : heard.take(captainEnd);
       if (request) {
-        const id = `missed-${missed.size + 1}`;
+        // Unique across the call: a quiet call's next session must not reuse one.
+        const id = `missed-${randomUUID()}`;
         missed.add(id);
         append("thinking", null, missedRequestNote(request));
         events.work({ id, request });
@@ -213,11 +257,10 @@ export async function openGptLiveVoice(input: {
       answerMarks();
     } else {
       lastVoice = Date.now();
-      voiceEnd = Math.max(voiceEnd, end);
       events.said(message.delta);
     }
   };
-  const end = (how: "provider-closed" | "failed", detail?: string) => {
+  const end = (how: "provider-closed" | "failed", detail?: VoiceClosedDetail) => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
@@ -229,6 +272,14 @@ export async function openGptLiveVoice(input: {
   socket.on("message", (data) => {
     const message = parse(data);
     if (!message || closed) return;
+    if (typeof message.type === "string" && !message.type.endsWith(".delta"))
+      events.provider?.({
+        type: message.type,
+        ...(count(message.offset_ms) !== undefined
+          ? { audioStartMs: count(message.offset_ms) }
+          : {}),
+        ...(message.type === "error" ? { error: providerError(message.error) } : {}),
+      });
     switch (message.type) {
       case "session.output_audio.delta": {
         if (typeof message.delta !== "string") break;
@@ -252,12 +303,14 @@ export async function openGptLiveVoice(input: {
         break;
       }
       case "session.closed":
-        end("provider-closed");
+        end("provider-closed", { type: "session.closed" });
         break;
     }
   });
-  socket.on("close", () => end("provider-closed"));
-  socket.on("error", (error: Error) => end("failed", error.message));
+  socket.on("close", (code: number, reason: Buffer) =>
+    end("provider-closed", socketClosed(code, reason)),
+  );
+  socket.on("error", (error: Error) => end("failed", { error: error.message }));
 
   return {
     sendAudio(pcm) {
@@ -266,15 +319,30 @@ export async function openGptLiveVoice(input: {
       if (audio.length > 0)
         send({ type: "session.input_audio.append", audio: audio.toString("base64") });
     },
+    // GPT-Live calls no tool, so it never presses a handle: the cards list
+    // a moving call gives (`setCard`'s second argument) is never sent to it.
     setCard(note) {
       // Every call starts with no card, and a note saying so talks over the
       // words the session opened with.
+      const first = opening();
       if (note === card) return;
       card = note;
-      append("thinking", null, cardChangedNote(note));
+      append("thinking", null, silentCardNote(note, first));
     },
     sendResult(id, result, speak) {
       results.push({ id, result, speak, until: Date.now() + ANSWER_MS });
+      tellResults();
+    },
+    tellEarlier(request, result, speak) {
+      // No mark of this session asked it, so it goes in with none.
+      const id = `earlier-${randomUUID()}`;
+      missed.add(id);
+      results.push({
+        id,
+        result: earlierResultNote(request, result),
+        speak,
+        until: Date.now() + ANSWER_MS,
+      });
       tellResults();
     },
     close() {

@@ -1,4 +1,5 @@
 import type { AppDatabase } from "./db";
+import { indexedBy } from "./indexReadiness";
 
 /** One commit the record says a task's work was saved as, and the ref it was saved on. */
 export type SavedWork = {
@@ -57,6 +58,42 @@ export function savedWorkPage(db: AppDatabase, after: number, limit: number): Sa
     saves: [...notes, ...away].filter(named).map(({ repoId, ref, sha }) => ({ repoId, ref, sha })),
     next,
   };
+}
+
+/** Only tasks that can have been bringing back a record when the app stopped. */
+export function tasksWithPendingAwayCopies(db: AppDatabase): string[] {
+  const rows = db
+    .prepare(
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT p.task_id AS taskId FROM task_placement_requests p ${indexedBy(db, "task_placement_requests_away_copies")}
+     WHERE json_type(p.value_json, '$.away_copies') = 'array'
+       AND EXISTS (SELECT 1 FROM json_each(p.value_json, '$.away_copies') copy
+                   WHERE json_extract(copy.value, '$.kept.removed') IS NULL)`,
+    )
+    .all() as { taskId: string }[];
+  return rows.map(({ taskId }) => taskId);
+}
+
+/** A closed task whose working copy went with no save on its record, though part of its history was folded. */
+export type LostSave = { taskId: string; repoId: string | null; closedAt: number };
+
+/**
+ * The tasks an earlier version may have lost a save of: it folded the note
+ * that names one on a long timeline. A task whose history never folded says
+ * all it ever said, so it is not asked about.
+ */
+export function lostSaves(db: AppDatabase): LostSave[] {
+  return db
+    .prepare(
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT t.id AS taskId, t.repo_id AS repoId, t.closed_at AS closedAt FROM tasks t
+       WHERE t.status IN ('done', 'dropped') AND t.workspace_state = 'removed'
+         AND t.closed_at IS NOT NULL
+         AND EXISTS (SELECT 1 FROM task_events e WHERE e.task_id = t.id AND e.kind = 'compacted')
+         AND NOT EXISTS (SELECT 1 FROM task_events e
+           WHERE e.task_id = t.id AND ${savedWorkNote("e.")})`,
+    )
+    .all() as LostSave[];
 }
 
 type Saved = { repoId: string | null; ref: unknown; sha: unknown };

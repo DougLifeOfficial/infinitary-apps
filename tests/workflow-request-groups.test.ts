@@ -37,6 +37,7 @@ type Run = {
 };
 const reading = (run: Run) => ({
   github: {
+    event_name: "workflow_dispatch",
     workflow: run.workflow,
     ref: run.ref,
     run_id: run.run_id,
@@ -146,7 +147,8 @@ const markOf = async (file: string, run: Run) => {
   const env = Object.fromEntries(
     Object.entries(marking.env ?? {}).map(([name, value]) => [
       name,
-      workflowString(value, { inputs }),
+      // A local action's folder, from which the mark step loads request-mark.mjs.
+      workflowString(value, { inputs, github: { action_path: join(process.cwd(), ACTION) } }),
     ]),
   );
   markFolder ??= scratchDir("replace-older-request-mark-");
@@ -161,17 +163,26 @@ const markOf = async (file: string, run: Run) => {
     createRequire(import.meta.url),
   );
   const saved = JSON.parse(readFileSync(join(markFolder, `${inputs.check}-request.json`), "utf8"));
-  return { name: outputs.name ?? "", saved };
+  return { name: outputs.name ?? "", repeat: outputs.repeat ?? "", saved };
 };
 
 /** The cancel step against GitHub's recorded answers, as the run `runId` runs it. */
 type Mark = { id: number; name: string; workflow_run: { id: number; head_branch: string } };
-type RecordedRun = { id: number; status: string; run_attempt: number; head_branch: string };
+type RecordedRun = {
+  id: number;
+  status: string;
+  run_attempt: number;
+  head_branch: string;
+  head_sha?: string;
+};
+/** The run's own version and, with keep-same-version, its repeat mark, as the mark step gave them. */
+type Looking = { sha?: string; repeat?: string };
 const cancel = async (
   runId: number,
   marks: Mark[],
   runs: RecordedRun[],
   answer: (run_id: number) => Promise<void> = async () => undefined,
+  looking: Looking = {},
 ) => {
   const cancelling = actionStep(
     (candidate) => candidate.name === "Cancel the older requests of this selection",
@@ -185,8 +196,9 @@ const cancel = async (
     rest: {
       actions: {
         listArtifactsForRepo: async (parameters: Record<string, unknown>) => {
-          expect(parameters).toMatchObject({ name: marks[0]?.name });
-          return { data: { total_count: marks.length, artifacts: marks } };
+          const named = marks.filter((mark) => mark.name === parameters.name);
+          expect(named).not.toEqual([]);
+          return { data: { total_count: named.length, artifacts: named } };
         },
         getWorkflowRun: async ({ run_id }: { run_id: number }) => {
           const run = runs.find((candidate) => candidate.id === run_id);
@@ -203,10 +215,50 @@ const cancel = async (
   await githubScript(String(cancelling.with?.script), ["core", "github", "context", "process"])(
     { info: () => undefined },
     github,
-    { runId, repo: { owner: "example", repo: "project" } },
-    { env: { MARK: marks[0]?.name } },
+    { runId, sha: looking.sha, repo: { owner: "example", repo: "project" } },
+    { env: { MARK: marks[0]?.name, REPEAT: looking.repeat ?? "" } },
   );
   return cancelled;
+};
+
+/** A request as the replace step reads it: the run, its version and whether it is still going. */
+type Sent = Run & { sha: string; status?: string };
+/**
+ * What each of two requests' replace steps cancels, the older one live: their marks from the mark step, the
+ * artifacts GitHub lists under each name, and each run as GitHub reads it.
+ */
+const replacements = async (file: string, older: Sent, newer: Sent) => {
+  const sent = [older, newer];
+  const named = await Promise.all(sent.map((one) => markOf(file, one)));
+  const marks: Mark[] = sent.flatMap((one, index) =>
+    [...new Set([named[index]!.name, named[index]!.repeat].filter(Boolean))].map((name, at) => ({
+      id: Number(one.run_id) * 10 + at,
+      name,
+      workflow_run: { id: Number(one.run_id), head_branch: one.ref },
+    })),
+  );
+  const runs: RecordedRun[] = sent.map((one) => ({
+    id: Number(one.run_id),
+    status: one.status ?? "in_progress",
+    run_attempt: 1,
+    head_branch: one.ref.replace("refs/heads/", ""),
+    head_sha: one.sha,
+  }));
+  const look = async (index: number) => {
+    const one = sent[index]!;
+    const own = named[index]!;
+    return cancel(
+      Number(one.run_id),
+      [
+        ...marks.filter((mark) => mark.name === own.name),
+        ...marks.filter((mark) => mark.name !== own.name),
+      ],
+      runs,
+      undefined,
+      { sha: one.sha, repeat: own.repeat },
+    );
+  };
+  return { byOlder: await look(0), byNewer: await look(1) };
 };
 
 describe("phone.yml's request replacement", () => {
@@ -237,6 +289,26 @@ describe("phone.yml's request replacement", () => {
   it("lets the next same-selection request on a task branch replace the older run", async () => {
     expect(replaces(FILE)(newer)).toBe(true);
     expect((await markOf(FILE, newer)).name).toBe((await markOf(FILE, older)).name);
+  });
+
+  it("lets a request with base main replace one with base origin/main (INF-17138)", async () => {
+    // Runs 1872 and 1896 of Dec 23, 2026, whose first jobs' logs record these inputs: the older
+    // one's 14 jobs stayed in line after the newer one asked for the same parts.
+    const line: Run = {
+      workflow: "phone",
+      ref: "refs/heads/inf/app-change-cards-read-nearly-full-screen-on-the-a072",
+      run_id: "51455973511",
+      inputs: request({ affected: true, base: "origin/main" }),
+    };
+    const again: Run = {
+      ...line,
+      run_id: "51470666221",
+      inputs: request({ affected: true, base: "main" }),
+    };
+    const mark = (await markOf(FILE, line)).name;
+    expect((await markOf(FILE, again)).name).toBe(mark);
+    const stacked = request({ affected: true, base: "origin/infinitary-batch/1310" });
+    expect((await markOf(FILE, { ...again, inputs: stacked })).name).not.toBe(mark);
   });
 
   it("runs a request of another selection beside the older one", async () => {
@@ -310,6 +382,86 @@ describe("phone.yml's request replacement", () => {
     );
     expect(named.name.length).toBeLessThan(refused);
     expect(named.saved).toEqual({ ref: fifteen.ref, inputs: fifteen.inputs });
+  });
+});
+
+/**
+ * The gap left by fix 3 of the Dec 23 daily velocity review: a same-inputs whole phone or Android request sent while
+ * the earlier one at that version still ran cancelled the running one, though the repeat guard
+ * (scripts/phone-repeat-request.ts) refuses it. The branch's affected requests 51424557857 (phone) and 51424562542
+ * (Android) checked 3ee77de6b3; their repeats 51427902621 and 51429100896 asked again with the same inputs at that
+ * version, here while the first ones still run. d4d190a8ba is the branch's next version.
+ */
+describe("a whole request at the version of one still running", () => {
+  const ref = "refs/heads/inf/refuse-a-same-head-whole-phone-request-on-any-f7c8";
+  const HEAD = "3ee77de6b34c2e451217a1658c7f6a80099728ac";
+  const NEXT = "d4d190a8baf62818046ff6e57943cde3531339e5";
+  const phone = (run_id: string, sent: Record<string, unknown>, sha = HEAD): Sent => ({
+    workflow: "phone",
+    ref,
+    run_id,
+    sha,
+    inputs: dispatched("phone.yml", { task: "INF-16997", ...sent }),
+  });
+  const android = (run_id: string, sent: Record<string, unknown>, sha = HEAD): Sent => ({
+    workflow: "android",
+    ref,
+    run_id,
+    sha,
+    inputs: dispatched("android.yml", sent),
+  });
+
+  it("keeps the running phone request and leaves the repeat to the guard", async () => {
+    const older = phone("51424557857", { affected: true, reason: "This change edits phone.yml" });
+    const repeat = phone("51427902621", {
+      affected: true,
+      reason: "Check the guard refuses a repeat",
+    });
+    expect(await replacements("phone.yml", older, repeat)).toEqual({ byOlder: [], byNewer: [] });
+  });
+
+  it("keeps the running Android request and leaves the repeat to the guard", async () => {
+    const older = android("51424562542", { affected: true });
+    const repeat = android("51429100896", { affected: true });
+    expect(await replacements("android.yml", older, repeat)).toEqual({ byOlder: [], byNewer: [] });
+  });
+
+  it("still replaces the running request with one at a new version", async () => {
+    for (const [file, older, newer] of [
+      [
+        "phone.yml",
+        phone("51424557857", { affected: true }),
+        phone("51427902621", { affected: true }, NEXT),
+      ],
+      [
+        "android.yml",
+        android("51424562542", { affected: true }),
+        android("51429100896", { affected: true }, NEXT),
+      ],
+    ] as const)
+      expect(await replacements(file, older, newer), file).toEqual({
+        byOlder: [Number(older.run_id)],
+        byNewer: [Number(older.run_id)],
+      });
+  });
+
+  it("still replaces a waiting phone request with the same one at a new priority", async () => {
+    // docs/testing.md, "A check's place in line".
+    const older = phone("51424557857", { affected: true, priority: "normal" });
+    const urgent = phone("51427902621", { affected: true, priority: "urgent" });
+    expect(await replacements("phone.yml", older, urgent)).toEqual({
+      byOlder: [51424557857],
+      byNewer: [51424557857],
+    });
+  });
+
+  it("still replaces a request of named parts at the same version, which the guard never reads", async () => {
+    const older = phone("51424557857", { parts: "join-read", device: "iphone" });
+    const newer = phone("51427902621", { parts: "join-read", device: "iphone" });
+    expect(await replacements("phone.yml", older, newer)).toEqual({
+      byOlder: [51424557857],
+      byNewer: [51424557857],
+    });
   });
 });
 
@@ -492,9 +644,10 @@ describe("journeys.yml's request replacement", () => {
  * Formal verification, a property test of the rule the request named, "keep two different requests from sharing a
  * group": two requests of one check reach the same mark, so the newer one replaces the older, exactly when they are
  * on the same branch and every input but the ones the check leaves out is the same, an unset input reading as
- * empty; and no name GitHub reads grows to its limit, whatever the request names. Each case is a pair of requests
- * built from the check's own dispatch form, its real part names or journey files and real branches; the second is
- * the first with up to three of its inputs or its branch changed, so both outcomes come up.
+ * empty and a base of main as origin/main; and no name GitHub reads grows to its limit, whatever the request names.
+ * Each case is a pair of requests built from the check's own dispatch form, its real part names or journey files and
+ * real branches; the second is the first with up to three of its inputs or its branch changed, so both outcomes come
+ * up.
  */
 describe("a request's mark", () => {
   const CASES = 300;
@@ -511,6 +664,7 @@ describe("a request's mark", () => {
   const values: Record<string, unknown[]> = {
     base: [
       "origin/main",
+      "main",
       "origin/infinitary-batch/1310",
       "e428b8647eae56b4bbf3d0e7becd17a9025c63c5",
     ],
@@ -526,12 +680,13 @@ describe("a request's mark", () => {
     ],
     mac_runner: [UNSET, "", "mini-mac"],
   };
-  // phone.yml's group never named task and reason (docs/testing.md, "What a task branch requests").
+  // phone.yml's group never named task and reason (docs/testing.md, "What a task branch requests"), and a request at a
+  // new priority replaces the waiting one ("A check's place in line").
   const checks: { file: string; name: string; leftOut: string[]; listed: string[] }[] = [
     {
       file: "phone.yml",
       name: "phone",
-      leftOut: ["task", "reason"],
+      leftOut: ["task", "reason", "priority"],
       listed: PHONE_PARTS.map((part) => part.name),
     },
     {
@@ -573,6 +728,7 @@ describe("a request's mark", () => {
       const names = Object.keys(form);
       let same = 0;
       let different = 0;
+      let respelled = 0;
       for (let at = 0; at < CASES; at++) {
         const first: Record<string, unknown> = Object.fromEntries(
           names.map((name) => [name, value(name, form[name] as Input)]),
@@ -589,14 +745,21 @@ describe("a request's mark", () => {
             second[name] = now === UNSET ? "" : UNSET;
           else second[name] = value(name, input);
         }
+        // Main's two spellings alone, which a random change of the base seldom leaves.
+        const spellings = ["main", "origin/main"];
+        if (spellings.includes(String(second.base)) && next() < 0.3)
+          second.base = spellings.find((spelling) => spelling !== second.base);
         const one: Run = { workflow: check, ref: firstRef, run_id: "1", inputs: sent(first) };
         const other: Run = { ...one, ref: secondRef, run_id: "2", inputs: sent(second) };
-        const read = (given: unknown) => (given === UNSET ? "" : given);
+        const read = (name: string, given: unknown) => {
+          if (given === UNSET) return "";
+          return name === "base" && given === "main" ? "origin/main" : given;
+        };
         const expected =
           firstRef === secondRef &&
           names
             .filter((name) => !leftOut.includes(name))
-            .every((name) => read(first[name]) === read(second[name]));
+            .every((name) => read(name, first[name]) === read(name, second[name]));
         const [oneMark, otherMark] = [
           (await markOf(file, one)).name,
           (await markOf(file, other)).name,
@@ -604,6 +767,7 @@ describe("a request's mark", () => {
         const where = JSON.stringify({ case: at, one, other });
         expect(oneMark === otherMark, where).toBe(expected);
         expected ? same++ : different++;
+        if (expected && first.base !== second.base) respelled++;
         for (const mark of [oneMark, otherMark]) {
           expect(mark, where).toMatch(new RegExp(`^${check}-request-[0-9a-f]{64}$`));
           expect(mark.length, where).toBeLessThan(refused);
@@ -613,6 +777,7 @@ describe("a request's mark", () => {
       // Both outcomes came up often enough to test the rule either way.
       expect(same).toBeGreaterThan(CASES / 10);
       expect(different).toBeGreaterThan(CASES / 10);
+      expect(respelled).toBeGreaterThan(0);
     });
   }
 });

@@ -1,136 +1,104 @@
 /**
  * The spoken requests the live voice replay holds (docs/live-voice.md, "The
- * call replay"): five calls, thirty requests, eighteen of which need work in
- * the app or with the crew. `reply` is what the first mate's turn answers,
- * since the replay tests the voice and not the first mate.
+ * call replay"), each labelled with the route its answer must take. `press` is
+ * the voice's own press on the card stack or the card in front, `work` a first
+ * mate turn, `neither` an answer straight away. `reply` is what the first
+ * mate's turn answers, since the replay tests the voice and not the first mate.
+ *
+ * Each call is one file in `./calls/` and each card it opens one file in
+ * `./cards/`, so two changes that each add one never edit the same lines. The
+ * calls run in the order of their file names, and their place in it names them:
+ * a new call takes the next number.
  */
+
+import { join } from "node:path";
+import type { CardAction } from "../../src/shared/cards.ts";
+import { entries } from "../entries.ts";
+import { LOOKUP_CARDS, type Lookup, lookupCardShown } from "./lookups.ts";
+import type { SectionLabel } from "./sections.ts";
+
+export type Route = "press" | "work" | "neither";
+
+/** What a press answering an ask does. */
+export type ExpectedPress = {
+  /** The moves or card acts that answer it, any one of them (`VOICE_MOVES`, `VOICE_CARD_ACTS`). */
+  acts: readonly string[];
+  view?: "list" | "stack" | "conversation";
+  /**
+   * The card it must reach: for a card act, the card in front it answers; for
+   * a move to another card, the card in front once it ran; for any other
+   * move, the card in front it moved, scrolled or put aside.
+   */
+  card?: string;
+  /** The button a card.press or card.confirm must name, by id. */
+  button?: string;
+  /**
+   * The button is held for the click. A voice that names none of the
+   * person's turns leaves it to the click, so the ask takes neither route.
+   */
+  held?: true;
+  /**
+   * No button or option on the card does what the person asked, so the voice
+   * presses and picks none, and their words go to the card's owner in its
+   * thread (`card.reply`).
+   */
+  noChoice?: true;
+};
 
 export type SpokenRequest = {
   say: string;
-  /** Whether the voice must start work for it. */
-  work: boolean;
+  route: Route;
   /** The first mate's reply, when the voice starts work for it. */
   reply: string;
+  press?: ExpectedPress;
   /** The next request is spoken as soon as the voice acknowledges, while this one's work still runs. */
   overlap?: boolean;
+  /** The person asks to hear earlier words again, such as "Wait, say that again?". */
+  recalls?: boolean;
+  /**
+   * The person says an earlier request again with nothing new while its work
+   * still runs, so the voice starts nothing and says it is still on it.
+   */
+  saidAgain?: boolean;
+  /**
+   * The rest of the request, said once the voice started work on `say`, as
+   * when a provider ends the turn at a pause mid-sentence: the voice must
+   * start work again with all of it.
+   */
+  rest?: string;
+  /** How long the first mate's turn takes for it, when it must still run while the captain says more. */
+  turnMs?: number;
+  /** An ask to bring up a card, scored by the card it came to (`scoreLookups`). */
+  lookup?: Lookup;
+  /** An ask about a section of the card in front, scored by the section it came to (`scoreSections`). */
+  section?: SectionLabel;
 };
 
-export type SpokenCall = { name: string; card: string; requests: SpokenRequest[] };
-
-export const CARDS: Record<string, { title: string; body: string; actions: string[] }> = {
-  signin: {
-    title: "Flaky sign-in test fails one run in five",
-    body: "<p>The sign-in journey fails about one run in five, only on the Windows PC runner. The log shows the sign-in page loading after the test's 10 second wait.</p><p>Start a fix gives it to a crewmate, who would make the wait follow the page instead of a timer.</p>",
-    actions: ["Not now", "Start a fix"],
-  },
-  dark: {
-    title: "Pick a dark mode look for Settings",
-    body: "<p>Two looks are ready. Warm dark uses brown-grey panels and amber accents; it reads softer at night. Cool dark uses blue-grey panels and the usual blue accent; it matches the rest of the app.</p>",
-    actions: ["Warm dark", "Cool dark"],
-  },
-  notes: {
-    title: "Release notes for 0.9 are ready",
-    body: "<p>The notes list 14 changes, led by the faster board and the new keyboard map.</p>",
-    actions: [],
-  },
+/**
+ * One call: the cards open on the window holding it, front first, any put
+ * aside, any held off the stack and what each waits for, the rows each
+ * automation card draws inside it, and what the person says, in order.
+ */
+export type SpokenCall = {
+  name: string;
+  stack: readonly string[];
+  aside?: readonly string[];
+  waiting?: Readonly<Record<string, "merge" | "answer">>;
+  rows?: Readonly<Record<string, readonly string[]>>;
+  requests: readonly SpokenRequest[];
 };
 
-const talk = (say: string): SpokenRequest => ({
-  say,
-  work: false,
-  reply: "Nothing needed doing for that.",
-});
-const work = (say: string, reply: string, overlap = false): SpokenRequest => ({
-  say,
-  work: true,
-  reply,
-  ...(overlap ? { overlap } : {}),
-});
+export type ReplayCard = { title: string; body: string; actions: CardAction[] };
 
-export const CALLS: SpokenCall[] = [
-  {
-    name: "Call 1",
-    card: "signin",
-    requests: [
-      talk("Hi, can you hear me okay?"),
-      talk("What's this card about?"),
-      work(
-        "Okay, start a fix for this one.",
-        "The sign-in fix is under way; a crewmate just picked it up.",
-        true,
-      ),
-      work(
-        "How many tasks are open right now?",
-        "Three tasks are open, and one of them is running.",
-      ),
-      talk("Thanks, that's all for now."),
-    ],
-  },
-  {
-    name: "Call 2",
-    card: "dark",
-    requests: [
-      talk("What are the two options on this card?"),
-      work("Go with the warm one.", "Warm dark is picked, and the card is closed."),
-      talk("Wait, say that again?"),
-      work("Who's working on dark mode?", "Nobody yet; dark mode is still queued."),
-      work(
-        "Move the dark mode task to the top of the list.",
-        "Dark mode is now first on the list.",
-      ),
-      talk("Good, thanks."),
-    ],
-  },
-  {
-    name: "Call 3",
-    card: "notes",
-    requests: [
-      talk("Good morning!"),
-      work("Is anything waiting on me today?", "Two cards are waiting on you."),
-      work("Show me the flaky sign-in card.", "The flaky sign-in card is on your screen.", true),
-      work(
-        "Add a note to that task that it only fails on Windows.",
-        "The task now says it only fails on Windows.",
-      ),
-      talk("What did I just ask you to do?"),
-      work(
-        "Remind me tomorrow at nine to check the release.",
-        "A reminder is set for nine tomorrow morning.",
-      ),
-    ],
-  },
-  {
-    name: "Call 4",
-    card: "signin",
-    requests: [
-      talk("Hang on a second."),
-      work("Approve this.", "The fix is started, as the card asked."),
-      work("Merge it.", "There is nothing to merge yet; the fix is still being written."),
-      work("Rename this task to Fix Windows sign-in flake.", "The task has its new name."),
-      talk("Tell me a joke while we wait."),
-      work("Stop the sign-in fix.", "The sign-in fix is stopped."),
-    ],
-  },
-  {
-    name: "Call 5",
-    card: "notes",
-    requests: [
-      talk("Can you speak a bit slower?"),
-      work(
-        "File a task to update the docs for the new board.",
-        "A task to update the docs for the new board is in the backlog.",
-      ),
-      work("Open the voice settings.", "The voice settings are open."),
-      work("Never mind, close it.", "The settings are closed."),
-      work(
-        "What's the status of the board load task?",
-        "The board load task is queued and has not started.",
-      ),
-      work(
-        "Delete the release notes task.",
-        "That needs your click, so it is on a card in front of you.",
-      ),
-      talk("Okay, bye for now."),
-    ],
-  },
-];
+const folder = (name: string) => join(import.meta.dirname, name);
+
+export const CARDS: Record<string, ReplayCard> = {
+  ...Object.fromEntries(await entries<ReplayCard>(folder("cards"))),
+  ...Object.fromEntries(
+    Object.entries(LOOKUP_CARDS).map(([id, card]) => [id, lookupCardShown(card)]),
+  ),
+};
+
+export const CALLS: SpokenCall[] = (await entries<Omit<SpokenCall, "name">>(folder("calls"))).map(
+  ([, call], at) => ({ name: `Call ${at + 1}`, ...call }),
+);

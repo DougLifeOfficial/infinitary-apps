@@ -1,6 +1,10 @@
 import { z } from "zod";
+import { inLanguage } from "./i18n/current";
+import { SOURCE_LANGUAGE } from "./i18n/languages";
+import * as m from "./i18n/messages.generated";
+import { isNewerVersion } from "./semver";
 import { updateChannelSchema } from "./updateChannel";
-import { UPDATE_PROBLEMS } from "./updateWords";
+import { UPDATE_NOTICES, UPDATE_PROBLEMS } from "./updateWords";
 
 /** Which updates an installation is offered, in a module of its own the release's feed writer loads. */
 export { type UpdateChannel, updateChannelSchema } from "./updateChannel";
@@ -68,6 +72,13 @@ export const updateStatusSchema = z.object({
    */
   upgradeCommand: z.string(),
   /**
+   * A Nix configuration, the system's or Home Manager's, installs this copy
+   * (`nix-configuration-copy.md`): the offered version comes from replacing
+   * the recipe there and rebuilding, so there is no command to run here.
+   * Absent for every other copy, and from an older core.
+   */
+  nixConfiguration: z.literal(true).optional(),
+  /**
    * Present when the app installs the offered version itself (a deb, an rpm
    * or an AppImage on Linux; docs/alpha.md "Updates on Linux").
    */
@@ -91,7 +102,9 @@ export const updateStatusSchema = z.object({
   channelChoice: z.boolean().optional(),
   phase: z.enum(["idle", "checking", "downloading", "installing", "ready", "error"]).optional(),
   percent: z.number().min(0).max(100).optional(),
+  /** What went wrong; the sentences code compares travel in English (`updateWorded` words them). */
   problem: z.string().optional(),
+  /** What a check that offered nothing newer found, in English; a window words it with `nothingNewerWords`. */
   notice: z.string().optional(),
   /**
    * When the release source last answered a check, in milliseconds since the
@@ -174,3 +187,22 @@ export type PresenceSettings = z.infer<typeof presenceSettingsSchema>;
  */
 export const checksUpdates = (status: UpdateStatus | null): boolean =>
   status?.problem !== UPDATE_PROBLEMS.unknownInstallation;
+
+type CheckedFacts = Pick<UpdateStatus, "currentVersion" | "channel" | "latestVersion" | "source">;
+
+/**
+ * What a check that offered nothing newer found, worded in the language
+ * spoken now from the status's own facts: a status is kept for hours, so it
+ * can outlive a language change.
+ */
+export function nothingNewerWords(status: CheckedFacts): string {
+  if (status.source) return m.updateSourceUpToDate({ branch: status.source.branch });
+  if (!status.latestVersion) return UPDATE_NOTICES.none;
+  return isNewerVersion(status.currentVersion, status.latestVersion)
+    ? UPDATE_NOTICES.ahead
+    : UPDATE_NOTICES.latest(status.channel);
+}
+
+/** The status's `notice`: the same words in English, for the first mate's own read of the status. */
+export const nothingNewerNotice = (status: CheckedFacts): string =>
+  inLanguage(SOURCE_LANGUAGE, () => nothingNewerWords(status));

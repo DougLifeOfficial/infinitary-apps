@@ -65,6 +65,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -115,7 +117,7 @@ fun CardPresentation(presentation: JsonElement, session: PhoneSession, onClose: 
     val assets = remember(presentation) { CardBody.assets(context, session) }
     when (presentation["type"].text) {
         "log" -> CardLogSheet(presentation, assets, onClose)
-        "demo" -> CardRecordingSheet(presentation, assets, onClose)
+        "demo" -> CardRecordingSheet(presentation, assets, session.mac.value.name, onClose)
         else -> CardPictureViewer(presentation, assets, onClose)
     }
 }
@@ -139,11 +141,31 @@ internal fun escapeOrBackCloses(onClose: () -> Unit): Modifier {
 }
 
 /**
- * Words a card's author or a log wrote take their direction from their own first letter, as the iPhone's text does,
- * rather than from the app's language: in Arabic an English caption keeps its full stop at its end, and a log reads left
- * to right with its line numbers first.
+ * Words a person, the first mate or the crew wrote, and the names they gave things, take their direction from their own
+ * first letter, as all the iPhone's text does, rather than from the app's language: in Arabic an English sentence keeps
+ * its full stop at its end, and a log reads left to right with its line numbers first. Words with no letter, such as a
+ * merge request's `!612`, read left to right there too, which `TextDirection.Content` would leave to the app's language.
  */
-internal fun TextStyle.ownDirection() = copy(textDirection = TextDirection.Content)
+internal fun TextStyle.ownDirection() = copy(textDirection = TextDirection.ContentOrLtr)
+
+/**
+ * [ownDirection] for words that are not centered: every line still begins at the app's leading side, as the iPhone's
+ * does. The app's own wording takes neither: joined from parts, an Arabic line that opens with a Latin name would turn
+ * around.
+ */
+@Composable
+internal fun TextStyle.ownDirectionFromLeading() = ownDirection().copy(textAlign = leadingSide())
+
+/**
+ * The side of the screen the app's language reads from. Compose's `TextAlign.Start` is the side a text's own words read
+ * from, so under [ownDirection] it would put an English line at the left in Arabic.
+ */
+@Composable
+internal fun leadingSide() = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
+
+/** The side of the screen the app's language reads toward, across from [leadingSide]. */
+@Composable
+internal fun trailingSide() = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right
 
 /**
  * A viewer's head: its title in the middle and Done at the trailing edge. Done is measured first, since its words grow
@@ -151,16 +173,16 @@ internal fun TextStyle.ownDirection() = copy(textDirection = TextDirection.Conte
  * line beside Done goes under it, across the whole head, for up to three lines, since a log's file name has no set length.
  */
 @Composable
-internal fun ViewerHead(title: String, onDone: () -> Unit, done: String = PhoneMessages.`phoneCommonDone`()) {
+internal fun ViewerHead(title: String, onDone: () -> Unit, done: String = PhoneMessages.`phoneCommonDone`(), doneTag: String = "viewer-done") {
     val palette = LocalPalette.current
     Layout(
         content = {
             Text(
-                title, style = PhoneFonts.headline, color = palette.text, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                title, style = PhoneFonts.headline.ownDirection(), color = palette.text, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("viewer-title"),
             )
             Box(
-                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onDone).testTag("viewer-done"),
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onDone).testTag(doneTag),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(done, style = PhoneFonts.headline, color = palette.accent, modifier = Modifier.padding(horizontal = PhoneTheme.space2))
@@ -333,7 +355,7 @@ private fun PassiveCardMedia(source: String, alt: String, assets: PhoneCardAsset
 private fun css(color: Color) = "rgb(${(color.red * 255).roundToInt()},${(color.green * 255).roundToInt()},${(color.blue * 255).roundToInt()})"
 
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-private class PassiveMediaView(context: Context, private val assets: PhoneCardAssets, private val zoom: CardMediaZoom?) : WebView(context) {
+internal class PassiveMediaView(context: Context, private val assets: PhoneCardAssets, private val zoom: CardMediaZoom?) : ClippedWebView(context) {
     var close: () -> Unit = {}
     private val loading = SupervisorJob()
     private val scope = CoroutineScope(loading + Dispatchers.Main)
@@ -447,7 +469,7 @@ private class PassiveMediaView(context: Context, private val assets: PhoneCardAs
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CardRecordingSheet(presentation: JsonElement, assets: PhoneCardAssets, onClose: () -> Unit) {
+fun CardRecordingSheet(presentation: JsonElement, assets: PhoneCardAssets, computer: String, onClose: () -> Unit) {
     val palette = LocalPalette.current
     var recording by remember { mutableStateOf<PhoneCardAssets.Asset?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -463,7 +485,7 @@ fun CardRecordingSheet(presentation: JsonElement, assets: PhoneCardAssets, onClo
         } catch (error: CancellationException) {
             throw error
         } catch (_: Throwable) {
-            failure = PhoneMessages.`phoneMediaRecordingLoadFailed`()
+            failure = PhoneMessages.`phoneMediaRecordingLoadFailed`(`computer` = computer)
         }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)), containerColor = palette.background) {

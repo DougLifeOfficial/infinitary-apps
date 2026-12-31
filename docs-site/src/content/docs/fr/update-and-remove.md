@@ -1,27 +1,4 @@
 ---
-source:
-  start:
-    "78e6646d23bafc62"
-  "#when-a-new-version-is-out":
-    "d311cf916f598c83"
-  "#a-mac-copy-from-the-downloads-page":
-    "fd5b2b314d8b1410"
-  "#a-mac-copy-from-homebrew":
-    "c6ad36d0920072a7"
-  "#linux":
-    "e0ce30057f1435ea"
-  "#windows":
-    "87eab9a58ad7fddf"
-  "#stable-or-alpha":
-    "0f0cd436ad84740e"
-  "#your-other-computers-and-your-phone":
-    "25f753e1ca7bb333"
-  "#remove-infinitary":
-    "6659f0c5d2ba7679"
-  "#what-deletes-your-saved-work":
-    "349e8a9a01aed78c"
-  "#reset-infinitary":
-    "bf371e77913486ab"
 title: Mettre à jour et supprimer Infinitary
 description: Comment chaque type d’installation reçoit une nouvelle version stable, et comment supprimer Infinitary en gardant votre travail enregistré.
 ---
@@ -89,6 +66,9 @@ Homebrew quitte Infinitary pendant qu’il le remplace, alors rouvrez Infinitary
   Il doit pouvoir modifier le dossier où se trouve l’AppImage.
 - **Arch, Omarchy et NixOS** se mettent à jour avec leur propre gestionnaire de paquets.
   L’avis affiche la commande, avec **Copier la commande** ; exécutez-la dans un terminal.
+  Sur NixOS, il n’en affiche une que pour une copie dans votre propre profil Nix.
+  Pour une copie que votre configuration Nix installe, il vous dit d’y remplacer la recette et de reconstruire ; rouvrez ensuite Infinitary.
+  [Le mettre à jour](/fr/a-computer-with-no-screen/#update-it) donne les étapes pour NixOS.
 
 Si l’installation ne peut pas aboutir, rien ne change et le travail de votre équipage continue.
 L’avis affiche alors une commande qui installe la même version à la main.
@@ -127,12 +107,16 @@ Une copie venue de Homebrew lance sa mise à niveau Homebrew dès que Homebrew p
 Sur un PC Windows, le travail garde sa propre copie d’Infinitary, à part de l’app installée, dès sa première mise à jour ; l’app y lance ensuite son programme d’installation, et ce travail continue de tourner.
 Quand cette app ne peut pas se mettre à jour d’elle-même, comme une copie venue d’un paquet .deb ou .rpm, qui demande un mot de passe, sa ligne et une carte disent quoi faire là-bas.
 
-Depuis un ordinateur qui pilote votre second, vous pouvez aussi mettre à jour l’ordinateur où vit votre second.
-Réglages → **Général** comporte une ligne pour Infinitary sur cet ordinateur.
-Quand cet ordinateur a une mise à jour prête, appuyez sur **Mettre à jour** suivi de son nom.
-Infinitary demande d’abord : il nomme le travail en cours qui se termine avant le redémarrage, et précise que quelqu’un doit se trouver devant cet ordinateur si la nouvelle version ne démarre pas.
+Sur un ordinateur qui pilote votre second, les mises à jour commencent par l’ordinateur où vit votre second, puisque chaque autre ordinateur suit ensuite sa version.
+À la fin de Réglages → **Général**, la zone des mises à jour commence par la ligne de cet ordinateur, marquée **Second** : sa version, où en est sa mise à jour et quand il a vérifié pour la dernière fois.
+**Rechercher les mises à jour** à côté vérifie maintenant pour cet ordinateur, tout comme **Rechercher les mises à jour** dans la recherche de commandes, **Rechercher les mises à jour…** dans le menu Infinitary et le bouton rond en haut à droite.
+Quand il a une mise à jour prête, appuyez sur **Mettre à jour** suivi de son nom.
+Infinitary vérifie encore une fois, puis demande d’abord : il nomme la version, les ordinateurs qui le suivent, le travail en cours qui se termine avant le redémarrage, et précise que quelqu’un doit se trouver devant cet ordinateur si la nouvelle version ne démarre pas.
 Pendant que ce travail s’enregistre, **Mettre à jour plus tard** laisse la mise à jour de côté.
-Votre téléphone peut aussi lancer cette mise à jour, après vous avoir demandé d’abord.
+En dessous, une ligne pour chacun de vos autres ordinateurs montre sa version et où il en est pour la suivre ; l’ordinateur devant lequel vous êtes est marqué **Cet ordinateur**, et un ordinateur qui a besoin de vous sur place propose **Ouvrir Appareils**.
+Sur l’ordinateur devant lequel vous êtes, **Canal de mise à jour** règle le canal de l’ordinateur où vit votre second, que suit chaque autre ordinateur.
+L’ordinateur devant lequel vous êtes ne propose ni n’installe jamais une version plus récente que celle de l’ordinateur où vit votre second.
+Votre téléphone peut aussi rechercher cette mise à jour et la lancer, après vous avoir demandé d’abord.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/) et [iPhone et iPad](/fr/iphone-and-ipad/).
 
 ## Supprimer Infinitary {#remove-infinitary}

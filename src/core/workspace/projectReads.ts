@@ -29,7 +29,8 @@ export const SEARCH_SKIPPED_FOLDERS: readonly string[] = [".git", "node_modules"
 /** A read the folder's bounds or the file refuse; its words say what to do instead. */
 export class ProjectReadRefusal extends Error {}
 
-function inside(root: string, real: string): boolean {
+/** Whether `real` is `root` or beneath it, both already at their real location. */
+export function inside(root: string, real: string): boolean {
   return real === root || real.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
@@ -172,6 +173,17 @@ export type ProjectSearch = {
 };
 
 /**
+ * A search's text as a JavaScript expression and its flags. A leading `(?i)`, the inline flag other
+ * engines read, asks for a match in any case; JavaScript has no such form and refuses it as an
+ * expression, which left a search refused for the way most search tools write it.
+ */
+function textExpression(text: string): { source: string; flags: string } {
+  return text.startsWith("(?i)")
+    ? { source: text.slice("(?i)".length), flags: "i" }
+    : { source: text, flags: "" };
+}
+
+/**
  * Files inside `folder` (or its folder `under`) whose name matches the glob
  * `names` - against the file's own name when the pattern has no `/`, else
  * against its path in the folder - and lines whose text matches the regular
@@ -184,9 +196,10 @@ export async function searchProject(
   if (!query.names && !query.text)
     // i18n-exempt: a tool answer served to the first mate
     throw new ProjectReadRefusal("Give a names pattern, a text expression or both.");
-  if (query.text) {
+  const expression = query.text ? textExpression(query.text) : undefined;
+  if (expression) {
     try {
-      new RegExp(query.text);
+      new RegExp(expression.source, expression.flags);
     } catch (error) {
       // i18n-exempt: a tool answer served to the first mate
       throw new ProjectReadRefusal(
@@ -203,7 +216,7 @@ export async function searchProject(
   const named = (path: string, name: string) =>
     !query.names || matchesGlob(query.names.includes("/") ? path : name, query.names);
   const results = () => found.files.length + found.matches.length;
-  const matcher = query.text ? new LineMatcher(query.text) : undefined;
+  const matcher = expression ? new LineMatcher(expression) : undefined;
   try {
     let entries = 0;
     const folders = [start];
@@ -282,7 +295,7 @@ export const SEARCH_MATCH_MS = 3000;
 
 // i18n-exempt: code the matching thread runs
 const MATCHER = `const { parentPort, workerData } = require("node:worker_threads");
-const pattern = new RegExp(workerData.expression);
+const pattern = new RegExp(workerData.source, workerData.flags);
 parentPort.on("message", ({ lines, room }) => {
   const hits = [];
   for (let i = 0; i < lines.length && hits.length < room; i += 1) if (pattern.test(lines[i])) hits.push(i);
@@ -294,8 +307,8 @@ class LineMatcher {
   private readonly worker: Worker;
   private left = SEARCH_MATCH_MS;
 
-  constructor(expression: string) {
-    this.worker = new Worker(MATCHER, { eval: true, workerData: { expression } });
+  constructor(expression: { source: string; flags: string }) {
+    this.worker = new Worker(MATCHER, { eval: true, workerData: expression });
   }
 
   /** The indexes of `lines` the expression matches, at most `room`, or undefined once out of time. */

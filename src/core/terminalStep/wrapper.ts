@@ -1,4 +1,5 @@
 import { firstRefusedCharacter, refusedCharacter } from "@shared/terminalStep";
+import { commitSchema } from "@shared/workIdentity";
 
 /**
  * The words a step's terminal prints, in the person's language, each read
@@ -56,7 +57,7 @@ export function refuseUnprintable(
     throw new Error("The step's command holds a character a terminal could hide.");
   if (input.folder !== undefined && firstRefusedCharacter(input.folder, false))
     throw new Error("The step's folder holds a character a terminal could hide.");
-  if (input.version !== undefined && !/^[0-9a-f]{40}$/.test(input.version))
+  if (input.version !== undefined && !commitSchema.safeParse(input.version).success)
     throw new Error("The step's version is not a full commit id.");
 }
 
@@ -156,6 +157,8 @@ export function powershellQuote(text: string): string {
  * with a UTF-8 mark, the console speaks UTF-8, and each output line is
  * appended as UTF-8 by hand: any other text would show or keep one command
  * and run another.
+ * The wrapper writes its pid before showing anything and ends if it cannot: a window that
+ * starts after the app stopped waiting must not run a command nobody is waiting for.
  */
 export function powershellWrapper(input: WrapperInput): string {
   refuseUnprintable(input);
@@ -186,7 +189,9 @@ export function powershellWrapper(input: WrapperInput): string {
     `    [IO.File]::WriteAllText((Join-Path $dir 'status.tmp'), "$text\`n")`,
     `    Move-Item -LiteralPath (Join-Path $dir 'status.tmp') -Destination (Join-Path $dir 'status') -Force`,
     "  }",
-    "  [IO.File]::WriteAllText((Join-Path $dir 'pid'), \"$PID\")",
+    "  try {",
+    `    [IO.File]::WriteAllText((Join-Path $dir 'pid'), "$PID")`,
+    "  } catch { return }",
     "  function Close-Prompt { Write-Host ''; Write-Host -NoNewline $wClose; [void][Console]::ReadLine() }",
     "  Write-Host ''",
     "  Write-Host $wFrom",

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"tailscale.com/client/local"
+	"tailscale.com/health"
 	"tailscale.com/ipn"
 	"tailscale.com/tsnet"
 )
@@ -58,6 +59,11 @@ type StatusEvent struct {
 	MagicDNSEnabled bool     `json:"magicDnsEnabled"`
 	HTTPSEnabled    bool     `json:"httpsEnabled"`
 	CertDomains     []string `json:"certDomains,omitempty"`
+	// LoginError is Tailscale's own last sign-in error while this device waits
+	// for sign-in with no sign-in link, such as its control service refusing
+	// the connection: the only word of why no link came. Tailscale keeps that
+	// error after a later attempt brings a link, so a link or Running drops it.
+	LoginError string `json:"loginError,omitempty"`
 }
 
 type forwardHeader struct {
@@ -102,6 +108,7 @@ type Bridge struct {
 	statusMu sync.Mutex
 	lastJSON string
 	lastAuth string
+	loginErr string
 }
 
 // StartBridge starts tsnet, opens the local dial proxy and optional Tailscale listener,
@@ -206,11 +213,32 @@ func (b *Bridge) CertPair(ctx context.Context, domain string) (string, []byte, [
 
 // Logout signs this device out of its Tailscale network and immediately starts
 // interactive login so a fresh sign-in link is emitted without toggling off/on.
+//
+// Tailscale's Logout deletes the signed-in profile and switches to a new one
+// with default prefs, which drops the control server, hostname and
+// WantRunning that tsnet set at start. Without restoring them the next login
+// goes to Tailscale's default control server under the computer's own name.
 func (b *Bridge) Logout(ctx context.Context) error {
 	if err := b.lc.Logout(ctx); err != nil {
 		return err
 	}
+	prefs := ipn.NewPrefs()
+	prefs.Hostname = b.cfg.Hostname
+	prefs.WantRunning = true
+	prefs.ControlURL = b.controlURL()
+	if err := b.lc.Start(ctx, ipn.Options{UpdatePrefs: prefs}); err != nil {
+		return err
+	}
 	return b.lc.StartLoginInteractive(ctx)
+}
+
+// controlURL matches tsnet.Server's choice of control server, which falls
+// back to TS_CONTROL_URL when the config names none.
+func (b *Bridge) controlURL() string {
+	if b.cfg.ControlURL != "" {
+		return b.cfg.ControlURL
+	}
+	return os.Getenv("TS_CONTROL_URL")
 }
 
 // Close shuts down listeners and the tsnet server cleanly.
@@ -478,7 +506,7 @@ func (b *Bridge) watchStatus() {
 		if b.ctx.Err() != nil {
 			return
 		}
-		watcher, err := b.lc.WatchIPNBus(b.ctx, ipn.NotifyInitialState|ipn.NotifyInitialStatus)
+		watcher, err := b.lc.WatchIPNBus(b.ctx, ipn.NotifyInitialState|ipn.NotifyInitialStatus|ipn.NotifyInitialHealthState)
 		if err != nil {
 			if b.ctx.Err() != nil {
 				return
@@ -499,6 +527,13 @@ func (b *Bridge) watchStatus() {
 			authURL := ""
 			if n.BrowseToURL != nil {
 				authURL = *n.BrowseToURL
+			}
+			// Tailscale sends its whole health state on every health change,
+			// so a state without the login warning clears the error.
+			if n.Health != nil {
+				b.statusMu.Lock()
+				b.loginErr = loginErrorOf(n.Health)
+				b.statusMu.Unlock()
 			}
 			ev, err := b.readStatus(b.ctx, authURL)
 			if err == nil {
@@ -523,12 +558,17 @@ func (b *Bridge) readStatus(ctx context.Context, browseURL string) (StatusEvent,
 		b.lastAuth = ""
 	}
 	authURL := b.lastAuth
+	loginErr := b.loginErr
+	if st.BackendState == "Running" || authURL != "" {
+		loginErr = ""
+	}
 	b.statusMu.Unlock()
 
 	ev := StatusEvent{
 		Event:        "status",
 		BackendState: st.BackendState,
 		AuthURL:      authURL,
+		LoginError:   loginErr,
 		CertDomains:  append([]string(nil), st.CertDomains...),
 		HTTPSEnabled: len(st.CertDomains) > 0,
 	}
@@ -559,6 +599,17 @@ func (b *Bridge) readStatus(ctx context.Context, browseURL string) (StatusEvent,
 		}
 	}
 	return ev, nil
+}
+
+// loginErrorOf reads the error behind Tailscale's login-state warning, which
+// it raises while logged out once a sign-in attempt failed. A cancelled
+// attempt raises the warning with an empty error, which reads as none.
+func loginErrorOf(state *health.State) string {
+	us, ok := state.Warnings[health.LoginStateWarnable.Code]
+	if !ok {
+		return ""
+	}
+	return us.Args[health.ArgError]
 }
 
 func formatIP(ip netip.Addr) string {

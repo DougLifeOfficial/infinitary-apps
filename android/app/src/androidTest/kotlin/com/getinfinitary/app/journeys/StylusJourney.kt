@@ -15,12 +15,13 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import java.io.File
 import com.getinfinitary.app.MainActivity
 import org.junit.Assert.assertEquals
@@ -48,7 +49,7 @@ class StylusJourney {
     private val photo = hasTestTag("card-sample-photo")
 
     @Test fun aStylusMovesTheMessageBoxAndWrites() {
-        compose.onNodeWithTag("open-sample").performClick()
+        compose.onNodeWithTag("open-sample").tapWhenStill(compose)
         waitFor("the sample's photo card") { exists(photo) }
         assertTrue("At first the message box sits under the card", boxTop() > cardTop())
         assertTrue("Before a stylus, Appearance has no stylus switch", !switchShown())
@@ -67,20 +68,24 @@ class StylusJourney {
         compose.onNode(reply).performScrollTo()
         stroke(bounds(reply))
         waitFor("a stylus stroke takes the card's reply") { focused(reply) }
-        assertTrue("Written in by a stylus, the box stays at the top", boxTop() < cardTop())
         picture("stylus-card-reply")
         endWriting()
+        // While the keyboard is up for a card's reply the box steps aside, its frame empty at the window's top, and the card
+        // rises above where the box stood (docs/android.md, "Home"). The keyboard comes up at no set moment after the focus,
+        // so a box read before it and the card read after it put the card above the box. With the keyboard down the layout
+        // holds still and the box shows where the stylus left it.
+        assertTrue("Written in by a stylus, the box stays at the top", boxTop() < cardTop())
 
         // A finger on the message box puts it back at the foot.
-        compose.onNodeWithTag("message-input").performClick()
+        compose.onNodeWithTag("message-input").tapWhenStill(compose)
         waitFor("a finger puts the message box back under the card") { boxTop() > cardTop() }
 
         // The steer box of the sample's started task, in its record's Crewmate tab.
         key(KeyEvent.KEYCODE_2, KeyEvent.META_CTRL_ON)
         waitFor("Tasks with the newsletter task") { exists(hasTestTag("task-sample-3")) }
-        compose.onNodeWithTag("task-sample-3").performClick()
+        compose.onNodeWithTag("task-sample-3").tapWhenStill(compose)
         waitFor("the newsletter task's record") { exists(hasTestTag("record-tab-crewmate")) }
-        compose.onNodeWithTag("record-tab-crewmate").performClick()
+        compose.onNodeWithTag("record-tab-crewmate").tapWhenStill(compose)
         waitFor("the steer box") { exists(hasTestTag("steer-box")) }
         stroke(bounds(hasTestTag("steer-box")))
         waitFor("a stylus stroke takes the steer box") { focused(hasTestTag("steer-box")) }
@@ -94,12 +99,12 @@ class StylusJourney {
         compose.onNodeWithTag("phone-stylus-top").performScrollTo()
         assertEquals("The switch starts on", true, toggled())
         picture("stylus-switch")
-        compose.onNodeWithTag("phone-stylus-top").performClick()
+        compose.onNodeWithTag("phone-stylus-top").tapWhenStill(compose)
         waitFor("a tap turns the switch off") { toggled() == false }
         closeSettings()
         hover(window().center.x, window().center.y)
-        compose.waitForIdle()
-        SystemClock.sleep(STILL_MS)
+        CardNodes.awaitSettled(compose)
+        CardNodes.staysTrue(STILL_MS, "Off, a stylus moved the message box") { boxTop() > cardTop() }
         assertTrue("Off, a stylus leaves the message box under the card", boxTop() > cardTop())
     }
 
@@ -108,9 +113,9 @@ class StylusJourney {
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         // Settings opens on its First mate side; Appearance is on the This phone side (INF-14041).
         waitFor("Settings' side switch") { exists(hasTestTag("settings-side-phone")) }
-        compose.onNodeWithTag("settings-side-phone").performClick()
+        compose.onNodeWithTag("settings-side-phone").tapWhenStill(compose)
         waitFor("Settings' Appearance row") { exists(hasTestTag("settings-appearance")) }
-        compose.onNodeWithTag("settings-appearance").performClick()
+        compose.onNodeWithTag("settings-appearance").tapWhenStill(compose)
     }
 
     /** Whether Appearance shows the stylus switch, read by opening it and closing Settings again. */
@@ -218,12 +223,13 @@ class StylusJourney {
         for ((index, action) in listOf(MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_HOVER_EXIT).withIndex()) {
             inject(stylusEvent(start, start + index * 16L, action, left + x + index * 4, top + y))
         }
-        compose.waitForIdle()
+        CardNodes.awaitSettled(compose)
     }
 
     /** A stylus stroke across the left half of a field, past the slop that starts handwriting. */
     private fun stroke(field: Rect) {
         val (left, top) = origin()
+        val at = System.currentTimeMillis()
         val y = top + field.center.y
         val from = left + field.left + field.width * 0.2f
         val start = SystemClock.uptimeMillis()
@@ -232,8 +238,48 @@ class StylusJourney {
             inject(stylusEvent(start, start + step * 16L, MotionEvent.ACTION_MOVE, from + step * field.width * 0.3f / STROKE_STEPS, y))
         }
         inject(stylusEvent(start, start + (STROKE_STEPS + 1) * 16L, MotionEvent.ACTION_UP, from + field.width * 0.3f, y))
-        compose.waitForIdle()
+        CardNodes.awaitSettled(compose)
+        closeStylusLesson(at)
     }
+
+    /**
+     * A stroke the keyboard never took for handwriting reaches its field as a stylus tap, which happens now and then on a
+     * busy emulator. On such a tap Gboard may open its own stylus lesson, "Try out your stylus", over the app a second or
+     * two later, a window whose own text field then takes every key, so Ctrl+Shift+K never reaches the app. A stroke ends
+     * in the keyboard's handwriting session, which takes the handwriting window's SPY flag away (`handwritingWindowFlags`),
+     * or in Gboard's decision on the lesson: it shows, closed here with its Cancel, or its log tells that none is coming
+     * (`noLessonComingSince`). A session can also start and end before the first look here, which leaves only the log.
+     * No public call tells an app either.
+     */
+    private fun closeStylusLesson(strokeAt: Long) {
+        waitFor("the stroke to start a handwriting session or Gboard to answer the stylus tap") {
+            handwritingWindowFlags()?.contains("SPY") == false || stylusLessonCancel() != null || noLessonComingSince(strokeAt)
+        }
+        stylusLessonCancel()?.let { cancel ->
+            cancel.tapWhenStill()
+            waitFor("Gboard's stylus lesson closes") { stylusLessonCancel() == null }
+        }
+    }
+
+    /**
+     * Whether Gboard's log tells, since `at` (the device's wall clock in milliseconds), that no stylus lesson is coming. A tap
+     * that schedules the lesson logs "Schedule", and then shows it or logs that it does not. Gboard shows the lesson once
+     * and keeps that in its settings; from then on most strokes log nothing about it. What every stroke logs is Gboard
+     * taking the field, which it does on the same thread right after it decides on the lesson, so a field taken with
+     * nothing scheduled has no lesson to wait for.
+     */
+    private fun noLessonComingSince(at: Long): Boolean {
+        val lines = UiDevice.getInstance(instrumentation).executeShellCommand("logcat -d -v epoch -s $LESSON_LOG:I $KEYBOARD_LOG:I").lineSequence()
+            .filter { line -> line.trim().substringBefore(" ").toDoubleOrNull()?.let { it * 1000 >= at } == true }
+            .toList()
+        val scheduled = lines.indexOfLast { "Schedule to show" in it }
+        if (scheduled < 0) return lines.any { FIELD_TAKEN in it }
+        return lines.drop(scheduled + 1).any { line -> LESSON_DECLINED.any { it in line } }
+    }
+
+    /** The Cancel of Gboard's stylus lesson, the one Gboard window that names a dialog's close button, or null. */
+    private fun stylusLessonCancel(): UiObject2? =
+        UiDevice.getInstance(instrumentation).findObject(By.pkg(GBOARD).res("android:id/closeButton"))
 
     private fun stylusEvent(down: Long, at: Long, action: Int, x: Float, y: Float): MotionEvent {
         val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS })
@@ -254,7 +300,7 @@ class StylusJourney {
         val now = SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
         instrumentation.sendKeySync(KeyEvent(now, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0, meta))
-        compose.waitForIdle()
+        CardNodes.awaitSettled(compose)
     }
 
     private fun picture(name: String) {
@@ -277,5 +323,12 @@ class StylusJourney {
         const val STROKE_STEPS = 8
         /** The name Android gives the handwriting window on the default display. */
         const val HANDWRITING_WINDOW = "stylus-handwriting-event-receiver-0"
+        const val GBOARD = "com.google.android.inputmethod.latin"
+        /** Gboard's log tag for its stylus lesson, and its words when it drops a lesson it scheduled. */
+        const val LESSON_LOG = "StylusEducationPopupDialog"
+        val LESSON_DECLINED = listOf("not shown", "future cancelled")
+        /** Gboard's log tag for its keyboard, and its words when it takes a field. */
+        const val KEYBOARD_LOG = "AndroidIME"
+        const val FIELD_TAKEN = "LatinIme.onActivate()"
     }
 }

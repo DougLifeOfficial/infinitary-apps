@@ -37,6 +37,8 @@ enum class PhoneDotTone {
 data class PhoneIntelligencePage(
     val summary: String,
     val asOf: String? = null,
+    /** With more than one computer, the pick's name: the page shows one computer's group at a time. */
+    val computers: String? = null,
     val groups: List<Group>,
     val marks: List<Mark>,
     val foot: String,
@@ -94,6 +96,8 @@ data class PhoneIntelligencePage(
         val line: String? = null,
         val note: String? = null,
         val empty: String? = null,
+        /** While its computer's pick carries the warn mark: the pick's spoken name, its label and why. */
+        val marked: String? = null,
         val rows: List<Row>,
     )
 
@@ -234,6 +238,9 @@ data class PhoneProjectsPage(
     data class Asks(val title: String, val label: String, val description: String, val fixed: Boolean, val asksFirst: Boolean)
     @Serializable
     data class Rigor(val title: String, val description: String, val fixed: String? = null, val value: String, val choices: List<PhoneChoice>)
+    /** Whether work that merges on its own leaves a note, and what on and off do behind the row's info mark; absent as [DecisionCards] is. */
+    @Serializable
+    data class MergeNotes(val title: String, val info: String, val on: Boolean)
     /** Who answers its crewmates' decision cards; absent for the personal workspace and from an older computer. */
     @Serializable
     data class DecisionCards(val title: String, val description: String, val consents: String, val value: String, val choices: List<PhoneChoice>)
@@ -261,6 +268,7 @@ data class PhoneProjectsPage(
         val personal: Boolean,
         val delivery: Delivery,
         val asks: Asks,
+        val mergeNotes: MergeNotes? = null,
         val decisionCards: DecisionCards? = null,
         val rigor: Rigor,
         val cost: Cost? = null,
@@ -276,6 +284,64 @@ data class PhoneRunbooksPage(
     val groups: List<Group>,
     val foot: String,
 ) {
-    @Serializable data class Book(val id: String, val name: String, val description: String, val enabled: Boolean, val error: String? = null)
+    /**
+     * `from` is where an added or a project's runbook comes from and `notes` what waits; `apply` belongs to a project's
+     * runbook, and `presses` to an added one: its Update or Turn back on, and its Remove.
+     */
+    @Serializable data class Book(
+        val id: String, val name: String, val description: String, val enabled: Boolean, val error: String? = null,
+        val from: String? = null, val notes: List<String>? = null, val apply: Apply? = null,
+        val presses: List<Press>? = null,
+    )
+
+    /**
+     * A press on an added runbook's row, by its record's id; `ask` is the question that comes first, and `refused` what
+     * an Update that changed nothing says.
+     */
+    @Serializable data class Press(
+        val kind: String, val id: String, val label: String, val ask: Ask? = null, val refused: String? = null,
+    )
+    @Serializable data class Ask(val question: String, val confirm: String, val keep: String)
+    @Serializable data class Apply(val commit: String, val label: String)
     @Serializable data class Group(val id: String, val label: String, val empty: String? = null, val books: List<Book>)
+}
+
+/**
+ * Settings → Community: the switch between Find, Added and Mine, the side shown with one section per kind of item, each
+ * whole on its own, and the project's pages under Find.
+ */
+@Serializable
+data class PhoneCommunityPage(
+    val summary: String,
+    /** Absent on the sample, which has only the links. */
+    val sides: Choices? = null,
+    val find: Find? = null,
+    val notice: Notice? = null,
+    val none: String? = null,
+    val sections: List<Section>,
+    val links: Links? = null,
+) {
+    /** A set of choices under one name, such as the switch, and the one chosen. */
+    @Serializable data class Choices(val name: String, val choices: List<PhoneChoice>, val value: String)
+    /** The search field, and one kind at a time once there is more than fits. */
+    @Serializable data class Find(val label: String, val kinds: Choices? = null)
+    /**
+     * A row's button: `item` is `runbook` or `panel`, `name` what TalkBack reads, naming the item, and `ask` the question
+     * that comes first.
+     */
+    @Serializable data class Press(
+        val kind: String, val id: String, val item: String, val label: String, val name: String,
+        val ask: PhoneRunbooksPage.Ask? = null,
+    )
+    /** `state` stands in the place of a button, and `error` says what is wrong or why the last press came to nothing. */
+    @Serializable data class Row(
+        val id: String, val name: String, val lines: List<String>, val state: String? = null, val error: String? = null,
+        val presses: List<Press>,
+    )
+    /** The rows a section leaves out: `alone` shows its kind alone, else that kind's next page follows. */
+    @Serializable data class More(val label: String, val alone: Boolean)
+    @Serializable data class Section(val id: String, val label: String, val empty: String? = null, val rows: List<Row>, val more: More? = null)
+    @Serializable data class Notice(val text: String, val retry: String? = null)
+    @Serializable data class Link(val id: String, val title: String, val line: String, val url: String, val name: String)
+    @Serializable data class Links(val label: String, val open: String, val rows: List<Link>)
 }

@@ -1,27 +1,4 @@
 ---
-source:
-  start:
-    "78e6646d23bafc62"
-  "#when-a-new-version-is-out":
-    "d311cf916f598c83"
-  "#a-mac-copy-from-the-downloads-page":
-    "fd5b2b314d8b1410"
-  "#a-mac-copy-from-homebrew":
-    "c6ad36d0920072a7"
-  "#linux":
-    "e0ce30057f1435ea"
-  "#windows":
-    "87eab9a58ad7fddf"
-  "#stable-or-alpha":
-    "0f0cd436ad84740e"
-  "#your-other-computers-and-your-phone":
-    "25f753e1ca7bb333"
-  "#remove-infinitary":
-    "6659f0c5d2ba7679"
-  "#what-deletes-your-saved-work":
-    "349e8a9a01aed78c"
-  "#reset-infinitary":
-    "bf371e77913486ab"
 title: 更新與移除 Infinitary
 description: 每種安裝方式如何取得新的穩定版，以及如何移除 Infinitary 並保留你保存的工作。
 ---
@@ -89,6 +66,9 @@ Homebrew 替換 Infinitary 時會先結束它，所以完成後請再打開 Infi
   它需要能更動 AppImage 所在的資料夾。
 - **Arch、Omarchy 和 NixOS** 透過它們自己的套件管理工具更新。
   通知會顯示指令，並附上 **複製指令**；請在終端機裡執行它。
+  在 NixOS 上，只有位於你自己的 Nix 設定檔（profile）中的副本才會顯示指令。
+  對於由你的 Nix 設定安裝的副本，通知會提示你在設定中替換配方並重新建置；之後請重新打開 Infinitary。
+  NixOS 的步驟見[更新](/zh-hant/a-computer-with-no-screen/#update-it)。
 
 如果安裝沒辦法完成，什麼都不會改變，船員的工作也會照常進行。
 這時通知會顯示一個能手動安裝同一版本的指令。
@@ -127,12 +107,16 @@ Homebrew 替換 Infinitary 時會先結束它，所以完成後請再打開 Infi
 在 Windows 電腦上，工作從第一次更新起就保留一份自己的 Infinitary 副本，與已安裝的應用程式分開；之後那裡的應用程式會執行安裝程式，那份工作會繼續執行。
 當那個程式無法自動更新時，例如來自 .deb 或 .rpm 套件、需要輸入密碼的副本，它那一列和一張卡片會說明要在那裡做什麼。
 
-在控制大副的電腦上，你也可以更新大副所在的電腦。
-設定 → **一般** 有一列是那台電腦上的 Infinitary。
-當那台電腦有更新可以安裝時，按 **更新** 加上它的名稱。
-Infinitary 會先問你：它會列出重新啟動前要完成的執行中工作，並說明如果新版本無法啟動，需要有人在那台電腦旁。
+在控制大副的電腦上，更新從大副所在的電腦開始，因為其他每台電腦之後都會跟隨它的版本。
+在設定 → **一般** 的最後，更新區域會先顯示那台電腦的一列，標有 **大副**：它的版本、更新進行到哪一步，以及上次檢查的時間。
+旁邊的 **檢查更新** 會立即為那台電腦檢查更新，指令搜尋裡的 **檢查更新**、Infinitary 選單裡的 **檢查更新…** 和右上角的圓形按鈕也一樣。
+當它有更新可以安裝時，按 **更新** 加上它的名稱。
+Infinitary 會再檢查一次，然後先問你：它會列出版本、跟隨它的電腦、重新啟動前要完成的執行中工作，並說明如果新版本無法啟動，需要有人在那台電腦旁。
 在保存這些工作的期間，**稍後更新** 會讓這次更新先擱著。
-你的手機也能開始這項更新，它會先問過你。
+在它底下，你的其他每台電腦各有一列，顯示它的版本和跟到了哪一步；你正在用的電腦標有 **這台電腦**，需要你到場的電腦會提供 **開啟裝置**。
+在你正在用的電腦上，**更新管道** 設定的是大副所在電腦的管道，其他每台電腦都跟隨它。
+你正在用的電腦絕不會提供或安裝比大副所在電腦更新的版本。
+你的手機也能檢查並開始這項更新，它會先問過你。
 請看 [你的其他電腦](/zh-hant/your-other-computers/) 和 [iPhone 和 iPad](/zh-hant/iphone-and-ipad/)。
 
 ## 移除 Infinitary {#remove-infinitary}

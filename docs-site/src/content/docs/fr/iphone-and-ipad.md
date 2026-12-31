@@ -1,43 +1,4 @@
 ---
-source:
-  start:
-    "335b5731a5818aed"
-  "#getting-it":
-    "bdcf9aaa5370aeb3"
-  "#join-your-computer":
-    "980a5ef60c911993"
-  "#look-around-a-sample":
-    "1b8a8ac29e9d0ee5"
-  "#more-than-one-computer":
-    "3a759e701433a8cc"
-  "#what-it-shows":
-    "d1dac04ffb8c65a6"
-  "#swipe-to-decide":
-    "e09f1059c2e57852"
-  "#open-a-cards-files":
-    "97fd70c6ffe7b5f2"
-  "#a-tasks-files-in-one-place":
-    "d9a763349f0e0c7a"
-  "#where-a-tasks-time-went":
-    "f7785ecd38503d70"
-  "#your-phones-own-theme":
-    "30937530742d2a87"
-  "#read-a-card-on-an-open-foldable-iphone":
-    "9259d8f54a0ee6a1"
-  "#talk-to-your-first-mate":
-    "06967864c42e18e7"
-  "#infinitary-on-your-home-screen":
-    "b204efba7410bbd9"
-  "#shortcuts-and-siri":
-    "87b7285fd69ba52f"
-  "#settings-on-the-phone":
-    "844d7e3186ea912d"
-  "#when-your-computer-is-out-of-reach":
-    "1d0d31fff0d1c4de"
-  "#tailscale-in-this-app":
-    "12d0371968b9a16a"
-  "#leave-or-remove":
-    "3c0511c00174cc33"
 title: iPhone et iPad
 description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -53,7 +14,6 @@ Il nécessite iOS 18 ou une version ultérieure.
 ## L’obtenir {#getting-it}
 
 Téléchargez Infinitary pour iPhone et iPad dans l’[App Store](https://apps.apple.com/app/infinitary/id6838484382).
-Pour essayer les nouvelles versions en avance, [écrivez à help@getinfinitary.com pour rejoindre TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Rejoindre votre ordinateur {#join-your-computer}
 
@@ -71,7 +31,7 @@ La démo montre un téléphone qui rejoint l’ordinateur avec **Coller son lien
 
 Le code fonctionne une fois, pendant dix minutes.
 Si l’appareil photo n’est pas autorisé, collez plutôt le lien.
-**Rejoindre par son adresse** prend l’adresse que vous utilisez avec SSH pour votre ordinateur, comme `you@studio.local`, quand Session à distance y est activée.
+**Rejoindre par son adresse** atteint un Mac ou un ordinateur Linux, et prend l’adresse que vous utilisez avec SSH pour lui, comme `you@desktop.local`, quand Session à distance est activée sur un Mac ou le serveur SSH sous Linux.
 
 Votre téléphone et votre ordinateur doivent partager un réseau : le même Wi-Fi, ou le même réseau privé quand vous êtes ailleurs.
 Ne rejoignez que votre propre ordinateur.
@@ -101,14 +61,28 @@ La barre du haut comporte **Accueil**, **Tâches** et **Activité**.
 
 - **Accueil** affiche vos cartes, une à la fois ; balayez pour passer à la suivante.
   Répondez à une carte sur le téléphone comme sur votre ordinateur.
+  **Critiquer**, **Conseiller** et **Revoir minutieusement** y ont aussi leur petite flèche : touchez-la, ou maintenez le bouton appuyé, pour choisir le modèle.
+  Quand une carte vous demande de vous connecter dans le navigateur d’une tâche, vous pouvez aussi le faire sur le téléphone ; voir [Depuis votre téléphone ou votre tablette](/fr/the-crews-browser/#from-your-phone-or-tablet).
 - **Tâches** liste vos tâches dans les mêmes groupes que votre ordinateur, comme **En attente de vous**, **En cours** et **En attente**.
   Touchez une tâche pour ouvrir sa carte ou sa fiche, où vous pouvez la démarrer ou la poursuivre.
+  En haut, **Vos demandes** liste chacun de vos messages qui a lancé du travail, le plus récent d’abord, avec ses tâches en dessous ; touchez une tâche pour ouvrir sa fiche, ou la ligne des tâches terminées pour les voir.
 - **Activité** montre ce qui s’est passé, le plus récent en bas.
 
 Quand vos panneaux sont activés, un quatrième onglet, **Panneaux**, les affiche les uns sous les autres.
 Les boutons d'un panneau y fonctionnent aussi, comme **Démarrer maintenant** et **Mettre en pause** dans le panneau **Lots**, ou le bouton d'un panneau qui démarre une tâche ou la met en file : touchez-en un et l'action a lieu sur votre ordinateur.
 Depuis votre téléphone, un panneau ne peut pas changer l'apparence propre de votre ordinateur, comme son thème.
 Tant que **Filtre** concentre votre téléphone sur un projet, un panneau que vous affichez seulement dans d'autres projets quitte **Panneaux**, et **Tous les projets** le remet à la même place ; voir [Afficher un panneau seulement dans certains projets](/fr/panels/#show-a-panel-only-in-some-projects).
+
+## Lire une carte avec plus de place {#read-a-card-with-more-room}
+
+Sur un iPhone tenu droit ou de côté, quand **Accueil** affiche une carte, le sélecteur de cartes se place en bas à gauche, à côté d’une zone de message plus courte qui indique **Demandez au second** ; sur iPad aussi, tant que la fenêtre d’Infinitary est étroite.
+Touchez la zone pour écrire : elle prend toute la ligne, et le bouton des photos et vos derniers messages reviennent.
+Faites défiler une longue carte vers le bas : la barre du haut, le sélecteur, la zone de message et les boutons au pied de la carte s’écartent, et la carte remplit l’écran tandis que les mots que vous lisez restent à leur place.
+Près de la fin de la carte, ses boutons et la zone de message reviennent avec votre défilement.
+Remontez un peu, touchez la ligne de titre de la carte, déplacez le focus du clavier ou atteignez sa fin, et ils reviennent.
+Tant qu’ils sont écartés, la ligne de titre de la carte indique la carte où vous êtes.
+Avec VoiceOver ou Contrôle de sélection activé, ou pendant un appel, ils restent en place.
+**Panneaux** écarte sa barre du haut de la même façon quand vous faites défiler ; **Tâches** et **Activité** gardent la leur.
 
 ## Balayer pour décider {#swipe-to-decide}
 
@@ -143,7 +117,7 @@ Ils se rangent sous la carte d’où ils viennent, la plus récente d’abord ; 
 ## Où est passé le temps d’une tâche {#where-a-tasks-time-went}
 
 Dans la fiche d’une tâche, **Chronologie** suit **Infos** et montre où est passé le temps de la tâche, de sa création à sa clôture, ou jusqu’à maintenant.
-Chaque couloir (Au travail, Vérifications, Revue, En attente de vous, En file d’attente, Fusion et Rien d’enregistré) montre ses périodes sur une même horloge avec son total ; touchez un couloir pour lister ses périodes.
+Chaque couloir (Au travail, Vérifications, Revue, En attente de vous, En attente d’autres travaux, En attente de Démarrer, En file d’attente, Fusion et Rien d’enregistré) montre ses périodes sur une même horloge avec son total ; touchez un couloir pour lister ses périodes. Les attentes avant le démarrage disent pourquoi la tâche n’avait pas commencé : elle avait d’abord besoin d’autres travaux, personne n’avait encore demandé son démarrage, ou elle attendait son tour.
 
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 
@@ -153,6 +127,13 @@ Un choix recolore toute l’app aussitôt, cartes comprises, et reste après la 
 Votre ordinateur et vos autres appareils gardent leur propre thème.
 Les thèmes que vous avez faits avec votre second sur votre ordinateur apparaissent sous **Les vôtres**, et changent là quand vous les changez sur votre ordinateur.
 Avec plusieurs ordinateurs, **Les vôtres** montre les thèmes de chacun, et celui que vous avez choisi reste choisi quand vous changez d'ordinateur.
+
+## Grouper l’animation de l’équipage {#group-the-crew-animation}
+
+Réglages → Apparence → **Grouper l’animation de l’équipage** sur votre iPhone ou iPad lui est propre.
+Choisissez **Par ordinateur**, **Par projet** ou **Sans groupes**, qui place tous les équipiers autour de votre second.
+Votre ordinateur et vos autres appareils gardent leur propre choix, et un équipier sur un ordinateur hors de portée reste avec cet ordinateur.
+Il part du choix de votre ordinateur.
 
 ## Lire une carte sur un iPhone pliable ouvert {#read-a-card-on-an-open-foldable-iphone}
 
@@ -174,7 +155,14 @@ La zone de message se trouve au bas de **Accueil**.
 Tapez, ou utilisez la dictée de votre clavier, et joignez des photos de votre photothèque.
 Un message prend des photos jusqu’à 25 Mo au total ; depuis un ordinateur doté d’une version plus ancienne d’Infinitary, il en prend quatre.
 Dans la fiche d’une tâche, la zone au pied de son onglet **Équipier** prend aussi des photos, et les envoie même sans rien taper.
+Touchez une photo en attente d’envoi pour la voir en plein écran et y parcourir les autres.
+**Retirer du message**, ou la croix au coin de la photo, retire une photo.
+Avec un clavier, appuyez sur Tab dans la zone pour atteindre les photos, sur Return pour en ouvrir une et sur Échap pour la fermer.
 Vos derniers messages et les réponses de votre second s’affichent au-dessus de la zone.
+
+Appuyez sur l’icône de téléphone à côté de la zone de message vide pour appeler votre second et lui parler à voix haute, avec le modèle de voix en direct choisi sur votre ordinateur ([Appeler votre second](/fr/the-first-mate/#call-your-first-mate)).
+Le son passe par votre ordinateur, et **Couper le micro** et **Raccrocher** restent à portée de main dans chaque onglet.
+Quitter l’app, ou afficher un autre ordinateur, met fin à l’appel.
 
 ## Infinitary sur votre écran d’accueil {#infinitary-on-your-home-screen}
 
@@ -209,9 +197,12 @@ Aucune action ne répond à une carte ni ne change votre travail.
 ## Les réglages sur le téléphone {#settings-on-the-phone}
 
 Les Réglages du téléphone ont deux côtés, à choisir en haut.
-**Second** contient les réglages de votre ordinateur : sa ligne, puis **Projets**, **Intelligence**, **Procédures**, **Utilisation**, **Automatisation** et **Intégrations**, avec les mots de votre ordinateur.
+**Second** contient les réglages de votre ordinateur : sa ligne, puis **Projets**, **Intelligence**, **Procédures**, **Utilisation**, **Automatisation**, **Intégrations** et **Communauté**, avec les mots de votre ordinateur.
 La page de votre ordinateur dit aussi ce que ce téléphone peut y faire, affiche Infinitary sur cet ordinateur et contient **Tailscale dans cette app**.
+**Communauté** a trois volets : **Rechercher** trouve les procédures et panneaux que les gens partagent, **Ajoutés** met à jour ou retire ceux que vous avez ajoutés, et **De moi** partage ce que vous avez créé ou le retire.
+Ajouter, partager et retirer du partage vous demandent d’abord votre accord sur une carte, la même que sur votre ordinateur.
 **Ce téléphone** (**Cet iPad** sur un iPad) contient ceux de l’appareil lui-même : **Notifications**, **Apparence**, **Approbations des secrets** et **À propos**, avec la version de l’app et notre politique de confidentialité.
+Une fois votre téléphone associé à un ordinateur, les textes du téléphone nomment cet ordinateur, comme dans « Studio Mac mini est hors de portée », au lieu de dire « votre ordinateur ».
 Quand votre ordinateur a une mise à jour prête, le téléphone peut la lancer, après vous avoir demandé d’abord.
 Voir [Mettre à jour et supprimer Infinitary](/fr/update-and-remove/#your-other-computers-and-your-phone).
 
@@ -225,6 +216,7 @@ Le téléphone ne garde l’adresse que si votre ordinateur y répond avec sa pr
 Avant que votre second ne déménage vers un autre ordinateur, votre téléphone vérifie aussi qu’il peut joindre cet ordinateur, comme vos autres appareils.
 
 Avec les notifications activées, votre téléphone affiche une notification pour chaque nouvelle carte, même quand Infinitary y est fermé.
+Les notifications sont chiffrées de bout en bout, donc seul votre téléphone peut les lire : Infinitary Labs et Apple voient qu’une notification est arrivée, jamais ce qu’elle dit.
 Votre téléphone ne suit que son propre réglage de notifications : **M’avertir quand mon second a besoin de moi** dans les réglages de votre ordinateur ne concerne que vos ordinateurs.
 Tant que vous êtes devant un ordinateur qui affiche votre second, votre téléphone reste silencieux ; les cartes arrivées entre-temps lui parviennent dès que vous partez, après cinq minutes sans clavier ni souris ou dès que l'écran se verrouille, et une carte déjà vue là ne lui parvient jamais.
 Avec plus d’un ordinateur gardé, chacun envoie les siennes, et la notification nomme l’ordinateur d’où elle vient ; la toucher affiche cet ordinateur et ouvre la carte.

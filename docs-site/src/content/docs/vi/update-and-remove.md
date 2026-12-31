@@ -1,27 +1,4 @@
 ---
-source:
-  start:
-    "78e6646d23bafc62"
-  "#when-a-new-version-is-out":
-    "d311cf916f598c83"
-  "#a-mac-copy-from-the-downloads-page":
-    "fd5b2b314d8b1410"
-  "#a-mac-copy-from-homebrew":
-    "c6ad36d0920072a7"
-  "#linux":
-    "e0ce30057f1435ea"
-  "#windows":
-    "87eab9a58ad7fddf"
-  "#stable-or-alpha":
-    "0f0cd436ad84740e"
-  "#your-other-computers-and-your-phone":
-    "25f753e1ca7bb333"
-  "#remove-infinitary":
-    "6659f0c5d2ba7679"
-  "#what-deletes-your-saved-work":
-    "349e8a9a01aed78c"
-  "#reset-infinitary":
-    "bf371e77913486ab"
 title: Cập nhật và gỡ bỏ Infinitary
 description: Cách từng kiểu cài đặt nhận phiên bản ổn định mới, và cách gỡ bỏ Infinitary mà vẫn giữ công việc đã lưu của bạn.
 ---
@@ -89,6 +66,9 @@ Homebrew sẽ thoát Infinitary trong lúc thay thế ứng dụng, nên hãy m�
   Ứng dụng cần có quyền thay đổi thư mục chứa AppImage.
 - **Arch, Omarchy và NixOS** cập nhật qua trình quản lý gói của riêng chúng.
   Thông báo hiển thị lệnh, kèm **Sao chép lệnh**; hãy chạy lệnh đó trong một cửa sổ dòng lệnh.
+  Trên NixOS, thông báo chỉ hiện lệnh cho bản cài trong hồ sơ Nix của riêng bạn.
+  Với bản do cấu hình Nix của bạn cài, thông báo bảo bạn thay công thức trong đó rồi dựng lại; sau đó mở lại Infinitary.
+  Các bước cho NixOS nằm ở [Cập nhật](/vi/a-computer-with-no-screen/#update-it).
 
 Nếu không thể cài đặt xong, không có gì thay đổi và công việc của thủy thủ đoàn vẫn tiếp tục.
 Khi đó thông báo sẽ hiển thị một lệnh để cài đặt thủ công cùng phiên bản đó.
@@ -127,12 +107,16 @@ Bản cài từ Homebrew chạy lệnh nâng cấp của Homebrew ngay khi Homeb
 Trên máy tính Windows, từ lần cập nhật đầu tiên, công việc giữ một bản Infinitary riêng, tách khỏi ứng dụng đã cài; sau đó ứng dụng ở đó chạy trình cài đặt, và công việc ấy vẫn tiếp tục chạy.
 Khi ứng dụng đó không thể tự cập nhật, chẳng hạn bản cài từ gói .deb hoặc .rpm, vốn hỏi mật khẩu, hàng của nó và một thẻ sẽ cho biết cần làm gì tại đó.
 
-Từ một máy tính điều khiển thuyền phó của bạn, bạn cũng có thể cập nhật máy tính nơi thuyền phó của bạn ở.
-Cài đặt → **Chung** có một hàng cho Infinitary trên máy tính đó.
-Khi máy tính đó có bản cập nhật sẵn sàng, hãy nhấn **Cập nhật** kèm theo tên của máy.
-Infinitary hỏi trước: ứng dụng nêu công việc đang chạy sẽ hoàn tất trước khi khởi động lại, và cho biết cần có người ở máy tính đó nếu phiên bản mới không khởi chạy.
+Trên một máy tính điều khiển thuyền phó của bạn, việc cập nhật bắt đầu từ máy tính nơi thuyền phó của bạn ở, vì mọi máy tính khác sau đó đều theo phiên bản của máy đó.
+Ở cuối Cài đặt → **Chung**, khu vực cập nhật bắt đầu bằng hàng của máy tính đó, gắn nhãn **Thuyền phó**: phiên bản của máy, tình trạng bản cập nhật và lần kiểm tra gần nhất.
+**Kiểm tra bản cập nhật** bên cạnh sẽ kiểm tra ngay cho máy tính đó, và **Kiểm tra bản cập nhật** trong tìm kiếm lệnh, **Kiểm tra bản cập nhật…** trong menu Infinitary cùng nút tròn ở góc trên bên phải cũng vậy.
+Khi máy có bản cập nhật sẵn sàng, hãy nhấn **Cập nhật** kèm theo tên của máy.
+Infinitary kiểm tra thêm một lần, rồi hỏi trước: ứng dụng nêu phiên bản, các máy tính theo máy đó, công việc đang chạy sẽ hoàn tất trước khi khởi động lại, và cho biết cần có người ở máy tính đó nếu phiên bản mới không khởi chạy.
 Trong khi công việc đó được lưu, **Cập nhật sau** cho phép bỏ qua bản cập nhật.
-Điện thoại của bạn cũng có thể bắt đầu bản cập nhật đó, sau khi hỏi bạn trước.
+Bên dưới, mỗi máy tính khác của bạn có một hàng cho biết phiên bản và mức độ đã theo kịp; máy tính bạn đang dùng được gắn nhãn **Máy tính này**, và máy tính cần bạn có mặt tại đó sẽ có **Mở Thiết bị**.
+Trên máy tính bạn đang dùng, **Kênh cập nhật** đặt kênh của máy tính nơi thuyền phó của bạn ở, kênh mà mọi máy tính khác đều theo.
+Máy tính bạn đang dùng không bao giờ đề xuất hay cài đặt phiên bản mới hơn phiên bản trên máy tính nơi thuyền phó của bạn ở.
+Điện thoại của bạn cũng có thể kiểm tra bản cập nhật đó và bắt đầu nó, sau khi hỏi bạn trước.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/) và [iPhone và iPad](/vi/iphone-and-ipad/).
 
 ## Gỡ bỏ Infinitary {#remove-infinitary}

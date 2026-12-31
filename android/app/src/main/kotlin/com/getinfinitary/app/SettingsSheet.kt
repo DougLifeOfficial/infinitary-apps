@@ -77,7 +77,10 @@ import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.getinfinitary.kit.PhoneChoice
+import com.getinfinitary.kit.PhoneCommunity
 import com.getinfinitary.kit.PhoneContract
+import com.getinfinitary.kit.PhoneCrewGrouping
 import com.getinfinitary.kit.PhoneLook as LookChoice
 import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneGoogle
@@ -95,12 +98,11 @@ import com.getinfinitary.kit.PhoneRunbooksPage
 import com.getinfinitary.kit.PhoneSettings
 import com.getinfinitary.kit.PhoneSettingsPlace
 import com.getinfinitary.kit.PhoneUsagePage
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class SettingsPage(val section: PhoneSettings.Section? = null) {
-    List, Computer, Integrations, Notifications, Appearance, Approvals, About,
+    List, Computer, Integrations, Community, Notifications, Appearance, Approvals, About,
     Projects(PhoneSettings.Section.Projects),
     Intelligence(PhoneSettings.Section.Intelligence),
     Runbooks(PhoneSettings.Section.Runbooks),
@@ -131,7 +133,7 @@ private sealed interface SettingsDetail : java.io.Serializable {
  * picks). First mate holds the computer's row, whose page is Your computer (Leave and Forget, what this phone may do,
  * the computer's own update and Tailscale in this app), the computer's own Projects, Intelligence, Runbooks, Usage and
  * Automation pages in its own words (`SettingsPages.kt`) and Integrations (Google's sign-in on the computer). This phone
- * holds Notifications, Appearance (the computer's crew grouping, theme, text size, language), Secrets approvals while
+ * holds Notifications, Appearance (this phone's own crew grouping, theme, text size, language), Secrets approvals while
  * the computer offers them, and About: the version and the privacy policy. A page opens over the list and back, Escape
  * or its Back returns to it.
  */
@@ -143,6 +145,8 @@ fun SettingsSheet(
      * the computer's own pages once it is read, with the rule or project its item names; otherwise the list.
      */
     opening: PhoneSettingsPlace? = null,
+    /** Puts Settings away for a card Community had the computer raise. */
+    openCard: (String) -> Unit = {},
     onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -160,6 +164,7 @@ fun SettingsSheet(
                 opening?.section == PhoneSettingsPlace.Section.Integrations && googleState?.read == true -> SettingsPage.Integrations
                 opening?.section == PhoneSettingsPlace.Section.About -> SettingsPage.About
                 opening?.section == PhoneSettingsPlace.Section.Computer -> SettingsPage.Computer
+                opening?.section == PhoneSettingsPlace.Section.Community -> SettingsPage.Community
                 else -> SettingsPage.entries.firstOrNull { it.section != null && it.section.name == opening?.section?.name } ?: SettingsPage.List
             },
         )
@@ -171,6 +176,9 @@ fun SettingsSheet(
     // next page in it.
     remember(context) { SettingsScript.shared(context) }
     val settings = remember(session) { home.settings(session) }
+    val community = remember(session) { home.community(session) }
+    val communityPage by community.page.collectAsState()
+    val communitySide by community.side.collectAsState()
     var path by rememberSaveable { mutableStateOf(listOf<SettingsDetail>()) }
     val detail = path.lastOrNull()
     val settingsRead = settings?.read?.collectAsState()?.value == true
@@ -225,7 +233,7 @@ fun SettingsSheet(
         }
     }
     // Integrations shows once the computer answered its connections; one that cannot hides it.
-    LaunchedEffect(google, reach) { if (reach == PhoneReach.InReach) google?.refresh() }
+    LaunchedEffect(session, google) { session.follow { google?.refresh() } }
     // A page the computer stopped answering leaves for the list.
     LaunchedEffect(googleState?.read) { if (page == SettingsPage.Integrations && googleState?.read != true) page = SettingsPage.List }
     // Secrets approvals leaves for the list once the computer stops offering them or a read of them fails. A window made
@@ -247,20 +255,31 @@ fun SettingsSheet(
     // computer comes into reach and on what the computer says changed, and Usage on new work too; out of reach each
     // page keeps its last reading.
     val followed = remember { mutableStateOf<Pair<SettingsPage, SettingsDetail?>?>(null) }
-    LaunchedEffect(settings, page, detail, reach, settingsRevision, if (page == SettingsPage.Usage) board?.seq else null) {
-        if (settings == null || reach != PhoneReach.InReach) return@LaunchedEffect
+    LaunchedEffect(session, settings, page, detail, settingsRevision, if (page == SettingsPage.Usage) board?.seq else null) {
+        if (settings == null) return@LaunchedEffect
         val place = page to detail
         if (followed.value == place) delay(400)
         followed.value = place
         val section = page.section
-        if (page == SettingsPage.List) { settings.refresh(); return@LaunchedEffect }
-        if (section == null) return@LaunchedEffect
-        settings.refresh(section)
-        val wait = page.readsEvery ?: return@LaunchedEffect
-        while (true) {
-            delay(wait)
-            settings.refresh(section)
+        session.follow(pollMs = page.readsEvery) {
+            if (page == SettingsPage.List) settings.refresh() else if (section != null) settings.refresh(section)
         }
+    }
+
+    // Community draws with no answer, so it is drawn again on what this phone knows of the computer.
+    LaunchedEffect(community, reach, mac.name) { community.build() }
+    // The public list is asked for once as the page opens, on Find; what changes on the computer reads its kept copy. How
+    // a made item stands follows its share task, which nothing but the work itself tells of.
+    val communityOpen = page == SettingsPage.Community
+    // Saved, since a turned phone or a new appearance draws this sheet anew and must not send the person back to Find.
+    val communityOpened = rememberSaveable { mutableStateOf(false) }
+    val made = communityOpen && communitySide == PhoneCommunity.Side.Mine
+    LaunchedEffect(community, communityOpen, settingsRevision, if (made) board?.seq else null) {
+        var fresh = communityOpen && !communityOpened.value
+        communityOpened.value = communityOpen
+        if (!communityOpen) return@LaunchedEffect
+        if (fresh) community.restart() else delay(400)
+        session.follow { community.read(fresh); fresh = false }
     }
 
     val firstRow = remember { FocusRequester() }
@@ -284,6 +303,7 @@ fun SettingsSheet(
         BackHandler(enabled = page != SettingsPage.List, onBack = back)
         // Each page opens at its top, whatever the page it came from was scrolled to.
         val scroll = key(page, path.size) { rememberScrollState() }
+        PhoneMotion.Scroll(scroll)
         Column(
             // A scroll by TalkBack or another accessibility service moves only the page: through the sheet's nested
             // scrolling, what a scroll up past the top could not use would drag the sheet down and leave it there, even
@@ -301,7 +321,7 @@ fun SettingsSheet(
                         .padding(vertical = PhoneTheme.space2).testTag("settings-back"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(PhoneIcons.chevronLeft, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
+                    BackChevron(18.dp, palette.accent)
                     Spacer(Modifier.width(PhoneTheme.space2))
                     Text(PhoneMessages.`phoneSettingsBack`(), style = PhoneFonts.callout, color = palette.accent)
                 }
@@ -329,11 +349,16 @@ fun SettingsSheet(
                                 SettingsRow(
                                     PhoneMessages.`phoneSettingsIntegrations`(),
                                     PhoneMessages.`phoneSettingsGoogleSummary`(
-                                        `account` = googleState.row?.let { it.account ?: PhoneMessages.`phoneSettingsGoogleSignedIn`() }
+                                        `account` = googleState.rows.takeIf { it.isNotEmpty() }
+                                            ?.let { rows -> PhoneFormats.list(rows.map { it.account ?: PhoneMessages.`phoneSettingsGoogleSignedIn`() }) }
                                             ?: PhoneMessages.`phoneSettingsGoogleSignedOut`(),
                                     ),
                                     null, "settings-integrations",
                                 ) { page = SettingsPage.Integrations }
+                            }
+                            // Its links need no computer, so out of reach it waits for no reading.
+                            communityPage?.takeIf { settingsRead || session.isSample || reach != PhoneReach.InReach }?.let { shown ->
+                                SettingsRow(PhoneMessages.`panelSettingsCommunity`(), shown.summary, null, "settings-community") { openPage(SettingsPage.Community) }
                             }
                         }
                     } else {
@@ -380,6 +405,15 @@ fun SettingsSheet(
                     Heading(PhoneMessages.`phoneSettingsIntegrations`())
                     GoogleSection(session, google)
                 }
+                SettingsPage.Community -> {
+                    Heading(PhoneMessages.`panelSettingsCommunity`())
+                    communityPage?.let { shown ->
+                        CommunityPage(shown, community, changes = changesOff == null) { press, row ->
+                            // The sheet's own scope: a person who closes Settings first is not brought to the card.
+                            scope.launch { community.press(press, row)?.let { card -> if (page == SettingsPage.Community) openCard(card) } }
+                        }
+                    }
+                }
                 SettingsPage.Notifications -> home.pushes?.let { pushes ->
                     Heading(PhoneMessages.`phoneSettingsNotifications`())
                     Group { CardAlertsSettings(pushes, session) }
@@ -417,7 +451,7 @@ private fun AppearancePage(session: PhoneSession, appearance: PhoneAppearance, c
     val ownThemes by appearance.ownThemes.collectAsState()
     val device = deviceName(context)
 
-    CrewGrouping(session, computer)
+    CrewGrouping(session, appearance, device)
     Text(PhoneMessages.`phoneSettingsTheme`(), style = PhoneFonts.headline, color = palette.text)
     ThemeTiles(look, ownThemes, appearance::choose, appearance::step)
     Text(PhoneMessages.`phoneSettingsThemeScope`(`computer` = computer, `device` = device), style = PhoneFonts.caption, color = palette.secondary)
@@ -544,48 +578,30 @@ private fun FoldSplit(prefs: PhoneFoldPrefs) {
 }
 
 /**
- * Group crew animation by project is the computer's own switch (docs/android.md, "Grouping the crew by project"), shown
- * as the computer shows it and where it shows it, ahead of Theme: once the computer reads the switch and two projects of
- * the person's own are on its board, or once it is on. Turning it changes the computer's setting, so its scene and every
- * phone's follow.
+ * Group crew animation is this phone's own choice (docs/android.md, "Grouping the crew"), shown where the computer shows
+ * its own, ahead of Theme: once the computer answers its grouping and two projects of the person's own are on its
+ * board, or a second computer runs work, or the choice is other than By computer. A pick is kept on this phone alone.
  */
 @Composable
-private fun CrewGrouping(session: PhoneSession, computer: String) {
+private fun CrewGrouping(session: PhoneSession, appearance: PhoneAppearance, device: String) {
     val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
     val groups by session.homeGroupsCrew.collectAsState()
-    val grouping by session.crewGrouping.collectAsState()
+    val heard by session.crewGrouping.collectAsState()
+    val saved by appearance.crewGrouping.collectAsState()
     val board by session.taskBoard.collectAsState()
-    val reach by session.reach.collectAsState()
-    val access by session.access.collectAsState()
-    var problem by remember { mutableStateOf<String?>(null) }
+    val computers by session.computers.collectAsState()
+    val grouping = PhoneCrewGrouping.drawn(saved, heard, groups)
     val own = board?.projects.orEmpty().count { project -> project.archived != true && project.repo?.let { it.kind != "personal" } == true }
-    if (!groups || (grouping != "project" && own < 2)) return
-    val words = PhoneMessages.`phoneSettingsCrewGrouping`()
-    fun turn(on: Boolean) {
-        if (!session.canChange) return
-        problem = null
-        scope.launch {
-            try { session.setCrewGrouping(if (on) "project" else "computer") }
-            catch (error: CancellationException) { throw error } catch (error: Exception) { problem = error.message }
-        }
-    }
+    if (!groups || (grouping == "computer" && computers.isEmpty() && own < 2)) return
+    val choices = listOf(
+        PhoneChoice("computer", PhoneMessages.`settingsAppearanceCrewGroupingComputer`()),
+        PhoneChoice("project", PhoneMessages.`settingsAppearanceCrewGroupingProject`()),
+        PhoneChoice("none", PhoneMessages.`settingsAppearanceCrewGroupingNone`()),
+    )
     Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(words, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.weight(1f))
-            Switch(
-                checked = grouping == "project",
-                onCheckedChange = ::turn,
-                enabled = reach == PhoneReach.InReach && access == "full",
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = palette.onAccent, checkedTrackColor = palette.accent,
-                    uncheckedThumbColor = palette.secondary, uncheckedTrackColor = palette.panel, uncheckedBorderColor = palette.lineStrong,
-                ),
-                modifier = Modifier.testTag("phone-crew-grouping").semantics { contentDescription = words },
-            )
-        }
-        Text(PhoneMessages.`phoneSettingsCrewGroupingScope`(`computer` = computer), style = PhoneFonts.callout, color = palette.secondary)
-        problem?.let { Text(it, style = PhoneFonts.callout, color = palette.danger, modifier = Modifier.testTag("phone-crew-grouping-problem")) }
+        Text(PhoneMessages.`phoneSettingsCrewGrouping`(), style = PhoneFonts.headline, color = palette.text)
+        Pills(choices, grouping, tag = "phone-crew-grouping", choose = appearance::crewGrouping)
+        Text(PhoneMessages.`phoneSettingsCrewGroupingScope`(`device` = device), style = PhoneFonts.callout, color = palette.secondary)
     }
     Spacer(Modifier.height(PhoneTheme.space2))
 }
@@ -792,10 +808,10 @@ private fun SettingsRow(
             Spacer(Modifier.width(PhoneTheme.space3))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = PhoneFonts.body, color = palette.text)
+            Text(title, style = PhoneFonts.body.ownDirectionFromLeading(), color = palette.text)
             Text(detail, style = PhoneFonts.caption, color = palette.secondary, maxLines = 2)
         }
-        Icon(PhoneIcons.chevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
+        RowChevron()
     }
 }
 

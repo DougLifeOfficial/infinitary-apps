@@ -2,23 +2,25 @@ import * as m from "@shared/i18n/messages.generated";
 import {
   type CostSelection,
   DEFAULT_USAGE_QUERY,
-  USAGE_PERIODS,
-  USAGE_SCOPES,
   USAGE_TASK_PAGE,
-  USAGE_TASKS_MAX,
   type UsageModel,
-  type UsagePeriod,
-  type UsageQuery,
   type UsageReporting,
-  type UsageScope,
   type UsageSummary,
-  type UsageTaskSort,
   type UsageTasks,
   type UsageUnit,
   type UsageWhere,
   usageCategoryValue,
   usageValue,
 } from "@shared/usage";
+import {
+  USAGE_PERIODS,
+  USAGE_SCOPES,
+  USAGE_TASKS_MAX,
+  type UsagePeriod,
+  type UsageQuery,
+  type UsageScope,
+  type UsageTaskSort,
+} from "@shared/usageReadArgs";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
@@ -180,24 +182,6 @@ export function UsageTab() {
         />
       ) : (
         <>
-          <div className="fm-usage-head">
-            <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-              {m.settingsUsageLead()}
-            </p>
-            <div data-usage-unit="">
-              <GroupedPills<UsageUnit>
-                name={m.settingsUsageShowAs()}
-                htmlName="usage-unit"
-                value={unit}
-                options={(["tokens", "usd"] as const).map((value) => ({
-                  value,
-                  label: UNIT_WORDS[value],
-                }))}
-                onChange={setUnit}
-                {...unitKeys}
-              />
-            </div>
-          </div>
           {reporting && <ReportingLine reporting={reporting} />}
           {reporting && <ConnectionLine reporting={reporting} />}
           <SettingError error={unitError} surface="usage-unit" />
@@ -231,19 +215,33 @@ export function UsageTab() {
               </select>
             </label>
             {shown && <span className="fm-usage-muted">{periodLabel(summary)}</span>}
-            {/* From the first finished task, as the plan has it: before that there is nothing to draw. */}
-            {summary && summary.finishedEver > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                data-usage-wrapped-open=""
-                style={{ marginInlineStart: "auto" }}
-                onClick={() => askWrapped()}
-              >
-                <WrappedMark />
-                {m.settingsUsageWrappedOpen()}
-              </Button>
-            )}
+            <div className="fm-usage-filters-end">
+              <div data-usage-unit="">
+                <GroupedPills<UsageUnit>
+                  name={m.settingsUsageShowAs()}
+                  htmlName="usage-unit"
+                  value={unit}
+                  options={(["tokens", "usd"] as const).map((value) => ({
+                    value,
+                    label: UNIT_WORDS[value],
+                  }))}
+                  onChange={setUnit}
+                  {...unitKeys}
+                />
+              </div>
+              {/* From the first finished task, as the plan has it: before that there is nothing to draw. */}
+              {summary && summary.finishedEver > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-usage-wrapped-open=""
+                  onClick={() => askWrapped()}
+                >
+                  <WrappedMark />
+                  {m.settingsUsageWrappedOpen()}
+                </Button>
+              )}
+            </div>
           </div>
           {failed && <SettingError error={m.settingsUsageReadFailed()} surface="usage" />}
           {shown ? (
@@ -325,28 +323,8 @@ function UsageBody({
         </div>
       ) : (
         <>
-          <div className="fm-usage-readouts">
-            {readouts(summary, unit).map((readout, index) => (
-              <div
-                key={readout.label}
-                className="fm-usage-readout"
-                data-usage-readout={["usage", "finished", "models"][index]}
-              >
-                <span className="fm-usage-readout-label">{readout.label}</span>
-                <span className="fm-usage-readout-value fm-usage-mono">{readout.value}</span>
-                <span className="fm-usage-muted">{readout.note}</span>
-              </div>
-            ))}
-          </div>
+          <UsageTotal summary={summary} unit={unit} />
           <DailyUsage summary={summary} unit={unit} />
-          {(summary.query.scope === "all" || summary.query.scope === "task") && (
-            <CostPerTask
-              period={summary.query.period}
-              unit={unit}
-              selection={costSelection}
-              onSelection={onCostSelection}
-            />
-          )}
           <div className="fm-usage-columns">
             <ModelList summary={summary} unit={unit} open={model?.id ?? null} onModel={onModel} />
             <WhereItWent
@@ -358,6 +336,14 @@ function UsageBody({
             />
           </div>
           {model && <ModelDetail model={model} unit={unit} onClose={onClose} closeRef={closeRef} />}
+          {(summary.query.scope === "all" || summary.query.scope === "task") && (
+            <CostPerTask
+              period={summary.query.period}
+              unit={unit}
+              selection={costSelection}
+              onSelection={onCostSelection}
+            />
+          )}
         </>
       )}
       <Milestone finishedEver={summary.finishedEver} />
@@ -372,6 +358,36 @@ function UsageBody({
   );
 }
 
+/** The period's total over its daily chart, with the period's two counts at the line's end. */
+function UsageTotal({ summary, unit }: { summary: UsageSummary; unit: UsageUnit }) {
+  const [total, finished, models] = readouts(summary, unit);
+  return (
+    <div className="fm-usage-total">
+      <span className="fm-usage-total-value fm-usage-mono" data-usage-readout="usage">
+        {total?.value}
+      </span>
+      <span className="fm-usage-muted">
+        <span style={{ color: "var(--fg-2)" }}>{total?.label}</span>
+        <br />
+        {total?.note}
+      </span>
+      <span className="fm-usage-muted fm-usage-total-counts">
+        {finished && <Count readout={finished} data="finished" />}
+        <br />
+        {models && <Count readout={models} data="models" />}
+      </span>
+    </div>
+  );
+}
+
+function Count({ readout, data }: { readout: { label: string; value: string }; data: string }) {
+  return (
+    <span data-usage-readout={data}>
+      {m.settingsUsageCount({ label: readout.label, value: readout.value })}
+    </span>
+  );
+}
+
 function DailyUsage({ summary, unit }: { summary: UsageSummary; unit: UsageUnit }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const values = summary.days.map((day) => usageValue(day.amount, unit) ?? 0);
@@ -380,13 +396,7 @@ function DailyUsage({ summary, unit }: { summary: UsageSummary; unit: UsageUnit 
   const hoveredDay = hovered === null ? undefined : summary.days[hovered];
   const first = summary.days[0];
   return (
-    <section className="fm-usage-section" data-usage-daily="">
-      <div className="fm-usage-section-head">
-        <h3>{m.settingsUsageDailyHeading()}</h3>
-        <span className="fm-usage-muted">
-          {m.settingsUsageDailyPartial({ unit: unitHeading(unit) })}
-        </span>
-      </div>
+    <section aria-label={m.settingsUsageDailyHeading()} data-usage-daily="">
       <div
         className="fm-usage-chart"
         role="img"
@@ -415,7 +425,7 @@ function DailyUsage({ summary, unit }: { summary: UsageSummary; unit: UsageUnit 
       </div>
       <div className="fm-usage-chart-foot">
         <span>{first ? shortDate(first.date) : ""}</span>
-        <span>{m.settingsUsageToday()}</span>
+        <span>{m.settingsUsageTodaySoFar()}</span>
       </div>
       <p className="fm-usage-legend">
         {hoveredDay
@@ -467,7 +477,6 @@ export function ModelList({
     <section className="fm-usage-section" data-usage-models="">
       <div className="fm-usage-section-head">
         <h3>{unit === "usd" ? m.settingsUsageModelsUsd() : m.settingsUsageModelsTokens()}</h3>
-        <span className="fm-usage-muted">{unitHeading(unit)}</span>
       </div>
       {models.map((model) => {
         const value = usageValue(model.amount, unit);
@@ -518,7 +527,6 @@ function WhereItWent({
     <section className="fm-usage-section" data-usage-where={of}>
       <div className="fm-usage-section-head">
         <h3>{heading ?? m.settingsUsageWhereHeading()}</h3>
-        <span className="fm-usage-muted">{unitHeading(unit)}</span>
       </div>
       {rows.firstmate && (
         <div className="fm-usage-row" data-usage-place="firstmate">

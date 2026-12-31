@@ -7,17 +7,20 @@ import { guardLostFocus } from "../app/focusRecovery";
 import { guardHeldPresses } from "../app/heldKeys";
 import { mainDraftOf } from "../app/lendDraft";
 import { followNotTypingKeys } from "../app/notTypingKeys";
+import { pressedAway } from "../app/pressLedger";
 import { followShellCommands } from "../app/shellCommands";
 import { shownEntry, stackOf } from "../app/stack";
 import { CardLayer, HOLD_LIMIT_MS } from "../app/stage/CardLayer";
 import { cardMaximized, followCardMaximized } from "../app/stage/cardMaximized";
-import { useShellStore } from "../app/store";
+import { type ShellState, useShellStore } from "../app/store";
+import { anyCallOn, endOwnCall } from "../call/callController";
 import { closeCardFind, useCardFind } from "../cards/cardFind";
 import { thisDesktop } from "../design/core/desktop";
 import { focusWithRing } from "../design/focus";
 import { guardFrameActivation } from "../plugins/frames/frameActivation";
 import { giveHandedFocusBack, guardFrameFocus } from "../plugins/frames/frameFocus";
 import { OverlayMessage } from "./OverlayMessage";
+import { startOverlayCall } from "./overlayCall";
 import { followOverlayShape } from "./overlayShape";
 import { settleOverlayDrafts, startOverlayStore, takeLentDraft } from "./overlayStart";
 import { overlayTarget } from "./overlayTarget";
@@ -56,6 +59,7 @@ export function CardOverlay() {
   useEffect(() => guardHeldPresses(), []);
   useEffect(() => followShellCommands(), []);
   useEffect(() => followNotTypingKeys(), []);
+  useEffect(() => startOverlayCall(), []);
   const [phase, setPhase] = useState<Phase>("starting");
   const [revealed, setRevealed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -102,9 +106,12 @@ export function CardOverlay() {
     };
   }, []);
 
+  // A call this page started ends as the overlay hides, however it hides (the
+  // captain, INF-15581); the main process also hangs it up as the panel leaves.
   const leave = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
+    endOwnCall();
     void settleOverlayDrafts()
       .catch(() => {})
       .finally(() => void window.infinitary.cardOverlay.hide());
@@ -166,13 +173,19 @@ export function CardOverlay() {
   // here brings up the next by the stack's own rule (the captain, INF-7222).
   // The last card closing leaves only while the box holds nothing unsent, so
   // the overlay never goes while words wait; it then stays as the box alone,
-  // as when the key opened it with no card.
+  // as when the key opened it with no card. A press still under way may bring
+  // its card back with the reason, which only this page would show, so the
+  // overlay leaves once none is.
   useEffect(
     () =>
       useShellStore.subscribe((state, before) => {
         if (phase !== "cards" || !state.cardsSnapshotLoaded) return;
-        const emptied = stackOf(state).length === 0 && stackOf(before).length > 0;
-        if (emptied && !holdsWords(mainDraftOf(state))) leave();
+        const done = (s: ShellState) =>
+          stackOf(s).length === 0 && pressedAway(s.presses).length === 0;
+        const emptied = done(state) && !done(before);
+        // During a call the overlay stays until the person leaves it: leaving would end a call
+        // held here, and drop the page a hand-off opens here when another page holds it.
+        if (emptied && !holdsWords(mainDraftOf(state)) && !anyCallOn()) leave();
       }),
     [phase, leave],
   );

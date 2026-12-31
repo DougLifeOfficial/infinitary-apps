@@ -1,14 +1,26 @@
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
+import { macGraphics } from "@core/placed/macGraphics";
 import type { SecretClipboard } from "@core/secrets/clipboard";
 import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
-import { app, clipboard, dialog, Notification, shell } from "electron";
+import {
+  app,
+  clipboard,
+  dialog,
+  Notification,
+  powerMonitor,
+  powerSaveBlocker,
+  shell,
+} from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
 import { relaunchInstalledCopy } from "../appImageRestart";
+import { electronAwakePort } from "../awakeHold";
+import { createLinkPreviewDrawer } from "../linkPreview/draw";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
+import { needsLinger } from "../startAtBootContext";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
 import { askNotification } from "./askNotification";
@@ -20,13 +32,15 @@ import { createDesktopKeychain } from "./electronKeychain";
 import { hostProbes } from "./hostProbes";
 import { openExternalOnLinux } from "./linuxOpenExternal";
 import { createLinuxSecretClipboard } from "./linuxSecretClipboard";
+import { createLocalDialProcessSpawner } from "./localDialProcess";
 import { macUpdateStandIn } from "./macUpdateStandIn";
-import { createMacUpdateDriver } from "./macUpdates";
+import { createMacUpdateDriver, type UpdateRestart } from "./macUpdates";
 import {
   type NotificationParts,
   notificationCenterStandIn,
   type PostedNotification,
 } from "./notificationCenterStandIn";
+import { outsideNotifications } from "./outsideWords";
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
@@ -39,6 +53,16 @@ import { createWindowsSecretClipboard } from "./windowsSecretClipboard";
 const defaultOpenExternal = shell.openExternal;
 
 /**
+ * Electron's Linux shell.openExternal resolves even when xdg-open fails or
+ * is missing; run xdg-open directly unless a test replaced shell.openExternal.
+ */
+function openExternal(url: string): Promise<void> {
+  return hostPlatform() === "linux" && shell.openExternal === defaultOpenExternal
+    ? openExternalOnLinux(url)
+    : shell.openExternal(url);
+}
+
+/**
  * The Electron implementation of the host seam. This module is the only
  * place the shell's effects - the browser, Notification Center, the login
  * item, the dock, the Keychain read - are wired to the core.
@@ -47,8 +71,10 @@ const defaultOpenExternal = shell.openExternal;
 export type ElectronHostOptions = {
   /** The frame realm's library this build made (`HostCapabilities.frameLib`). */
   frameLib?: HostCapabilities["frameLib"];
+  /** Draws a shared panel from made-up answers (`HostCapabilities.panelPreviewer`). */
+  panelPreviewer?: HostCapabilities["panelPreviewer"];
   /** Settle running work before Squirrel replaces and restarts this app. */
-  prepareUpdateRestart?: () => Promise<void>;
+  updateRestart?: UpdateRestart;
   /**
    * What starts this program again once its own update replaced it, in
    * place of quitting and reopening it: Infinitary started by a command
@@ -83,6 +109,8 @@ export type ElectronHostOptions = {
   panelProcessPath?: string | undefined;
   /** The built `setAsideProcess` entry: the process one file the files command copies is set aside in. */
   setAsideProcessPath?: string | undefined;
+  /** The built `localDialProcess` entry: the process that holds a task browser's connections to this computer's own servers. */
+  localDialProcessPath?: string | undefined;
   /** The Linux autostart entry's name: this run's data folder's name (`startAtLoginFor`). */
   autostartName?: string | undefined;
   /** The flavor of this run's folders (../workContext.ts `ownRunFlavor`), when the window knows it. */
@@ -198,6 +226,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     programProcessPath,
     panelProcessPath,
     setAsideProcessPath,
+    localDialProcessPath,
     openWindow,
   } = options;
   const startAtLogin = startAtLoginFor(options.autostartName ?? ownAutostartName());
@@ -234,12 +263,8 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       ...(options.sourceOnOwnData ? { sourceOnOwnData: true } : {}),
     },
     ...(options.frameLib ? { frameLib: options.frameLib } : {}),
-    // Electron's Linux shell.openExternal resolves even when xdg-open fails or
-    // is missing; run xdg-open directly unless a test replaced shell.openExternal.
-    openExternal: (url) =>
-      hostPlatform() === "linux" && shell.openExternal === defaultOpenExternal
-        ? openExternalOnLinux(url)
-        : shell.openExternal(url),
+    ...(options.panelPreviewer ? { panelPreviewer: options.panelPreviewer } : {}),
+    openExternal,
     temporaryDir: () => app.getPath("temp"),
     processesGone: (hear) => {
       followProcessesGone(app, hear);
@@ -248,8 +273,8 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     app.isPackaged &&
     !isolatedUserDataDir &&
     packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release" &&
-    options.prepareUpdateRestart
-      ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
+    options.updateRestart
+      ? { macUpdates: createMacUpdateDriver(options.updateRestart) }
       : {}),
     // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts).
     ...(() => {
@@ -258,6 +283,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     })(),
     ...(options.openOwnWindow ? { openOwnWindow: options.openOwnWindow } : {}),
     ...(options.resetForController ? { resetForController: options.resetForController } : {}),
+    needsLinger: () => needsLinger(app.getPath("userData")),
     ...(options.installedKeys ? { installedKeys: options.installedKeys } : {}),
     // An isolated run is started from outside, which starts it again; only a
     // person's app starts itself again.
@@ -286,7 +312,8 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       if (options.relaunch) options.relaunch();
       else app.quit();
     },
-    notifications: {
+    // Every notification this computer posts passes here, so its words hide what the window hides (docs/private-details.md).
+    notifications: outsideNotifications({
       supported: () =>
         notificationCenter !== undefined || (!isolatedUserDataDir && Notification.isSupported()),
       focused: () => appWindows().some((win) => win.isFocused()),
@@ -342,7 +369,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
         });
         return ask ? { ask } : {};
       })(),
-    },
+    }),
     presence: {
       // A native login item where Electron has one; the desktop's autostart
       // entry on Linux (docs/architecture.md, "Desktop platform facts").
@@ -353,6 +380,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     keychain: createDesktopKeychain(keychainProcessPath, Boolean(isolatedUserDataDir)),
     capture: { capturePanel: captureDockedPanel },
     ...hostProbes(),
+    linkPreview: createLinkPreviewDrawer(),
     // Electron's private footprint, in kilobytes: macOS's phys_footprint, which
     // counts compressed and swapped memory that resident size leaves out.
     processFootprint: () =>
@@ -378,8 +406,26 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
         buttonLabel: m.dialogAttach(),
       });
       return picked.canceled ? [] : picked.filePaths;
-    }),
+    }, openExternal),
     ...(diskVolumeProcessPath ? { diskDiscovery: diskDiscovery(diskVolumeProcessPath) } : {}),
+    ...(hostPlatform() === "darwin"
+      ? {
+          graphicsProcess: macGraphics({
+            packaged: app.isPackaged,
+            resourcesDir: process.resourcesPath,
+            appDir: app.getAppPath(),
+          }),
+        }
+      : {}),
+    // Staying awake while this computer's crew works (docs/helper.md, "Staying awake while it works").
+    awake: electronAwakePort({
+      electron: { powerSaveBlocker, powerMonitor },
+      platform: hostPlatform(),
+      packaged: app.isPackaged,
+      env: process.env,
+      childEnv: () => hostEnv(),
+      log: (line) => console.warn(`[awake] ${line}`),
+    }),
     ...(recordProcessPath ? { recordProcess: createSqlProcessSpawner(recordProcessPath) } : {}),
     ...(sqlProcessPath ? { sqlProcess: createSqlProcessSpawner(sqlProcessPath) } : {}),
     ...(axiProcessPath ? { axiProcess: createAxiProcessSpawner(axiProcessPath) } : {}),
@@ -389,6 +435,9 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     ...(panelProcessPath ? { panelProcess: createPanelProcessSpawner(panelProcessPath) } : {}),
     ...(setAsideProcessPath
       ? { setAsideProcess: createSetAsideProcessSpawner(setAsideProcessPath) }
+      : {}),
+    ...(localDialProcessPath
+      ? { localDialProcess: createLocalDialProcessSpawner(localDialProcessPath) }
       : {}),
   };
 }

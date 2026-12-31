@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.getinfinitary.kit.PhoneCardRequest
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneSwipeDecideMotion
@@ -28,6 +29,7 @@ import com.getinfinitary.kit.StandInComputer
 import com.getinfinitary.kit.get
 import com.getinfinitary.kit.list
 import com.getinfinitary.kit.text
+import com.getinfinitary.kit.whole
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -123,6 +125,35 @@ class CardDeckTest : PhoneScreenFixture() {
     @Test @Config(qualifiers = "+night") fun aThrowInDark() = aThrowIsHeldThenSent("dark", dark = true)
     @Test @Config(qualifiers = "+ar") fun aThrowInArabicFollowsTheFinger() = aThrowIsHeldThenSent("arabic", rtl = true)
 
+    /**
+     * INF-20912, the captain: "right now it takes too much finger movement to trigger". This 411 dp phone's card is 379 dp
+     * wide, so a slow drag decides at 124 dp of finger: the 10 that move nothing, then 30% of the card. Let go before that,
+     * or drifting as far sideways while scrolling, it decides nothing.
+     */
+    @Test fun aShortSlowDragDecidesAndOneLetGoEarlierComesBack() {
+        val computer = StandInComputer()
+        inReach(computer, appearance = swipeOn())
+        val before = computer.invokes.size
+        val card = compose.onNodeWithTag("card-c-chart")
+        val rest = card.getBoundsInRoot().left
+        fun decidedBy(right: Int, up: Int = 0): Boolean {
+            compose.mainClock.autoAdvance = true
+            card.performTouchInput {
+                down(center)
+                repeat(20) { moveBy(Offset(right.dp.toPx() / 20, -up.dp.toPx() / 20), delayMillis = 32) }
+            }
+            compose.mainClock.autoAdvance = false
+            card.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(600)
+            return compose.onAllNodesWithTag("swipe-undo").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertFalse("let go 4 dp before the line", decidedBy(right = 120))
+        assertEquals("the card glides back", rest.value, card.getBoundsInRoot().left.value, 0.5f)
+        assertFalse("a scroll that drifts sideways", decidedBy(right = 130, up = 200))
+        assertTrue("4 dp past the line", decidedBy(right = 128))
+        assertTrue("nothing goes while the choice is held", acts(computer, before).isEmpty())
+    }
+
     /** The task: "the 4-second hold with Undo and Ctrl+Z": both bring the card back and nothing is sent. */
     @Test fun undoAndCtrlZTakeBackTheHeldChoice() {
         val computer = StandInComputer()
@@ -202,8 +233,49 @@ class CardDeckTest : PhoneScreenFixture() {
     }
 
     /**
-     * The cards-swipe journey's steps 16 and 17 (#426, "Critique on plan cards"): a Critique tap leaves the plan on the
-     * deck, the computer redraws it, and a throw toward the main choice then holds the redrawn plan's default for Undo.
+     * The captain: "the first time i swiped it, it came back by itself after a few seconds. and i had to swipe again". On
+     * the merge card the iPhone kit recorded (`PhoneCardStrip.json`), the computer rewriting only the checks line leaves the
+     * Discard question and a held choice as they stood, and the choice goes when its 4 seconds end.
+     */
+    @Test fun aRewrittenChecksLineLeavesTheQuestionAndTheHeldChoice() {
+        val recorded = StandInComputer.recorded("PhoneCardStrip.json")
+        val buoys = StandInComputer.home.list[1]
+        val computer = StandInComputer()
+        val session = inReach(computer, cards = JsonArray(listOf(recorded["before"]!!, buoys)), appearance = swipeOn())
+        val tag = "card-${recorded["before"]["id"].text}"
+        var seq = 0
+        fun push(name: String) {
+            val cards = JsonArray(listOf(recorded[name]!!, buoys))
+            computer.frame("t" to "push", "seq" to ++seq, "channel" to "inf:cards", "payload" to cards)
+            until { computer.answer(cards); session.cards.value.first().body == recorded[name]["body"].text }
+        }
+        compose.onNodeWithTag("card-action-discard").performScrollTo().performClick()
+        compose.onNodeWithTag("card-discard-cancel").assertExists()
+        push("stripRewritten")
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-discard-cancel").performClick()
+
+        val before = computer.invokes.size
+        compose.onNodeWithTag(tag).performTouchInput { down(center); repeat(12) { moveBy(Offset(60f, 0f)) } }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(tag).performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithTag("swipe-undo").assertExists()
+        push("before")
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithTag("swipe-undo").assertExists()
+        assertTrue("nothing goes while the choice is held", acts(computer, before).isEmpty())
+        compose.mainClock.advanceTimeBy(PhoneSwipeDecideMotion.UNDO_HOLD_MS)
+        compose.mainClock.autoAdvance = true
+        until { acts(computer, before).isNotEmpty() }
+        assertEquals("merge", acts(computer, before).single()["args"].list[1].text)
+    }
+
+    /**
+     * The cards-swipe journey's steps 16 and 17 (#426, "Critique on plan cards"), with the send-away rule
+     * (docs/card-threads.md): a Critique tap takes the plan off the deck and the card behind comes up; once the critique
+     * is in, the computer sends the redrawn plan back under the shown card, and once the deck is turned to it a throw
+     * toward the main choice holds its default for Undo.
      */
     @Test fun aThrowAfterACritiqueTapHoldsThePlansDefault() {
         val (chart, buoys) = StandInComputer.home.list.take(2)
@@ -222,11 +294,18 @@ class CardDeckTest : PhoneScreenFixture() {
         val before = computer.invokes.size
         compose.onNodeWithTag("card-action-critique").performScrollTo().performClick()
         until { acts(computer, before).isNotEmpty() }
-        assertEquals("critique", acts(computer, before).single()["args"].list[1].text)
+        val act = acts(computer, before).single()
+        assertEquals("critique", act["args"].list[1].text)
+        until { compose.onAllNodesWithTag("card-c-plan").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("card-c-buoys").assertExists()
+        computer.frame("t" to "result", "id" to act["id"].whole, "ok" to true, "value" to null)
         val revised = listOf(plan("offer-plan-2", "<p>Critique: not run.</p>"), buoys)
         computer.frame("t" to "push", "seq" to 1, "channel" to "inf:cards", "payload" to JsonArray(revised))
         until { computer.answer(JsonArray(revised)); session.cards.value.firstOrNull { it.id == "c-plan" }?.offerId == "offer-plan-2" }
         compose.waitForIdle()
+        // The returned plan arrives under the shown card, as any arrival does, so the person turns the deck to it.
+        press(window, KeyEvent.KEYCODE_RIGHT_BRACKET, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        compose.onNodeWithText("Plan: post the tide board each morning").assertIsDisplayed()
 
         compose.onNodeWithTag("card-c-plan").performTouchInput { down(center); repeat(12) { moveBy(Offset(60f, 0f)) }; up() }
         until { compose.onAllNodesWithTag("swipe-undo").fetchSemanticsNodes().isNotEmpty() }

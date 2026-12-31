@@ -24,8 +24,6 @@ struct PhoneSettingsSheet: View {
     @Environment(PhoneGoogle.self) private var google: PhoneGoogle?
     @Environment(PhoneSettings.self) private var settings: PhoneSettings?
     @Environment(PhonePushes.self) private var pushes: PhonePushes?
-    /// Why the computer refused the last turn of Group crew animation by project, shown under its switch.
-    @State private var groupingProblem: String?
     @FocusState private var themeFocused: Bool
     @FocusState private var languageFocused: Bool
     @FocusState private var swipeFocused: Bool
@@ -50,13 +48,13 @@ struct PhoneSettingsSheet: View {
     private enum Side: Hashable { case computer, phone }
 
     private enum Section: String, CaseIterable {
-        case computer, projects, intelligence, runbooks, usage, automation, integrations
+        case computer, projects, intelligence, runbooks, usage, automation, integrations, community
         case notifications, appearance, approvals, about
         var id: String { rawValue }
 
         var side: Side {
             switch self {
-            case .computer, .projects, .intelligence, .runbooks, .usage, .automation, .integrations: .computer
+            case .computer, .projects, .intelligence, .runbooks, .usage, .automation, .integrations, .community: .computer
             case .notifications, .appearance, .approvals, .about: .phone
             }
         }
@@ -72,6 +70,7 @@ struct PhoneSettingsSheet: View {
             case .usage: PhoneMessages.panelSettingsUsage()
             case .automation: PhoneMessages.panelSettingsAutomation()
             case .integrations: PhoneMessages.phoneSettingsIntegrations()
+            case .community: PhoneMessages.panelSettingsCommunity()
             case .notifications: PhoneMessages.phoneSettingsNotifications()
             case .appearance: PhoneMessages.phoneSettingsAppearance()
             case .approvals: PhoneMessages.phoneSettingsSecretsApprovals()
@@ -87,7 +86,7 @@ struct PhoneSettingsSheet: View {
             case .runbooks: .runbooks
             case .usage: .usage
             case .automation: .automation
-            case .computer, .integrations, .notifications, .appearance, .approvals, .about: nil
+            case .computer, .integrations, .community, .notifications, .appearance, .approvals, .about: nil
             }
         }
 
@@ -108,10 +107,9 @@ struct PhoneSettingsSheet: View {
         let detail: Detail?
     }
 
-    /// What the open page reads again on: where it is, the computer coming into reach, and what the computer said changed.
+    /// What the open page reads again on: where it is and what the computer said changed. The session follows contact.
     private struct Watch: Hashable {
         let place: Place
-        let contact: String
         let settings: Int
         let work: Int
     }
@@ -150,8 +148,10 @@ struct PhoneSettingsSheet: View {
                 .keyboardShortcut(",", modifiers: .command).hidden()
         }
         // INF-3454: Integrations shows once the computer answered its connections; one that cannot hides it.
-        .task(id: session.contact) { await google?.refresh() }
+        .task { await session.follow { await google?.refresh() } }
         .task(id: watch) { await follow() }
+        // Community draws with no answer, so it is drawn again on what this phone knows of the computer.
+        .onChange(of: settings.map { settings in PhoneCommunity.Side.allCases.map(settings.community.reach) }, initial: true) { settings?.community.build() }
         // A page the computer stopped answering leaves the list, and the sheet with it.
         .onChange(of: shown) { _, shown in
             if let section, !shown.contains(section), !waiting(section) { path = []; settings?.closeRule(); self.section = nil }
@@ -165,7 +165,11 @@ struct PhoneSettingsSheet: View {
 
     @ViewBuilder private var content: some View {
         if let section {
-            if section.live == nil {
+            if section == .community {
+                if let community = settings?.community, let page = community.page {
+                    PhoneCommunityView(page: page, community: community, raised: { card in session.raisedCardID = card; dismiss() }, back: back)
+                }
+            } else if section.live == nil {
                 page { own(section) }
             } else if let settings {
                 live(section, settings)
@@ -190,7 +194,7 @@ struct PhoneSettingsSheet: View {
             // answers them, then Tailscale in this app, which exists only to reach the computer. The sample has neither.
             VStack(alignment: .leading, spacing: PhoneTheme.space2) {
                 Text(capability).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("this-phone-capability")
-                Text(PhoneMessages.phoneSettingsConversationStays()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+                Text(PhoneMessages.phoneSettingsConversationStays(computer: session.mac.name)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
             }
             if session.homeUpdates { PhoneHomeUpdateControls(session: session, row: true) }
             if !session.isSample { PhoneTailscaleSection(tailscale: model.tailscale) }
@@ -243,7 +247,7 @@ struct PhoneSettingsSheet: View {
             if let pushes { PhonePushSection(session: session, pushes: pushes) }
         case .approvals:
             if let secrets, secrets.standing != .unavailable { approvals(secrets) }
-        case .projects, .intelligence, .runbooks, .usage, .automation:
+        case .projects, .intelligence, .runbooks, .usage, .automation, .community:
             EmptyView()
         }
     }
@@ -271,7 +275,7 @@ struct PhoneSettingsSheet: View {
             } else if let page = settings.automation {
                 PhoneAutomationView(page: page, settings: settings, open: { open(.rule($0)) }, review: { open(.review($0)) }, back: back)
             }
-        case .computer, .integrations, .notifications, .appearance, .approvals, .about:
+        case .computer, .integrations, .community, .notifications, .appearance, .approvals, .about:
             EmptyView()
         }
     }
@@ -365,8 +369,10 @@ struct PhoneSettingsSheet: View {
     }
 
     private var watch: Watch {
-        Watch(place: Place(section: section, detail: path.last), contact: session.contact,
-              settings: session.settingsRevision, work: section == .usage ? session.workRevision : 0)
+        // How a made item stands follows its share task, which nothing but the work itself tells of.
+        let works = section == .usage || section == .community && settings?.community.side == .mine
+        return Watch(place: Place(section: section, detail: path.last),
+                     settings: session.settingsRevision, work: works ? session.workRevision : 0)
     }
 
     /// Reads what the page under the top bar shows: at once as it opens, once after a burst of changes settles, and
@@ -378,14 +384,14 @@ struct PhoneSettingsSheet: View {
             try? await Task.sleep(for: .milliseconds(400))
             if Task.isCancelled { return }
         }
+        let opened = followed != place
         followed = place
-        guard let section else { await settings.refresh(); return }
-        guard let live = section.live else { return }
-        await settings.refresh(live)
-        while let wait = section.readsEvery {
-            try? await Task.sleep(for: wait)
-            if Task.isCancelled { return }
-            await settings.refresh(live)
+        // The public list is asked for once as the page opens; what changes on the computer reads its kept copy.
+        var fresh = opened
+        await session.follow(poll: section?.readsEvery) {
+            if section == .community { await settings.community.read(fresh: fresh); fresh = false; return }
+            guard let section else { await settings.refresh(); return }
+            if let live = section.live { await settings.refresh(live) }
         }
     }
 
@@ -399,12 +405,9 @@ struct PhoneSettingsSheet: View {
     /// The switch at the top: First mate, the computer's settings, and This phone or This iPad. The captain named the
     /// computer's side First mate rather than the computer's own name.
     private var sideSwitch: some View {
-        Picker(PhoneMessages.phoneSettingsSides(), selection: Binding(get: { side }, set: { show($0) })) {
-            Text(PhoneMessages.phoneSettingsSideFirstMate()).tag(Side.computer)
-            Text(device).tag(Side.phone)
-        }
-        .pickerStyle(.segmented).labelsHidden()
-        .accessibilityIdentifier("phone-settings-sides")
+        PhoneSegmentedControl(name: PhoneMessages.phoneSettingsSides(), choices: [PhoneMessages.phoneSettingsSideFirstMate(), device],
+                              selected: side == .computer ? 0 : 1) { show($0 == 0 ? .computer : .phone) }
+            .accessibilityIdentifier("phone-settings-sides")
     }
 
     private var rows: some View {
@@ -451,8 +454,8 @@ struct PhoneSettingsSheet: View {
 
     private var capability: String {
         session.contact == "in-reach" && session.access != "full"
-            ? PhoneMessages.phoneSettingsCapabilityRead(update: PhoneUpdate.side(phone: PhoneContract.version, computer: session.homeVersion).words)
-            : PhoneMessages.phoneSettingsCapabilityFull()
+            ? PhoneMessages.phoneSettingsCapabilityRead(update: PhoneUpdate.side(phone: PhoneContract.version, computer: session.homeVersion).words(computer: session.mac.name))
+            : PhoneMessages.phoneSettingsCapabilityFull(computer: session.mac.name)
     }
 
     /// The shown side's sections, less those with nothing to show: Integrations waits for the computer's connections,
@@ -469,6 +472,8 @@ struct PhoneSettingsSheet: View {
             case .runbooks: settings?.read == true && settings?.runbooks != nil
             case .usage: settings?.read == true && settings?.usage != nil
             case .automation: settings?.read == true && settings?.automation != nil
+            // Its links need no computer, so out of reach it waits for no reading.
+            case .community: settings?.community.page != nil && (settings?.read == true || session.contact != "in-reach")
             case .notifications: !session.isSample && pushes != nil
             case .approvals: secrets.map { $0.standing != .unavailable } ?? false
             case .computer, .appearance, .about: true
@@ -498,7 +503,8 @@ struct PhoneSettingsSheet: View {
         case .runbooks: settings?.runbooks?.summary ?? ""
         case .usage: settings?.usage?.summary ?? ""
         case .automation: settings?.automation?.summary ?? ""
-        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google?.row.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
+        case .community: settings?.community.page?.summary ?? ""
+        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google.flatMap { $0.rows.isEmpty ? nil : PhoneFormats.list($0.rows.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() }) } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
         }
     }
 
@@ -513,7 +519,7 @@ struct PhoneSettingsSheet: View {
     /// A section opened at a panel's word before its answer came: the computer's pages wait for the list's first reading,
     /// Integrations for the computer's connections. It leaves only once the answer says it is not there.
     private func waiting(_ section: Section) -> Bool {
-        section.live != nil ? settings?.read != true : section == .integrations && google?.read != true
+        section.live != nil || section == .community ? settings?.read != true : section == .integrations && google?.read != true
     }
 
     /// Shows the list, Your computer, or the section and page a panel named, as the captain's own taps there would.
@@ -570,49 +576,47 @@ struct PhoneSettingsSheet: View {
             swipeToDecide(appearance)
             if appearance.foldSeen { foldSplit(appearance) }
             if appearance.pencilSeen { pencilTop(appearance) }
-            if groupingShown { crewGrouping }
+            if groupingShown { crewGrouping(appearance) }
         }
     }
 
-    /// Group crew animation by project is the computer's own switch (docs/ios.md, "Grouping the crew by project"),
-    /// shown as the computer shows it: once it reads the switch and two projects of the person's own are on its board,
-    /// or once it is on. Tab reaches it; Return or Space turns it.
+    /// Group crew animation is this device's own choice (docs/ios.md, "Grouping the crew"), shown as the computer
+    /// shows its own: once the computer answers its grouping and two projects of the person's own are on its board, or
+    /// a second computer runs work, or the choice is other than By computer. Tab reaches it; the arrows move the choice.
     private var groupingShown: Bool {
-        session.homeGroupsCrew && (session.crewGrouping == "project"
-            || (session.board?.projects.filter { $0.archived != true && !PhoneCrewGroups.builtIn($0) }.count ?? 0) >= 2)
+        guard session.homeGroupsCrew, let appearance else { return false }
+        let drawn = PhoneCrewGrouping.drawn(saved: appearance.crewGrouping, heard: session.crewGrouping, homeGroupsCrew: true)
+        return drawn != "computer" || !session.computers.isEmpty
+            || (session.board?.projects.filter { $0.archived != true && !PhoneCrewGroups.builtIn($0) }.count ?? 0) >= 2
     }
 
-    private var crewGrouping: some View {
-        let on = Binding(get: { session.crewGrouping == "project" }, set: { turnGrouping($0) })
+    private static var groupingChoices: [PhoneChoice] {
+        [PhoneChoice(value: "computer", label: PhoneMessages.settingsAppearanceCrewGroupingComputer()),
+         PhoneChoice(value: "project", label: PhoneMessages.settingsAppearanceCrewGroupingProject()),
+         PhoneChoice(value: "none", label: PhoneMessages.settingsAppearanceCrewGroupingNone())]
+    }
+
+    private func crewGrouping(_ appearance: PhoneAppearance) -> some View {
+        let value = PhoneCrewGrouping.drawn(saved: appearance.crewGrouping, heard: session.crewGrouping, homeGroupsCrew: true)
         return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
-            HStack(spacing: PhoneTheme.space3) {
-                Text(PhoneMessages.phoneSettingsCrewGrouping()).font(PhoneFont.headline)
-                Spacer(minLength: 0)
-                Toggle(PhoneMessages.phoneSettingsCrewGrouping(), isOn: on)
-                    .labelsHidden().tint(PhoneTheme.accent).disabled(!session.canChange)
-                    .focusable().focused($groupingFocused)
-                    .onKeyPress(.return) { turnGrouping(session.crewGrouping != "project"); return .handled }
-                    .onKeyPress(.space) { turnGrouping(session.crewGrouping != "project"); return .handled }
-                    .overlay { if groupingFocused { Capsule().strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
-                    .accessibilityIdentifier("phone-crew-grouping")
+            Text(PhoneMessages.phoneSettingsCrewGrouping()).font(PhoneFont.headline)
+                .padding(.top, PhoneTheme.space3)
+            PhonePills(name: PhoneMessages.phoneSettingsCrewGrouping(), choices: Self.groupingChoices, value: value) {
+                appearance.crewGrouping = $0
             }
-            .padding(.top, PhoneTheme.space3)
-            Text(PhoneMessages.phoneSettingsCrewGroupingScope(computer: session.mac.name))
+            .focusable().focused($groupingFocused)
+            .onKeyPress(.leftArrow) { stepGrouping(appearance, from: value, by: -1); return .handled }
+            .onKeyPress(.rightArrow) { stepGrouping(appearance, from: value, by: 1); return .handled }
+            .overlay { if groupingFocused { RoundedRectangle(cornerRadius: 10).strokeBorder(PhoneTheme.accent, lineWidth: 1.5).padding(-3) } }
+            .accessibilityIdentifier("phone-crew-grouping")
+            Text(PhoneMessages.phoneSettingsCrewGroupingScope(device: label))
                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
-            if let groupingProblem {
-                Text(groupingProblem).font(PhoneFont.callout).foregroundStyle(PhoneTheme.danger)
-                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("phone-crew-grouping-problem")
-            }
+                .accessibilityIdentifier("phone-crew-grouping-scope")
         }
     }
 
-    private func turnGrouping(_ on: Bool) {
-        guard session.canChange else { return }
-        groupingProblem = nil
-        Task {
-            do { try await session.setCrewGrouping(on ? "project" : "computer") }
-            catch { groupingProblem = error.localizedDescription }
-        }
+    private func stepGrouping(_ appearance: PhoneAppearance, from value: String, by offset: Int) {
+        if let next = PhonePills.step(Self.groupingChoices, from: value, by: offset) { appearance.crewGrouping = next }
     }
 
     /// The captain's Approve and build (INF-4713): Infinitary, cards and panels included, follows the device's own Text

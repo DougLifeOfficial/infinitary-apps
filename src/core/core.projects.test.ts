@@ -191,6 +191,46 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  // INF-21776's settled choice: a first commit the person's git could not sign still adds the
+  // project, and Activity says why (the signing rule itself: firstCommitSigning.bounded.test.ts).
+  it("adds a project whose first commit could not be signed and says why in Activity", async () => {
+    const events: FmEvent[] = [];
+    const off = core.events.subscribe((channel, event) => {
+      if (channel === "inf:event") events.push(event as FmEvent);
+    });
+    const home = scratchDir("unsigned-first-commit-home-");
+    for (const name of Object.keys(process.env))
+      if (/^GIT_CONFIG_(COUNT|KEY_|VALUE_)|^GIT_(AUTHOR|COMMITTER)_/.test(name))
+        vi.stubEnv(name, undefined);
+    // A signing key that is not there: ssh-keygen refuses to sign, and no key of the person's own is read.
+    writeFileSync(
+      join(home, "gitconfig"),
+      `[user]\n\tname = Ada Lovelace\n\temail = ada@example.com\n\tsigningkey = ${join(home, "gone")}\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n`,
+    );
+    vi.stubEnv("GIT_CONFIG_GLOBAL", join(home, "gitconfig"));
+    vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+    vi.stubEnv("SSH_AUTH_SOCK", undefined);
+    try {
+      const added = await core.dispatch("inf:repos:setup", [
+        { kind: "init", name: "unsigned-first-commit" },
+      ]);
+      expect(added).toMatchObject({
+        created: true,
+        createdInitialCommit: true,
+        firstCommitNotSigned: { unanswered: false },
+      });
+      expect(events.filter((e) => e.type === "firstmate_note").map((e) => e.said)).toContainEqual({
+        m: "projectsFirstCommitNotSigned",
+        a: { name: "unsigned-first-commit" },
+      });
+      core.services.repos.unregister(added.repo.id);
+      rmSync(added.repo.path, { recursive: true, force: true });
+    } finally {
+      vi.unstubAllEnvs();
+      off();
+    }
+  });
+
   it("carries a clone sign-in way to Firstmate while Settings keeps its own sentence", async () => {
     const told = vi.spyOn(core.services.firstmate, "notifyOp").mockImplementation(() => null);
     const change = createAppTools({
@@ -1579,5 +1619,74 @@ describe("the core, driven with no Electron in the process", () => {
     const snapshot = (await core.dispatch("inf:quota:refresh", [])) as QuotaSnapshotView | null;
     expect(snapshot?.providers[0]?.provider).toBe("codex");
     expect(await core.dispatch("inf:quota:snapshot", [])).not.toBeNull();
+  });
+
+  // Intent: the captain's "make sure the batches do start", and the fix it was given: a start that
+  // fails wakes the first mate if it asked. The captain's own press shows on the panel alone.
+  it("records the first mate's Start now, and wakes it when that start fails but not when the captain's does", async () => {
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    const created = await core.services.repos.setup({ kind: "init", name: "failed-start" });
+    const repoId = created.repo.id;
+    const task = seedTask(core.services.tasks, {
+      id: "csv-export",
+      status: "queued",
+      title: "Export a report as CSV",
+      repoId,
+    });
+    const inLine = () =>
+      core.services.repos.recordBatch(repoId, {
+        line: [
+          {
+            taskId: task.id,
+            branch: "inf/export-csv",
+            head: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            title: "feat(export): add a CSV export",
+            body: "- A report exports as CSV.",
+            at: 4_000,
+          },
+        ],
+        receipts: [],
+        leftOut: [],
+      });
+    // This project has nowhere a batch can open, so its start fails, as a refused push does.
+    const get = core.services.repos.get.bind(core.services.repos);
+    const batched = vi.spyOn(core.services.repos, "get").mockImplementation((id) => {
+      const repo = get(id);
+      return repo && id === repoId ? { ...repo, delivery: "queue-pr" } : repo;
+    });
+    const woken = vi.spyOn(core.services.firstmate, "notifyOp").mockReturnValue(null);
+    const wakes = () =>
+      woken.mock.calls.filter(([notice]) => JSON.stringify(notice).includes("batch-start-failed"));
+    const failed = () => get(repoId)?.batchAsks?.failed?.at;
+    try {
+      inLine();
+      await change.run({
+        action: "project-batch-control",
+        value: { repoId, control: "start-now" },
+        evidence: "The captain asked for the next batch to start.",
+      });
+      expect(
+        core.services.tasks
+          .list()
+          .filter((entry) => entry.kind === "operation")
+          .map((entry) => entry.title),
+      ).toContain("asked for the next batch of failed-start to start now");
+      await vi.waitFor(() => expect(failed()).toEqual(expect.any(Number)));
+      expect(wakes()).toHaveLength(1);
+
+      // The failed start left the change out, so it goes back in line for the captain's press.
+      inLine();
+      await core.dispatch("inf:repos:batch-control", [repoId, { control: "start-now" }]);
+      await vi.waitFor(() => expect(failed()).toEqual(expect.any(Number)));
+      expect(wakes()).toHaveLength(1);
+    } finally {
+      woken.mockRestore();
+      batched.mockRestore();
+      core.services.repos.unregister(repoId);
+    }
   });
 });

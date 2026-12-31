@@ -1,8 +1,8 @@
 package com.getinfinitary.app.journeys
 
+import android.os.Build
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.inspector.WindowInspector
 import androidx.javascriptengine.JavaScriptSandbox
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -11,31 +11,29 @@ import androidx.test.uiautomator.UiObject2
 import com.getinfinitary.app.SettingsScript
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.Pattern
 
 /**
  * The `settings-pages` part (scripts/android-test-plan.ts), what the iPhone's `testSettingsPages` checks: Settings shows
  * the computer's Projects, Intelligence, Runbooks, Usage and Automation in the computer's own words (docs/android.md,
  * "Settings pages in the computer's words"), with the changes the phone may make, and signing in, making, changing and
- * deleting stay on the computer.
+ * deleting stay on the computer. Community is the `settings-community` part's; here it is read only as one of the pages a
+ * phone that may only read, larger text and Arabic reach.
  *
  * Data: the test home starts on the Settings data (`tests/helpers/phoneSettings.ts`): four accounts, the allowance
  * readings of three, two projects, a few weeks of recorded usage and four automations, each written by the app's own
- * writers. Completion: each page shows what the computer holds; each change made here is the computer's own afterwards
+ * writers, and one runbook added from the public list it reads at its own loopback address.
+ * Completion: each page shows what the computer holds; each change made here is the computer's own afterwards
  * (`settings-state`); a new allowance reading reaches the open page, after the sandbox the script runs in has died; the
  * arrows, Tab and Enter reach and press every row; a phone that may only read, or that lost its computer, keeps the last
  * reading with its buttons off; and the script built the same page in the sandbox as in the web view, in the app's
  * language. Resources: this part's own emulator and test home; no account, sign-in or signing material.
  */
 @RunWith(AndroidJUnit4::class)
-class SettingsPagesJourney : TalkJourney() {
+class SettingsPagesJourney : SettingsJourney() {
     // The app's own runner as the app left it: reading it sets nothing, so the language it speaks is the app's doing.
     private val script get() = requireNotNull(SettingsScript.running) { "The app made no Settings runner" }
 
@@ -58,13 +56,19 @@ class SettingsPagesJourney : TalkJourney() {
         // The list opens on its First mate side: the computer's row, then its five sections, each row saying its state
         // in the computer's words; Appearance waits on the This phone side (INF-14041).
         tap(By.res("settings-button"))
-        val names = listOf("computer", "projects", "intelligence", "runbooks", "usage", "automation")
+        val names = listOf("computer", "projects", "intelligence", "runbooks", "usage", "automation", "integrations", "community")
         val rows = names.map { By.res("settings-$it") }
         fact("The list shows the computer's sections in the computer's order") {
             for (row in rows) settingsReveal(row, "the $row row", 30_000)
             settingsToTop()
-            val tops = rows.map { settingsReveal(it, "$it").visibleBounds.top }
-            requireThat(tops == tops.sorted(), "The rows stand in the order ${names.zip(tops)}")
+            // The list is longer than a small screen and moves as a lower row is shown, so each row is held against the
+            // one over it in a single place of the list.
+            for ((above, below) in rows.zipWithNext()) {
+                val lower = settingsReveal(below, "$below").visibleBounds.top
+                val upper = requireVisible(above, "$above, over $below").visibleBounds.top
+                requireThat(upper < lower, "$below stands at $lower, over $above at $upper")
+            }
+            settingsToTop()
             requireThat(!exists(By.res("settings-appearance")), "Appearance shows on the First mate side")
         }
         rowSays("projects", "2 projects")
@@ -72,6 +76,7 @@ class SettingsPagesJourney : TalkJourney() {
         rowSays("runbooks", "$on on · ${books.length() - on} off")
         rowSays("usage", "19.00M tokens · Last 30 days")
         rowSays("automation", "1 active · 1 paused")
+        rowSays("community", "Runbooks and panels people share")
         settingsToTop()
         appearances("settings-pages", By.res("settings-computer"), "the Settings list")
         fact("The script ran in the sandbox where the system offers it, and in the web view otherwise") { engine() }
@@ -132,11 +137,15 @@ class SettingsPagesJourney : TalkJourney() {
         requireThat(summary.text == "4 accounts · 1 needs a sign-in", "Intelligence's summary reads \"${summary.text}\"")
         val accounts = listOf("personal", "work", "team", "metered").map { By.res("intelligence-account-acct_phone_$it") }
         fact("Intelligence lists the accounts in the computer's order") {
-            // A small phone shows one or two accounts at a time, so the order is read from the page's own parts, which
-            // the sheet lists in the order it draws them, on screen or not.
-            val order = sheetParts().filter { it.startsWith("intelligence-account-") }
+            // The sheet lists its parts in the order it draws them, but leaves out a part scrolled wholly out of sight,
+            // so a small phone is read at the top and again with the last account in sight.
             val expected = listOf("personal", "work", "team", "metered").map { "intelligence-account-acct_phone_$it" }
-            requireThat(order == expected, "The accounts stand in the order $order")
+            settingsToTop()
+            val top = sheetParts().filter { it.startsWith("intelligence-account-") }
+            settingsReveal(By.res(expected.last()), "the last account")
+            val bottom = sheetParts().filter { it.startsWith("intelligence-account-") }
+            for (order in listOf(top, bottom)) requireThat(order == expected.filter { it in order }, "The accounts stand in the order $order")
+            requireThat((top + bottom).toSet() == expected.toSet(), "The page lists the accounts ${(top + bottom).distinct()}")
         }
         settingsToTop()
         fact("An account names its provider, its plan and its sign-in") {
@@ -176,6 +185,36 @@ class SettingsPagesJourney : TalkJourney() {
             requireThat(script.way == "sandbox", "After its death the page was built in ${script.way}")
         }
         still("settings-intelligence-later")
+        computers(accounts[0])
+    }
+
+    /**
+     * INF-16373's approved plan, from the captain's "can we create tabs to organize different machines here?": with a
+     * second computer that runs work, Intelligence picks one computer at a time, the first mate's first, and a computer
+     * waiting for a sign-in or out of reach reads why to TalkBack, as its tab does on the computer.
+     */
+    private fun computers(first: BySelector) {
+        settingsToTop()
+        val group = By.res("intelligence-group-dev_phone_builder")
+        fact("Intelligence opens on the first mate's computer and marks each computer that needs a look") {
+            val home = settingsReveal(By.res("intelligence-computers-home"), "the first mate's computer's pick")
+            val other = settingsReveal(By.res("intelligence-computers-dev_phone_builder"), "Builder Mac's pick")
+            requireThat(home.visibleBounds.left < other.visibleBounds.left, "The first mate's computer comes first")
+            requireThat(home.isChecked, "Intelligence opened on another computer")
+            requireThat(home.spoken == "Test Mac mini: 4 accounts · 1 needs a sign-in", "The first mate's computer reads \"${home.spoken}\"")
+            // Never reached since its computer started, Builder Mac reads connecting or out of reach.
+            requireThat(other.spoken?.startsWith("Builder Mac: ") == true, "Builder Mac reads \"${other.spoken}\"")
+            requireThat(!device.hasObject(group), "Another computer's accounts show before it is picked")
+        }
+        fact("Picking another computer shows its accounts alone") {
+            device.findObject(By.res("intelligence-computers-dev_phone_builder")).tapWhenStill()
+            settingsReveal(group, "Builder Mac's accounts")
+            requireSoon("The first mate's computer's accounts still show") { !device.hasObject(first) }
+            val away = settingsReveal(By.res("intelligence-away-dev_phone_builder"), "Builder Mac's away note").text
+            val spoken = device.findObject(By.res("intelligence-computers-dev_phone_builder"))?.spoken
+            requireThat(spoken == "Builder Mac: $away", "Builder Mac reads \"$spoken\" beside its note \"$away\"")
+        }
+        still("settings-intelligence-computers")
     }
 
     private fun automation(morning: String, weekly: String, draft: String, once: String) {
@@ -226,7 +265,7 @@ class SettingsPagesJourney : TalkJourney() {
         val confirm = requireVisible(By.res("automation-pause-all-confirm"), "Pause all's question")
         keeps("rules.weekly.state", "enabled")
         still("settings-pause-all")
-        confirm.click()
+        confirm.tapWhenStill()
         settingsReveal(By.res("automation-resume-$weekly"), "Resume after Pause all", 20_000)
         keeps("rules.weekly.state", "paused")
         keeps("rules.morning.state", "paused")
@@ -257,7 +296,7 @@ class SettingsPagesJourney : TalkJourney() {
             val sent = settingsReveal(By.res(Pattern.compile("rule-run-prompt-[0-9]+")), "a run's prompt", 20_000)
             val run = By.res(Pattern.compile("rule-run-[0-9]+"))
             requireThat("Remind me to send the release notes." !in wordsIn(device.findObject(run)), "The prompt stays folded until asked for")
-            sent.click()
+            sent.tapWhenStill()
             requireSoon("The run's prompt never opened") { "Remind me to send the release notes. It is " in wordsIn(device.findObject(run)) }
         }
         still("settings-rule-ran")
@@ -326,7 +365,9 @@ class SettingsPagesJourney : TalkJourney() {
         // Every project starts at Ask me for its decision cards (the approved plan for issue #287). The arrows rest on
         // Decision cards, where the right arrow chooses Recommend defaults, then on Rigor, where it chooses Careful.
         val cards = By.res("project-decision-cards")
+        settingsReveal(cards, "the project's decision cards")
         requireThat(segment(cards, "Ask me").chosen, "Decision cards start at Ask me")
+        settingsToTop()
         fact("The arrows choose a project's decision cards and rigor") {
             keyTo(cards, KeyEvent.KEYCODE_DPAD_DOWN)
             key(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -348,6 +389,20 @@ class SettingsPagesJourney : TalkJourney() {
         pressWhenOn(asks)
         requireSoon("Ask before merging never turned off", 20_000) { device.findObject(asks)?.isChecked == false }
         keeps("projects.phone-website.autonomy", "true")
+
+        // Issue #1391's approved plan: one switch a project, and what on and off do behind its info mark.
+        val notes = By.res("project-merge-notes")
+        settingsReveal(notes, "the merge notes switch")
+        requireSoon("Merge notes start on") { device.findObject(notes)?.isChecked == true }
+        pressWhenOn(By.res("project-merge-notes-info"))
+        requireWordsIn(By.res("project-merge-notes-info-words"), "Off, it leaves none", whole = false)
+        appearances("settings-project-merge-notes", By.res("project-merge-notes-info-words"), "what the merge notes switch does")
+        takesKeys("project-merge-notes-info-words")
+        device.pressBack()
+        requireThat(waitForGone(By.res("project-merge-notes-info-words")), "Back never closed what the merge notes switch does")
+        pressWhenOn(notes)
+        requireSoon("Merge notes never turned off", 20_000) { device.findObject(notes)?.isChecked == false }
+        keeps("projects.phone-website.mergeNotes", "false")
 
         val local = By.res("project-delivery-local-only")
         pressWhenOn(local)
@@ -391,6 +446,70 @@ class SettingsPagesJourney : TalkJourney() {
             requireSoon("The first runbook never turned on", 20_000) { device.findObject(first)?.isChecked == true }
             keeps("runbooks.sequences", "true")
         }
+        addedRunbook()
+        projectRunbooks()
+    }
+
+    /**
+     * INF-17153's approved plan, part "updates-and-withdrawals": a runbook added from Community names its author and
+     * version and says a newer one is listed. Update puts the update's card up on the phone, Update it brings the new
+     * version in, and Remove asks once before the computer removes it.
+     */
+    private fun addedRunbook() {
+        val book = By.res("runbook-standup-notes")
+        val remove = By.res("runbook-remove-standup-notes")
+        settingsReveal(remove, "the added runbook's Remove")
+        requireWordsIn(By.res("runbook-from-standup-notes"), "By ana-r", whole = false)
+        requireWordsIn(By.res("runbook-from-standup-notes"), "version 1.0.0", whole = false)
+        requireSoon("The added runbook's Update never showed", 20_000) { device.findObject(By.res("runbook-update-standup-notes")) != null }
+        appearances("settings-runbooks-added", remove, "the added runbook's Remove")
+        pressWhenOn(By.res("runbook-update-standup-notes"))
+        requireVisible(By.text("Its card is waiting for your answer."), "the row saying its card waits", 20_000)
+        backToList()
+        back()
+        requireThat(waitForGone(By.res("settings-sheet")), "Settings closes on the update's card")
+        val card = "Update Standup notes?"
+        val take = By.res("card-action-add")
+        showCard(card)
+        waitForShownBodyRevealed()
+        picture("settings-runbook-update-card")
+        keeps("runbookVersions.standup-notes", "1.0.0")
+        reveal(take, "Update it")
+        waitUntilEnabled(take, "Update it")
+        reveal(take, "Update it").tapWhenStill()
+        requireThat(waitForGone(By.res("card-title").text(card), 20_000), "The answered card leaves the phone")
+        keeps("runbookVersions.standup-notes", "1.1.0")
+
+        tap(By.res("settings-button"))
+        pressRow("runbooks")
+        settingsReveal(remove, "the added runbook's Remove")
+        requireWordsIn(By.res("runbook-from-standup-notes"), "version 1.1.0", whole = false)
+        requireThat(waitForGone(By.res("runbook-update-standup-notes"), 10_000), "Update goes once the newest version is in")
+        pressWhenOn(remove)
+        requireVisible(By.res("runbook-remove-keep"), "the question's Keep", 20_000).tapWhenStill()
+        keeps("runbooks.standup-notes", "true")
+        pressWhenOn(remove)
+        requireVisible(By.res("runbook-remove-confirm"), "the question's Remove", 20_000).tapWhenStill()
+        requireSoon("The added runbook never left the page", 20_000) { device.findObject(book) == null }
+        keeps("runbooks.standup-notes", null)
+    }
+
+    /**
+     * INF-14675's approved plan, part 1, done-when 7: From your projects lists the runbooks the website's own files
+     * bring, one only offered, off, and one whose change waits for Apply.
+     */
+    private fun projectRunbooks() {
+        val release = "release@phone-website"
+        val apply = By.res("runbook-apply-$release")
+        requireThat(!settingsReveal(By.res("runbook-review@phone-website"), "the offered runbook").isChecked, "The offered runbook is off")
+        requireThat(settingsReveal(By.res("runbook-$release"), "the added runbook").isChecked, "The added runbook is on")
+        requireWordsIn(By.res("runbook-from-$release"), "From Website at", whole = false)
+        appearances("settings-runbooks-projects", apply, "the waiting change")
+        keeps("runbookChanges.release", "waiting")
+        pressWhenOn(apply)
+        requireSoon("The waiting change never applied", 20_000) { device.findObject(apply) == null }
+        keeps("runbookChanges.release", "none")
+        settingsToTop()
     }
 
     /**
@@ -408,7 +527,7 @@ class SettingsPagesJourney : TalkJourney() {
             // A switch that is off takes no press, so nothing is on its way once the press is drawn; PhoneSettingsTest
             // owns that no page sends a change from such a phone.
             pressWhenShown(first)
-            device.waitForIdle()
+            CardNodes.awaitSettled()
             requireThat(device.findObject(first).isChecked, "The press turned a switch that is off")
             keeps("runbooks.sequences", "true")
         }
@@ -432,6 +551,13 @@ class SettingsPagesJourney : TalkJourney() {
             requireThat(!control(settingsReveal(By.res("project-delivery-local-only"), "local merge")).isEnabled, "Where changes go stayed on")
             requireThat(!control(settingsReveal(By.res("project-asks"), "Ask before merging")).isEnabled, "Ask before merging stayed on")
         }
+        backToList()
+        pressRow("community")
+        fact("A phone that may only read shows what people share with Add off") {
+            val add = settingsReveal(By.res("community-add-evening-recap"), "Add for a phone that only reads", 20_000)
+            requireThat(!control(add).isEnabled, "Add stayed on for a phone that only reads")
+        }
+        still("settings-community-read-only")
         backToList()
         pressRow("runbooks")
         home("offline")
@@ -457,16 +583,6 @@ class SettingsPagesJourney : TalkJourney() {
         requireSoon("The runbook's switch never came back on once back in reach", REACH_MS) { device.findObject(first)?.isEnabled == true }
     }
 
-    /**
-     * Runs `restart` on the test home and waits until the phone has reached the home it starts, as TalkDraftsJourney's
-     * switchHome does: a switch's check then waits on the page alone, never on the phone's redial.
-     */
-    private fun backInReach(restart: () -> Unit) {
-        val before = readings().getInt("connections")
-        restart()
-        requireSoon("The phone never reached the test home again", OUT_OF_REACH_MS + REACH_MS) { readings().getInt("connections") > before }
-    }
-
     /** At twice the text size every page still reads whole. */
     private fun textSize() {
         // The activity is made again for the new text size, so the pictures wait until the list is drawn at twice the size:
@@ -477,7 +593,7 @@ class SettingsPagesJourney : TalkJourney() {
         requireSoon("The text never grew to twice its size, in the one window left", 20_000) {
             settingsWindows() == 1 && device.findObject(By.res("settings-computer"))?.visibleBounds?.height()?.let { it > plain } == true
         }
-        device.waitForIdle()
+        CardNodes.awaitSettled()
         settingsReveal(By.res("settings-intelligence"), "Intelligence's row at twice the text size", 20_000)
         settingsToTop()
         still("settings-pages-200")
@@ -528,7 +644,7 @@ class SettingsPagesJourney : TalkJourney() {
         speak("")
     }
 
-    /** Usage, Projects, a project, Runbooks and a rule's page, each pictured as `settings-<page>-<suffix>`. */
+    /** Usage, Projects, a project, Runbooks, a rule's page and Community, each pictured as `settings-<page>-<suffix>`. */
     private fun otherPages(suffix: String, how: String) {
         pressRow("usage")
         settingsReveal(By.res("usage-total"), "Usage's total $how", 20_000)
@@ -575,6 +691,11 @@ class SettingsPagesJourney : TalkJourney() {
         settingsToTop()
         still("settings-rule-$suffix")
         backToList()
+        pressRow("community")
+        settingsReveal(By.res("community-item-evening-recap"), "the shared runbook $how", 20_000)
+        settingsToTop()
+        still("settings-community-$suffix")
+        backToList()
     }
 
     // ---- Helpers
@@ -586,52 +707,29 @@ class SettingsPagesJourney : TalkJourney() {
             meter.contentDescription ?: meter.findObject(By.desc(Pattern.compile(".+")))?.contentDescription.orEmpty()
         }.getOrDefault("")
 
-    private fun rowSays(name: String, words: String) = fact("The $name row says \"$words\"") {
-        requireSoon("The $name row reads \"${wordsIn(device.findObject(By.res("settings-$name")))}\"", 20_000) {
-            words in wordsIn(settingsReveal(By.res("settings-$name"), "the $name row"))
+    /**
+     * What TalkBack says on focusing this choice: its own words, or those of the one part drawn inside it that holds
+     * words. Compose publishes a clickable choice's description on a node of its own within the choice's touch area,
+     * which holds no focus of its own, so TalkBack reads it with the choice.
+     */
+    private val UiObject2.spoken: String?
+        get() = contentDescription ?: visibleBounds.let { area ->
+            device.findObjects(By.desc(Pattern.compile(".+"))).filter { area.contains(it.visibleBounds) }
+                .mapNotNull { it.contentDescription }.singleOrNull()
         }
-    }
-
-    private fun requireWordsIn(selector: BySelector, words: String, whole: Boolean = true) {
-        requireSoon("$selector reads \"${runCatching { wordsIn(device.findObject(selector)) }.getOrDefault("")}\", not \"$words\"", 20_000) {
-            val said = wordsIn(settingsReveal(selector, "$selector"))
-            if (whole) said == words else words in said
-        }
-    }
-
-    /** A choice of a segmented control by its words. */
-    // Compose reports a selected radio button as checked, a selected tab as selected.
-    private val UiObject2.chosen get() = isChecked || isSelected
-
-    // A chosen segment reads as not clickable, so the segment is found by its own tag, never by walking up to a clickable node.
-    private fun segment(control: BySelector, words: String): UiObject2 {
-        val choices = requireVisible(By.copy(control).hasDescendant(By.text(words)), "$words in $control")
-        return choices.findObject(By.res(Pattern.compile(Pattern.quote(choices.resourceName) + "-.+")).hasDescendant(By.text(words)))
-            ?: throw AssertionError("$words in $control has no segment of its own\n${dump()}")
-    }
-
-    private fun choose(control: BySelector, words: String) {
-        settingsReveal(control, "$control")
-        requireSoon("$words in $control never took input", 20_000) { segment(control, words).isEnabled }
-        segment(control, words).click()
-        requireSoon("$words never became the choice in $control", 20_000) { segment(control, words).chosen }
-    }
-
-    private fun pressRow(name: String) {
-        settingsToTop()
-        pressWhenOn(By.res("settings-$name"))
-        requireVisible(By.res("settings-back"), "the $name page", 20_000)
-    }
 
     // The list has no Back, so pressing Back while one shows never goes past the list.
     private fun backToList() {
         settingsToTop()
+        // Back to Settings is pressed through its node, never at its place on the screen: on a busy emulator the screen's
+        // reading still held Back a second after a press had taken the sheet to the list, and a second tap there landed
+        // on the list and closed the sheet. A node the list no longer holds takes no press, and a second press that does
+        // land leaves the list where it is. The node is reached too when a focused field, such as a project's cost
+        // amount, scrolls the page back down to itself after a scroll to the top.
         repeat(3) {
-            // Back to Settings is pressed where it shows, or else through its node: a focused field, such as a project's
-            // cost amount, scrolls the page back down to itself after a scroll to the top.
-            val shown = runCatching { device.findObject(By.res("settings-back"))?.click() != null }.getOrDefault(false)
-            if (!shown) sheetPart("settings-back")?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            device.waitForIdle()
+            val back = sheetPart("settings-back") ?: return@repeat
+            back.tapWhenStill()
+            waitForGone(By.res("settings-back"), 5_000)
         }
         settingsReveal(By.res("settings-computer"), "the Settings list")
     }
@@ -646,14 +744,16 @@ class SettingsPagesJourney : TalkJourney() {
         return null
     }
 
+    private fun settingsTakesKeys() = takesKeys("settings-sheet")
+
     /**
-     * Waits until one window shows Settings and holds the keys. `night` returns once the activity made again is resumed,
+     * Waits until one window shows `id` and holds the keys. `night` returns once the activity made again is resumed,
      * but the sheet is a window of its own that takes the focus a moment later, and the leaving sheet's window can still
      * show the page beside it; a key sent before then is lost.
      */
-    private fun settingsTakesKeys() {
-        requireSoon("The Settings sheet never held the keys alone", 20_000) {
-            instrumentation.uiAutomation.windows.filter { partIn(it.root, "settings-sheet") != null }.singleOrNull()?.isFocused == true
+    private fun takesKeys(id: String) {
+        requireSoon("The window showing $id never held the keys alone", 20_000) {
+            instrumentation.uiAutomation.windows.filter { partIn(it.root, id) != null }.singleOrNull()?.isFocused == true
         }
     }
 
@@ -669,64 +769,36 @@ class SettingsPagesJourney : TalkJourney() {
         return ids
     }
 
-    /** Presses something once it shows and takes input. */
-    private fun pressWhenOn(selector: BySelector) {
-        settingsReveal(selector, "$selector", 20_000)
-        requireSoon("$selector never took input", 20_000) { device.findObject(selector)?.let { control(it).isEnabled } == true }
-        device.findObject(selector).click()
-    }
-
     private fun pressWhenShown(selector: BySelector) {
-        settingsReveal(selector, "$selector").click()
-    }
-
-    /** What the computer holds at a dotted path of `settings-state`, read once the page showed the change. */
-    private fun keeps(path: String, expected: String) {
-        var kept: String? = null
-        requireSoon("The computer keeps $path = $kept, not $expected", 20_000) {
-            var value: Any? = home("settings-state", method = "GET")
-            for (part in path.split(".")) value = (value as? JSONObject)?.opt(part)
-            kept = when (value) {
-                is Double -> if (value == Math.rint(value)) value.toLong().toString() else value.toString()
-                else -> value?.toString()
-            }
-            kept == expected
-        }
+        settingsReveal(selector, "$selector").tapWhenStill()
     }
 
     private fun key(code: Int) {
         device.pressKeyCode(code)
-        device.waitForIdle()
+        CardNodes.awaitSettled()
     }
 
     /** Presses `code` until `selector` holds the keyboard's focus, as a person steps with the arrows or Tab. */
     private fun keyTo(selector: BySelector, code: Int) {
+        val stops = mutableListOf<String>()
         repeat(MOST_KEYS) {
             if (runCatching { focusedIn(selector) }.getOrNull() == true) return
+            stops += runCatching { focusedStop() }.getOrElse { "a stop redrawn as it was read" }
             key(code)
         }
-        requireThat(focusedIn(selector), "${KeyEvent.keyCodeToString(code)} never reached $selector")
+        requireThat(focusedIn(selector), "${KeyEvent.keyCodeToString(code)} never reached $selector, only ${stops.distinct()}")
     }
 
-    // A switch's row is tagged around the switch, which is the part that takes the focus.
-    private fun focusedIn(selector: BySelector): Boolean =
-        device.findObject(selector)?.let { it.isFocused || it.findObject(By.focused(true)) != null } == true
+    private fun focusedStop(): String = device.findObject(By.focused(true))?.let { stop ->
+        "${stop.resourceName ?: stop.contentDescription ?: stop.findObject(By.desc(Pattern.compile(".+")))?.contentDescription ?: stop.className} at ${stop.visibleBounds.toShortString()}"
+    } ?: "nothing focused"
 
-    // A page's nodes are found once it is laid out, which on an emulator drawing in software can be a frame or more
-    // before the screen shows it: a picture taken then caught the page it left. Each picture waits until every window
-    // of the app has handed the display a frame drawn after this point.
-    private fun still(name: String) {
-        val committed = CountDownLatch(1)
-        instrumentation.runOnMainSync {
-            val windows = WindowInspector.getGlobalWindowViews()
-            val left = AtomicInteger(windows.size)
-            for (window in windows) {
-                window.viewTreeObserver.registerFrameCommitCallback { if (left.decrementAndGet() == 0) committed.countDown() }
-                window.invalidate()
-            }
-        }
-        requireThat(committed.await(WAIT_MS, TimeUnit.MILLISECONDS), "The app never drew a frame for $name")
-        picture(name)
+    // A switch's row is tagged around the switch, which is the part that takes the focus.
+    // Compose need not send a scroll event when instrumentation is the only accessibility listener, so a stop that a key
+    // scrolled into view can be missing from the cached nodes.
+    private fun focusedIn(selector: BySelector): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) instrumentation.uiAutomation.clearCache()
+        return device.findObject(selector)?.let { it.isFocused || it.findObject(By.focused(true)) != null } == true
     }
 
     private companion object {
