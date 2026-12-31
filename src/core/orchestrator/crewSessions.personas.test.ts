@@ -108,7 +108,18 @@ async function editedReview() {
   };
   const id = saved.personas[0]?.id as string;
   await writer.save(repoId, { id, name: "Payments", when: [], text: SECOND });
-  execFileSync("git", ["-C", repo.dir, "commit", "--allow-empty", "-qm", "round the totals once"]);
+  execFileSync("git", [
+    "-C",
+    repo.dir,
+    "-c",
+    "user.name=Ada",
+    "-c",
+    "user.email=ada@example.com",
+    "commit",
+    "--allow-empty",
+    "-qm",
+    "round the totals once",
+  ]);
   vi.mocked(h.workspace.branchHead).mockResolvedValue(head());
   await h.specs[0]?.onReport?.("The rounding is fixed now.");
   await reportTurn(builder, taskId, "The rounding is fixed now.");
