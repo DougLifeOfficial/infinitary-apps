@@ -39,8 +39,8 @@ allowBuilds:
   core-js: false
 minimumReleaseAge: 0
 # The @electron/osx-sign, @electron/universal, @vitest/runner, vitest,
-# playwright, electron-updater, @earendil-works/pi-ai and
-# @earendil-works/pi-coding-agent patches, and the
+# playwright, electron-updater, @earendil-works/pi-ai,
+# @earendil-works/pi-coding-agent and typescript patches, and the
 # load-clock hunks of the playwright-core one, are ours and stay across
 # upgrades; re-make them on an upgrade. The other patches carry one fix their package's next release
 # already has; drop it when the package is upgraded to that release.
@@ -91,6 +91,12 @@ minimumReleaseAge: 0
 #   keeps what each passing test used of its limit on that clock
 #   (docs/testing/near-limit-tests.md). Re-make them on an upgrade;
 #   tests/wait-window.test.ts fails while either is missing.
+# - typescript: ours, kept across upgrades. bin/tsc refuses to run and names
+#   `pnpm typecheck`, this project's typecheck: stock tsc runs out of memory
+#   on tsconfig.node.json and checks no files on the root tsconfig.json
+#   (docs/testing.md, "The required typecheck"). The library and
+#   bin/tsserver stay as published. Re-make it on an upgrade;
+#   tests/stock-tsc.test.ts fails while it is missing.
 # - electron-vite: its CommonJS shim goes after a main chunk's last real
 #   import, found by parsing the chunk, never inside a string or comment that
 #   reads like an import (electron-vite 6.0.0-beta.4, docs/architecture.md
@@ -123,6 +129,7 @@ patchedDependencies:
   electron-vite@5.0.0: patches/electron-vite@5.0.0.patch
   playwright-core@1.62.1: patches/playwright-core@1.62.1.patch
   playwright@1.62.1: patches/playwright@1.62.1.patch
+  typescript@5.9.3: patches/typescript@5.9.3.patch
   vitest@4.1.12: patches/vitest@4.1.12.patch
 # Security fixes a package's own range leaves out: each pins the patched
 # release of one package for the one parent that pulls it in. Drop an entry
