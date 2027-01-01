@@ -720,7 +720,7 @@ export class IntegrationsService {
         refused: "invalid",
       };
     // The reach read again once the kind has prepared: a withdrawal while it started holds.
-    const given = this.reach.refused(caller, row, spec, grant);
+    const given = seen(caller, row, action, this.reach.refused(caller, row, spec, grant));
     if (given) return given;
     if (row.settings.off?.includes(spec.name))
       return {
