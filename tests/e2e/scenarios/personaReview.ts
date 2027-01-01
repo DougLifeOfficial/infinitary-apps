@@ -17,6 +17,7 @@ export type PersonaReviewFixture = {
   initialResult?: string[];
   unavailableResult?: string;
   accepted: string[];
+  onFixedTurn?: (head: string) => void;
   onRemovedTurn?: (head: string) => void;
 };
 
@@ -208,6 +209,7 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
         state: "findings" as const,
       };
       if (fixture.phase === "fixed" || fixture.phase === "rewritten") {
+        if (fixture.phase === "fixed") fixture.onFixedTurn?.(head);
         fixture.turns.push(all);
         return report(
           [

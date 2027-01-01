@@ -7,7 +7,6 @@ import { InboxStore } from "../../src/core/storage/inboxStore";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import type { TaskView } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
-import { cardBody } from "./frames";
 import { seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
 import { launchApp, SHORT_TICK } from "./launch";
 import { REVIEWED_TIER_PROMPT_MARKER, SPAWN_PROMPT_MARKER } from "./mockProvider";
@@ -171,9 +170,6 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
         (card) => card.reviewTaskId === review.id,
       ),
     ).toHaveLength(1);
-    await expect(cardBody(page, PERSONA_CARD_TITLE).locator("body")).toContainText(
-      "[Payments, Guides]",
-    );
     const evidenceDir = process.env.INFINITARY_TASK_EVIDENCE_DIR;
     if (evidenceDir)
       await regionShot(
@@ -232,6 +228,11 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
         .toEqual(expect.objectContaining({ state: "closed" }));
       await expect.poll(() => record()?.delivery?.headSha, { timeout: 30_000 }).toBe(head);
     };
+    const reviewAssignment = () =>
+      readSavedData(userDataDir, (database) =>
+        new TaskStore(database).get(review.id)?.delivery?.validationAssignment,
+      );
+    let fixedAssignment: ReturnType<typeof reviewAssignment>;
     fixture.phase = "fixed";
     const worktree = record()?.worktreeDir;
     if (!worktree) throw new Error("The builder has no worktree.");
@@ -240,6 +241,9 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
     execFileSync("git", ["-C", worktree, "commit", "-m", "fix: correct the meter total"]);
     const fixed = git("rev-parse", `refs/heads/${branch}`);
     expect(fixed).not.toBe(first);
+    fixture.onFixedTurn = (head) => {
+      if (head === fixed && !fixedAssignment) fixedAssignment = reviewAssignment();
+    };
     await reread(fixed);
     await expect
       .poll(
@@ -255,6 +259,10 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       fixture.guidesId,
     ]);
     await expect.poll(() => fixture.accepted.includes("fixed"), { timeout: 30_000 }).toBe(true);
+    expect(fixedAssignment).toMatchObject({
+      head: fixed,
+      personas: { read: [{ id: fixture.paymentsId }, { id: fixture.guidesId }], carry: [] },
+    });
 
     await page.evaluate(
       async ({ id }) => {
