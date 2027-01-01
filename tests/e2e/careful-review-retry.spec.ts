@@ -211,7 +211,7 @@ async function retryJourney(withProof: boolean): Promise<void> {
     if (withProof) {
       // The builder's ask reaches the first mate in its own wake, which names neither the unread proof
       // nor the refused review: the one handoff after the version read owns both.
-      const proofRun = noSurfaceProof(head).runs[0]?.id ?? "";
+      const proofRun = noSurfaceProof(head).runs[0]?.revision ?? 0;
       const proofLead = proofUnreadText({ run: proofRun, head });
       const askWakes = (launched.mockProvider?.requestBodies() ?? [])
         .filter((body) => body.includes(FIRSTMATE_PERSONA))
