@@ -165,6 +165,8 @@ test("X connects through the person's own app from its setup by keys, and its ro
     });
 
     await test.step("a search while X's credits are spent puts the credits line on the row", async () => {
+      // A newly connected X serves no task until its owner picks Use on, and the search must reach it.
+      await page.evaluate(() => window.infinitary.integrations.configure("mcp-x", { useOn: null }));
       await page.evaluate(() =>
         window.infinitary.integrations.rule("mcp-x", "search_posts_all", true),
       );
