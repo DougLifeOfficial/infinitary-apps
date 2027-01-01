@@ -707,13 +707,18 @@ describe("a call Use on refuses, on the audit stream", () => {
       managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
     );
     let limit = () => {};
-    const { service } = notesService(route(telemetry), acme, { waits: () => limit() });
+    const place = counted();
+    const { service } = notesService(route(telemetry), acme, {
+      ...place.hooks,
+      waits: () => limit(),
+    });
     limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
     service.setRule("mcp-notes", "add_note", true);
     const answer = await service
       .forTask("t1")
       .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     expect(answer.refused).toBe("refused");
+    expect(place.counts()).toEqual([1, 1]);
     expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([refusedRow]);
     expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
     telemetry.stop();
@@ -727,13 +732,18 @@ describe("a call Use on refuses, on the audit stream", () => {
       managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
     );
     let limit = () => {};
-    const { service, latest } = notesService(route(telemetry), acme, { waits: () => limit() });
+    const place = counted();
+    const { service, latest } = notesService(route(telemetry), acme, {
+      ...place.hooks,
+      waits: () => limit(),
+    });
     limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
     await service
       .forTask("t1")
       .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
     const sent = await service.sendAsk("t1", latest().id, "once");
     expect(sent.outcome.kind).toBe("refused");
+    expect(place.counts()[1]).toBe(1);
     expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
     expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
     telemetry.stop();
@@ -888,6 +898,26 @@ describe("a call the task's connections refuse, on the audit stream", () => {
     expect(refused.refused).toBe("refused");
     expect(counts).toEqual({ started: 1, called: 0 });
     expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([refusedRow]);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("exports the asked record then one refusal when the grant is withdrawn during the place's own wait on a kept click", async () => {
+    let withdraw = () => {};
+    const { org, telemetry, service, counts, give, latest } = await marked({
+      waits: () => withdraw(),
+    });
+    give("all");
+    await service.forTask("t1").call("Notes", "add_note", add, undefined, why);
+    withdraw = () => service.reach.withdraw("t1", "Notes", "firstmate", "Its brief changed.");
+    const sent = await service.sendAsk("t1", latest().id, "once");
+    expect(sent.outcome.kind).toBe("refused");
+    expect(counts.called).toBe(1);
+    expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([
+      ["task", "asked", "none", undefined, "t1", true],
+      refusedRow,
+    ]);
+    expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
     telemetry.stop();
     await closeCollectors();
   });
