@@ -278,6 +278,7 @@ export const APPLICATION_SUITES = [
   "window-wash.spec.ts",
   "work-posture.spec.ts",
   "rigor-reviewed.spec.ts",
+  "persona-review.spec.ts",
   "rigor-standard.spec.ts",
   "review-carefully.spec.ts",
   "routing-escalation.spec.ts",
