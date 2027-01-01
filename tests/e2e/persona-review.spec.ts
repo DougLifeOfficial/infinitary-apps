@@ -229,8 +229,9 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       await expect.poll(() => record()?.delivery?.headSha, { timeout: 30_000 }).toBe(head);
     };
     const reviewAssignment = () =>
-      readSavedData(userDataDir, (database) =>
-        new TaskStore(database).get(review.id)?.delivery?.validationAssignment,
+      readSavedData(
+        userDataDir,
+        (database) => new TaskStore(database).get(review.id)?.delivery?.validationAssignment,
       );
     let fixedAssignment: ReturnType<typeof reviewAssignment>;
     fixture.phase = "fixed";
