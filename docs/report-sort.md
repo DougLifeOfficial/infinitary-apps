@@ -35,11 +35,13 @@ the late answer for the replaced report leaving nothing,
 and the one note and one wake a wait on a directed model leaves),
 `tests/e2e/careful-review-overlap.spec.ts` (the app's start and the first mate's ask for the same review,
 each order, with one review left; the ask is refused only when the app wins, and an app start that loses is silent;
-a later ready report or a check-back reported while the start waits on its model choice ends that start, and the next plain report files the one review),
+a later ready report or a check-back reported while the start waits on its model choice ends that start, and the next plain report files the one review;
+a newer commit reported with an ask while the start waits leaves the ask's wake with no start claim and files the one review at the newer commit),
 `tests/e2e/careful-review-retry.spec.ts` (a ready report beside a review whose start was refused,
 which the first mate starts and no second review joins),
 `tests/e2e/careful-review-start.spec.ts` (a Careful builder's own stop on a ready report with an owed exact-effect review hands the first mate nothing,
-and after the captain's Start the next ready report hands that review over once with no review filed),
+and after the captain's Start the next ready report hands that review over once with no review filed;
+the builder's ask reaches the first mate in its own wake, which carries none of that review's words),
 `tests/e2e/idle-ladder.spec.ts`,
 `tests/e2e/relayed-decision.spec.ts`,
 `tests/e2e/sequences.spec.ts`,

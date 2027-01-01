@@ -17,11 +17,12 @@ import { MOCK_MODEL_ID, MOCK_MODEL_LABEL, MOCK_PROVIDER_ID } from "./mockModels"
 import { SPAWN_PROMPT_MARKER, STEER_PROMPT_MARKER } from "./mockProvider";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
-import { providerMessages } from "./providerRequest";
+import { latestServedTurn, providerMessages } from "./providerRequest";
 import { startedLine } from "./rails";
 import { REFUSAL_WAKE } from "./scenarios/carefulReviewChoice";
 import {
   ASK_NOW,
+  ASKED_READY,
   carefulReviewOverlap,
   LATER_READY,
   OVERLAP_READY,
@@ -329,5 +330,47 @@ test("a check-back reported while the start still waits on the model choice ends
   const review = await boardRow(reviewOfBuilder(builder));
   await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => reviewBriefAt(head), { timeout: 30_000 }).toBe(true);
+  await exactlyOneReviewHolds(builder);
+});
+
+/** What the first mate was served across its wakes, one entry per wake segment. */
+function firstmateWakes(): string[] {
+  return (launched.mockProvider?.requestBodies() ?? [])
+    .filter((body) => body.includes(FIRSTMATE_PERSONA))
+    .map((body) => latestServedTurn(body))
+    .filter((turn) => turn && turn.toolResults.length === 0)
+    .flatMap((turn) => turn?.segments ?? [])
+    .map((segment) => segment.body);
+}
+
+test("a ready report at a newer commit that also asks the first mate: the ask's wake claims no start, and the app files the one review at the newer commit", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+
+  // A newer commit is reported with an ask while the first start still waits on its model choice.
+  const branch =
+    (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id)).repo?.branch ??
+    "";
+  const newer = commitOnBranch(branch, "fix: keep the empty state");
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${ASKED_READY.steer}`);
+  await expect
+    .poll(() => firstmateWakes().some((wake) => wake.includes(ASKED_READY.ask)), {
+      timeout: 60_000,
+    })
+    .toBe(true);
+
+  // The ask's wake says nothing of the app starting a review; the older start's answer files nothing.
+  for (const wake of firstmateWakes().filter((wake) => wake.includes(ASKED_READY.ask)))
+    expect(wake).not.toContain("the host is starting its review");
+  jev.asked[0]?.release();
+  expect(reviewBriefAt(head)).toBe(false);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
+  jev.asked[1]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => reviewBriefAt(newer), { timeout: 30_000 }).toBe(true);
+  expect(reviewBriefAt(head)).toBe(false);
   await exactlyOneReviewHolds(builder);
 });

@@ -26,15 +26,21 @@ export const OVERLAP_READY = {
   steer: "Report the meter fix as ready",
   report: "The meter fix is committed and ready for its Careful review.",
 } as const;
-/** A newer ready version reported while the first start still waits on its model choice. */
+/** The same ready version reported again while the first start still waits on its model choice. */
 export const LATER_READY = {
-  steer: "Report one more commit as ready",
-  report: "One more meter commit is in and ready for its Careful review.",
+  steer: "Report the same version as ready again",
+  report: "The same meter fix is ready again for its Careful review.",
 } as const;
 /** A check-back reported while the first start still waits on its model choice. */
 export const WHILE_WAITING = {
-  steer: "Report one more commit with a check-back",
-  report: "One more meter commit is in; the meter suite still runs.",
+  steer: "Report the same version with a check-back",
+  report: "The meter suite still runs on the same version.",
+} as const;
+/** A ready report that also asks the first mate, at a commit made after the first report. */
+export const ASKED_READY = {
+  steer: "Report the newer commit as ready with an ask",
+  report: "The newer meter commit is ready for its Careful review.",
+  ask: "Tell the meter owner the flush change lands today.",
 } as const;
 const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
 export const OVERLAP_ASK_WORDS = "the first mate filed this review on its own ask";
@@ -77,6 +83,10 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   if (!body.includes(BUILDER_MARKER)) return undefined;
   const turn = sinceLastUser(body);
   const done = turn.results.length > 0;
+  if (turn.user.includes(ASKED_READY.steer))
+    return done
+      ? { text: ASKED_READY.report }
+      : report({ text: ASKED_READY.report, needs_firstmate: ASKED_READY.ask });
   if (turn.user.includes(LATER_READY.steer))
     return done ? { text: LATER_READY.report } : report({ text: LATER_READY.report });
   if (turn.user.includes(WHILE_WAITING.steer))

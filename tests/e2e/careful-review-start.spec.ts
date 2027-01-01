@@ -22,6 +22,7 @@ import {
   carefulReviewStart,
   FIRST_READY,
   SECOND_READY,
+  START_ASK,
   START_TITLE,
 } from "./scenarios/carefulReviewStart";
 import { focusOn } from "./windowKeys";
@@ -195,6 +196,17 @@ test("a stopped ready report hands the first mate no review, and after the capta
     await page.waitForTimeout(3_000);
     expect(handoffs()).toBe(1);
     expect(await reviews()).toHaveLength(0);
+
+    // The relayed ask's own wakes carry the builder's ask and none of the review the handoff owns.
+    const askWakes = (launched.mockProvider?.requestBodies() ?? [])
+      .filter((body) => body.includes(FIRSTMATE_PERSONA))
+      .map((body) => latestServedTurn(body))
+      .filter((turn) => turn && turn.toolResults.length === 0)
+      .flatMap((turn) => turn?.segments ?? [])
+      .map((segment) => segment.body)
+      .filter((wake) => wake.includes(START_ASK));
+    expect(askWakes.length).toBeGreaterThan(0);
+    for (const wake of askWakes) expect(wake).not.toContain(owed);
   } finally {
     await launched.close();
     await github.close();
