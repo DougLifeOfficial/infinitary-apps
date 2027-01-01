@@ -111,6 +111,7 @@ export const APP_TOOL_COMMANDS = [
         ],
       },
       { verb: "program", tool: "start_program", does: "start programs" },
+      { verb: "persona", tool: "review_persona", does: "add a review persona" },
       {
         verb: "tasks",
         tool: "tasks",

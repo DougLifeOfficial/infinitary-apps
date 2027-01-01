@@ -1185,7 +1185,7 @@ export class Reviews {
           stage: "card",
           ...(lines ? { lines } : {}),
           // i18n-exempt: served to the reviewer crewmate in its card handoff, stays English
-          excerpt: `Your review of "${builder.title}" holds ${asks.length === 1 ? "a finding" : `${asks.length} findings`} for the captain.${goal ? ` The builder's goal: ${JSON.stringify(goal)}` : ""}`,
+          excerpt: `Your review of "${builder.title}" holds ${asks.length === 1 ? "a finding" : `${asks.length} findings`} for the captain.${goal ? ` The builder's goal: ${JSON.stringify(goal)}` : ""}${typed.findings?.some((finding) => finding.action === "ask-user" && finding.personas?.length) ? " Put all findings on one decision card for this round, and show each finding's persona names beside it." : ""}`,
           findings: asks,
           history,
           round: this.roundsOf(builder),

@@ -10,6 +10,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 
 ## Terms
 
+| checklist (review persona) | lista de comprobación | The instructions a review persona asks a reviewer to check. |
 | English | Spanish | Note |
 | --- | --- | --- |
 | a count of checks (a reading's tally) | "3 superadas", "1 fallida" | The count leads and the state agrees with "comprobación", feminine, and the verb with the count: "2 omitidas", "1 no se inició", "5 necesitan una decisión"; a reading of one check names its state alone ("superada"). |

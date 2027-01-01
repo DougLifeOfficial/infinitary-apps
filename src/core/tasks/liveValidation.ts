@@ -181,6 +181,12 @@ export function recordValidation(
       scenarioRevision: number;
       stateRevision?: number;
       effects: string[];
+      personas?: readonly {
+        id: string;
+        hash: string;
+        head?: string;
+        state?: "clear" | "findings" | "not-reached";
+      }[];
     };
     decision?: { offer: string; lifecycle?: string };
     /** Current directions, standing override and kept yeses for this task. */
@@ -319,6 +325,29 @@ export function recordValidation(
         fail("Judge only the version and evidence assigned to this review turn.");
       if (input.effects.some((id) => !assigned.effects.includes(id)))
         fail("Only effects assigned to this review may be cleared.");
+      for (const persona of assigned.personas ?? []) {
+        const coverage = input.personaCoverage?.filter((entry) => entry.id === persona.id) ?? [];
+        if (coverage.length !== 1) fail(`Persona ${persona.id} needs exactly one coverage entry.`);
+        const entry = coverage[0];
+        if (
+          !entry ||
+          entry.head !== (persona.head ?? assigned.head) ||
+          entry.textRevision !== persona.hash ||
+          (persona.state && entry.state !== persona.state)
+        )
+          fail(`Persona ${persona.id} needs coverage at the assigned head and text revision.`);
+        if (entry.state === "not-reached" && input.code === "clear")
+          fail(`Persona ${persona.id} was not reached, so the code cannot be clear.`);
+      }
+      if (assigned.personas) {
+        for (const entry of input.personaCoverage ?? [])
+          if (!assigned.personas.some((persona) => persona.id === entry.id))
+            fail(`Persona ${entry.id} was not assigned to this review.`);
+      }
+      if (assigned.personas?.length)
+        for (const finding of input.findings ?? [])
+          if (!finding.personas?.length)
+            fail(`Finding ${finding.id} needs the names of the personas that found it.`);
       if (input.coverage === "complete" && input.omitted.length)
         fail("An omitted required scenario is incomplete coverage.");
       // The typed record is the verdict (INF-1875), so it cannot contradict

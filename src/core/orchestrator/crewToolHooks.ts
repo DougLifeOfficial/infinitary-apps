@@ -71,8 +71,10 @@ import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { holdsGithubPair } from "./githubPair";
 import { persistentAskFor, persistentNote, startPersistentBudget } from "./persistentAsk";
+import { personaRound } from "./personaRounds";
 import { READER_HIGH_REFUSED, readerReport, readerReportRefusal } from "./readerData";
 import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
+import { readsBuilder } from "./reviewCopy";
 import { reportFromStory } from "./storyReport";
 import { deliverableOf } from "./workShape";
 
@@ -352,6 +354,58 @@ export class CrewToolHooks {
         ? { onStartProgram: (input) => this.programs.start(task, input) }
         : {}),
       onProgress: (text, plan) => this.core.reportIntake.noteProgress(task, text, plan),
+      ...(readsBuilder(record)
+        ? {
+            onReviewPersona: ({ id, reason }: { id: string; reason: string }) => {
+              const record = this.core.options.tasks.get(task.id);
+              const assigned = record?.delivery?.validationAssignment;
+              const held = task.heldReview;
+              const why = reason.trim();
+              if (!why || why.length > 4000)
+                throw new Error("Give a reason for adding the persona.");
+              if (
+                !record ||
+                !readsBuilder(record) ||
+                !assigned ||
+                !held?.read ||
+                held.review.head !== assigned.head ||
+                held.review.checklist === null
+              )
+                throw new Error(
+                  "The review assignment is unavailable; request a fresh review turn.",
+                );
+              const pinned = record.delivery?.servedPersonas?.find((persona) => persona.id === id);
+              if (!pinned)
+                throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+              const builder = record.parentId
+                ? this.core.options.tasks.get(record.parentId)
+                : undefined;
+              const previous = builder?.delivery?.liveValidation?.reviews.findLast(
+                (entry) => entry.reviewer === task.id,
+              );
+              const scope = personaRound({
+                head: assigned.head,
+                personas: record.delivery?.servedPersonas ?? [],
+                checklist: held.review.checklist,
+                additional: record.delivery?.reviewAddedPersonas?.map(({ id }) => id),
+                previous,
+                since: held.review.sinceRead,
+              });
+              const added = record.delivery?.reviewAddedPersonas ?? [];
+              const existing = added.find((item) => item.head === assigned.head && item.id === id);
+              if (!existing && scope.read.some((persona) => persona.id === id))
+                throw new Error(`Persona ${id} is already served to this review.`);
+              const { hash, text } = this.core.briefs.readAddedPersona(task.id, id);
+              if (existing && existing.hash !== hash)
+                throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+              if (!existing)
+                this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
+                  reviewAddedPersonas: [...added, { id, head: assigned.head, hash, reason: why }],
+                });
+              return `Review persona ${id}; revision ${hash}; reason ${existing?.reason ?? why}:\n\n${text}`;
+            },
+          }
+        : {}),
       onReport: (text, summary, declared) => {
         if (!reader) return this.core.turns.recordReportFromSession(task, text, summary, declared);
         const refused = readerReportRefusal(declared);

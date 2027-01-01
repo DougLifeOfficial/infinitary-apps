@@ -82,6 +82,7 @@ A count, a price or a version a person types keeps the form the app reads, such 
 | certificate | certifikát | "certifikát CA" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | protokol certifikátů | "veřejné protokoly certifikátů". |
 | Chat (card button) | Chat | Masculine; pages name it as the button shows. |
+| checklist (review persona) | kontrolní seznam | The instructions a review persona asks a reviewer to check. |
 | choice (on a card) | volba | "Vaše volba: {label}" keeps the person's past tense out. |
 | CI's queue (where a check run waits) | fronta svého CI | As the app says it: „čeká ve frontě svého CI“; CI stays as written. |
 | claim (recorded claim) | tvrzení | "Zaznamenané tvrzení" |

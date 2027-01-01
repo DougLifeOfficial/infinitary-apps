@@ -76,6 +76,22 @@ describe("the Live validation section", () => {
     expect(own.declaration).toMatchObject({ place: "checked", order: 20 });
   });
 
+  it("keeps INAF-7's persona versions on the card even when a runbook replaces validation", () => {
+    const persona = {
+      id: "review/Runbooks",
+      state: "clear" as const,
+      head: "5ca2d466ee21f9733827383f23df81f3874e0d10",
+      textRevision: "a".repeat(64),
+    };
+    for (const lookup of [undefined, lookupOf(writeShortValidationRunbook())]) {
+      const section = liveValidationSection({ ...SUMMARY, personas: [persona] }, lookup);
+      expect(section.card).toContain(
+        `review/Runbooks · version ${persona.head.slice(0, 7)} · checklist ${persona.textRevision.slice(0, 7)} · Clear`,
+      );
+      expect(section.markdown).not.toContain("review/Runbooks");
+    }
+  });
+
   it("draws a runbook's replacement in place of the app's own, on the card and in the pull request", () => {
     const section = liveValidationSection(SUMMARY, lookupOf(writeShortValidationRunbook()));
     expect(section).toMatchObject({ id: "live-validation", title: "Scenarios run live" });

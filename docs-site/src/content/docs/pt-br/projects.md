@@ -326,6 +326,10 @@ Tudo funciona pelo teclado: Tab move entre os controles, Enter pressiona um bot�
 Você também pode pedir ao seu imediato para criar, mudar ou excluir uma persona.
 As personas ficam na pasta própria do app, separadas dos manuais que você adiciona ou cria, e aparecem em **Ajustes → Manuais**, onde o interruptor delas as desliga.
 
+Quem revisa pode adicionar outra persona à revisão quando precisar da lista dela.
+Os detalhes da tarefa e o cartão de mesclagem mostram as personas cobertas, as versões que leram e as revisões das listas.
+Em uma rodada posterior, as personas com problemas ou arquivos alterados e as que tiveram suas listas alteradas são verificadas novamente.
+
 ## Remover um projeto {#remove-a-project}
 
 1. Abra o projeto em **Ajustes → Projetos**.

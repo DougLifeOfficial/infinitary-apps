@@ -3,12 +3,15 @@
  * assignment whose applicable personas differ from them, or whose held personas are unknown after a
  * quit, waits for a new conversation, while personas the change does not touch and other guidance never do.
  */
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { appPathsFor } from "../paths";
 import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { Runbooks } from "../runbooks/runbooks";
+import { WorkspaceService } from "../workspace/workspaceService";
 import { CrewBrief } from "./crewBrief";
 
 const bundle = join(process.cwd(), "resources", "runbooks");
@@ -58,7 +61,8 @@ function world(record: { delivery?: { servedPersonas?: unknown } } = {}) {
           },
         },
       },
-      repos: { get: () => ({ id: "shop-repo", kind: "project" }) },
+      repos: { get: () => ({ id: "shop-repo", kind: "project", path: process.cwd() }) },
+      workspace: new WorkspaceService(appPathsFor(home)),
     } as unknown as ConstructorParameters<typeof CrewBrief>[0],
     { backendOf: () => "pi" } as unknown as ConstructorParameters<typeof CrewBrief>[1],
   );
@@ -91,7 +95,7 @@ function world(record: { delivery?: { servedPersonas?: unknown } } = {}) {
 }
 
 const payments = { name: "Payments", when: [], text: "Check the totals." };
-const SRC = ["src/shop.ts"];
+const SRC = ["src/shared/liveValidation.ts"];
 
 describe("a review conversation and the personas it was served", () => {
   it("asks for a new conversation when an applicable persona is saved, edited, narrowed away or deleted after it opened", async () => {
@@ -161,6 +165,39 @@ describe("a review conversation and the personas it was served", () => {
     expect(brief.personasChanged("review", SRC)).toBe(false);
     await personas.save("shop-repo", payments);
     expect(brief.personasChanged("review", SRC)).toBe(true);
+  });
+
+  it("lists matched persona files and revisions and names unserved personas with their patterns (INAF-7)", async () => {
+    const { personas, brief, open } = world();
+    await personas.save("shop-repo", {
+      name: "Payments",
+      when: ["src/**"],
+      text: "Check the totals.",
+    });
+    await personas.save("shop-repo", {
+      name: "Guides",
+      when: ["docs/**"],
+      text: "Check the examples.",
+    });
+    open();
+    const assignment = await brief.reviewAssignment("builder", "review", SRC);
+    const runbook = ReviewPersonas.runbookId("shop-repo");
+    const revision = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "Payments",
+          { kind: ["review"], changes: ["src/**"] },
+          "Check the totals.",
+        ]),
+      )
+      .digest("hex");
+    expect(assignment.sections.join("\n")).toContain(
+      `${runbook}/Payments: served; revision ${revision}; matched files ["src/shared/liveValidation.ts"]`,
+    );
+    expect(assignment.sections.join("\n")).toContain(
+      `${runbook}/Guides: not served; patterns ["docs/**"]`,
+    );
+    expect(assignment.sections.join("\n")).not.toContain("Check the examples.");
   });
 
   it("serves a persona's text only with the comparison that accepted it, and no text when the conversation holds other instructions", async () => {

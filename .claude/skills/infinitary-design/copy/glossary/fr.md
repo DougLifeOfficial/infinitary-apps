@@ -9,6 +9,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 
 ## Terms
 
+| checklist (review persona) | liste de vérification | The instructions a review persona asks a reviewer to check. |
 | English | French | Note |
 | --- | --- | --- |
 | a count of checks (a reading's tally) | "3 réussies", "1 échouée" | The count leads and the state agrees with "vérification", feminine, singular for 0 and 1: "2 ignorées", "1 non démarrée", "5 en cours"; a reading of one check names its state alone ("réussie"). |

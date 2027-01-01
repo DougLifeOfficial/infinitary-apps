@@ -326,6 +326,10 @@ Alles geht per Tastatur: Tab wechselt zwischen den Bedienelementen, die Eingabet
 Du kannst auch deinen ersten Offizier bitten, eine Persona zu erstellen, zu ändern oder zu löschen.
 Personas liegen im eigenen Ordner der App, getrennt von den Leitfäden, die du hinzufügst oder selbst erstellst, und erscheinen unter **Einstellungen → Leitfäden**, wo ihr Schalter sie ausschaltet.
 
+Die prüfende Person kann für diese Prüfung eine weitere Persona hinzufügen, wenn deren Checkliste benötigt wird.
+Die Details der Aufgabe und die Merge-Karte zeigen die abgedeckten Personas, die geprüften Versionen und die Revisionen ihrer Checklisten.
+In einer späteren Prüfrunde werden Personas mit Befunden oder geänderten Dateien sowie Personas mit geänderten Checklisten erneut geprüft.
+
 ## Ein Projekt entfernen {#remove-a-project}
 
 1. Öffne das Projekt unter **Einstellungen → Projekte**.

@@ -220,11 +220,16 @@ export class ReviewReads {
       throw new NotOpenThere(review.id);
     };
     let told: ReviewServed | undefined;
-    const refreshed = await this.host.reviewFacts(builder, read?.head).catch((caught: unknown) => {
-      if (!firstAssignment) throw caught;
-      if (this.host.briefs().servesReviewGuidance(review.id)) told = unread();
-      return undefined;
-    });
+    const previousPersonaRound = review.delivery?.servedPersonas?.length
+      ? builder.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === review.id)
+      : undefined;
+    const refreshed = await this.host
+      .reviewFacts(builder, previousPersonaRound?.head ?? read?.head)
+      .catch((caught: unknown) => {
+        if (!firstAssignment) throw caught;
+        if (this.host.briefs().servesReviewGuidance(review.id)) told = unread();
+        return undefined;
+      });
     if (told) return told;
     if (!refreshed) {
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
@@ -239,7 +244,10 @@ export class ReviewReads {
     // opens it (`CrewRenewals.reopenForPersonas`).
     const guidance = await this.host
       .briefs()
-      .reviewAssignment(builder.id, review.id, refreshed.changedFiles ?? []);
+      .reviewAssignment(builder.id, review.id, refreshed.changedFiles ?? [], {
+        head: refreshed.headSha,
+        since: refreshed.sinceRead,
+      });
     if (guidance.changed) throw new UseOnRefusal(review.id);
     const facts = {
       ...refreshed,

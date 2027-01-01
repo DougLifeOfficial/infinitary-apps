@@ -9,6 +9,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 
 ## Terms
 
+| checklist (review persona) | 检查清单 | The instructions a review persona asks a reviewer to check. |
 | English | Simplified Chinese | Note |
 | --- | --- | --- |
 | a crewmate's notes | 船员的笔记 | Used instead of session log. |

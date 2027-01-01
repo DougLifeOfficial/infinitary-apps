@@ -1,0 +1,11 @@
+reviewed ar/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed de/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed es/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed fr/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed ja/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed ko/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed pt-br/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed ru/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed vi/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed zh-hans/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10
+reviewed zh-hant/projects.md #review-personas read=ec531e67cf4c0e65 lines=9a9285e2,a33734c4,77fbbf10

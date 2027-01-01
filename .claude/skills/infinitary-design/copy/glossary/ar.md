@@ -9,6 +9,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 
 ## Terms
 
+| checklist (review persona) | قائمة التحقق | The instructions a review persona asks a reviewer to check. |
 | English | Arabic | Note |
 | --- | --- | --- |
 | a panel by <name> | لوحة من صنع <name> | |

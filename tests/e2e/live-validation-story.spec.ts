@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -116,6 +117,12 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     ),
     { head },
   );
+  const persona = {
+    id: "review/Runbooks",
+    hash: createHash("sha256")
+      .update("Check that runbook guidance remains reachable.")
+      .digest("hex"),
+  };
   tasks.delivery.recordLiveValidation(
     id,
     {
@@ -123,6 +130,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
       head,
       revision: 1,
       code: "clear",
+      personaCoverage: [{ id: persona.id, state: "clear", head, textRevision: persona.hash }],
       coverage: "complete",
       coverageReason: "The persistence scenario has its reopened reading.",
       effects: [],
@@ -133,7 +141,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     {
       head,
       reviewer: "fixture-reviewer",
-      assignment: { head, revision: 1, scenarioRevision: 1, effects: [] },
+      assignment: { head, revision: 1, scenarioRevision: 1, effects: [], personas: [persona] },
     },
   );
   seedDelivery(tasks, id, { headSha: head, validationHead: head });
@@ -201,6 +209,9 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     const frame = cardBody(page, title);
     const table = frame.locator("[data-live-validation]");
     await expect(table).toContainText(line);
+    await expect(frame.locator("[data-review-personas]")).toContainText(
+      `review/Runbooks · version ${head.slice(0, 7)} · checklist ${persona.hash.slice(0, 7)} · Clear`,
+    );
     await expect(table.getByRole("columnheader")).toHaveText(["Scenario", "Result", "Evidence"]);
     // INF-3887: a kept log is one line, its name and size, and its text never
     // rides the card; Enter on it opens the log reader over the card.
@@ -245,6 +256,10 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
     if (evidence) {
       await regionShot(table, join(evidence, "validation-table-after.png"));
+      await regionShot(
+        frame.locator("[data-review-personas]"),
+        join(evidence, "persona-merge-after.png"),
+      );
       await heroShot(launched.app, page, { region: table, name: "live-validation-table" });
     }
     // A task row first shows an unread outcome card. Read it before opening history.
@@ -258,6 +273,9 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     await pressKey(record.locator('[data-record-section="details"] > summary'), "Enter");
     const validation = record.locator('[data-record-section="validation"]');
     await expect(validation).toContainText(line);
+    await expect(validation.locator('[data-review-persona="review/Runbooks"]')).toHaveText(
+      `review/Runbooks · version ${head.slice(0, 7)} · checklist ${persona.hash.slice(0, 7)} · Clear`,
+    );
     await expect(validation.getByRole("columnheader")).toHaveText([
       "Scenario",
       "Result",
@@ -268,6 +286,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     if (evidence) {
       await pressKey(validation.getByText("Open kept evidence", { exact: true }), "Enter");
       await regionShot(validation, join(evidence, "validation-record-after.png"));
+      await heroShot(launched.app, page, { region: validation, name: "persona-review-coverage" });
     }
   } finally {
     await launched.close();

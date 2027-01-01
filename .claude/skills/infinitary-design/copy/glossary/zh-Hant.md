@@ -9,6 +9,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 
 ## Terms
 
+| checklist (review persona) | 檢查清單 | The instructions a review persona asks a reviewer to check. |
 | English | Traditional Chinese (Taiwan) | Note |
 | --- | --- | --- |
 | a panel by <name> | {name} 製作的面板 | Avoids 外掛 and 擴充功能 (plugin, extension). |

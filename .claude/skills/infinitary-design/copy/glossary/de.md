@@ -9,6 +9,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 
 ## Terms
 
+| checklist (review persona) | Checkliste | The instructions a review persona asks a reviewer to check. |
 | English | German | Note |
 | --- | --- | --- |
 | a crewmate's notes | die Notizen des Crewmitglieds | |

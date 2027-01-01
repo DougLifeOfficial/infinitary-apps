@@ -188276,6 +188276,68 @@
         ]
       }
     },
+    "inf:work:review-persona": {
+      "effect": "change",
+      "reach": "work",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "stay": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "input": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason"
+                ]
+              }
+            },
+            "required": [
+              "task",
+              "callId",
+              "input"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
     "inf:work:progress": {
       "effect": "change",
       "reach": "work",
@@ -188808,6 +188870,15 @@
                                     "ask-user",
                                     "no-op"
                                   ]
+                                },
+                                "personas": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
                                 }
                               },
                               "required": [
@@ -188815,6 +188886,114 @@
                                 "severity",
                                 "text",
                                 "action"
+                              ]
+                            }
+                          },
+                          "personaCoverage": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256
+                                    },
+                                    "head": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{40,64}$"
+                                    },
+                                    "textRevision": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "const": "clear"
+                                    },
+                                    "reason": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 4000
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "head",
+                                    "textRevision",
+                                    "state"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256
+                                    },
+                                    "head": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{40,64}$"
+                                    },
+                                    "textRevision": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "const": "findings"
+                                    },
+                                    "reason": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 4000
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "head",
+                                    "textRevision",
+                                    "state"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256
+                                    },
+                                    "head": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{40,64}$"
+                                    },
+                                    "textRevision": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "const": "not-reached"
+                                    },
+                                    "reason": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 4000
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "head",
+                                    "textRevision",
+                                    "state",
+                                    "reason"
+                                  ]
+                                }
                               ]
                             }
                           },

@@ -12,6 +12,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 
 ## Terms
 
+| checklist (review persona) | список проверок | The instructions a review persona asks a reviewer to check. |
 | English | Russian | Note |
 | --- | --- | --- |
 | a count of checks (a reading's tally) | "1 пройдена", "3 пройдены", "5 пройдено" | The state agrees with "проверка" and its count's form: "1 выполняется", "3 выполняются", "5 выполняются", "5 ждут решения"; a reading of one check names its state alone ("пройдена"). |

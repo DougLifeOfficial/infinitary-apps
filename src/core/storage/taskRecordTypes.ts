@@ -629,6 +629,7 @@ export type TaskDelivery = {
    * (docs/runbooks.md, "Review personas").
    */
   servedPersonas?: import("@shared/runbooks").ServedPersona[];
+  reviewAddedPersonas?: { id: string; hash: string; head: string; reason: string }[];
   /**
    * The card sections the guidance served when the crewmate's conversation
    * last opened asks for (`Runbooks.crew`), each as the ids any one of which

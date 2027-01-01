@@ -54,6 +54,12 @@ import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
 import { ReviewPersonas } from "./reviewPersonas";
 import { checkRunbookFiles, panelTitle, runbookRulesOf } from "./runbookFiles";
 
+function personaHash(name: string, when: RunbookSection["when"], text: string): string {
+  return createHash("sha256")
+    .update(JSON.stringify([name, when ?? {}, text]))
+    .digest("hex");
+}
+
 /**
  * How the runbook guide index opens. It names the read the first mate's
  * prompt names (`GUIDE_READ`); each line names a guide by its runbook id.
@@ -998,6 +1004,7 @@ export class Runbooks {
     serving: CrewServing = {},
     /** The runbook ids the review conversation was opened with: a persona of any other is held back. */
     opened?: ReadonlySet<string>,
+    personaIds?: ReadonlySet<string>,
   ): string[] {
     return this.sectionTexts(
       this.crewEntries(facts, serving, true).map(({ entry, sections }) => ({
@@ -1005,7 +1012,12 @@ export class Runbooks {
         sections: sections.filter(
           (section) =>
             (section.when?.changes || section.persona) &&
-            !(section.persona && opened && !opened.has(entry.manifest.id)),
+            !(section.persona && opened && !opened.has(entry.manifest.id)) &&
+            !(
+              section.persona &&
+              personaIds &&
+              !personaIds.has(`${entry.manifest.id}/${section.persona}`)
+            ),
         ),
       })),
     );
@@ -1033,17 +1045,45 @@ export class Runbooks {
             return runbookMatches(rest, facts);
           })
           .map((section) => {
+            const name = section.persona;
+            if (!name) throw new Error("A review persona has no name.");
             const when = section.when ?? {};
             const text = this.read(entry, section.file);
             return {
-              id: `${entry.manifest.id}/${section.persona}`,
+              id: `${entry.manifest.id}/${name}`,
               when,
-              hash: createHash("sha256")
-                .update(JSON.stringify([section.persona, when, text]))
-                .digest("hex"),
+              hash: personaHash(name, when, text),
             };
           }),
       );
+  }
+  /** Read the exact persona revision a review was opened with, including when its paths do not match. */
+  reviewPersonaText(facts: RunbookFacts, serving: CrewServing, id: string, hash: string): string {
+    const slash = id.indexOf("/");
+    const runbook = id.slice(0, slash);
+    const name = id.slice(slash + 1);
+    const entry = this.crewEntries(facts, serving, true)
+      .map(({ entry }) => entry)
+      .find(({ manifest }) => manifest.id === runbook);
+    const sections = entry
+      ? crewSectionsOf(entry.manifest).filter((item) => item.persona === name)
+      : [];
+    const section = sections[0];
+    if (slash <= 0 || !entry || sections.length !== 1 || !section?.persona)
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    const { changes: _changes, ...rest } = section.when ?? {};
+    if (!runbookMatches(rest, facts))
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    let text: string;
+    try {
+      text = this.read(entry, section.file);
+    } catch {
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    }
+    const actual = personaHash(section.persona, section.when, text);
+    if (!text || actual !== hash)
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    return renderAppToolMentions(text);
   }
   /** The personas of a selection that a change touching `changes` applies, in the selection's order. */
   static personasFor(

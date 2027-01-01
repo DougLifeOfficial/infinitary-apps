@@ -7,6 +7,7 @@ import {
   type LiveValidation,
   latestValidationRun,
   observationEvidence,
+  personaCoverageSchema,
   type SameFiles,
   validationConsentWords,
   validationEffectActsAt,
@@ -33,6 +34,7 @@ export const liveValidationSummarySchema = z.object({
   live: z.number().int().nonnegative().optional(),
   total: z.number().int().nonnegative().optional(),
   verdict: z.string().optional(),
+  personas: z.array(personaCoverageSchema).optional(),
   /** Private audit only; never published in forge Markdown. */
   approvals: z
     .array(z.object({ scenario: z.string(), source: z.string(), runs: z.number() }))
@@ -81,7 +83,9 @@ export function liveValidationSummary(
       },
     ];
   });
+  const personas = state.reviews.at(-1)?.personaCoverage;
   const summary: LiveValidationSummary = {
+    ...(personas?.length ? { personas } : {}),
     ...(approvals.length ? { approvals } : {}),
     label: acceptance.label ?? LIVE_VALIDATION_WORDS.awaiting,
     reason: acceptance.reason,

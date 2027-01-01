@@ -9,6 +9,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 
 ## Terms
 
+| checklist (review persona) | チェックリスト | The instructions a review persona asks a reviewer to check. |
 | English | Japanese | Note |
 | --- | --- | --- |
 | a crewmate's notes | 乗組員のノート | Replaces the crewmate's session log. |

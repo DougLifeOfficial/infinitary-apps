@@ -29,6 +29,7 @@ import {
 export const POLICY_SKILL_SWITCHES = contractChange("policy-skill-switches");
 /** A computer that holds runbooks from a project's own folder in a session's policy (`project-runbooks.md`). */
 export const PROJECT_RUNBOOKS = contractChange("project-runbooks");
+const REVIEW_PERSONA_SELECTION = contractChange("review-persona-selection");
 
 /** Whether a session serves a runbook from a project's own folder, which only a computer listing `PROJECT_RUNBOOKS` reads. */
 export function servesProjectRunbook(spec: Pick<SessionSpec, "runbooks">): boolean {
@@ -256,6 +257,15 @@ export function placedProviderSearch(
  */
 export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenThere): PlacedSpec {
   const { deviceId, resume, speed: supportsSpeed, roster, takes, project, taskKey } = there;
+  if (
+    [...spec.tools, ...(spec.appCommands ?? [])].some((tool) => tool.name === "review_persona") &&
+    !takes.listsChange(deviceId, REVIEW_PERSONA_SELECTION)
+  )
+    throw new ComputerBehindError(
+      "This computer must be updated before it can review a change with personas.",
+      deviceId,
+      REVIEW_PERSONA_SELECTION,
+    );
   const compaction = compactionNow(spec.compaction);
   // An older computer opens with no approval and is refused every message
   // until it may run one (`placedOpens`' order for inf:session:prompt): a

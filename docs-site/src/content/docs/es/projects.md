@@ -326,6 +326,10 @@ Todo funciona con el teclado: Tab se mueve entre los controles, Intro presiona u
 También puedes pedirle a tu primer oficial que cree, cambie o elimine una persona.
 Las personas se guardan en la carpeta propia de la app, aparte de los manuales que añades o creas, y aparecen en **Configuración → Manuales**, donde su interruptor las desactiva.
 
+Quien revisa puede añadir otra persona a esa revisión cuando necesite su lista de comprobación.
+Los detalles de la tarea y la tarjeta de integración muestran las personas cubiertas, las versiones que revisaron y las revisiones de sus listas.
+En una ronda posterior se vuelven a revisar las personas con hallazgos o archivos modificados y aquellas cuyas listas cambiaron.
+
 ## Quitar un proyecto {#remove-a-project}
 
 1. Abre el proyecto en **Configuración → Proyectos**.

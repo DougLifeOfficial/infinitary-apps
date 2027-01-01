@@ -8,6 +8,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 
 ## Terms
 
+| checklist (review persona) | danh sách kiểm tra | The instructions a review persona asks a reviewer to check. |
 | English | Vietnamese | Note |
 | --- | --- | --- |
 | a panel by <name> | bảng của <tên> | |

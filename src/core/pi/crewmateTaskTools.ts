@@ -629,6 +629,22 @@ function keepReportedFiles(paths: readonly string[], dir: string | undefined) {
   return keepHandoverFiles(paths, dir);
 }
 
+export const REVIEW_PERSONA_TOOL = crewmateTool({
+  name: "review_persona",
+  label: "Add a review persona",
+  description:
+    "Add an unserved review persona by judgment with a reason; returns its complete trusted checklist at the review's pinned revision, or refuses when unavailable.",
+  parameters: Type.Object({
+    id: Type.String({ description: "The unserved persona id from the review assignment" }),
+    reason: Type.String({ description: "Why this change needs the persona" }),
+  }),
+  bind: ({ onReviewPersona }) =>
+    onReviewPersona &&
+    (async (params, signal) => ({
+      text: await callWithSignal(onReviewPersona, [params], signal),
+    })),
+});
+
 export const NOTE_PROGRESS_TOOL = crewmateTool({
   name: NOTE_PROGRESS_TOOL_NAME,
   label: "Note progress",
@@ -808,6 +824,7 @@ export const CREWMATE_TOOLS = [
   fileFollowupToolFor(),
   START_PROGRAM_TOOL,
   NOTE_PROGRESS_TOOL,
+  REVIEW_PERSONA_TOOL,
   REPORT_TOOL,
   REPLY_TOOL,
   reviseRequiredActionToolFor(),

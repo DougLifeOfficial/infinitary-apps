@@ -9,6 +9,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 
 ## Terms
 
+| checklist (review persona) | 체크리스트 | The instructions a review persona asks a reviewer to check. |
 | English | Korean | Note |
 | --- | --- | --- |
 | a panel by <name> | <name>의 패널 | |

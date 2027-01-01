@@ -296,6 +296,12 @@
                   "ask-user",
                   "no-op"
                 ]
+              },
+              "personas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -303,6 +309,95 @@
               "severity",
               "text",
               "action"
+            ]
+          }
+        },
+        "personaCoverage": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "textRevision": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "const": "clear"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "head",
+                  "textRevision",
+                  "state"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "textRevision": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "const": "findings"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "head",
+                  "textRevision",
+                  "state"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "textRevision": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "const": "not-reached"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "head",
+                  "textRevision",
+                  "state",
+                  "reason"
+                ]
+              }
             ]
           }
         },
