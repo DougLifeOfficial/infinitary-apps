@@ -186,7 +186,9 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
     expect(fixture.turns.join("\n")).toContain(
       `${fixture.guidesId}: not served; patterns ["docs/**"]`,
     );
-    expect(fixture.cardHandoffs.join("\n")).toContain("[Payments, Guides]");
+    expect(fixture.cardHandoffs.join("\n")).toContain(
+      "F2 warning src/meter.ts:2 [Payments, Guides] The empty meter label is unclear. - ask-user",
+    );
     const directFixes = () => [
       ...new Set(
         mockProvider.requestBodies().flatMap((body) =>
