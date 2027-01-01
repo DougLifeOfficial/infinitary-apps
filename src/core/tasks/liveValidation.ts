@@ -1,6 +1,5 @@
 import type { CaptainAllowance } from "@shared/captainAllowances";
 import { STANDING_WORDS_FROM } from "@shared/holds";
-import { personaName } from "@shared/personaName";
 import {
   acceptedGap,
   carriedWrite,
@@ -35,6 +34,7 @@ import {
   verdictContradiction,
   yesListsCheck,
 } from "@shared/liveValidation";
+import { personaName } from "@shared/personaName";
 import { findingsBlock } from "@shared/rigor";
 import { appTool } from "../axi/appToolWords";
 

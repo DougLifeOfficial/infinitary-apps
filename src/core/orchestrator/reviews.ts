@@ -18,7 +18,7 @@ import {
 import type { Slot } from "@shared/modelSlots";
 import { isHostAssessment } from "@shared/planCritique";
 import type { RoundLines } from "@shared/provenance";
-import { REVIEW_VERDICT_OF_CODE, renderFinding, type ReviewFinding } from "@shared/rigor";
+import { REVIEW_VERDICT_OF_CODE, type ReviewFinding, renderFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { shortTaskTitle } from "@shared/taskTitle";
 import type { SinceRead } from "@shared/work";
