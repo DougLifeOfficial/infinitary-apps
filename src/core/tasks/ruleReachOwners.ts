@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { ScheduleStore } from "../storage/scheduleStore";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -8,7 +7,6 @@ export type RuleReachOwner = {
   ruleId: string;
   taskId: string;
   connection: string;
-  generation: string;
   state: "held" | "blocked" | "ended";
 };
 
@@ -17,7 +15,6 @@ type OwnerRow = {
   rule_id: string;
   task_id: string;
   connection: string;
-  generation: string;
   state: RuleReachOwner["state"];
 };
 
@@ -43,7 +40,6 @@ export class RuleReachOwners {
         ruleId: row.rule_id,
         taskId: row.task_id,
         connection: row.connection,
-        generation: row.generation,
         state: row.state,
       }
     );
@@ -91,14 +87,13 @@ export class RuleReachOwners {
           .get(direct.ruleId) !== undefined;
       const state: RuleReachOwner["state"] =
         live || this.retired(direct.ruleId) ? "blocked" : "held";
-      const generation = randomUUID();
       // i18n-exempt: SQL, never shown
       this.writer.db
         .prepare(
-          "INSERT INTO rule_reach_owners (run_id, rule_id, task_id, connection, generation, state) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO rule_reach_owners (run_id, rule_id, task_id, connection, state) VALUES (?, ?, ?, ?, ?)",
         )
-        .run(run, direct.ruleId, taskId, connection, generation, state);
-      return { run, ruleId: direct.ruleId, taskId, connection, generation, state };
+        .run(run, direct.ruleId, taskId, connection, state);
+      return { run, ruleId: direct.ruleId, taskId, connection, state };
     })();
   }
 
@@ -113,7 +108,7 @@ export class RuleReachOwners {
     })();
   }
 
-  /** Retirement ends future reservations, not the generation already held by the running task. */
+  /** Retirement ends future reservations, not the reservation already held by the running task. */
   retireOneTime(ruleId: string): boolean {
     return this.writer.write(() => {
       if (this.retired(ruleId)) return true;
@@ -127,17 +122,15 @@ export class RuleReachOwners {
     })();
   }
 
-  /** A stale ending cannot affect another generation or an independently given entry. */
-  end(
-    owner: Pick<RuleReachOwner, "run" | "ruleId" | "taskId" | "connection" | "generation">,
-  ): boolean {
+  /** A stale ending cannot affect another run's reservation. */
+  end(owner: Pick<RuleReachOwner, "run" | "ruleId" | "taskId" | "connection">): boolean {
     return this.writer.write(() => {
       // i18n-exempt: SQL, never shown
       const changed = this.writer.db
         .prepare(
-          "UPDATE rule_reach_owners SET state = 'ended' WHERE run_id = ? AND rule_id = ? AND task_id = ? AND connection = ? AND generation = ? AND state = 'held'",
+          "UPDATE rule_reach_owners SET state = 'ended' WHERE run_id = ? AND rule_id = ? AND task_id = ? AND connection = ? AND state = 'held'",
         )
-        .run(owner.run, owner.ruleId, owner.taskId, owner.connection, owner.generation);
+        .run(owner.run, owner.ruleId, owner.taskId, owner.connection);
       return changed.changes === 1;
     })();
   }

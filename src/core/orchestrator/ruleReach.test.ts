@@ -1,4 +1,3 @@
-import type { TaskReachEntry } from "@shared/taskReach";
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { fakeClockEachTest, setup, tick, toolsOf } from "../../../tests/helpers/firstmateHarness";
@@ -96,16 +95,6 @@ function ownershipFixture() {
   });
   return { db, tasks, store, rule, runs };
 }
-
-const independentEntry: TaskReachEntry = {
-  connection: "c-work-notes",
-  name: "Work notes",
-  actions: { kind: "reads" },
-  grant: "independent-grant-1",
-  by: "firstmate",
-  why: "The task's brief reads the notes.",
-  at: 1_000,
-};
 
 describe("the approved rule-reach plan's durable direct-run claim", () => {
   it("records the real first mate spawn from the scheduled wake in the task creation transaction", async () => {
@@ -328,21 +317,14 @@ describe("the approved rule-reach plan's durable direct-run claim", () => {
 });
 
 describe("the approved rule-reach plan's ownership records", () => {
-  it("keeps an independently given entry while ending only the matching rule generation", () => {
+  it("ends only the matching rule reservation", () => {
     const { tasks, runs } = ownershipFixture();
     const [first, second] = runs;
     if (!first || !second) throw new Error("Missing scheduled runs");
-    tasks.delivery.setTaskReach(first.taskId, [independentEntry], 1_000);
-    const owner = tasks.ruleReachOwners.reserve(
-      first.run,
-      first.taskId,
-      independentEntry.connection,
-    );
+    const owner = tasks.ruleReachOwners.reserve(first.run, first.taskId, "c-work-notes");
     expect(owner?.state).toBe("held");
     if (!owner) throw new Error("Missing rule reservation");
-    expect(tasks.delivery.taskReach(first.taskId)).toEqual([independentEntry]);
     for (const stale of [
-      { ...owner, generation: "stale-generation" },
       { ...owner, ruleId: "other-rule" },
       { ...owner, taskId: second.taskId },
       { ...owner, connection: "c-other" },
@@ -351,17 +333,10 @@ describe("the approved rule-reach plan's ownership records", () => {
       expect(tasks.ruleReachOwners.end(stale)).toBe(false);
     expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("held");
     expect(tasks.ruleReachOwners.end(owner)).toBe(true);
-    expect(tasks.delivery.taskReach(first.taskId)).toEqual([independentEntry]);
-    const next = tasks.ruleReachOwners.reserve(
-      second.run,
-      second.taskId,
-      independentEntry.connection,
-    );
+    const next = tasks.ruleReachOwners.reserve(second.run, second.taskId, "c-work-notes");
     expect(next?.state).toBe("held");
-    expect(next?.generation).not.toBe(owner.generation);
     expect(tasks.ruleReachOwners.end(owner)).toBe(false);
     expect(tasks.ruleReachOwners.get(second.run)?.state).toBe("held");
-    expect(tasks.delivery.taskReach(second.taskId)).toEqual([]);
   });
 
   it("consumes a blocked run even after the earlier holder closes", () => {
@@ -387,7 +362,7 @@ describe("the approved rule-reach plan's ownership records", () => {
     expect(tasks.ruleReachOwners.reserve(second.run, third.taskId, "c-work-notes")).toBeUndefined();
   });
 
-  it("retains the running generation when a one-time rule retires and its run history is removed", () => {
+  it("retains the running reservation when a one-time rule retires and its run history is removed", () => {
     const { db, tasks, source, origin } = fixture();
     const store = new ScheduleStore(db);
     file(tasks, "run-task", origin);

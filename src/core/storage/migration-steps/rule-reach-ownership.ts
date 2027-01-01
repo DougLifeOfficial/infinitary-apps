@@ -11,7 +11,6 @@ export const migration: Migration = `
     rule_id TEXT NOT NULL,
     task_id TEXT NOT NULL,
     connection TEXT NOT NULL,
-    generation TEXT NOT NULL UNIQUE,
     state TEXT NOT NULL CHECK (state IN ('held', 'blocked', 'ended'))
   );
   CREATE UNIQUE INDEX IF NOT EXISTS rule_reach_one_holder
