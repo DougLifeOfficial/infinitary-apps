@@ -226,6 +226,7 @@ export function liveValidationDrawing(
     ...drawing,
     section: {
       ...drawing.section,
+      // i18n-exempt: markup only; visible words come from catalog marks.
       card: `${drawing.section.card}<section data-review-personas><p>${saidMark(said("settingsProjectsPersonasTitle"), "strong")}</p><ul style="overflow-wrap:anywhere">${rows}</ul></section>`,
     },
   };

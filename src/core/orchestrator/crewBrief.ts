@@ -1302,6 +1302,7 @@ export class CrewBrief {
           !persona.when.changes || changes.some(fileNameMatcher(persona.when.changes));
         if (!matched)
           sections.push(
+            // i18n-exempt: this assignment is served to a reviewer.
             `Review persona: ${persona.id}\n\n${this.readAddedPersona(reviewId, persona.id).text}`,
           );
       }

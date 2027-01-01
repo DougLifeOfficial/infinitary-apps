@@ -26,6 +26,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
+import { PERSONA_ASK_FINDINGS } from "../../../tests/helpers/reviewPersonaFindings";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { initOverflowDir } from "../overflow";
@@ -975,33 +976,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           code: "findings",
           findings: [
             { ...RACY, text: "the flush is awaited after the read" },
-            {
-              id: "F2",
-              severity: "warning",
-              file: "src/meter.ts",
-              line: 40,
-              text: "the copy says Later",
-              action: "ask-user",
-              personas: ["Accessibility"],
-            },
-            {
-              id: "F3",
-              severity: "warning",
-              file: "src/meter.ts",
-              line: 41,
-              text: "the label hides its unit",
-              action: "ask-user",
-              personas: ["Interface"],
-            },
-            {
-              id: "F4",
-              severity: "warning",
-              file: "src/meter.ts",
-              line: 42,
-              text: "the copy omits its source",
-              action: "ask-user",
-              personas: ["Documentation"],
-            },
+            ...PERSONA_ASK_FINDINGS,
           ],
           risk: { level: "medium", why: "one production line moves." },
         },

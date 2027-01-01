@@ -12,6 +12,10 @@ import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
 import { fileSizeWords } from "../../src/shared/attachments";
+import {
+  recordReviewPersona,
+  recordReviewPersonaClear,
+} from "../../src/shared/i18n/messages.generated";
 import { liveValidationLine } from "../../src/shared/liveValidationSummary";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedDelivery } from "../helpers/taskDelivery";
@@ -209,9 +213,13 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     const frame = cardBody(page, title);
     const table = frame.locator("[data-live-validation]");
     await expect(table).toContainText(line);
-    await expect(frame.locator("[data-review-personas]")).toContainText(
-      `review/Runbooks · version ${head.slice(0, 7)} · checklist ${persona.hash.slice(0, 7)} · Clear`,
-    );
+    const personaWords = recordReviewPersona({
+      name: "review/Runbooks",
+      head: head.slice(0, 7),
+      revision: persona.hash.slice(0, 7),
+      state: recordReviewPersonaClear(),
+    });
+    await expect(frame.locator("[data-review-personas]")).toContainText(personaWords);
     await expect(table.getByRole("columnheader")).toHaveText(["Scenario", "Result", "Evidence"]);
     // INF-3887: a kept log is one line, its name and size, and its text never
     // rides the card; Enter on it opens the log reader over the card.
@@ -274,7 +282,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     const validation = record.locator('[data-record-section="validation"]');
     await expect(validation).toContainText(line);
     await expect(validation.locator('[data-review-persona="review/Runbooks"]')).toHaveText(
-      `review/Runbooks · version ${head.slice(0, 7)} · checklist ${persona.hash.slice(0, 7)} · Clear`,
+      personaWords,
     );
     await expect(validation.getByRole("columnheader")).toHaveText([
       "Scenario",
