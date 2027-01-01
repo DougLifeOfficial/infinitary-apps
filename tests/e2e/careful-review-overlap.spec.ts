@@ -27,6 +27,7 @@ import {
   COMMIT_BETWEEN,
   carefulReviewOverlap,
   LATER_READY,
+  NEWER_READY,
   OVERLAP_READY,
   OVERLAP_TITLE,
   WHILE_WAITING,
@@ -409,7 +410,7 @@ test("a commit landing after the report read its version and before the turn end
   expect(jev.asked).toHaveLength(0);
 
   // The newer commit's own report files exactly one review, at that commit.
-  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${LATER_READY.steer}`);
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${NEWER_READY.steer}`);
   await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
   jev.asked[0]?.release();
   const review = await boardRow(reviewOfBuilder(builder));

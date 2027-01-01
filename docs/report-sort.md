@@ -41,7 +41,8 @@ a commit landing after the report read its version and before the turn ends leav
 the captain sending the builder to the backlog while the start waits on its model choice files no review),
 `tests/e2e/careful-review-retry.spec.ts` (a ready report beside a review whose start was refused,
 which the first mate starts and no second review joins;
-a check-back report beside it leaves the crew status telling the first mate to start that review once the work stops, and starts none),
+a check-back report beside it leaves the crew status telling the first mate to start that review once the work stops, and starts none;
+with the builder's live proof unread as well, a ready report that carries an ask hands the first mate the ask in a wake naming neither the proof nor the refused review, and one handoff that starts the same review),
 `tests/e2e/careful-review-start.spec.ts` (a Careful builder's own stop on a ready report with an owed exact-effect review hands the first mate nothing,
 and after the captain's Start the next ready report hands that review over once with no review filed;
 the builder's ask reaches the first mate in its own wake, which carries none of that review's words;

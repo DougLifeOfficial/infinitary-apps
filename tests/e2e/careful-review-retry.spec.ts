@@ -1,13 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
+import { proofUnreadText } from "../../src/core/orchestrator/reportWakes";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
 import type { TaskView } from "../../src/shared/tasks";
+import { noSurfaceProof } from "../helpers/liveValidation";
 import { scratchDir } from "../helpers/scratchDirs";
+import { seedDelivery } from "../helpers/taskDelivery";
 import { seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
 import { launchApp, SHORT_TICK } from "./launch";
 import { resizeWindow } from "./layout";
@@ -15,9 +18,11 @@ import { MOCK_MODEL_ID, MOCK_PROVIDER_ID } from "./mockModels";
 import { SPAWN_PROMPT_MARKER, STEER_PROMPT_MARKER } from "./mockProvider";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
+import { latestServedTurn } from "./providerRequest";
 import { startedLine } from "./rails";
 import {
   carefulReviewRetry,
+  RETRY_ASK,
   RETRY_HELD,
   RETRY_READY,
   RETRY_TITLE,
@@ -47,7 +52,11 @@ function git(dir: string, ...args: string[]): string {
   return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
 }
 
-test("a ready report beside a refused review files no second one, and the first mate's start runs that same review", async () => {
+/**
+ * `withProof` seeds the builder's live proof unread beside the refused review; the check-back step
+ * belongs to the journey without it, since unread proof is the proof reader's row and never held.
+ */
+async function retryJourney(withProof: boolean): Promise<void> {
   test.setTimeout(240_000);
   const userDataDir = scratchDir("infinitary-careful-review-retry-");
   const { repoDir } = seedRepo(userDataDir);
@@ -129,6 +138,12 @@ test("a ready report beside a refused review files no second one, and the first 
     status: "queued",
     shape: { kind: "review", kind_source: "host:review" },
   });
+  // The builder's recorded live proof at this version waits for a reader beside the refused review.
+  if (withProof)
+    seedDelivery(tasks, builder.id, {
+      validationHead: head,
+      liveValidation: { ...noSurfaceProof(head), reviews: [] },
+    });
   tasks.starts.returnStart(SEEDED_REVIEW, { kind: "failed", reason: REFUSED_REASON });
   seedDb.close();
 
@@ -143,24 +158,36 @@ test("a ready report beside a refused review files no second one, and the first 
     const seededKey = (
       await page.evaluate((id) => window.infinitary.tasks.detail(id), SEEDED_REVIEW)
     ).key;
-    await input.click();
-    await input.fill(`${STEER_PROMPT_MARKER}${RETRY_TITLE}: ${RETRY_HELD.steer}`);
-    await input.press("Enter");
-    const heldWords = JSON.stringify(
-      carefulReviewStatus({ head }, { key: seededKey, reason: REFUSED_REASON, waitedMs: 0 }, true),
-    ).slice(1, -1);
-    await expect
-      .poll(
-        () =>
-          (launched.mockProvider?.requestBodies() ?? [])
-            .filter((body) => body.includes(FIRSTMATE_PERSONA))
-            .some((body) => body.includes(heldWords)),
-        { timeout: 90_000 },
-      )
-      .toBe(true);
-    expect(
-      (await page.evaluate((id) => window.infinitary.tasks.detail(id), SEEDED_REVIEW)).startedAt,
-    ).toBeFalsy();
+    if (!withProof) {
+      await input.click();
+      await input.fill(`${STEER_PROMPT_MARKER}${RETRY_TITLE}: ${RETRY_HELD.steer}`);
+      await input.press("Enter");
+      const heldWords = JSON.stringify(
+        carefulReviewStatus(
+          { head },
+          { key: seededKey, reason: REFUSED_REASON, waitedMs: 0 },
+          true,
+        ),
+      ).slice(1, -1);
+      await expect
+        .poll(
+          () =>
+            (launched.mockProvider?.requestBodies() ?? [])
+              .filter((body) => body.includes(FIRSTMATE_PERSONA))
+              .some((body) => body.includes(heldWords)),
+          { timeout: 90_000 },
+        )
+        .toBe(true);
+      // The check-back report sends no wake naming the review to start, so over a window longer than a
+      // first-mate turn the seeded review stays unstarted until the ready report.
+      for (let read = 0; read < 20; read += 1) {
+        expect(
+          (await page.evaluate((id) => window.infinitary.tasks.detail(id), SEEDED_REVIEW))
+            .startedAt,
+        ).toBeFalsy();
+        await page.waitForTimeout(150);
+      }
+    }
 
     await input.click();
     await input.fill(`${STEER_PROMPT_MARKER}${RETRY_TITLE}: ${RETRY_READY.steer}`);
@@ -180,8 +207,33 @@ test("a ready report beside a refused review files no second one, and the first 
       (task) => task.reviewOf === builder?.id,
     );
     expect(reviews.map((task) => task.id)).toEqual([SEEDED_REVIEW]);
+
+    if (withProof) {
+      // The builder's ask reaches the first mate in its own wake, which names neither the unread proof
+      // nor the refused review: the one handoff after the version read owns both.
+      const proofRun = noSurfaceProof(head).runs[0]?.id ?? "";
+      const proofLead = proofUnreadText({ run: proofRun, head });
+      const askWakes = (launched.mockProvider?.requestBodies() ?? [])
+        .filter((body) => body.includes(FIRSTMATE_PERSONA))
+        .map((body) => latestServedTurn(body))
+        .filter((turn) => turn && turn.toolResults.length === 0)
+        .flatMap((turn) => turn?.segments ?? [])
+        .map((segment) => segment.body)
+        .filter((wake) => wake.includes(RETRY_ASK));
+      expect(askWakes.length).toBeGreaterThan(0);
+      for (const wake of askWakes) {
+        expect(wake).not.toContain(proofLead.slice(0, proofLead.indexOf(",")));
+        expect(wake).not.toContain(seededKey);
+      }
+    }
   } finally {
     await launched.close();
     await github.close();
   }
-});
+}
+
+test("a ready report beside a refused review files no second one, and the first mate's start runs that same review", () =>
+  retryJourney(false));
+
+test("a ready report with an ask, beside a refused review and unread proof, hands the first mate one handoff and the ask names neither", () =>
+  retryJourney(true));

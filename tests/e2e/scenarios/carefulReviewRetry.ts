@@ -9,8 +9,9 @@ import {
 import { calledTool, sinceLastUser } from "../providerRequest";
 
 /**
- * A Careful builder that reports one ready version while a review of it
- * already stands filed with its start refused. The first mate's stand-in
+ * A Careful builder that reports one ready version, with an ask for the
+ * first mate, while a review of it already stands filed with its start
+ * refused and its recorded live proof waits for a reader. The first mate's stand-in
  * answers the wake that names that review by starting it, once, which is
  * what the wake tells it to do instead of filing another review.
  */
@@ -23,6 +24,9 @@ export const RETRY_READY = {
   steer: "Report the meter fix as ready",
   report: "The meter fix is committed and ready for its Careful review.",
 } as const;
+
+/** The ask the ready report carries beside the refused review and the unread proof. */
+export const RETRY_ASK = "Tell the meter owner the flush change lands today.";
 
 export const RETRY_HELD = {
   steer: "Report the meter fix with a check-back",
@@ -45,8 +49,7 @@ export const carefulReviewRetry: Scenario = () => {
 
 /** The review a wake names as refused, from the words that wake carries. */
 function startedKey({ latestUserTail, hasToolResults }: ScenarioRequest): string | undefined {
-  // The held wake says to start it once the builder's work stops; the stand-in waits for the ready one.
-  if (hasToolResults || latestUserTail.includes("once its work no longer runs")) return undefined;
+  if (hasToolResults) return undefined;
   return latestUserTail.match(/start ([A-Z][A-Z0-9]*-\d+)(?:,| when it can)/)?.[1];
 }
 
@@ -61,7 +64,9 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
       ? { text: RETRY_HELD.report }
       : report({ text: RETRY_HELD.report, check_back: CHECK_BACK });
   if (turn.user.includes(RETRY_READY.steer))
-    return done ? { text: RETRY_READY.report } : report({ text: RETRY_READY.report });
+    return done
+      ? { text: RETRY_READY.report }
+      : report({ text: RETRY_READY.report, needs_firstmate: RETRY_ASK });
   if (!calledTool(body, "report")) return report({ text: RETRY_BRIEF_REPORT });
   return done ? { text: RETRY_BRIEF_REPORT } : undefined;
 }

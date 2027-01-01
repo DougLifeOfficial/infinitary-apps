@@ -31,6 +31,11 @@ export const LATER_READY = {
   steer: "Report the same version as ready again",
   report: "The same meter fix is ready again for its Careful review.",
 } as const;
+/** The report of a commit made after the version the first report read, with no start waiting. */
+export const NEWER_READY = {
+  steer: "Report the newer commit as ready",
+  report: "The newer meter commit is ready for its Careful review.",
+} as const;
 /** A check-back reported while the first start still waits on its model choice. */
 export const WHILE_WAITING = {
   steer: "Report the same version with a check-back",
@@ -101,6 +106,8 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
     return done
       ? { text: ASKED_READY.report }
       : report({ text: ASKED_READY.report, needs_firstmate: ASKED_READY.ask });
+  if (turn.user.includes(NEWER_READY.steer))
+    return done ? { text: NEWER_READY.report } : report({ text: NEWER_READY.report });
   if (turn.user.includes(LATER_READY.steer))
     return done ? { text: LATER_READY.report } : report({ text: LATER_READY.report });
   if (turn.user.includes(WHILE_WAITING.steer))
