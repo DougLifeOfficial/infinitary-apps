@@ -33,6 +33,12 @@ export const SECOND_READY = {
   report: "The upload is asked again at the same commit.",
 } as const;
 
+export const HELD_READY = {
+  steer: "Report the meter fix with a check-back",
+  report: "The upload is asked at the same commit; the meter suite still runs.",
+} as const;
+const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
+
 export const carefulReviewStart: Scenario = () => (request) => {
   if (!request.wantsStream || request.isFirstmate) return undefined;
   return crewmateMove(request);
@@ -50,6 +56,10 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
           needs_firstmate: START_ASK,
           stop: { ...START_STOP },
         });
+  if (turn.user.includes(HELD_READY.steer))
+    return done
+      ? { text: HELD_READY.report }
+      : report({ text: HELD_READY.report, check_back: CHECK_BACK });
   if (turn.user.includes(SECOND_READY.steer))
     return done
       ? { text: SECOND_READY.report }

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
+import { carefulUnreviewedText } from "../../src/core/orchestrator/reportWakes";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { KnowledgeStore } from "../../src/core/storage/knowledgeStore";
@@ -23,12 +24,15 @@ import { REFUSAL_WAKE } from "./scenarios/carefulReviewChoice";
 import {
   ASK_NOW,
   ASKED_READY,
+  COMMIT_BETWEEN,
   carefulReviewOverlap,
   LATER_READY,
   OVERLAP_READY,
   OVERLAP_TITLE,
   WHILE_WAITING,
 } from "./scenarios/carefulReviewOverlap";
+import { boardEntry, boardMenu, boardTile, pressInBoard } from "./taskBoard";
+import { focusOn, pressKey, pressWindowKey } from "./windowKeys";
 
 /**
  * The app's start of a Careful review and the first mate's own ask for the
@@ -362,8 +366,11 @@ test("a ready report at a newer commit that also asks the first mate: the ask's 
     .toBe(true);
 
   // The ask's wake says nothing of the app starting a review; the older start's answer files nothing.
-  for (const wake of firstmateWakes().filter((wake) => wake.includes(ASKED_READY.ask)))
-    expect(wake).not.toContain("the host is starting its review");
+  const claim = (at: string) => carefulUnreviewedText({ head: at });
+  for (const wake of firstmateWakes().filter((wake) => wake.includes(ASKED_READY.ask))) {
+    expect(wake).not.toContain(claim(head));
+    expect(wake).not.toContain(claim(newer));
+  }
   jev.asked[0]?.release();
   expect(reviewBriefAt(head)).toBe(false);
   await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
@@ -373,4 +380,66 @@ test("a ready report at a newer commit that also asks the first mate: the ask's 
   await expect.poll(() => reviewBriefAt(newer), { timeout: 30_000 }).toBe(true);
   expect(reviewBriefAt(head)).toBe(false);
   await exactlyOneReviewHolds(builder);
+});
+
+test("a commit landing after the report read its version and before the turn ends: no review is filed for the older version, and the newer commit's own report files the one review", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+  const branch =
+    (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id)).repo?.branch ??
+    "";
+
+  // The report call has read the version; the builder's closing line is still being written.
+  const closing = () =>
+    (launched.mockProvider?.requestBodies() ?? []).filter(
+      (body) => !body.includes(FIRSTMATE_PERSONA) && body.includes(COMMIT_BETWEEN.steer),
+    ).length;
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${COMMIT_BETWEEN.steer}`);
+  await expect.poll(closing, { timeout: 30_000 }).toBe(2);
+  const newer = commitOnBranch(branch, "fix: keep the empty state");
+
+  // The turn ends on the older report: the first mate is told of it, and the start has run by then.
+  await expect
+    .poll(() => firstmateWakes().some((wake) => wake.includes(COMMIT_BETWEEN.report)), {
+      timeout: 60_000,
+    })
+    .toBe(true);
+  // The start read the branch at the turn's end, found it past the reported version and asked nothing.
+  await noReviewHolds(builder);
+  expect(jev.asked).toHaveLength(0);
+
+  // The newer commit's own report files exactly one review, at that commit.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${LATER_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+  jev.asked[0]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => reviewBriefAt(newer), { timeout: 30_000 }).toBe(true);
+  expect(reviewBriefAt(head)).toBe(false);
+  await exactlyOneReviewHolds(builder);
+});
+
+test("the captain stops the builder while the start waits on the model choice: the answer comes and files no review", async () => {
+  const { page } = launched;
+  const { builder } = await builderWithCommit();
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+
+  // The captain sends the builder back to the backlog from the board while the choice is out.
+  await pressWindowKey(launched.app, "b", ["meta"]);
+  await expect(boardEntry(page)).toBeVisible();
+  await focusOn(boardTile(page, builder.key));
+  await pressKey(boardTile(page, builder.key), "Space");
+  await pressInBoard(boardMenu(page, builder.key).entry("unqueue"));
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id)).backlogSince,
+      { timeout: 30_000 },
+    )
+    .toBeDefined();
+
+  // The model's answer comes after the stop and files nothing.
+  jev.asked[0]?.release();
+  await noReviewHolds(builder);
 });

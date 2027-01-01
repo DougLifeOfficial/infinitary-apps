@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
 import { carefulUnreviewedText } from "../../src/core/orchestrator/reportWakes";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
@@ -21,6 +22,7 @@ import { expandDock, nowFrame, nowRowGroup, openGroup, restOnRow, startedLine } 
 import {
   carefulReviewStart,
   FIRST_READY,
+  HELD_READY,
   SECOND_READY,
   START_ASK,
   START_TITLE,
@@ -195,6 +197,24 @@ test("a stopped ready report hands the first mate no review, and after the capta
     await expect.poll(handoffs, { timeout: 90_000 }).toBe(1);
     await page.waitForTimeout(3_000);
     expect(handoffs()).toBe(1);
+    expect(await reviews()).toHaveLength(0);
+
+    // A check-back report while the effect's review is owed: the first mate's crew status says the app starts
+    // none for an exact effect, and still no review is filed.
+    await say(`${STEER_PROMPT_MARKER}${START_TITLE}: ${HELD_READY.steer}`);
+    // The check-back report sends no wake, so the held wording rides the crew status the first mate reads.
+    const heldWords = JSON.stringify(
+      carefulReviewStatus({ head, effects: [internalUpload(head).id] }, undefined, true),
+    ).slice(1, -1);
+    await expect
+      .poll(
+        () =>
+          (launched.mockProvider?.requestBodies() ?? [])
+            .filter((body) => body.includes(FIRSTMATE_PERSONA))
+            .some((body) => body.includes(heldWords)),
+        { timeout: 90_000 },
+      )
+      .toBe(true);
     expect(await reviews()).toHaveLength(0);
 
     // The relayed ask's own wakes carry the builder's ask and none of the review the handoff owns.

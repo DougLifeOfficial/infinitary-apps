@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
+import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { seedTask } from "../../src/core/tasks/seedTask";
@@ -14,7 +16,12 @@ import { SPAWN_PROMPT_MARKER, STEER_PROMPT_MARKER } from "./mockProvider";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
 import { startedLine } from "./rails";
-import { carefulReviewRetry, RETRY_READY, RETRY_TITLE } from "./scenarios/carefulReviewRetry";
+import {
+  carefulReviewRetry,
+  RETRY_HELD,
+  RETRY_READY,
+  RETRY_TITLE,
+} from "./scenarios/carefulReviewRetry";
 
 /**
  * A Careful builder's ready report, while a review of its work already
@@ -70,6 +77,7 @@ test("a ready report beside a refused review files no second one, and the first 
   // 1. The builder starts and commits; the app is closed with it so.
   let launched = await open();
   let builder: TaskView | undefined;
+  let head = "";
   try {
     const { page } = launched;
     await resizeWindow(launched.app, page, { width: 1280, height: 900 });
@@ -95,7 +103,7 @@ test("a ready report beside a refused review files no second one, and the first 
       .repo?.branch;
     if (!branch) throw new Error("The started builder has no branch.");
     const tip = git(repoDir, "rev-parse", `refs/heads/${branch}`);
-    const head = git(
+    head = git(
       repoDir,
       "commit-tree",
       `${tip}^{tree}`,
@@ -130,6 +138,30 @@ test("a ready report beside a refused review files no second one, and the first 
     const { page } = launched;
     await resizeWindow(launched.app, page, { width: 1280, height: 900 });
     const input = promptInput(page);
+    // A check-back report first: the first mate's crew status says to start the refused review
+    // once the builder's work stops, and nothing starts it yet.
+    const seededKey = (
+      await page.evaluate((id) => window.infinitary.tasks.detail(id), SEEDED_REVIEW)
+    ).key;
+    await input.click();
+    await input.fill(`${STEER_PROMPT_MARKER}${RETRY_TITLE}: ${RETRY_HELD.steer}`);
+    await input.press("Enter");
+    const heldWords = JSON.stringify(
+      carefulReviewStatus({ head }, { key: seededKey, reason: REFUSED_REASON, waitedMs: 0 }, true),
+    ).slice(1, -1);
+    await expect
+      .poll(
+        () =>
+          (launched.mockProvider?.requestBodies() ?? [])
+            .filter((body) => body.includes(FIRSTMATE_PERSONA))
+            .some((body) => body.includes(heldWords)),
+        { timeout: 90_000 },
+      )
+      .toBe(true);
+    expect(
+      (await page.evaluate((id) => window.infinitary.tasks.detail(id), SEEDED_REVIEW)).startedAt,
+    ).toBeFalsy();
+
     await input.click();
     await input.fill(`${STEER_PROMPT_MARKER}${RETRY_TITLE}: ${RETRY_READY.steer}`);
     await input.press("Enter");

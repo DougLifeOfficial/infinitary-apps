@@ -36,12 +36,16 @@ and the one note and one wake a wait on a directed model leaves),
 `tests/e2e/careful-review-overlap.spec.ts` (the app's start and the first mate's ask for the same review,
 each order, with one review left; the ask is refused only when the app wins, and an app start that loses is silent;
 a later ready report or a check-back reported while the start waits on its model choice ends that start, and the next plain report files the one review;
-a newer commit reported with an ask while the start waits leaves the ask's wake with no start claim and files the one review at the newer commit),
+a newer commit reported with an ask while the start waits leaves the ask's wake with no start claim and files the one review at the newer commit;
+a commit landing after the report read its version and before the turn ends leaves that start asking nothing and filing nothing, and the newer commit's own report files the one review;
+the captain sending the builder to the backlog while the start waits on its model choice files no review),
 `tests/e2e/careful-review-retry.spec.ts` (a ready report beside a review whose start was refused,
-which the first mate starts and no second review joins),
+which the first mate starts and no second review joins;
+a check-back report beside it leaves the crew status telling the first mate to start that review once the work stops, and starts none),
 `tests/e2e/careful-review-start.spec.ts` (a Careful builder's own stop on a ready report with an owed exact-effect review hands the first mate nothing,
 and after the captain's Start the next ready report hands that review over once with no review filed;
-the builder's ask reaches the first mate in its own wake, which carries none of that review's words),
+the builder's ask reaches the first mate in its own wake, which carries none of that review's words;
+a check-back report beside the owed effect leaves the crew status saying the app starts none for an exact effect),
 `tests/e2e/idle-ladder.spec.ts`,
 `tests/e2e/relayed-decision.spec.ts`,
 `tests/e2e/sequences.spec.ts`,

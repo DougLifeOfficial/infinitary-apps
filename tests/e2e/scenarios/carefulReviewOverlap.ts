@@ -42,6 +42,16 @@ export const ASKED_READY = {
   report: "The newer meter commit is ready for its Careful review.",
   ask: "Tell the meter owner the flush change lands today.",
 } as const;
+/**
+ * A ready report whose closing line the model takes its time over, so the
+ * journey can commit on the builder's branch after the report call read
+ * the version and before the turn ends.
+ */
+export const COMMIT_BETWEEN = {
+  steer: "Report the version and keep thinking over the closing line",
+  report: "The meter fix is ready; one last line to write.",
+  closingMs: 8_000,
+} as const;
 const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
 export const OVERLAP_ASK_WORDS = "the first mate filed this review on its own ask";
 
@@ -83,6 +93,10 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   if (!body.includes(BUILDER_MARKER)) return undefined;
   const turn = sinceLastUser(body);
   const done = turn.results.length > 0;
+  if (turn.user.includes(COMMIT_BETWEEN.steer))
+    return done
+      ? { text: COMMIT_BETWEEN.report, afterMs: COMMIT_BETWEEN.closingMs }
+      : report({ text: COMMIT_BETWEEN.report });
   if (turn.user.includes(ASKED_READY.steer))
     return done
       ? { text: ASKED_READY.report }

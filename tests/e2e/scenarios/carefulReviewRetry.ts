@@ -24,6 +24,12 @@ export const RETRY_READY = {
   report: "The meter fix is committed and ready for its Careful review.",
 } as const;
 
+export const RETRY_HELD = {
+  steer: "Report the meter fix with a check-back",
+  report: "The meter fix is committed; the meter suite still runs.",
+} as const;
+const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
+
 export const carefulReviewRetry: Scenario = () => {
   let started = false;
   return (request) => {
@@ -39,7 +45,8 @@ export const carefulReviewRetry: Scenario = () => {
 
 /** The review a wake names as refused, from the words that wake carries. */
 function startedKey({ latestUserTail, hasToolResults }: ScenarioRequest): string | undefined {
-  if (hasToolResults) return undefined;
+  // The held wake says to start it once the builder's work stops; the stand-in waits for the ready one.
+  if (hasToolResults || latestUserTail.includes("once its work no longer runs")) return undefined;
   return latestUserTail.match(/start ([A-Z][A-Z0-9]*-\d+)(?:,| when it can)/)?.[1];
 }
 
@@ -49,6 +56,10 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   if (!body.includes(BUILDER_MARKER)) return undefined;
   const turn = sinceLastUser(body);
   const done = turn.results.length > 0;
+  if (turn.user.includes(RETRY_HELD.steer))
+    return done
+      ? { text: RETRY_HELD.report }
+      : report({ text: RETRY_HELD.report, check_back: CHECK_BACK });
   if (turn.user.includes(RETRY_READY.steer))
     return done ? { text: RETRY_READY.report } : report({ text: RETRY_READY.report });
   if (!calledTool(body, "report")) return report({ text: RETRY_BRIEF_REPORT });
