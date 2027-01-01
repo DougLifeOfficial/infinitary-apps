@@ -46,6 +46,10 @@ test("the Wrapped door adds no language finding to the smallest window in Decemb
       .poll(() => document.querySelector('[data-topbar] [data-wrapped-door="label"]')?.textContent)
       .toBe(label);
     const door = document.querySelector('[data-topbar] [data-wrapped-door="label"]') as Element;
+    const words = door.querySelector(":scope > span") as HTMLElement;
+    // The sweep passes over what it cannot see, so an empty reading counts only for a label on screen.
+    await expect.element(words).toBeVisible();
+    expect(words.checkVisibility({ opacityProperty: true, visibilityProperty: true })).toBe(true);
     expect(await reading.read("wrapped door", door)).toEqual([]);
   }
   expect(bridge.unanswered).toEqual([]);
