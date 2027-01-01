@@ -96,6 +96,7 @@ import {
   repositoryName,
   restartInRepository,
 } from "./repositoryMove";
+import { RuleReachOwners } from "./ruleReachOwners";
 import { StayHolder } from "./stayHolder";
 import { TaskArchive } from "./taskArchive";
 import { TaskCapture } from "./taskCapture";
@@ -353,6 +354,7 @@ export class TaskService {
   /** Asks and the question, decision and operation kinds filed from them (taskCapture.ts). */
   readonly capture: TaskCapture;
   readonly directRunClaims: DirectRunClaims;
+  readonly ruleReachOwners: RuleReachOwners;
   /** The queue and the start of work (taskStarts.ts). */
   readonly starts: TaskStarts;
   /** Where work runs: moves between computers, placement and the workspace (taskPlacement.ts). */
@@ -392,6 +394,7 @@ export class TaskService {
     this.moves = { writer: this.writer, graph: this.graph, repos: options.repos };
     this.capture = new TaskCapture(this.writer, this);
     this.directRunClaims = new DirectRunClaims(this.writer, this);
+    this.ruleReachOwners = new RuleReachOwners(this.writer, this);
     this.placement = new TaskPlacement(this.writer);
     this.stays = new StayHolder(this.placement);
     this.placement.stayChanged = (id) => this.stays.settle(id);

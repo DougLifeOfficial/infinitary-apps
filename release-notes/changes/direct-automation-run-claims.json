@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "direct-automation-run-claims",
-      "reason": "Records internal direct-run claims without changing connection access or adding a control."
+      "reason": "Records internal run claims and rule ownership without changing connection access or adding a control."
     }
   ]
 }

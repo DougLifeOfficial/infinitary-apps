@@ -36,6 +36,8 @@ One writer each: `TaskService` over the task tables (`docs/task-record.md`).
 `task_permissions`,
 `task_markers`,
 `direct_run_claims`,
+`rule_reach_owners`,
+`rule_reach_retirements`,
 `changes`,
 `change_versions` and `captain_asks`,
 the immutable specifications and typed shape records described in the task-record manual,
@@ -43,6 +45,7 @@ and every change commits with the timeline event that explains it.
 Every write goes through one `TaskWriter` ([`../src/core/tasks/taskWriter.ts`](../src/core/tasks/taskWriter.ts)), whose outermost transaction moves the board's seq and tells listeners after the commit; the timeline's fold of old events is [`../src/core/tasks/timelineCompaction.ts`](../src/core/tasks/timelineCompaction.ts).
 Beside its own record writes, the service reaches seven parts over that writer, each in its own file: `tasks.graph` (links, waits and derived reads, `taskGraph.ts`, with the link writes behind it in `taskLinkWrites.ts`), `tasks.capture` (asks, cards and origins, `taskCapture.ts`), `tasks.starts` (dispatch, start attempts and the backlog, `taskStarts.ts`), `tasks.placement` (where work runs, its gate and moves, `taskPlacement.ts`), `tasks.delivery` (change evidence, required actions and write asks, `taskDeliveries.ts`, with the after-merge steps behind it in `afterMergeSteps.ts`), `tasks.turns` (reports, steers and idle, `taskTurns.ts`) and `tasks.archive` (conversations, recorded references, import and purge, `taskArchive.ts`).
 `tasks.directRunClaims` records the directly spawned task consumed by a run (`directRunClaims.ts`).
+`tasks.ruleReachOwners` records rule-owned reservations and retirements without granting access (`ruleReachOwners.ts`).
 Two more parts sit behind the service's own methods of the same names: `close`, `dropWithChildren` and `dropEffects` in [`../src/core/tasks/recordCloses.ts`](../src/core/tasks/recordCloses.ts), and a crewmate's `noteProgress`, `fileFollowup`, `crewFilingOrigin` and `markOpened` in [`../src/core/tasks/crewFilings.ts`](../src/core/tasks/crewFilings.ts); `taskCardClicksSince` reads the captain's task card clicks in [`../src/core/tasks/taskCardClicks.ts`](../src/core/tasks/taskCardClicks.ts).
 `TaskStore` ([`../src/core/storage/taskRecords.ts`](../src/core/storage/taskRecords.ts)) sits beneath it and saves a record through [`../src/core/storage/taskRecordWrites.ts`](../src/core/storage/taskRecordWrites.ts);
 `TaskStore.listReady` is the ready query.
