@@ -278,6 +278,9 @@ function textOf(result: CallToolResult): string {
   return text || (result.structuredContent ? JSON.stringify(result.structuredContent) : "");
 }
 
+// i18n-exempt: words served to the crew, which stay English
+const RAN_LEAD = "Before Google asked, this action already ran ";
+
 /**
  * What already happened before Google asked, for the crew: each change by
  * its service and tool, with the id Google gave what it made, so the crew
@@ -290,7 +293,26 @@ function ranWords(changes: readonly KeptCall[]): string {
       : `${call.label} ${call.tool}`,
   );
   // i18n-exempt: words served to the crew, which stay English
-  return `Before Google asked, this action already ran ${named.join(", ")}, which no answer undoes.`;
+  return `${RAN_LEAD}${named.join(", ")}, which no answer undoes.`;
+}
+
+// i18n-exempt: words served to the first mate, which stay English
+const LEFT_OUT = "[Left out from here: what Google ran before asking, which can hold a key.]";
+
+/**
+ * `text` cut where its first receipt (`ranWords`) starts, with a line saying
+ * so, when `key` matches anything after that start; as it is otherwise. Its
+ * lead alone shows where a quoted receipt starts, and nothing shows where it
+ * ends, as the id Google gave a made file can hold any words, the receipt's
+ * own closing ones included: so the rest goes whole, and words that quote
+ * the lead before a sample of the key's shape are cut the same way. A saved
+ * receipt keeps the lead of the version that wrote it, which a change to
+ * `RAN_LEAD` leaves unfound.
+ */
+export function beforeReceipt(text: string, key: RegExp): string {
+  const at = text.indexOf(RAN_LEAD);
+  if (at < 0 || text.slice(at).search(key) < 0) return text;
+  return `${text.slice(0, at)}${LEFT_OUT}`;
 }
 
 /**

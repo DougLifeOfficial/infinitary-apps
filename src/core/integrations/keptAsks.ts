@@ -63,9 +63,18 @@ export type AskedCall = {
   now: () => number;
 };
 
-/** A kept ask's id, as the crewmate and its card name it. */
+/**
+ * A kept ask's id, as the crewmate and its card name it. Its `ia` start
+ * is what marks an integration's ask after the task's list let it go
+ * (`isIntegrationAskId`); every other ask's id starts `wa`.
+ */
 export function newAskId(): string {
   return `ia${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+}
+
+/** Whether a kept ask's id is an integration's (`newAskId`), with or without its ask still kept. */
+export function isIntegrationAskId(id: string): boolean {
+  return id.startsWith("ia");
 }
 
 /** What a panel's Always allow would let run later, as its card offers it (`IntegrationAsk.always`). */
@@ -220,7 +229,8 @@ export function keepConfirm(
  * The place asked again about a call the captain answered: the same call
  * is kept as a new ask with the new question, on a new card. It answers why
  * the answered ask ran nothing, for that ask's outcome, and the new ask
- * once it is kept.
+ * once it is kept. `redact` replaces the keys in the receipt it carries
+ * (`IntegrationsService.redactKept`).
  */
 export function confirmAgain(
   asks: IntegrationAskStore | undefined,
@@ -228,6 +238,7 @@ export function confirmAgain(
   answered: IntegrationAsk,
   confirm: IntegrationConfirm,
   now: number,
+  redact: (text: string) => string,
 ): { why: string; confirming?: string } {
   const {
     scope: _scope,
@@ -238,8 +249,10 @@ export function confirmAgain(
     outcome: _outcome,
     ...asked
   } = answered;
-  // A question asked again on a retry that reused the earlier changes still names them.
-  const ran = confirm.ran ?? answered.confirm?.ran;
+  // A question asked again on a retry that reused the earlier changes still names them,
+  // redacted again: a question kept before receipts were redacted holds the place's words.
+  const earlier = confirm.ran ?? answered.confirm?.ran;
+  const ran = earlier && redact(earlier);
   // A place's question again about a call the app never asked about is still one.
   const unasked = answered.confirm?.unasked;
   const again: IntegrationAsk = {
@@ -261,12 +274,35 @@ export function confirmAgain(
 /**
  * An outcome of a question the place asked partway through an action
  * (`IntegrationConfirm.ran`): a refusal or an unknown outcome also names what
- * already ran, so a question that never runs still tells the crew.
+ * already ran, so a question that never runs still tells the crew. The
+ * receipt is redacted as it joins (`redact`, `IntegrationsService.redactKept`),
+ * since a question kept before receipts were redacted holds the place's
+ * words as they came.
  */
-export function withRan(ask: WriteAsk, outcome: WriteAskOutcome): WriteAskOutcome {
+export function withRan(
+  ask: WriteAsk,
+  outcome: WriteAskOutcome,
+  redact: (text: string) => string,
+): WriteAskOutcome {
   const ran = ask.kind === "integration" ? ask.confirm?.ran : undefined;
   if (!ran || (outcome.kind !== "refused" && outcome.kind !== "unknown")) return outcome;
-  return { ...outcome, why: `${outcome.why.replace(/\.?$/, ".")} ${ran}` };
+  return { ...outcome, why: `${outcome.why.replace(/\.?$/, ".")} ${redact(ran)}` };
+}
+
+/**
+ * An integration ask's refusal or unknown outcome kept before a stop, told
+ * again at start. One an earlier version recorded can hold a receipt as the
+ * place wrote it, from the ask's own question or from the place's next one
+ * (`confirmAgain`), so its words are redacted again whatever the ask holds.
+ */
+export function keptWithRan(
+  ask: WriteAsk,
+  outcome: WriteAskOutcome,
+  redact: (text: string) => string,
+): WriteAskOutcome {
+  if (ask.kind !== "integration" || (outcome.kind !== "refused" && outcome.kind !== "unknown"))
+    return outcome;
+  return { ...outcome, why: redact(outcome.why) };
 }
 
 /**

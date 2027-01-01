@@ -128,6 +128,15 @@ export type IntegrationActionSpec = {
   warns?: (input: unknown) => IntegrationAsk["warns"];
 };
 
+/** `text` through each kind's redactor `how`, or its `redact` when it has none. */
+export function redactedBy(
+  bindings: readonly IntegrationBinding[],
+  how: "redact" | "redactKept" | "redactQuote",
+  text: string,
+): string {
+  return bindings.reduce((out, one) => (one[how] ?? one.redact)?.(out) ?? out, text);
+}
+
 /**
  * The input names an action's schema requires at its top level, for the
  * integrations list beside each action's rule: a caller that never opened
@@ -507,6 +516,21 @@ export type IntegrationBinding = {
    * never reaches the kind's code at all.
    */
   redact?: (text: string) => string;
+  /**
+   * `redact` for words an earlier run kept, such as a place's receipt or an
+   * outcome told again: a key the kind no longer holds in memory, renewed
+   * since or from before a restart, is replaced too, known by its shape,
+   * anywhere in them. Never used on an answer, where text of that shape may
+   * be anyone's words.
+   */
+  redactKept?: (text: string) => string;
+  /**
+   * `redact` for a quote an earlier run kept with no saved row to read it
+   * from again, which can hold anyone's words beside a receipt: the quote
+   * is cut where the first of the kind's own receipts that holds a key's
+   * shape starts, as no words show where a quoted receipt ends.
+   */
+  redactQuote?: (text: string) => string;
   /**
    * Its answers and event summaries carry words anyone can write, such as
    * a message or an invitation: the label they reach every agent under,

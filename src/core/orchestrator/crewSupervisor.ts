@@ -62,7 +62,6 @@ import { hoursEndOf } from "./hoursEndHost";
 import { type HeartbeatWaits, IdleLadder } from "./idleLadder";
 import { InPlaceWork } from "./inPlaceWork";
 import { TaskIntake } from "./intake";
-import { IntegrationAsks } from "./integrationAsks";
 import { boundJob, crewJob } from "./jobWakes";
 import { mergeHold, standingAuthorization } from "./mergeAuthorization";
 import { MergeDirections } from "./mergeDirections";
@@ -88,6 +87,7 @@ import { ReviewReads } from "./reviewReads";
 import { Reviews } from "./reviews";
 import { ownMergeThread, reworkHold } from "./reworkHold";
 import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
+import { type IntegrationAsks, integrationAsksAtStart } from "./savedReceipts";
 import { endReadsCutOff } from "./secondReads";
 import { SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
@@ -824,7 +824,7 @@ export class CrewSupervisor {
       eventRefusal: (event) => this.holdRules.eventRefusal(event),
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
     });
-    this.integrationAsks = new IntegrationAsks(options, {
+    this.integrationAsks = integrationAsksAtStart(options, {
       cards: this.cards,
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),

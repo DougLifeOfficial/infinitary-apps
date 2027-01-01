@@ -18,6 +18,14 @@ Each listener has its own savepoint, so a failed listener rolls back its ancilla
 The diagnostic contains no message or exception text.
 Reads, delivery attempts and redelivery do not notify these listeners; the coalesced `onChange` notification remains the invalidation signal.
 
+`InboxStore.onReturned` observes rows a delivery handed out that wait on their lane again.
+They come back through `release`, `reparkUndelivered` and `reassign`, and through the releases of `inbox.holds` after a provider failure, a cut or a reset.
+It runs at once, after the rows are back and before anything can serve them again, with each listener in its own savepoint as above.
+A listener may rewrite such a row (`revise`), never run an external effect.
+
+`InboxStore.tellFactsAs` sets how a row's typed facts read where a reader tells its words outside its own delivery, as the first mate's excerpt of a waiting message does (`waitingGuidance`).
+It writes nothing, so a row a turn holds keeps what that turn was handed; the reader asks `toldAs` for the facts it tells.
+
 ## The honest retry
 
 Captain-approved 2026-09-26 (the idle crew recovery specification, Q1: backoff forever).
