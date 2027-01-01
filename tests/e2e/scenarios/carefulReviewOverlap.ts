@@ -26,6 +26,17 @@ export const OVERLAP_READY = {
   steer: "Report the meter fix as ready",
   report: "The meter fix is committed and ready for its Careful review.",
 } as const;
+/** A newer ready version reported while the first start still waits on its model choice. */
+export const LATER_READY = {
+  steer: "Report one more commit as ready",
+  report: "One more meter commit is in and ready for its Careful review.",
+} as const;
+/** A check-back reported while the first start still waits on its model choice. */
+export const WHILE_WAITING = {
+  steer: "Report one more commit with a check-back",
+  report: "One more meter commit is in; the meter suite still runs.",
+} as const;
+const CHECK_BACK = { minutes: 30, waiting_for: "the meter suite" };
 export const OVERLAP_ASK_WORDS = "the first mate filed this review on its own ask";
 
 export const carefulReviewOverlap: Scenario = () => {
@@ -66,6 +77,12 @@ function crewmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
   if (!body.includes(BUILDER_MARKER)) return undefined;
   const turn = sinceLastUser(body);
   const done = turn.results.length > 0;
+  if (turn.user.includes(LATER_READY.steer))
+    return done ? { text: LATER_READY.report } : report({ text: LATER_READY.report });
+  if (turn.user.includes(WHILE_WAITING.steer))
+    return done
+      ? { text: WHILE_WAITING.report }
+      : report({ text: WHILE_WAITING.report, check_back: CHECK_BACK });
   if (turn.user.includes(OVERLAP_READY.steer))
     return done ? { text: OVERLAP_READY.report } : report({ text: OVERLAP_READY.report });
   if (!calledTool(body, "report")) return report({ text: OVERLAP_BRIEF_REPORT });

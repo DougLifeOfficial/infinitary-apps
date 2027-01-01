@@ -23,8 +23,10 @@ import { REFUSAL_WAKE } from "./scenarios/carefulReviewChoice";
 import {
   ASK_NOW,
   carefulReviewOverlap,
+  LATER_READY,
   OVERLAP_READY,
   OVERLAP_TITLE,
+  WHILE_WAITING,
 } from "./scenarios/carefulReviewOverlap";
 
 /**
@@ -257,4 +259,75 @@ test("the app's start files the review first while the first mate's ask still wa
     .toContain(review.key);
   await exactlyOneReviewHolds(builder);
   expect((await boardRows(reviewOfBuilder(builder)))[0]?.id).toBe(review.id);
+});
+
+/** Reads the builder's reviews over a window far longer than the app takes to file one, and fails at the first. */
+async function noReviewHolds(builder: TaskView): Promise<void> {
+  for (let read = 0; read < 20; read += 1) {
+    expect(await boardRows(reviewOfBuilder(builder))).toHaveLength(0);
+    await launched.page.waitForTimeout(150);
+  }
+}
+
+function reviewBriefAt(head: string): boolean {
+  return (launched.mockProvider?.requestBodies() ?? []).some(
+    (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${head}`),
+  );
+}
+
+test("a later ready report ends the start still waiting on the model choice: the old answer files nothing and the later one files the one review, at the same commit", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+
+  // The same version is reported again while the first start's model choice is still out.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${LATER_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
+
+  // The older start's answer comes first and files nothing, for it was ended by the later report.
+  jev.asked[0]?.release();
+  await noReviewHolds(builder);
+
+  // The later start's answer files the one review, at the same commit.
+  jev.asked[1]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => reviewBriefAt(head), { timeout: 30_000 }).toBe(true);
+  await exactlyOneReviewHolds(builder);
+});
+
+test("a check-back reported while the start still waits on the model choice ends it: no review files, and the next ready report files one", async () => {
+  const { page } = launched;
+  const { builder, head } = await builderWithCommit();
+
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${OVERLAP_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(1);
+
+  // The builder reports a check-back at the same version: its work still runs, so the waiting start is ended.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${WHILE_WAITING.steer}`);
+  await expect
+    .poll(
+      async () => {
+        const events = (await page.evaluate((id) => window.infinitary.tasks.detail(id), builder.id))
+          .events;
+        return events.some((event) => event.text?.includes(WHILE_WAITING.report));
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+
+  jev.asked[0]?.release();
+  await noReviewHolds(builder);
+  expect(reviewBriefAt(head)).toBe(false);
+
+  // The next plain ready report files exactly one review.
+  await say(`${STEER_PROMPT_MARKER}${OVERLAP_TITLE}: ${LATER_READY.steer}`);
+  await expect.poll(() => jev.asked.length, { timeout: 30_000 }).toBe(2);
+  jev.asked[1]?.release();
+  const review = await boardRow(reviewOfBuilder(builder));
+  await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => reviewBriefAt(head), { timeout: 30_000 }).toBe(true);
+  await exactlyOneReviewHolds(builder);
 });
