@@ -811,9 +811,16 @@ The host never infers a stop from a wait on the captain and keeps no round count
    The `host:*` kind_source makes the review delivery machinery: it never counts in the children-open close gate, its parent is fixed, and every builder close in any direction retires a live review with it (superseded, silent) as the builder's record closes, beside the builder's own folder cleanup, so a reviewer never outlives its builder.
 4. **The verdict is the typed review record** (INF-1875).
    The reviewer reports it on `report.validation` with kind `review` at the head and evidence revision its turn was assigned (`validationReviewSchema`): `code` clear, findings or blocked; `findings`, one typed entry each - id, severity (error / warning / info), file and line, one sentence of text, and an action: auto-fix, ask-user or no-op (`reviewFindingSchema`); and `risk` low, medium or high with one sentence why.
-   When personas are assigned, the typed record names each persona's coverage state, reviewed head and pinned text revision, and each finding names the personas that found it; the host refuses missing or mismatched coverage by name and refuses a clear verdict when a persona was not reached.
+   When personas are assigned,
+   the typed record names each persona's coverage state,
+   reviewed head and pinned text revision,
+   and each finding names the personas that found it;
+   the host refuses missing or mismatched coverage by name and refuses a clear verdict when a persona was not reached.
    Reports of the same defect at the same file and line use the same id, so the host merges them with every persona name and the strongest severity and action.
-   A later round rechecks personas with open findings, touched paths or changed checklist text, and carries the others at their earlier covered versions; an incomplete change range refuses the assignment.
+   A later round rechecks personas with open findings,
+   touched paths or changed checklist text,
+   and carries the others at their earlier covered versions;
+   an incomplete change range refuses the assignment.
    The task record and merge card show each persona's coverage version and checklist revision; the public description does not carry persona names.
    The host reads nothing off the report's words: the code judgment is the verdict (`REVIEW_VERDICT_OF_CODE` - clear is a pass), the record refuses one that contradicts itself (clear code beside a finding that blocks, or code findings none of which block; `recordValidation`), and info findings ride a clear review because info never blocks (`findingsBlock` - blocking is an error or warning severity, or an ask-user action at any severity).
    A report with no typed review record, or one naming another head than the assigned commit, records nothing - a reviewer's acknowledgment ("standing by") is not a verdict, and the review stays open, so it still fails toward the human.
