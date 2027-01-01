@@ -247,6 +247,8 @@ function notesService(
     keysReady?: ConstructorParameters<typeof IntegrationsService>[0]["keysReady"];
     /** The place's own wait before a request leaves: it reads the caller's last word after it. */
     waits?: () => void;
+    /** Read as a run begins, after the service's earlier checks and before its last look at Use on. */
+    begins?: () => void;
   } = {},
 ) {
   const actions = [
@@ -300,6 +302,10 @@ function notesService(
     },
     ...(extra.prepare ? { prepare: extra.prepare } : {}),
     asksItself: { name: "Notes", effects: ["sends"] },
+    get fence() {
+      extra.begins?.();
+      return undefined;
+    },
   };
   const kept = new Map<string, IntegrationAsk>();
   const allowed = new Map<string, IntegrationAllowance[]>();
@@ -571,8 +577,9 @@ describe("a call Use on refuses, on the audit stream", () => {
     await closeCollectors();
   });
 
-  it("records one refusal, started once and never called, when the limit is saved at a direct call's final check", async () => {
+  it("records one refusal, started once and never called, when the limit is saved after the service's earlier checks, at a direct call's final check", async () => {
     let limit = () => {};
+    let armed = false;
     const place = counted();
     const org = await collector();
     const telemetry = await telemetryOn(
@@ -581,15 +588,17 @@ describe("a call Use on refuses, on the audit stream", () => {
     );
     const { service } = notesService(route(telemetry), acme, {
       ...place.hooks,
-      // Read for the yes after the first two checks and before the place is called.
       crew: {
         mode: () => {
-          limit();
+          armed = true;
           return "full";
         },
         review: async () => {
           throw new Error("no write reaches the reviewer");
         },
+      },
+      begins: () => {
+        if (armed) limit();
       },
     });
     limit = () => service.configure("mcp-notes", { useOn: ["garden"] });

@@ -1,6 +1,7 @@
 import type { IntegrationApprovalChoice } from "@shared/integrations";
 import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow } from "./connectionNames";
+import { gateOf, type RefusalGate } from "./refusalGate";
 import type { IntegrationCallAudit } from "./serviceTypes";
 
 export type CallApproval = IntegrationCallAudit["approval"];
@@ -27,7 +28,7 @@ export function callAudit(
     // A refused call was let by nothing, whatever yes it reached the refusal under.
     approval: refusal ? "none" : approval,
     outcome,
-    // A Use on refusal names its gate, never the arguments: they are unchecked, or went unused.
+    // A refusal names its gate, never the arguments: they are unchecked, or went unused.
     ...(refusal ? { refusal } : {}),
     input: refusal ? undefined : input,
   };
@@ -40,6 +41,19 @@ export function callOutcome(answer: IntegrationAnswer, unknown: true | undefined
   return answer.refused ? "refused" : "ran";
 }
 
+/**
+ * How a call ended when a gate read after the provider's question may have stopped it:
+ * a question the gate cancelled before any work ran is a refusal, one that follows work the provider already reported ran.
+ */
+export function stoppedOutcome(
+  answer: IntegrationAnswer,
+  stopped: IntegrationAnswer | undefined,
+  unknown: true | undefined,
+): CallOutcome {
+  if (!stopped) return callOutcome(answer, unknown);
+  return answer.confirm?.ran ? "ran" : "refused";
+}
+
 /** The captain's pick on an ask's card as the yes that let its call run. */
 export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
   return choice === "always"
@@ -50,15 +64,12 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
 }
 
 /**
- * Use on's refusal of a call, which goes on the stream as refused with its
- * reason (docs/audit-stream.md). It records the connection's known action and
- * no input. An action the connection does not have matches nothing here, so
- * this records no event for it. `answer` is what a check before the place
- * found; only one that Use on itself still refuses is recorded, so a refusal
- * the task's reach gives alone stays off.
+ * A refusal the gates gave a call (docs/audit-stream.md): it goes on the stream
+ * as refused with the gate that returned it, for the connection's known action
+ * and with no input. An answer no gate returned, or an action the connection
+ * does not have, records no event here.
  */
-export function recordUseOn(
-  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
+export function recordRefusal(
   audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
   names: { rowName(row: IntegrationRow): string },
 ): (
@@ -68,55 +79,43 @@ export function recordUseOn(
   answer: IntegrationAnswer | undefined,
 ) => IntegrationAnswer | undefined {
   return (caller, row, action, answer) => {
+    const gate = gateOf(answer);
     const spec = row.connection.actions.find((entry) => entry.name === action);
-    if (answer && spec && useOn.refused(caller, row)) {
+    if (gate && spec) {
       const at = { row, view: { name: names.rowName(row) }, spec };
-      audit?.(caller, callAudit(caller, at, undefined, "none", "refused", "use-on"));
+      audit?.(caller, callAudit(caller, at, undefined, "none", "refused", gate));
     }
     return answer;
   };
 }
 
-/**
- * The caller a binding reads while it waits on its own, told whether a wait
- * found Use on's limit: that call's record then names Use on, with no input.
- */
-export function noticingUseOn(
-  caller: IntegrationCaller,
-  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
-  row: IntegrationRow,
-): {
-  caller: IntegrationCaller;
-  /** The refusal a call's record names: the one it was given, else Use on's where a wait found it. */
-  refusal: (given: "use-on" | undefined) => "use-on" | undefined;
-} {
-  let found = false;
-  if (caller.kind !== "task" || !caller.holds) return { caller, refusal: (given) => given };
-  const holds = caller.holds;
+/** The first gate a binding's own waits found the call stopped by, read through the caller's `holds`. */
+export function waitedGate() {
+  let gate: RefusalGate | undefined;
   return {
-    caller: {
-      ...caller,
-      holds: () => {
-        const why = holds();
-        if (why !== undefined && useOn.refused(caller, row)) found = true;
-        return why;
-      },
+    noticed: (answer: IntegrationAnswer) => {
+      gate ??= gateOf(answer);
     },
-    refusal: (given) => given ?? (found ? "use-on" : undefined),
+    /** What a finished call's record names: only a refusal is blamed on a gate its wait found. */
+    refusal: (
+      outcome: CallOutcome,
+      given?: RefusalGate,
+      stopped?: IntegrationAnswer,
+    ): RefusalGate | undefined =>
+      outcome === "refused" ? (gateOf(stopped) ?? given ?? gate) : undefined,
   };
 }
 
 /**
- * The recorder of one call's steps: a call refused with no yes, after a wait, by a limit Use on gained meanwhile
- * is recorded as Use on's refusal with no input, whichever later check found it.
+ * The recorder of one call's steps: a call refused with no yes is recorded with
+ * the gate that returned its answer, and no input.
  */
 export function callAuditor(
   audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
-  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
   caller: IntegrationCaller,
   input: unknown,
 ) {
-  return <T>(
+  return <T extends IntegrationAnswer>(
     answer: T,
     at: CallAt,
     approval: CallApproval,
@@ -124,10 +123,7 @@ export function callAuditor(
     refusal?: IntegrationCallAudit["refusal"],
   ): T => {
     const gate =
-      refusal ??
-      (approval === "none" && outcome === "refused" && useOn.refused(caller, at.row)
-        ? "use-on"
-        : undefined);
+      refusal ?? (approval === "none" && outcome === "refused" ? gateOf(answer) : undefined);
     audit?.(caller, callAudit(caller, at, input, approval, outcome, gate));
     return answer;
   };

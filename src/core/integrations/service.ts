@@ -69,9 +69,10 @@ import {
   callAudit,
   callAuditor,
   callOutcome,
-  noticingUseOn,
-  recordUseOn,
+  recordRefusal,
+  stoppedOutcome,
   takenApproval,
+  waitedGate,
 } from "./callAudit";
 import { CallConsent } from "./callConsent";
 import { IntegrationConnectionNames, type IntegrationRow as Row } from "./connectionNames";
@@ -119,6 +120,7 @@ import {
   READER_REFUSED_KINDS,
   READER_WORDS,
 } from "./readerReach";
+import { gateOf, type RefusalGate } from "./refusalGate";
 import { actionView, rosterLineOf, rowFacts } from "./rowFacts";
 import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
@@ -473,7 +475,7 @@ export class IntegrationsService {
     const checked = await this.checked(caller, name, action, input);
     if (!("spec" in checked)) return checked;
     const { row, view, spec, parsed, standing: rests } = checked;
-    const audit = callAuditor(this.options.audit, this.useOn, caller, parsed);
+    const audit = callAuditor(this.options.audit, caller, parsed);
     const kind = this.consent.isReader(caller) ? "reader" : caller.kind;
     const stopped =
       reasonRefusal(row, view.name, spec.name, kind, reason) ??
@@ -529,16 +531,22 @@ export class IntegrationsService {
       return audit(ended ?? asks(named.words), checked, "none", ended ? "refused" : "asked");
     }
     const at = placed ?? { row, view, spec };
-    const noticed = noticingUseOn(this.reach.guarded(caller, rests, parsed), this.useOn, at.row);
+    const waits = waitedGate();
     const {
       answer: ended,
       unknown,
       refusal,
-    } = await this.run(at.row, at.view.name, at.spec.name, parsed, noticed.caller);
+    } = await this.run(
+      at.row,
+      at.view.name,
+      at.spec.name,
+      parsed,
+      this.reach.guarded(caller, rests, parsed, waits.noticed),
+    );
     const { heldBack, ...answer } = ended;
     const gone = answer.confirm ? this.reach.stands(caller, rests, parsed) : undefined;
-    const seen = gone ? { ...answer, confirm: undefined } : answer;
-    audit(answer, at, yes ?? "job", callOutcome(seen, unknown), noticed.refusal(refusal));
+    const outcome = stoppedOutcome(answer, gone, unknown);
+    audit(answer, at, yes ?? "job", outcome, waits.refusal(outcome, refusal, gone));
     if (placed && caller.kind === "task")
       this.options.jobs?.note(caller.taskId, placedLine(placed, answer, unknown));
     if (heldBack && caller.kind === "task")
@@ -651,7 +659,7 @@ export class IntegrationsService {
     | IntegrationAnswer
   > {
     // A preview (ask-ahead) is no call, so its refusal stays off the stream.
-    const seen = recordUseOn(this.useOn, previewed ? undefined : this.options.audit, this.names);
+    const seen = recordRefusal(previewed ? undefined : this.options.audit, this.names);
     const rows = caller.kind === "panel" ? this.rowsForPanels() : this.rows();
     let row =
       caller.kind === "panel"
@@ -867,7 +875,7 @@ export class IntegrationsService {
           : { kind: "task", taskId };
     const was = askStanding(ask);
     // A kept ask-ahead row runs nothing, so a click on it is no call and stays off the stream.
-    const seen = recordUseOn(this.useOn, ask.ahead ? undefined : this.options.audit, this.names);
+    const seen = recordRefusal(ask.ahead ? undefined : this.options.audit, this.names);
     const early =
       seen(
         caller,
@@ -951,25 +959,22 @@ export class IntegrationsService {
         : undefined;
     // An Always choice is kept as it leaves for the place, whatever the call then answers (INF-9048).
     if (picked !== undefined && this.keeps.keep(row.ref, ask, picked)) this.changed();
-    const noticed = noticingUseOn(
-      this.reach.guarded(
-        row.binding.hearsClicks && caller.kind !== "panel" ? { ...caller, clicked: true } : caller,
-        was,
-        parsed.data,
-      ),
-      this.useOn,
-      row,
-    );
+    const waits = waitedGate();
     const { answer, unknown, refusal } = await this.run(
       row,
       view.name,
       spec.name,
       parsed.data,
-      noticed.caller,
+      this.reach.guarded(
+        row.binding.hearsClicks && caller.kind !== "panel" ? { ...caller, clicked: true } : caller,
+        was,
+        parsed.data,
+        waits.noticed,
+      ),
       confirmed,
     );
     const lost = answer.confirm ? this.reach.stands(caller, was, parsed.data) : undefined;
-    const outcome = callOutcome(lost ? { ...answer, confirm: undefined } : answer, unknown);
+    const outcome = stoppedOutcome(answer, lost, unknown);
     this.options.audit?.(
       caller,
       callAudit(
@@ -978,7 +983,7 @@ export class IntegrationsService {
         parsed.data,
         takenApproval(choice),
         outcome,
-        noticed.refusal(refusal),
+        waits.refusal(outcome, refusal, lost),
       ),
     );
     if (answer.confirm) {
@@ -1034,7 +1039,7 @@ export class IntegrationsService {
     input: unknown,
     caller: IntegrationCaller,
     confirmed?: IntegrationConfirmed,
-  ): Promise<{ answer: IntegrationAnswer; unknown?: true; refusal?: "use-on" | undefined }> {
+  ): Promise<{ answer: IntegrationAnswer; unknown?: true; refusal?: RefusalGate }> {
     const redact = (text: string) => this.redact(text);
     // An unsafe data reader's answer is marked whole, its binding's refusals
     // and errors too, since a server's own words can carry a stranger's; and
@@ -1068,7 +1073,7 @@ export class IntegrationsService {
         return { answer: { text: m.integrationsMcpEditChanged(), refused: "refused" } };
       // Read again here, the one door to the place, whatever let the call this far.
       const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
-      if (outside) return { answer: outside, refusal: this.useOn.refused(caller, row) && "use-on" };
+      if (outside) return { answer: outside, refusal: gateOf(outside) };
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
