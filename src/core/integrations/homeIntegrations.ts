@@ -42,7 +42,7 @@ import { type OfferingPanels, panelOffersIntegration } from "./providers/panelOf
 import { standInIntegration } from "./providers/standIn";
 import type { IntegrationKeys } from "./secrets";
 import { IntegrationsService } from "./service";
-import type { CrewModeReach, IntegrationCallAudit } from "./serviceTypes";
+import type { CrewModeReach, IntegrationCallAudit, IntegrationReachAudit } from "./serviceTypes";
 import { IntegrationSettingsStore } from "./store";
 
 /**
@@ -93,7 +93,8 @@ export function startHomeIntegrations(options: {
   tasks: Pick<
     TaskService,
     "delivery" | "get" | "byKey" | "graph" | "capture" | "listLive" | "note"
-  >;
+  > &
+    Partial<Pick<TaskService, "onReachEnded">>;
   /** The decision models, built after the integrations and read only once a call would ask (INF-7339 piece 6). */
   decisions: () => InsideJobModels;
   /** A panel holds words from outside no longer than their kind does. */
@@ -119,7 +120,7 @@ export function startHomeIntegrations(options: {
   /** The computer port, read late because it starts after the integrations. */
   port: () => ComputerPort;
   /** The home's sender of the organization's audit events (`OrgTelemetry.audit`, docs/audit-stream.md). */
-  audit?: (owner: string, call: IntegrationCallAudit) => void;
+  audit?: (owner: string, call: IntegrationCallAudit | IntegrationReachAudit) => void;
   /** The crew's mode and the action gate's reviewer, which the one consent check reads. */
   crewMode?: CrewModeReach;
 }): HomeIntegrations {
@@ -302,6 +303,28 @@ export function startHomeIntegrations(options: {
     },
     // Use on reads a task's project (docs/integrations.md, "Use on").
     projectOf: (taskId) => tasks.get(taskId)?.projectId ?? null,
+    // The connections given to each task live on its record (docs/integrations.md, "Only tasks given it").
+    reach: {
+      entries: (taskId) => tasks.delivery.taskReach(taskId),
+      holders: () =>
+        tasks
+          .listLive()
+          .flatMap((record) => (record.delivery?.taskReach?.length ? [record.id] : [])),
+      set: (taskId, entries) => tasks.delivery.setTaskReach(taskId, entries, now()),
+      // The card comes down and the asker hears once, as for a replaced connection.
+      revoke: (taskId, connection, keep) => {
+        options.crew().integrationAsks.withdrawReached(taskId, connection, keep);
+        tasks.delivery.revokeIntegrationYeses(taskId, connection, keep);
+      },
+      revokeAll: (connection) => {
+        for (const record of tasks.listLive()) {
+          options.crew().integrationAsks.withdrawReached(record.id, connection, () => false);
+          tasks.delivery.revokeIntegrationYeses(record.id, connection, () => false);
+        }
+      },
+      note: (taskId, text) => tasks.note(taskId, text, { news: false, feed: true, actor: "host" }),
+      audit: (taskId, event) => options.audit?.(taskId, { name: "integration.reach", ...event }),
+    },
     // An unsafe data reader's calls follow its own rule (docs/agents-reach.md).
     readers: {
       is: (taskId) => tasks.get(taskId)?.shape?.unsafe_data_reader === true,
@@ -336,6 +359,7 @@ export function startHomeIntegrations(options: {
     connectionsChanged: () => connectionsChanged?.(),
   });
   integrationsChanged = () => integrations.changed();
+  tasks.onReachEnded?.((taskId, entries, reason) => integrations.reach.closed(taskId, entries));
   githubGateway.handKeptWritesTo(
     keptWriteHand(integrations, (taskId) =>
       options

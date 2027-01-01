@@ -39,7 +39,7 @@ export type AheadChecked =
   | { refused: IntegrationAnswer }
   /** A yes already covers it: Always allowed, a place kept, or this task's. */
   | { covered: string }
-  | { call: Omit<AskedCall, "reason"> };
+  | { call: Omit<AskedCall, "reason">; still?: () => IntegrationAnswer | undefined };
 
 /** Why the captain's click on a row asked ahead kept no yes. */
 export const AHEAD_WORDS = {
@@ -129,6 +129,12 @@ export async function askAhead(
     last = at;
     request ??= at;
     const ask: IntegrationAsk = { ...asked, at, ahead: { signature: call.signature, request } };
+    // The last read before the row is kept: nothing waits between it and the keeping.
+    const lost = checked.still?.();
+    if (lost) {
+      answered.push({ ...line, state: "refused", why: lost.text });
+      continue;
+    }
     try {
       asks.keep(taskId, ask);
       asks.present?.(taskId, ask);

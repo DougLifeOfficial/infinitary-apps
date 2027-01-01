@@ -30,6 +30,7 @@ import {
   type StepReceipt,
 } from "@shared/requiredActions";
 import { stepWayBackSaid } from "@shared/stepWaits";
+import type { TaskReachEntry } from "@shared/taskReach";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import {
@@ -846,6 +847,59 @@ export class TaskDeliveries {
       );
     })();
     return taken;
+  }
+
+  /** The connections given to the task while it is open; a closed or unknown task has none. */
+  taskReach(id: string): readonly TaskReachEntry[] {
+    const record = this.writer.store.get(id);
+    if (!record || TaskService.isClosed(record)) return [];
+    return record.delivery?.taskReach ?? [];
+  }
+
+  /**
+   * Replace an open task's given connections whole (docs/integrations.md,
+   * "Only tasks given it"); an empty list takes them all back. A closed task
+   * keeps none.
+   */
+  setTaskReach(id: string, entries: readonly TaskReachEntry[], at: number): void {
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      if (TaskService.isClosed(record)) {
+        // i18n-exempt: the gate's caller reads this refusal in its tool answer, which stays English
+        throw new TaskGraphRefusal(`Refused: ${keyOrId(record)} is closed.`);
+      }
+      this.writer.patch(id, {
+        delivery: this.writer.mergeDelivery(record, {
+          taskReach: entries.length > 0 ? [...entries] : undefined,
+        }),
+        updatedAt: at,
+      });
+    })();
+  }
+
+  /**
+   * End an open task's kept yeses for one connection's actions `keep` does
+   * not name (`TaskReachGate`). Its waiting asks end through the approval
+   * lifecycle (`IntegrationAsks.withdrawReached`), which also takes the card
+   * down and tells the asker.
+   */
+  revokeIntegrationYeses(id: string, connection: string, keep: (action: string) => boolean): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (!record || TaskService.isClosed(record)) return;
+      const held = record.delivery?.integrationAllowances ?? [];
+      const integrationAllowances = held.filter(
+        (one) => one.connection !== connection || keep(one.action),
+      );
+      if (integrationAllowances.length === held.length) return;
+      this.writer.patch(id, {
+        delivery: this.writer.mergeDelivery(record, {
+          integrationAllowances:
+            integrationAllowances.length > 0 ? integrationAllowances : undefined,
+        }),
+        updatedAt: this.writer.now(),
+      });
+    })();
   }
 
   /** The task's allowances while it is open; a closed or unknown task has none. */

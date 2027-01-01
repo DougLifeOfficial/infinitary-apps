@@ -222,6 +222,14 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a part's xcodebuild still running a minute after its tests ended is ended and kept as hung-*.txt; the part fails naming it, retries nothing, and its failed job is requested again",
     ),
   },
+  "src/shared/taskReach.ts": {
+    TASK_REACH_MAX_ENTRIES: physical(
+      "bounds one task's saved record and its page; a further connection is refused naming the limit, and the first mate withdraws one it no longer needs first",
+    ),
+    TASK_REACH_MAX_NAMED: physical(
+      "bounds one request and one saved entry; a longer list is refused whole, and all or reads covers every action",
+    ),
+  },
   "src/shared/accountUseOn.ts": {
     USE_ON_MAX: physical(
       "bounds one saved account row and its request; a longer list is refused whole, and All projects covers every project",

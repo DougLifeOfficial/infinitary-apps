@@ -8,6 +8,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { IntegrationOutcomeUnknown, PlaceError } from "../../binding";
+import { leavingNow, sendingAs } from "../../sendingContext";
 import type { GoogleKeptCalls, KeptCall } from "./keptCalls";
 
 /**
@@ -158,6 +159,8 @@ export type GoogleRun = {
    * or sent something and its answer is no longer held.
    */
   lost?: Record<string, unknown>;
+  /** The caller's last word before a request leaves (`IntegrationCaller.holds`): why it must not be sent, if so. */
+  holds?: () => string | undefined;
 };
 
 /** Why a change is not called a second time (`GoogleRun.lost`). */
@@ -406,7 +409,6 @@ export function googleMcp(options: GoogleMcpOptions): {
   let connecting: Promise<Client> | undefined;
   let current: Client | undefined;
   let listed: Promise<ReadonlySet<string>> | undefined;
-
   const send: typeof fetch = async (input, init) => {
     const body = typeof init?.body === "string" ? init.body : undefined;
     const call = body !== undefined && TOOL_CALL.test(body);
@@ -437,9 +439,14 @@ export function googleMcp(options: GoogleMcpOptions): {
       }
     };
     const token = await before(options.key);
+    const held = call ? leavingNow() : undefined;
+    if (held) throw new GoogleStopped(held, false);
     let response = await attempt(token);
     if (response.status === 401) {
       const again = await before(() => options.renewed(token));
+      // The retry is a new request: read the reach again after the renewal waited.
+      const retry = again !== undefined && call ? leavingNow() : undefined;
+      if (retry) throw new GoogleStopped(retry, false);
       if (again !== undefined) response = await attempt(again);
       if (response.status === 401) {
         options.heard(options.service, { kind: "agent" });
@@ -611,32 +618,44 @@ export function googleMcp(options: GoogleMcpOptions): {
         // Nothing was called yet, so nothing changed.
         return failed(error, false);
       }
+      // After the link, which can take a while: a task whose reach ended meanwhile sends nothing.
+      const stopped = run.holds?.();
+      if (stopped) throw new Error(stopped);
       if (answering) delete run.answer;
       let result: unknown;
+      let stoppedAtLastRead: string | undefined;
       try {
-        result = await client.callTool(
-          {
-            name: tool,
-            arguments: args,
-            ...(answering
-              ? {
-                  inputResponses: {
-                    [answering.state.key]: {
-                      action: "accept",
-                      content: { [answering.state.property]: answering.answer.choice },
-                    },
-                  },
-                  ...(answering.state.requestState !== undefined
-                    ? { requestState: answering.state.requestState }
-                    : {}),
-                }
-              : {}),
-          } as never,
-          { allowInputRequired: true } as never,
+        const sent = await sendingAs(
+          () => run.holds?.(),
+          () =>
+            client.callTool(
+              {
+                name: tool,
+                arguments: args,
+                ...(answering
+                  ? {
+                      inputResponses: {
+                        [answering.state.key]: {
+                          action: "accept",
+                          content: { [answering.state.property]: answering.answer.choice },
+                        },
+                      },
+                      ...(answering.state.requestState !== undefined
+                        ? { requestState: answering.state.requestState }
+                        : {}),
+                    }
+                  : {}),
+              } as never,
+              { allowInputRequired: true } as never,
+            ),
         );
+        if ("refused" in sent) stoppedAtLastRead = sent.refused;
+        else result = sent.value;
       } catch (error) {
         return failed(error, change);
       }
+      // Stopped at the last read: nothing left, so no outcome is unknown.
+      if (stoppedAtLastRead !== undefined) throw new Error(stoppedAtLastRead);
       if (isInputRequiredResult(result))
         throw new GoogleAsksToConfirm(
           confirmOf(options.service, tool, args, change, result as never, options.label, run),

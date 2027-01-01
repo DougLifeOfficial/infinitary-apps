@@ -45,6 +45,7 @@ import { InboxDeleteRow, InboxSection } from "./IntegrationInbox";
 import { IntegrationKeys } from "./IntegrationKeys";
 import { IntegrationRow, type IntegrationRowPlace } from "./IntegrationRow";
 import { IntegrationNoticeAside, ReturnPaste } from "./IntegrationSignInAsides";
+import { IntegrationUseOnPicker } from "./IntegrationUseOnPicker";
 import { splitIntegrations } from "./integrationSplit";
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
@@ -851,17 +852,10 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
           }
         />
         {useOnOpen === integration.id && integration.takesUseOn && (
-          <UseOnPanel
-            account={integration.name}
-            useOn={integration.useOn}
-            offer={{
-              projects: choicesForUseOn(useOnProjects, integration.useOn),
-              // The write's own refusal rejects, so the picker stays open with its words.
-              onSave: (projects) =>
-                window.infinitary.integrations
-                  .configure(integration.id, { useOn: projects })
-                  .then(setView),
-            }}
+          <IntegrationUseOnPicker
+            integration={integration}
+            projects={choicesForUseOn(useOnProjects, integration.useOn)}
+            onSaved={setView}
             onClose={() => setUseOnOpen(null)}
           />
         )}

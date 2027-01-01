@@ -203,6 +203,8 @@ Ein Crewmitglied, das in einem nicht ausgewählten Projekt arbeitet, sieht diese
 Die eigenen Anfragen deines Ersten Offiziers und Automatisierungen ohne Projekt erreichen nur Verbindungen mit **Alle Projekte**, deshalb braucht eine Automatisierung auf einer eingeschränkten Verbindung eines ihrer Projekte.
 Die Seite jedes Projekts unter Einstellungen → **Projekte** listet die eingeschränkten Verbindungen, die seine Arbeit erreichen darf.
 GitHub, GitLab, GitHub Enterprise und Bitbucket dienen immer allen Projekten, und ein Panel behält, was du auf seiner eigenen Karte erlaubt hast.
+Setze unter der Auswahl das Häkchen bei **Nur für Aufgaben, denen sie gegeben wird**; dann erreicht eine Aufgabe diese Verbindung nur, wenn dein Erster Offizier sie ihr anhand der Aufgabenbeschreibung gibt, mit dem Grund im Zeitverlauf der Aufgabe.
+Die Seite der Aufgabe listet, was sie bekommen hat, jeweils mit einem Knopf **Entfernen**, und der Zugriff endet, wenn du ihn entfernst oder die Aufgabe abgeschlossen wird.
 
 ### Auf einem Computer, den deine Organisation verwaltet {#on-a-computer-your-organization-manages}
 

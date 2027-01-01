@@ -1,6 +1,7 @@
 import type { CallToolResult, Client } from "@modelcontextprotocol/client";
 import { X_CONSOLE_PAGE, X_CONTENT, X_DATA_KEPT_DAYS } from "@shared/x";
 import type { IntegrationAnswer } from "../../binding";
+import { sendingAs } from "../../sendingContext";
 import { toolAnswer } from "./mcpActions";
 import { creditsDepleted, handleOf, X_WHO_TOOL } from "./x";
 
@@ -19,8 +20,12 @@ export const X_KEPT = { days: X_DATA_KEPT_DAYS, what: X_CONTENT } as const;
  * An answer that names none gives undefined; the row still works.
  */
 export async function xAccountOf(client: Client): Promise<string | undefined> {
-  const result = (await client
-    .callTool({ name: X_WHO_TOOL, arguments: {} })
+  // The app's own read, with no task behind it: it is its own caller, which no reach limits.
+  const result = (await sendingAs(
+    () => undefined,
+    () => client.callTool({ name: X_WHO_TOOL, arguments: {} }),
+  )
+    .then((sent) => ("value" in sent ? sent.value : undefined))
     .catch(() => undefined)) as CallToolResult | undefined;
   if (!result || result.isError) return undefined;
   return handleOf(toolAnswer(result).text, result.structuredContent);

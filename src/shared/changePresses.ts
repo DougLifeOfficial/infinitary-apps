@@ -244,6 +244,7 @@ export const NOT_YET_MOVED: ReadonlySet<ViewInvokeChannel> = new Set<ViewInvokeC
   "inf:forges:commit-identity",
   "inf:forges:sign-out",
   "inf:integrations:configure",
+  "inf:integrations:reach",
   "inf:integrations:rule",
   "inf:integrations:group-rule",
   "inf:integrations:forget-place",

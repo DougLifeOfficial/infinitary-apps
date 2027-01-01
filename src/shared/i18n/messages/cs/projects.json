@@ -104,6 +104,7 @@
   "projectsMoveTitleOwn": "Přesunout {repositories} do samostatného projektu?",
   "projectsPickerAll": "Všechny projekty",
   "projectsPickerCancel": "Zrušit",
+  "projectsPickerChoose": "Nejdřív vyberte, kde se má používat",
   "projectsPickerClear": "Zrušit výběr",
   "projectsPickerCount": {
     "plural": "count",

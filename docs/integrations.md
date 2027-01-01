@@ -98,6 +98,99 @@ When a second connection of one service is added ("Several accounts"), the tab o
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
 The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
 
+## Only tasks given it
+
+A connection that takes Use on can also be marked "Only tasks given it" (INAF-6's approved plan,
+part 2),
+a tick under Use on's picker in Settings -> Integrations (`tasksGiven` in `inf:integrations:configure`'s patch,
+`integration-settings` for the first mate).
+A marked connection is reached by a task only through an entry on the task's record; the first mate's own chat, a panel and a rule's look keep what Use on gives them.
+The mark is kept in `use-on.json` by Use on's own writer under the reserved key `~<connection id>`,
+so `useOn.ts` and its rule are as they were:
+an older build ignores the key,
+so the limit to given tasks drops while Use on stays,
+and a build that finds `use-on.json` unreadable treats every mark as `unread`,
+so only a panel reaches the connection until the picker is saved again.
+
+An entry (`TaskReachGate`,
+`src/core/integrations/taskReach.ts`) is the connection's reference with its actions:
+all,
+reads,
+or named actions each bound by its signature as a kept yes is (`actionSignature`,
+`src/core/yeses/integrationYeses.ts`).
+It sits in the task record's delivery (`taskReach`, `src/core/tasks/taskDeliveries.ts`), so no migration is needed, and the task's page lists the connections given with their actions.
+The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, with its reason, which goes on the task's timeline only, never on the audit stream;
+the host sets who gave it.
+The captain takes one back with Remove beside it on the task's page, a keyboard button that sends the same channel's `captain` value, so the timeline and the audit event name the captain.
+The tick sits inside the picker before Save and Cancel, so Escape and the keyboard order cover it (`IntegrationUseOnPicker.tsx`).
+Save sends only what the person changed, read against the row as it was when the picker opened (`taskLimitDraft.ts`).
+It also sends that row as it was, with the connection's reference (`opened`), and the home compares it with what it holds, in `TaskReachGate.assertOpened`, before it writes:
+any difference, a replaced connection included, refuses the save, and a picker-only change writes only Use on's file, never the settings file.
+A Use on or a limit the app could not read is shown as unread, never as All projects, and is written only once the person chooses it.
+When both settings are sent they go into the file in one write (`TaskReachGate.saveTogether`), so a save cut short leaves both as they were.
+A home that cannot keep the mark does not offer the tick (`takesTasksGiven` on its view).
+An entry for a connection Use on leaves the task's project out is refused, and so is one for a connection that is not marked.
+A child, a follow-up, a program's part and a review child start with none, since a new row carries no delivery.
+A plan part may declare `connections` (a connection, its actions as all, reads or names, and why).
+When the first mate starts the plan, the host gives them with `by: plan`, only to that part,
+and only where the captain's own non-declining choice on the plan card is kept (`choiceOrigin`);
+otherwise, or where the home has no way to give, each is named in the start's answer as not given and the part starts without it.
+Whether a choice means "build" is the first mate's judgment, as for every plan; the host holds only that the captain chose.
+When the plan card goes up the app records, beside each declared connection, its reference and each action the declaration covered by signature (`approved`; the planner's own is dropped).
+The start gives the connection only while its reference and covered actions still equal that record.
+One replaced under the same name, widened or changed since, or a declaration with no record, is refused and named to the first mate.
+
+The door checks entries after Use on and before any rule on every door Use on checks:
+a call,
+a show,
+a kept ask the captain clicks,
+the ask-ahead rows,
+the place,
+a reader's integrations,
+a key hand-over and an inside job's screening.
+A crewmate's list and show name only the actions it is given.
+A refusal names the connection, raises no card and starts no server, so a working copy's own MCP files never mount one either.
+
+Entries end when the task closes,
+the connection is removed,
+replaced or no longer marked,
+Use on no longer lists the task's project,
+or a named action changed or was turned Off (which narrows the entry to the actions still holding).
+Ending, narrowing, or giving back a different set revokes explicitly: the task's kept yeses for the actions no longer covered go,
+and each ask still waiting for one ends through the approval lifecycle (`IntegrationAsks.withdrawReached`): its card comes down or is drawn without it, and its asker hears once.
+Each entry carries a grant, an id kept while the entry only changes and new once it ended.
+A call, an ask and an allowance record the grant they began under (`IntegrationAsk.grant`, `IntegrationAllowance.grant`), and a yes or click under another grant is refused,
+so a connection taken back and given again is a new grant that asks again, whatever the same-work allowances still hold.
+An action that leaves what an entry covers and comes back is a new grant for that action alone (`returned`), so the entry's other actions keep their taken clicks and allowances.
+An action turned Off or unavailable under an all or reads entry leaves it the same way, and an entry's waiting asks and allowances for it end then.
+Marking a connection ends every task's waiting asks and allowances for it.
+Marking or unmarking it gives its unmarked time a new identity, kept in `use-on.json`, so a restart keeps it.
+A click taken before a round trip of the mark never runs after it.
+An entry's grant begins with the identity the file held when it was given.
+Saving a recovered mark or a crossing is one write of the file, and it ends every entry given before it even if the cleanup of the task records never ran.
+An action that leaves the connection's catalog under an all or reads entry returns under a new identity as well.
+A call is judged on the action's input as it stands after each wait.
+A binding that waits for a link, a key from Secrets, a renewal or an address lookup reads the task's reach once more as the request leaves.
+The call carries its own caller to that read (`src/core/integrations/sendingContext.ts`).
+A request is read as the call that started it, never as another call that sent the same bytes.
+A request that leaves with no caller is not sent.
+These reads run at the last step before the transport sends:
+Discord's requests (after the address lookup) and attachment downloads, Google's tool calls, a remote MCP server's tool calls and resource reads, and Gmail's attachment requests.
+A local MCP server's tool calls and resource reads read the task's reach after the link and the tool check, with no wait before the request is written to the server.
+A plan's declared connection is given only when the captain's kept choice was on the offer the declaration was kept for.
+It is given against what the connection reaches now: an action that is Off or unavailable is not part of it.
+A wait that began under the mark ends when the mark is removed, and one that began before it ends when it is added.
+After every wait (the server's preparation, the reviewer, the scope words, the keys, the place's repeat question),
+the connection, the action and its signature, Use on and the grant are read again (`TaskReachGate.stands`),
+and an action a reads entry cannot tell is a read, or one the entry does not name, is refused by name before the connection starts.
+A kept ask clicked after its entry ended is refused.
+A close leaves one timeline line and one audit event for each connection the task still held.
+With mixed versions, an older home ignores the mark and treats the connection as Use on alone, so every task reaches a marked connection until the home updates.
+On a computer that runs work, a task's calls, lists and shows are answered by the home's own integrations (`inf:work:use-integration`, `inf:work:integrations`),
+so the home decides: an older worker under a newer home is held to the entries, and a newer worker under an older home is not.
+Each change puts a line on the task's timeline and an `integration.reach` event on the audit stream (`docs/audit-stream.md`).
+`taskReach.*.test.ts` (`src/core/integrations/`) hold this page: the door cases, actions bound by signature, entries ending and children starting empty.
+
 ## What an integration can tell
 
 A connection may declare events (`IntegrationEventSpec`): a name, a few plain words for what happens ("A message arrives"), a description, and `every`, how often the app looks, in the one tick's minutes.

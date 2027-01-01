@@ -545,6 +545,16 @@ export const integrationViewSchema = z
      * work until Use on is saved again; absent otherwise.
      */
     useOnUnread: z.literal(true).optional(),
+    /**
+     * The row serves only tasks given it (`tasksGiven`); `unread` while that
+     * limit could not be read, which serves no task. Absent from a home older
+     * than the `task-reach` change.
+     */
+    tasksGiven: z.union([z.literal(true), z.literal("unread")]).optional(),
+    /** The connection's reference, which a replacement under the same id changes; with `takesTasksGiven`. */
+    ref: z.string().optional(),
+    /** The home can limit this row to tasks given it; absent from a home older than `task-reach`. */
+    takesTasksGiven: z.literal(true).optional(),
     /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
     several: z.literal(true).optional(),
   })
@@ -736,6 +746,9 @@ export const integrationPlaceScopeSchema = z.string().max(PLACE_TEXT_MAX);
  * A change to one integration's settings: a new name (null restores the
  * kind's), pause or resume, and actions turned on or off by name.
  */
+/** What the home refuses a picker save with once the settings changed since the picker opened. */
+export const PICKER_STALE = "stale";
+
 export const integrationSettingsPatchSchema = z
   .object({
     name: integrationNameSchema.nullable().optional(),
@@ -743,6 +756,25 @@ export const integrationSettingsPatchSchema = z
     actions: z.record(integrationActionNameSchema, z.boolean()).optional(),
     /** Use on: the projects whose work may reach it, or null for All projects. */
     useOn: useOnSchema.nullable().optional(),
+    /**
+     * Only tasks given it (docs/integrations.md): inside Use on, the
+     * connection serves only the tasks the first mate gave
+     * it. Saved with Use on, which a code host's connection never takes.
+     */
+    tasksGiven: z.boolean().optional(),
+    /**
+     * What the picker showed when it opened, which the home compares with what
+     * is saved before it writes Use on or the limit, and refuses on any
+     * difference.
+     */
+    opened: z
+      .strictObject({
+        ref: z.string(),
+        useOn: useOnSchema.optional(),
+        useOnUnread: z.literal(true).optional(),
+        tasksGiven: z.union([z.literal(true), z.literal("unread")]).optional(),
+      })
+      .optional(),
   })
   .strict();
 export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSchema>;

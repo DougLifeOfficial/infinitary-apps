@@ -57,6 +57,7 @@ import { providerViewSchema } from "../providers";
 import { savedResetResultSchema, useSavedResetOptionsSchema } from "../savedResets";
 import { signInIdSchema } from "../signIns";
 import { spentStartChoiceSchema, spentStartsViewSchema } from "../spentStartAnswer";
+import { TASK_REACH_MAX_NAMED, taskReachViewSchema } from "../taskReach";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** Sign-ins: subscriptions and their accounts, custom API connections, where projects live, and integrations. */
@@ -516,6 +517,26 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([integrationIdSchema, integrationConfigureSchema]),
     response: integrationsViewSchema,
+  },
+  // Give a task a connection that serves only tasks given it, or take it back
+  // (docs/integrations.md, "Only tasks given it"): `actions` is all, reads,
+  // action names, or none to take it back. Answers the task's entries.
+  "inf:integrations:reach": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      z.string().min(1).max(128),
+      z.string().min(1).max(200),
+      z.union([
+        z.enum(["all", "reads", "none"]),
+        z.array(integrationActionNameSchema).min(1).max(TASK_REACH_MAX_NAMED),
+      ]),
+      z.string().max(1000),
+      // The captain's own press on the task's page; absent for the first mate's action.
+      z.literal("captain").optional(),
+    ]),
+    response: z.array(taskReachViewSchema),
   },
   "inf:integrations:rule": {
     effect: "change",

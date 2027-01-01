@@ -98,6 +98,7 @@ export const PANEL_CHANGES = {
   "integration-settings": true,
   "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
   "integration-group-rule": ["consent", "A group's allowance is the captain's consent"],
+  "integration-give": ["consent", "Giving a task a connection widens what it reaches"],
   hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
   "integration-key": ["credential", "An integration's key"],
   "integration-check": true,

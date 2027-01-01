@@ -586,6 +586,8 @@ Les événements et leurs propres champs, et ce que `OTEL_LOG_TOOL_DETAILS` ajou
 - `infinitary.integration.call` : chaque appel d’intégration.
   Il porte `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` ou `sends`), `integration.caller`, le oui qui l’a laissé s’exécuter dans `integration.approval`, et `integration.outcome` (`ran`, `refused`, `unknown` ou `asked`).
   Le réglage ajoute l’entrée de l’appel dans `integration.input`, coupée à 2 000 caractères.
+- `infinitary.integration.reach`: chaque changement des connexions données à une tâche.
+  Il porte `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` ou `ended`), `integration.reach.actions` et `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` ou `host`).
 - `claude_code.tool_result` avec `tool_name` `Bash` : chaque commande shell que le second ou un équipier a demandée, comme Claude Code envoie les siennes.
   Il porte `tool_use_id`, `success`, `duration_ms`, `tool_parameters` avec le nom du programme dans `bash_command`, et le code de sortie dans `infinitary.shell.exit_code` quand il est connu.
   Le réglage ajoute la commande complète et sa description à `tool_parameters` dans `full_command` et `description`, de même qu’à `tool_input`, et le dossier relatif au projet dans `infinitary.shell.folder` ; la commande est coupée à 2 000 caractères.
@@ -610,6 +612,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 

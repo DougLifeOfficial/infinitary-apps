@@ -203,6 +203,8 @@ Un tripulante que trabaja en un proyecto que quedó fuera no ve esa conexión, y
 Las solicitudes propias de tu primer oficial y las automatizaciones sin proyecto solo alcanzan conexiones con **Todos los proyectos**, así que una automatización sobre una conexión limitada necesita uno de sus proyectos.
 La página de cada proyecto en Configuración → **Proyectos** lista las conexiones limitadas que su trabajo puede alcanzar.
 GitHub, GitLab, GitHub Enterprise y Bitbucket siempre sirven a todos los proyectos, y un panel conserva lo que permitiste en su propia tarjeta.
+Debajo del selector, marca **Solo tareas a las que se da**; entonces una tarea alcanza esa conexión solo cuando tu primer oficial se la da a partir del encargo de la tarea, con el motivo en su cronología.
+La página de la tarea lista lo que se le dio, cada cosa con un botón **Quitar**, y el acceso termina cuando lo quitas o la tarea se cierra.
 
 ### En una computadora que administra tu organización {#on-a-computer-your-organization-manages}
 

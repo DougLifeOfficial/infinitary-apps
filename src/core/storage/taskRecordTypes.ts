@@ -17,6 +17,7 @@ import type { RiskAssessment } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { LevelWaitCause } from "@shared/taskHold";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
+import type { TaskReachEntry } from "@shared/taskReach";
 import type { ReviewFrom, RunChecks, TaskDeliveryMode } from "@shared/tasks";
 import type { IntegrationAllowance, IntegrationDecline, WriteAsk } from "@shared/writeAsk";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
@@ -952,6 +953,13 @@ export type TaskDelivery = {
    * `TaskService` is their one writer, and a close drops them.
    */
   integrationDeclines?: IntegrationDecline[];
+  /**
+   * The connections given to this task and the actions of each
+   * (docs/integrations.md, "Only tasks given it"). A task starts with none:
+   * a child, follow-up, program part or review child never inherits them.
+   * `TaskService` is their one writer, and a close drops them.
+   */
+  taskReach?: TaskReachEntry[];
   /**
    * When an unsafe data reader first held something of the captain's, such
    * as an integration's answer or a read of its project past the public

@@ -586,6 +586,8 @@ Các sự kiện, trường riêng của chúng, và những gì `OTEL_LOG_TOOL_
 - `infinitary.integration.call`: mỗi lần gọi tích hợp.
   Sự kiện mang `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` hoặc `sends`), `integration.caller`, sự đồng ý đã cho phép nó chạy dưới dạng `integration.approval`, và `integration.outcome` (`ran`, `refused`, `unknown` hoặc `asked`).
   Công tắc thêm dữ liệu đầu vào của lần gọi dưới dạng `integration.input`, cắt ở 2.000 ký tự.
+- `infinitary.integration.reach`: mỗi thay đổi đối với các kết nối được cấp cho một tác vụ.
+  Nó mang `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` hoặc `ended`), `integration.reach.actions` và `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` hoặc `host`).
 - `claude_code.tool_result` với `tool_name` `Bash`: mỗi lệnh shell mà thuyền phó hoặc một thủy thủ yêu cầu, giống cách Claude Code gửi lệnh của chính nó.
   Sự kiện mang `tool_use_id`, `success`, `duration_ms`, `tool_parameters` với tên chương trình dưới dạng `bash_command`, và mã thoát dưới dạng `infinitary.shell.exit_code` khi biết được.
   Công tắc thêm toàn bộ lệnh và mô tả của nó vào `tool_parameters` dưới dạng `full_command` và `description`, giống như `tool_input`, và thư mục tương đối so với dự án dưới dạng `infinitary.shell.folder`; lệnh được cắt ở 2.000 ký tự.
@@ -610,6 +612,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 

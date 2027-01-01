@@ -23,7 +23,12 @@ export type DiscordCall = {
 };
 
 /** Sends one checked request with the row's token: the `discord-bot` broker in the app. */
-export type DiscordSend = (connection: string, call: DiscordCall) => Promise<Response>;
+/** `holds`, for a task's call, is read again as the request leaves, after every wait on the way. */
+export type DiscordSend = (
+  connection: string,
+  call: DiscordCall,
+  holds?: () => string | undefined,
+) => Promise<Response>;
 
 /** The request never left for Discord, such as when Secrets could not lend the token: nothing ran. */
 export class DiscordNotSent extends Error {}
@@ -121,6 +126,7 @@ export async function discordRequest(
   connection: string,
   call: DiscordCall,
   needs?: DiscordNeeds,
+  holds?: () => string | undefined,
 ): Promise<DiscordResult> {
   // i18n-exempt: words served to the crew, which stay English
   if (reach.signedOut(connection)) return refusal(DISCORD_SIGNED_OUT);
@@ -134,7 +140,7 @@ export async function discordRequest(
   const changes = call.method !== "GET";
   let response: Response;
   try {
-    response = await reach.send(connection, call);
+    response = await reach.send(connection, call, holds);
   } catch (error) {
     const said = error instanceof Error ? error.message : String(error);
     // i18n-exempt: words served to the crew, which stay English

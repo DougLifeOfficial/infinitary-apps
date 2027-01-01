@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type PlanEvent, planEventSchema } from "./planEvent";
 import { isAnswerKind, KINDS_BY_DELIVERABLE } from "./routingPolicy";
+import { TASK_REACH_MAX_ENTRIES, TASK_REACH_MAX_NAMED } from "./taskReach";
 import { shortTitleRefusal, TASK_TITLE_MAX } from "./taskTitle";
 
 /**
@@ -85,6 +86,33 @@ const shortTitleSchema = z
     if (refused) context.addIssue({ code: "custom", message: refused });
   });
 
+/**
+ * A connection a part is given when the captain approves the plan
+ * (docs/integrations.md, "Only tasks given it"): the host gives it to the
+ * part's task before the part starts, under the same refusals as any give.
+ */
+export const planConnectionSchema = z.strictObject({
+  connection: z.string().trim().min(1).max(200),
+  actions: z.union([
+    z.enum(["all", "reads"]),
+    z.array(z.string().min(1).max(200)).min(1).max(TASK_REACH_MAX_NAMED),
+  ]),
+  why: z.string().trim().min(1).max(300),
+  /**
+   * What the app saw of the connection when the plan card went up: its
+   * reference and each action the declaration covered, by signature. The app
+   * writes it, never the planner, and the start of the plan gives only what
+   * still matches it (`TaskReachGate.approvalFacts`).
+   */
+  approved: z
+    .strictObject({
+      connection: z.string(),
+      actions: z.array(z.strictObject({ name: z.string(), signature: z.string() })),
+    })
+    .optional(),
+});
+export type PlanConnection = z.infer<typeof planConnectionSchema>;
+
 export const planPartSchema = z.object({
   id: partIdSchema,
   title: z.string().trim().min(1).max(TASK_TITLE_MAX),
@@ -124,6 +152,8 @@ export const planPartSchema = z.object({
    * words under it (`planPartsStrip`).
    */
   review: z.string().trim().min(1).max(300).optional(),
+  /** Connections limited to tasks given them that the part is given with the plan's approval. */
+  connections: z.array(planConnectionSchema).max(TASK_REACH_MAX_ENTRIES).optional(),
   /** The part starts only once this event came, and its needs are met. */
   waits_for: planEventSchema.optional(),
   ...planTagWaitShape,

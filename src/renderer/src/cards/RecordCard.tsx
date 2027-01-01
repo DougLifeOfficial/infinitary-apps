@@ -45,6 +45,7 @@ import { closeCardFindFrom } from "./cardFind";
 import { recordOpenSections, recordReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import type { HtmlCardBody } from "./PrototypeBody";
 import { privateSitesNow } from "./privateSitesView";
+import { RecordConnections } from "./RecordConnections";
 import { RecordCost } from "./RecordCost";
 import { RecordAttention, RecordDelivered, RecordGoal, RecordRelations } from "./RecordHead";
 import { RecordModelValue, RecordTierValue } from "./RecordModelMenu";
@@ -651,6 +652,11 @@ export function RecordCard({
                     {!quiet && shown.runsOn && (
                       <RecordCell label={m.cardRecordRunsOn()} data-record-cell="runs-on">
                         {shown.runsOn.label}
+                      </RecordCell>
+                    )}
+                    {!quiet && shown.connections && shown.connections.length > 0 && (
+                      <RecordCell label={m.cardRecordConnections()} data-record-cell="connections">
+                        <RecordConnections taskId={taskId} entries={shown.connections} />
                       </RecordCell>
                     )}
                     {!quiet && <TaskResourceUse taskId={taskId} />}
