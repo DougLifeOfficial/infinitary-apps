@@ -1585,10 +1585,9 @@ Do not repeat this call; read ${name} to check what happened first.`
   }
 
   /**
-   * Forget the connection's sign-in and its settings, and for a kind that
-   * keeps words from outside, what agents read through it. The binding first
-   * tells the place to forget it where it can (Google's revocation), and
-   * the row goes whatever the place answered.
+   * Forget the connection's sign-in and its settings, and for a kind that keeps words from outside, what
+   * agents read through it. The binding first tells the place to forget it where it can (Google's
+   * revocation), and the row goes whatever the place answered.
    */
   async remove(id: string): Promise<IntegrationsView> {
     const row = this.byId(id);
