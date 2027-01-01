@@ -8,8 +8,9 @@ import { MOCK_REVIEWED_CHANGE, REVIEW_BRIEF_MARKER, reviewedTier } from "./revie
 export type PersonaReviewFixture = {
   paymentsId: string;
   guidesId: string;
+  safetyId: string;
   unavailableId: string;
-  phase: "initial" | "fixed" | "rewritten" | "removed";
+  phase: "initial" | "fixed" | "touched" | "rewritten" | "revision" | "removed";
   turns: string[];
   cardHandoffs: string[];
   duplicateRefusals: string[];
@@ -18,6 +19,8 @@ export type PersonaReviewFixture = {
   unavailableResult?: string;
   accepted: string[];
   onFixedTurn?: (head: string) => void;
+  onTouchedTurn?: (head: string) => void;
+  onRewrittenTurn?: (head: string) => void;
   onRemovedTurn?: (head: string) => void;
 };
 
@@ -104,7 +107,7 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
                 id: "persona-meter-choice",
                 title: PERSONA_CARD_TITLE,
                 asking: true,
-                body: '<p>The review found one copy choice.</p><fieldset data-inf-options-only><legend>Keep the empty meter label?</legend><label><input type="radio" name="copy" value="keep" data-inf-current> Keep it, no change</label><label><input type="radio" name="copy" value="change" data-inf-recommended> Change it, clearer copy</label></fieldset><details><summary>The findings</summary><p>F2 [Payments, Guides] The empty meter label is unclear.</p></details>',
+                body: '<p>The review found one copy choice.</p><fieldset data-inf-options-only><legend>Keep the empty meter label?</legend><label><input type="radio" name="copy" value="keep" data-inf-current> Keep it, no change</label><label><input type="radio" name="copy" value="change" data-inf-recommended> Change it, clearer copy</label></fieldset><details><summary>The findings</summary><p>F2 [Payments] The empty meter label is unclear.</p><p>F3 [Guides] The meter example is unclear.</p><p>F4 [Safety] The meter label may mislead.</p></details>',
                 actions: [
                   { id: "keep", label: "Keep the label", default: true },
                   { id: "change", label: "Change the label" },
@@ -208,8 +211,10 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
         textRevision: pinned(fixture.paymentsId),
         state: "findings" as const,
       };
-      if (fixture.phase === "fixed" || fixture.phase === "rewritten") {
+      if (fixture.phase !== "initial") {
         if (fixture.phase === "fixed") fixture.onFixedTurn?.(head);
+        if (fixture.phase === "touched") fixture.onTouchedTurn?.(head);
+        if (fixture.phase === "rewritten") fixture.onRewrittenTurn?.(head);
         fixture.turns.push(all);
         return report(
           [
@@ -218,7 +223,7 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
           ],
           [
             {
-              id: fixture.phase === "fixed" ? "F3" : "F4",
+              id: `F-${fixture.phase}`,
               severity: "warning",
               action: "auto-fix",
               file: "src/meter.ts",
@@ -272,8 +277,14 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
         textRevision: pinned(fixture.guidesId),
         state: "findings" as const,
       };
+      const safety = {
+        id: fixture.safetyId,
+        head,
+        textRevision: pinned(fixture.safetyId),
+        state: "findings" as const,
+      };
       return report(
-        [payment, guides],
+        [payment, guides, safety],
         [
           {
             id: "F1",
@@ -300,7 +311,25 @@ export function personaReview(fixture: PersonaReviewFixture): Scenario {
             file: "src/meter.ts",
             line: 2,
             text: "The empty meter label is unclear.",
-            personas: ["Payments", "Guides"],
+            personas: ["Payments"],
+          },
+          {
+            id: "F3",
+            severity: "warning",
+            action: "ask-user",
+            file: "src/meter.ts",
+            line: 3,
+            text: "The meter example is unclear.",
+            personas: ["Guides"],
+          },
+          {
+            id: "F4",
+            severity: "warning",
+            action: "ask-user",
+            file: "src/meter.ts",
+            line: 4,
+            text: "The meter label may mislead.",
+            personas: ["Safety"],
           },
         ],
         "findings",

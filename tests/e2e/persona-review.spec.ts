@@ -1,12 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { liveValidationSection } from "../../src/core/forge/recordSections";
 import { openDatabase } from "../../src/core/storage/db";
 import { InboxStore } from "../../src/core/storage/inboxStore";
 import { TaskStore } from "../../src/core/storage/taskRecords";
+import {
+  recordReviewPersona,
+  recordReviewPersonaClear,
+  recordReviewPersonaFindings,
+} from "../../src/shared/i18n/messages.generated";
 import type { TaskView } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
+import { cardBody } from "./frames";
 import { seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
 import { launchApp, SHORT_TICK } from "./launch";
 import { REVIEWED_TIER_PROMPT_MARKER, SPAWN_PROMPT_MARKER } from "./mockProvider";
@@ -63,6 +70,7 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
   const fixture: PersonaReviewFixture = {
     paymentsId: "",
     guidesId: "",
+    safetyId: "",
     unavailableId: "",
     phase: "initial",
     turns: [],
@@ -96,16 +104,23 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
         when: ["test/**"],
         text: "Check the test cases.",
       });
+      await window.infinitary.settings.saveReviewPersona("repo-meterlab", {
+        name: "Safety",
+        when: ["src/**"],
+        text: "Check that labels do not mislead readers.",
+      });
       return window.infinitary.settings.reviewPersonas("repo-meterlab");
     });
     const book = saved[0];
     const payments = book?.personas.find((item) => item.name === "Payments");
     const guides = book?.personas.find((item) => item.name === "Guides");
     const tests = book?.personas.find((item) => item.name === "Tests");
-    if (!book || !payments || !guides || !tests)
+    const safety = book?.personas.find((item) => item.name === "Safety");
+    if (!book || !payments || !guides || !tests || !safety)
       throw new Error("The editor did not save the personas.");
     fixture.paymentsId = `${book.runbookId}/Payments`;
     fixture.guidesId = `${book.runbookId}/Guides`;
+    fixture.safetyId = `${book.runbookId}/Safety`;
     fixture.unavailableId = `${book.runbookId}/Tests`;
     const input = promptInput(page);
     const title = `meterlab ${REVIEWED_TIER_PROMPT_MARKER}`;
@@ -155,6 +170,7 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
     expect(initial?.personaCoverage?.map((entry) => entry.id)).toEqual([
       fixture.paymentsId,
       fixture.guidesId,
+      fixture.safetyId,
     ]);
     expect(initial?.findings?.find((finding) => finding.id === "F1")).toMatchObject({
       severity: "error",
@@ -171,20 +187,29 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       ),
     ).toHaveLength(1);
     const evidenceDir = process.env.INFINITARY_TASK_EVIDENCE_DIR;
-    if (evidenceDir)
+    if (evidenceDir) {
       await regionShot(
         shownCard(page, PERSONA_CARD_TITLE),
         join(evidenceDir, "persona-finding-card.png"),
       );
+      const findings = cardBody(page, PERSONA_CARD_TITLE).locator("details");
+      await findings.locator("summary").click();
+      await regionShot(findings, join(evidenceDir, "persona-finding-details.png"));
+    }
+    expect(fixture.turns.join("\n")).toContain("Check every total once.");
     expect(fixture.turns.join("\n")).toContain("Check every example and link.");
     expect(fixture.turns.join("\n")).toContain(`${fixture.paymentsId}: served; revision`);
     expect(fixture.turns.join("\n")).toContain('matched files ["src/meter.ts"]');
     expect(fixture.turns.join("\n")).toContain(
       `${fixture.guidesId}: not served; patterns ["docs/**"]`,
     );
-    expect(fixture.cardHandoffs.join("\n")).toContain(
-      "F2 warning src/meter.ts:2 [Payments, Guides] The empty meter label is unclear. - ask-user",
-    );
+    for (const finding of [
+      "F2 warning src/meter.ts:2 [Payments] The empty meter label is unclear. - ask-user",
+      "F3 warning src/meter.ts:3 [Guides] The meter example is unclear. - ask-user",
+      "F4 warning src/meter.ts:4 [Safety] The meter label may mislead. - ask-user",
+    ]) {
+      expect(fixture.cardHandoffs.join("\n")).toContain(finding);
+    }
     const directFixes = () => [
       ...new Set(
         mockProvider.requestBodies().flatMap((body) =>
@@ -210,6 +235,10 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       .getByRole("button", { name: "Keep the label" })
       .click();
     await expect(shownCard(page, PERSONA_CARD_TITLE)).toBeHidden();
+    await page.evaluate(
+      async ({ repoId, id }) => window.infinitary.settings.deleteReviewPersona(repoId, id),
+      { repoId: "repo-meterlab", id: safety.id },
+    );
 
     let reads = 0;
     const reread = async (head: string) => {
@@ -265,23 +294,33 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       personas: { read: [{ id: fixture.paymentsId }, { id: fixture.guidesId }], carry: [] },
     });
 
-    await page.evaluate(
-      async ({ id }) => {
-        await window.infinitary.settings.saveReviewPersona("repo-meterlab", {
-          id,
-          name: "Guides",
-          when: ["docs/**"],
-          text: "Check every revised example and link.",
-        });
-      },
-      { id: guides.id },
-    );
+    fixture.phase = "touched";
+    mkdirSync(join(worktree, "docs"), { recursive: true });
+    writeFileSync(join(worktree, "docs", "meter.md"), "# Meter\n\nCheck the displayed total.\n");
+    execFileSync("git", ["-C", worktree, "add", "docs/meter.md"]);
+    execFileSync("git", ["-C", worktree, "commit", "-m", "docs: describe the meter"]);
+    const touched = git("rev-parse", `refs/heads/${branch}`);
+    let touchedAssignment: ReturnType<typeof reviewAssignment>;
+    fixture.onTouchedTurn = (head) => {
+      if (head === touched && !touchedAssignment) touchedAssignment = reviewAssignment();
+    };
+    await reread(touched);
+    await expect.poll(() => fixture.accepted.includes("touched"), { timeout: 30_000 }).toBe(true);
+    expect(touchedAssignment).toMatchObject({
+      head: touched,
+      personas: { read: [{ id: fixture.paymentsId }, { id: fixture.guidesId }], carry: [] },
+    });
+
     fixture.phase = "rewritten";
-    const tree = git("rev-parse", `${fixed}^{tree}`);
+    const tree = git("rev-parse", `${touched}^{tree}`);
     const main = git("rev-parse", "refs/heads/main");
     const rewritten = git("commit-tree", tree, "-p", main, "-m", "fix: rewrite meter history");
-    git("update-ref", `refs/heads/${branch}`, rewritten, fixed);
-    expect(() => git("merge-base", "--is-ancestor", fixed, rewritten)).toThrow();
+    git("update-ref", `refs/heads/${branch}`, rewritten, touched);
+    expect(() => git("merge-base", "--is-ancestor", touched, rewritten)).toThrow();
+    let rewrittenAssignment: ReturnType<typeof reviewAssignment>;
+    fixture.onRewrittenTurn = (head) => {
+      if (head === rewritten && !rewrittenAssignment) rewrittenAssignment = reviewAssignment();
+    };
     await reread(rewritten);
     await expect
       .poll(
@@ -297,23 +336,62 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       fixture.paymentsId,
       fixture.guidesId,
     ]);
+    await expect.poll(() => fixture.accepted.includes("rewritten"), { timeout: 30_000 }).toBe(true);
+    expect(rewrittenAssignment).toMatchObject({
+      head: rewritten,
+      personas: { read: [{ id: fixture.paymentsId }, { id: fixture.guidesId }], carry: [] },
+    });
+
+    await page.evaluate(
+      async ({ id }) => {
+        await window.infinitary.settings.saveReviewPersona("repo-meterlab", {
+          id,
+          name: "Guides",
+          when: ["docs/**"],
+          text: "Check every revised example and link.",
+        });
+      },
+      { id: guides.id },
+    );
+    fixture.phase = "revision";
+    const revised = git("commit-tree", tree, "-p", rewritten, "-m", "fix: review revised guidance");
+    git("update-ref", `refs/heads/${branch}`, revised, rewritten);
+    await reread(revised);
+    await expect.poll(() => fixture.accepted.includes("revision"), { timeout: 30_000 }).toBe(true);
+    const revisedReview = record()?.delivery?.liveValidation?.reviews.find(
+      (entry) => entry.head === revised,
+    );
     expect(
-      rereview?.personaCoverage?.find((entry) => entry.id === fixture.guidesId)?.textRevision,
+      revisedReview?.personaCoverage?.find((entry) => entry.id === fixture.guidesId)?.textRevision,
     ).not.toBe(
       initial?.personaCoverage?.find((entry) => entry.id === fixture.guidesId)?.textRevision,
     );
     expect(fixture.turns.join("\n")).toContain("Check every revised example and link.");
-    await expect.poll(() => fixture.accepted.includes("rewritten"), { timeout: 30_000 }).toBe(true);
 
-    expect(await builderDetail()).toMatchObject({
-      delivery: { reviewSha: rewritten, reviewVerdict: "findings" },
+    const revisedDetail = await builderDetail();
+    expect(revisedDetail).toMatchObject({
+      delivery: { reviewSha: revised, reviewVerdict: "findings" },
       liveValidation: {
         personas: [
-          { id: fixture.paymentsId, name: "Payments", head: rewritten },
-          { id: fixture.guidesId, name: "Guides", head: rewritten },
+          { id: fixture.paymentsId, name: "Payments", head: revised },
+          { id: fixture.guidesId, name: "Guides", head: revised },
         ],
       },
     });
+    if (!revisedDetail.liveValidation)
+      throw new Error("The review has no live validation summary.");
+    const mergeSection = liveValidationSection(revisedDetail.liveValidation);
+    for (const entry of revisedDetail.liveValidation.personas ?? []) {
+      expect(mergeSection.card).toContain(
+        recordReviewPersona({
+          name: entry.name ?? entry.id,
+          head: entry.head.slice(0, 7),
+          revision: entry.textRevision.slice(0, 7),
+          state:
+            entry.state === "clear" ? recordReviewPersonaClear() : recordReviewPersonaFindings(),
+        }),
+      );
+    }
     await expandDock(page, "now");
     await openGroup(page, "working");
     await pressRow(page, builder.key);
@@ -323,10 +401,10 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
     await pressKey(details.locator('[data-record-section="details"] > summary'), "Enter");
     const personaDetail = details.locator("[data-review-persona]");
     await expect(personaDetail).toHaveCount(2);
-    for (const entry of rereview?.personaCoverage ?? []) {
+    for (const entry of revisedReview?.personaCoverage ?? []) {
       const item = details.locator(`[data-review-persona="${entry.id}"]`);
       await expect(item).toContainText(entry.id.split("/").at(-1) ?? "");
-      await expect(item).toContainText(rewritten.slice(0, 7));
+      await expect(item).toContainText(revised.slice(0, 7));
       await expect(item).toContainText(entry.textRevision.slice(0, 7));
     }
     if (evidenceDir)
@@ -345,8 +423,8 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
       { repoId: "repo-meterlab", paymentsId: payments.id, guidesId: guides.id, testsId: tests.id },
     );
     fixture.phase = "removed";
-    const finalHead = git("commit-tree", tree, "-p", rewritten, "-m", "fix: finish meter review");
-    git("update-ref", `refs/heads/${branch}`, finalHead, rewritten);
+    const finalHead = git("commit-tree", tree, "-p", revised, "-m", "fix: finish meter review");
+    git("update-ref", `refs/heads/${branch}`, finalHead, revised);
     let finalHandoffs: { id: number; deliveredAt: number | null }[] | undefined;
     fixture.onRemovedTurn = (head) => {
       if (head !== finalHead || finalHandoffs) return;
