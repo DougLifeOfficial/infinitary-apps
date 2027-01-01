@@ -41,7 +41,7 @@ import {
   MOCK_REVIEWED_READ_STEER,
   MOCK_REVIEWED_READ_WORDS,
 } from "./scenarios/reviewedTier";
-import { shownCard } from "./stack";
+import { clickInBody, shownCard } from "./stack";
 import { pressKey } from "./windowKeys";
 
 // INAF-7 criteria 2, 3, 4, 5, 8 and 9: the actual review and card flows use pinned personas.
@@ -193,7 +193,7 @@ test("reviews pinned personas across fixes, rewritten history and removal", asyn
         join(evidenceDir, "persona-finding-card.png"),
       );
       const findings = cardBody(page, PERSONA_CARD_TITLE).locator("details");
-      await findings.locator("summary").click();
+      await clickInBody(findings.locator("summary"));
       await regionShot(findings, join(evidenceDir, "persona-finding-details.png"));
     }
     expect(fixture.turns.join("\n")).toContain("Check every total once.");
