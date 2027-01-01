@@ -587,6 +587,7 @@ Os eventos e os campos próprios deles, e o que `OTEL_LOG_TOOL_DETAILS` acrescen
   Ele traz `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` ou `sends`), `integration.caller`, `integration.task_id` (só na chamada de uma tarefa), o sim que a deixou rodar como `integration.approval`, e `integration.outcome` (`ran`, `refused`, `unknown` ou `asked`).
   O interruptor acrescenta a entrada da chamada como `integration.input`, cortada em 2.000 caracteres.
   Uma chamada que «Usar em» recusa fica registrada como `refused`, com `use-on` em `integration.refusal` e sem entrada.
+  Uma chamada que as conexões dadas à sua tarefa recusam é registrada do mesmo modo, com `task-reach` em `integration.refusal`.
 - `infinitary.integration.reach`: cada mudança nas conexões dadas a uma tarefa.
   Ele traz `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` ou `ended`), `integration.reach.actions` e `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` ou `host`).
 - `claude_code.tool_result` com `tool_name` `Bash`: cada comando de shell que o imediato ou um tripulante pediu, como o Claude Code envia os seus.

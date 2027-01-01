@@ -55,6 +55,20 @@ describe("a call the task's connections refuse, on the audit stream", () => {
     ]);
   });
 
+  it("records one refusal when the grant is withdrawn while the place words the captain's question", async () => {
+    const made = taskReachService();
+    made.service.configure("mcp-work-notes", { tasksGiven: true });
+    made.give("t-docs", "all");
+    made.during.scope = () =>
+      made.service.reach.withdraw("t-docs", "Work notes", "firstmate", "Done");
+    const answer = await made.callAs("t-docs", "read_note", read);
+    expect(answer.refused).toBe("refused");
+    expect(made.asks.asks.size).toBe(0);
+    expect(made.audits).toEqual([
+      expect.objectContaining({ outcome: "refused", approval: "none", refusal: "task-reach" }),
+    ]);
+  });
+
   it("keeps the approval of a call that ran when an optional follow-up finds the grant withdrawn", async () => {
     const made = given();
     made.during.ignoresWait = true;

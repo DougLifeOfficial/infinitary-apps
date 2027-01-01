@@ -587,6 +587,7 @@ Claude Code 只在 `http/protobuf` 和 `http/json` 下使用这个命令的请�
   它带有 `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes` 或 `sends`）、`integration.caller`、`integration.task_id`（仅限任务发起的调用）、作为 `integration.approval` 的允许它运行的那次同意，以及 `integration.outcome`（`ran`、`refused`、`unknown` 或 `asked`）。
   这个开关会加入作为 `integration.input` 的调用输入，截断到 2,000 个字符。
   被“用于”拒绝的调用会记为 `refused`，`integration.refusal` 为 `use-on`，且不带输入。
+  任务所获连接拒绝的调用也同样记录，`integration.refusal` 为 `task-reach`。
 - `infinitary.integration.reach`: 每次对任务所获连接的更改。
   它带有 `integration.kind`、`integration.connection`、`integration.reach.change`（`given`、`narrowed`、`withdrawn` 或 `ended`）、`integration.reach.actions` 和 `integration.reach.by`（`firstmate`、`captain`、`plan`、`rule` 或 `host`）。
 - `tool_name` 为 `Bash` 的 `claude_code.tool_result`：大副或船员要求运行的每个 shell 命令，与 Claude Code 发送它自己的命令时相同。

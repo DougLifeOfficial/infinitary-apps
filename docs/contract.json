@@ -205590,7 +205590,8 @@
                               "refusal": {
                                 "type": "string",
                                 "enum": [
-                                  "use-on"
+                                  "use-on",
+                                  "task-reach"
                                 ]
                               },
                               "approval": {

@@ -587,6 +587,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
   يحمل `integration.kind`، و`integration.connection`، و`integration.action`، و`integration.effect` (`reads` أو `changes` أو `sends`)، و`integration.caller`، و`integration.task_id` (لاستدعاء مهمة فقط)، والموافقة التي سمحت بتشغيله بوصفها `integration.approval`، و`integration.outcome` (`ran` أو `refused` أو `unknown` أو `asked`).
   يضيف المفتاح مدخلات الاستدعاء بوصفها `integration.input`، مقطوعة عند 2,000 حرف.
   يسجَّل الاستدعاء الذي يرفضه «الاستخدام في» بنتيجة `refused` والقيمة `use-on` في `integration.refusal` ومن دون مدخلات.
+  يسجَّل الاستدعاء الذي ترفضه الاتصالات الممنوحة لمهمته بالطريقة نفسها، بالقيمة `task-reach` في `integration.refusal`.
 - `infinitary.integration.reach`: كل تغيير في الاتصالات الممنوحة لمهمة.
   يحمل `integration.kind`، و`integration.connection`، و`integration.reach.change` (`given` أو `narrowed` أو `withdrawn` أو `ended`)، و`integration.reach.actions`، و`integration.reach.by` (`firstmate` أو `captain` أو `plan` أو `rule` أو `host`).
 - `claude_code.tool_result` مع `tool_name` `Bash`: كل أمر طرفية طلبه نائب القبطان أو فرد من الطاقم، كما يرسل Claude Code أوامره.
