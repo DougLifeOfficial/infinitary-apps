@@ -93,6 +93,7 @@
   "projectsMoveTitleOwn": "Mover {repositories} para um projeto próprio?",
   "projectsPickerAll": "Todos os projetos",
   "projectsPickerCancel": "Cancelar",
+  "projectsPickerChoose": "Escolha primeiro onde usar",
   "projectsPickerClear": "Limpar",
   "projectsPickerCount": {
     "plural": "count",

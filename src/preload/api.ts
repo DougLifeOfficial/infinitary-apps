@@ -720,6 +720,20 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:settings:runbooks:remove", () =>
           invoke("inf:settings:runbooks:remove", id),
         ),
+      reviewPersonas: (repoId) =>
+        readableRequest("inf:settings:review-personas:get", () =>
+          repoId === undefined
+            ? invoke("inf:settings:review-personas:get")
+            : invoke("inf:settings:review-personas:get", repoId),
+        ),
+      saveReviewPersona: (repoId, draft) =>
+        readableRequest("inf:settings:review-personas:save", () =>
+          invoke("inf:settings:review-personas:save", repoId, draft),
+        ),
+      deleteReviewPersona: (repoId, id) =>
+        readableRequest("inf:settings:review-personas:delete", () =>
+          invoke("inf:settings:review-personas:delete", repoId, id),
+        ),
       share: (item) =>
         readableRequest("inf:settings:share", () => invoke("inf:settings:share", item)),
       onAddedChange: (listener) => subscribe("inf:settings:added:changed", listener),
@@ -1248,6 +1262,10 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:integrations:configure", () =>
           invoke("inf:integrations:configure", id, patch),
         ),
+      reach: (taskId, connection, actions, why, by) =>
+        by === undefined
+          ? invoke("inf:integrations:reach", taskId, connection, actions, why)
+          : invoke("inf:integrations:reach", taskId, connection, actions, why, by),
       rule: (id, action, allowed, expected) =>
         expected === undefined
           ? invoke("inf:integrations:rule", id, action, allowed)

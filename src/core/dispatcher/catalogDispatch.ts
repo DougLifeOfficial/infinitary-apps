@@ -670,6 +670,10 @@ export function createCatalogDispatch({
           actor,
           { target: "", from: actionValue(name, before.get(name)), to: value },
         );
+      } else if (name === "review-persona" || name === "review-persona-delete") {
+        const { name: persona, change } =
+          result as InvokeResponse<"inf:settings:review-personas:save">;
+        trail(name, { name: persona, change }, actor);
       } else if (name === "runbook-copy") {
         const current = after as RunbookView[];
         trail(

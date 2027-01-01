@@ -7,6 +7,7 @@ import { type RunbookManifest, runbookPanelId } from "./runbooks.ts";
 import {
   BUILTIN_RUNBOOK_PANEL_TITLES,
   BUILTIN_RUNBOOK_WORDS,
+  markReviewPersonaRunbooks,
   runbookDescription,
   runbookName,
   runbookPanelTitles,
@@ -81,5 +82,50 @@ describe("the built-in runbooks' words", () => {
       description: "Plans before it builds.",
       panels: ["My batches"],
     });
+  });
+
+  it("word a project's review personas runbook in the app's language around the project's own name", () => {
+    const book = {
+      id: "review-personas-shop-repo-a1b2c3",
+      name: "Shop",
+      description: "",
+      source: "personal" as const,
+      reviewPersonas: true as const,
+    };
+    expect(inLanguage("de", () => runbookName(book))).toBe("Review-Personas: Shop");
+    expect(inLanguage("de", () => runbookDescription(book))).toMatch(
+      /^Was ein Review dieses Projekts/,
+    );
+    expect(inLanguage(SOURCE_LANGUAGE, () => runbookName(book))).toBe("Review personas: Shop");
+    // A personal runbook of a similar id that the app did not write keeps its author's words.
+    const authored = {
+      id: "review-personas-mine",
+      name: "Mine",
+      description: "Mine too",
+      source: "personal" as const,
+    };
+    expect(inLanguage("de", () => runbookName(authored))).toBe("Mine");
+    expect(inLanguage("de", () => runbookDescription(authored))).toBe("Mine too");
+  });
+
+  it("marks a personal runbook only when the home's persona read admits its folder, whatever its id", () => {
+    const owned = {
+      id: "review-personas-shop-1a2b3c",
+      source: "personal" as const,
+      path: "/home/me/review-personas/review-personas-shop-1a2b3c",
+    };
+    // An ordinary runbook that holds the same id in a folder of its own is not the personas.
+    const sameId = { ...owned, path: "/home/me/runbooks/imported" };
+    const lookalike = { id: "review-personas-mine", source: "personal" as const };
+    const builtin = { ...owned, source: "builtin" as const };
+    const read = (admitted: boolean) => [{ path: owned.path, admitted }];
+    expect(
+      markReviewPersonaRunbooks([owned, sameId, lookalike, builtin], read(true)).map(
+        (b) => b.reviewPersonas,
+      ),
+    ).toEqual([true, undefined, undefined, undefined]);
+    expect(markReviewPersonaRunbooks([owned], read(false)).map((b) => b.reviewPersonas)).toEqual([
+      undefined,
+    ]);
   });
 });

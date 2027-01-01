@@ -77,6 +77,8 @@ import {
   SIZES_BELOW_100,
   SMALLER_SIZES,
   SYSTEM_PACKAGE_HELLO,
+  TASK_REACH,
+  TASK_REACH_FIELDS,
   THEME_LOOKS,
   THEME_LOOKS_UNREAD,
   THREAD_LINE_SAID,
@@ -265,6 +267,8 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, INTEGRATION_RUNS_AT) ? [] : ["runsAt"]),
     // A row's Use on and its other rows of one service, which an older view's strict integrations view cannot read.
     ...(listsChange(hello.changes, INTEGRATION_USE_ON) ? [] : INTEGRATION_USE_ON_FIELDS),
+    // A row's limit to tasks given it, which an older view's strict integrations view cannot read.
+    ...(listsChange(hello.changes, TASK_REACH) ? [] : TASK_REACH_FIELDS),
     // Further Google accounts, which an older view reads as one Google row.
     ...(listsChange(hello.changes, GOOGLE_ACCOUNTS) ? [] : [GOOGLE_ACCOUNTS_UNREAD]),
     // A browser sign-in's attempt, which an older view's strict integrations view cannot read.

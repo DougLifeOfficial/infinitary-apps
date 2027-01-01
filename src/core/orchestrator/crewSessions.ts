@@ -79,6 +79,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
+import { readsBuilder } from "./reviewCopy";
 import { noteSkippedProjectFiles } from "./skippedProjectFiles";
 import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
@@ -175,6 +176,8 @@ export class CrewSessions {
     movedTo?: string,
     /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
     beforeOpen?: (model: SessionSpec["model"]) => void,
+    /** True for an open its caller accepts later (`acceptOpened`); any other open is taken as it returns. */
+    acceptsLater = false,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -204,6 +207,7 @@ export class CrewSessions {
       factory,
       movedTo,
       beforeOpen,
+      acceptsLater,
     );
   }
 
@@ -214,6 +218,7 @@ export class CrewSessions {
     factory: SessionFactory,
     movedTo: string | undefined,
     beforeOpen: ((model: SessionSpec["model"]) => void) | undefined,
+    acceptsLater: boolean,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -250,6 +255,7 @@ export class CrewSessions {
     task.backend = binding.backend;
     let runbookSkills: SessionSpec["runbookSkills"];
     let servedRunbooks: SessionSpec["runbooks"];
+    let keepOpened: (() => void) | undefined;
     if (this.core.options.runbooks) {
       await this.core.briefs.readProjectFiles(task.id);
       const served = this.core.options.runbooks.crew(
@@ -257,6 +263,18 @@ export class CrewSessions {
         crewServing(policy, this.core.options.computerPolicyOf?.(task.id)),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
+      const opened = this.core.options.tasks.get(task.id);
+      if (readsBuilder(opened) && opened?.parentId) {
+        // What the open served is kept only once the task accepts the conversation,
+        // so a refused open leaves the earlier one's association and its restart as they were.
+        const ids = servedRunbooks.map(({ id }) => id);
+        const personas = this.core.briefs.personaSelectionOf(
+          task.id,
+          this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
+        );
+        const resumed = Boolean(crewmate.resumeToken) && !crewmate.fresh;
+        keepOpened = () => this.core.briefs.noteReviewOpened(task.id, ids, personas, resumed);
+      }
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
       });
@@ -364,10 +382,17 @@ export class CrewSessions {
         unopenable ? crewmate.resumeToken : undefined,
         movedTo,
       );
-    // A reopen writes what replaced the earlier conversation only once the
-    // task took this one (`acceptOpened`).
-    if (crewmate.resumeToken) this.carries.set(session, carry);
-    else carry();
+    // A reopen writes what replaced the earlier conversation, and any open the
+    // personas it was served, only once the task took this one (`acceptOpened`).
+    const accepted = () => {
+      carry();
+      keepOpened?.();
+    };
+    if (crewmate.resumeToken) this.carries.set(session, accepted);
+    else if (acceptsLater && keepOpened) {
+      carry();
+      this.carries.set(session, keepOpened);
+    } else accepted();
     return session;
   }
 
@@ -1146,6 +1171,7 @@ export class CrewSessions {
               if (wait) throw new ModelWaitError(wait.words, wait.said);
             }
           : undefined,
+        true,
       );
     } catch (caught) {
       if (this.core.tasks.get(record.id) === task) this.core.tasks.delete(record.id);

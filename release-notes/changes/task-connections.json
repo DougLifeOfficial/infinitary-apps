@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "task-connections",
+      "kind": "feature",
+      "title": "Give a connection only to the tasks that need it",
+      "body": "In Settings \u2192 Integrations, a connection's Use on now has an \u201cOnly tasks given it\u201d tick. A marked connection is reached only by tasks your first mate gives it to from their brief, with the reason on the task's timeline, and only for the actions given. The task's page lists what it was given, with a Remove button, and the access ends when the task closes or when the connection changes. An approved plan can also name the connections a part needs. Connections you do not mark work as before.",
+      "area": "settings",
+      "docsSite": [
+        "integrations",
+        "manage-in-your-organization"
+      ],
+      "provenance": {
+        "origin": "change"
+      },
+      "noPicture": "The change adds one tick under the existing Use on picker, and a line on a task's page, with no view of its own."
+    }
+  ],
+  "exclusions": []
+}

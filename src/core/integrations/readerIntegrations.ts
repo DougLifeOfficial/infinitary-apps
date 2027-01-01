@@ -8,15 +8,20 @@ import { READER_REFUSED_KINDS, READER_WORDS, type ReaderRule } from "./readerRea
 import { isIntegrationAnswer, type TaskIntegrations } from "./serviceTypes";
 import type { ConnectionUseOnGate } from "./useOn";
 
+/** What a door reads of reach: Use on's check, then the task's own (`IntegrationsService.door`). */
+type ReachCheck = Pick<ConnectionUseOnGate, "refused">;
+
 /** What a reader's reach asks of the integrations service, its one door. */
 export type ReaderDoor = {
   rows: () => Row[];
   find: (name: string, caller: IntegrationCaller) => Row | IntegrationAnswer;
-  useOn: ConnectionUseOnGate;
+  useOn: ReachCheck;
   consent: CallConsent;
-  rosterEntry: (row: Row) => Record<string, unknown>;
+  rosterEntry: (row: Row, withActions?: boolean) => Record<string, unknown>;
+  /** The actions of a row this caller was given (`TaskReachGate.given`): the same filter a task's list uses. */
+  given: (row: Row, caller: IntegrationCaller) => readonly IntegrationActionSpec[];
   listedAction: (spec: IntegrationActionSpec, rule: string) => Record<string, unknown>;
-  show: (name: string) => Record<string, unknown> | IntegrationAnswer;
+  show: (name: string, caller: IntegrationCaller) => Record<string, unknown> | IntegrationAnswer;
   call: (
     caller: IntegrationCaller,
     name: string,
@@ -53,32 +58,31 @@ export function readerIntegrations(taskId: string, door: ReaderDoor): TaskIntegr
         )
         .map((row) => {
           // The signed-in account is the captain's own, which a reader could carry off.
-          const { account: _account, ...entry } = door.rosterEntry(row);
+          const { account: _account, ...entry } = door.rosterEntry(row, false);
           return {
             ...entry,
-            actions: row.connection.actions.map((spec) =>
-              door.listedAction(spec, readerRule(door.consent, taskId, row, spec)),
-            ),
+            actions: door
+              .given(row, caller)
+              .map((spec) => door.listedAction(spec, readerRule(door.consent, taskId, row, spec))),
           };
         }),
     show: async (name) => {
       const row = reach(name);
       if (!("connection" in row)) return row;
-      const whole = door.show(name);
+      const whole = door.show(name, caller);
       if (isIntegrationAnswer(whole)) return whole;
       const { account: _account, ...shown } = whole;
-      const rules = new Map(
-        row.connection.actions.map((spec) => [
-          spec.name,
-          readerRule(door.consent, taskId, row, spec),
-        ]),
-      );
+      // The shown actions are already the task's own, so each is only looked up, never listed again.
+      const specs = new Map(row.connection.actions.map((spec) => [spec.name, spec]));
       return {
         ...shown,
-        actions: (shown.actions as Record<string, unknown>[]).map((action) => ({
-          ...action,
-          rule: rules.get(String(action.name)) ?? action.rule,
-        })),
+        actions: (shown.actions as Record<string, unknown>[]).map((action) => {
+          const spec = specs.get(String(action.name));
+          return {
+            ...action,
+            rule: spec ? readerRule(door.consent, taskId, row, spec) : action.rule,
+          };
+        }),
       };
     },
     call: (name, action, input, _signal, reason, replaces) =>

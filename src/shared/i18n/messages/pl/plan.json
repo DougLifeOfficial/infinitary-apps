@@ -13,6 +13,7 @@
   "planNeedTaskMergedFor": "zadanie {key} „{title}” zostanie scalone – potrzebne dla: {why}",
   "planPartAnswers": "Znajduje odpowiedź i niczego nie zmienia",
   "planPartCareful": "Zbuduj część {part} ze staranną recenzją",
+  "planPartConnection": "Otrzyma {connection}",
   "planPartOnlyIf": "Tylko jeśli wybierzesz „{choice}”",
   "planPartPlansFirst": "Najpierw planuje i pyta cię, zanim zacznie budować",
   "planPartStartsAfter": "Zacznie się, gdy {need}",

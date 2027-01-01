@@ -66,6 +66,7 @@ export const RECORD_ROOTS = [
   "plugins",
   "hooks",
   "fleet/personal",
+  "review-personas",
   "panel-files",
   "firstmate",
   "supervision",

@@ -1,4 +1,5 @@
 import type { AutomationList, AutomationRun } from "@shared/automation";
+import { markReviewPersonaRunbooks } from "@shared/runbookWords";
 import type { UsageSummary, UsageUnit } from "@shared/usage";
 import type { UsagePeriod } from "@shared/usageReadArgs";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -74,6 +75,11 @@ export function usePhonePages(mac: ViewMac) {
   const names = useReading("names", () => api.projects.list());
   const folder = useReading("folder", () => api.repos.folder());
   const books = useReading("books", () => api.settings.getRunbooks());
+  const personaRunbooks = useReading("persona-runbooks", () =>
+    api.settings
+      .reviewPersonas()
+      .then((all) => all.map(({ path, admitted }) => ({ path, admitted }))),
+  );
   const automations = useCatalogReading<AutomationList>("automation.list", {});
   const [period, setPeriod] = useState<UsagePeriod>(PHONE_USAGE_QUERY.period);
   // The unit starts as the window's and changes nothing it saves.
@@ -84,13 +90,19 @@ export function usePhonePages(mac: ViewMac) {
   if (usage && usage !== lastUsage) setLastUsage(usage);
 
   const { refresh: readRepos } = repos;
+  const { refresh: readPersonaRunbooks } = personaRunbooks;
+  const { refresh: readBooks } = books;
   useEffect(
     () =>
       api.events.on((event) => {
         if (/^repo_(setup|unregistered|configured|runs_on|batch)$/.test(event.type))
           void readRepos();
+        if (event.type === "runbooks_changed") {
+          void readBooks();
+          void readPersonaRunbooks();
+        }
       }),
-    [readRepos],
+    [readRepos, readPersonaRunbooks, readBooks],
   );
 
   return {
@@ -122,8 +134,13 @@ export function usePhonePages(mac: ViewMac) {
       });
     }, [accounts.value, devices, home]),
     runbooks: useMemo(
-      () => books.value && runbooksPage({ books: books.value, home }),
-      [books.value, home],
+      () =>
+        books.value &&
+        runbooksPage({
+          books: markReviewPersonaRunbooks(books.value, personaRunbooks.value ?? []),
+          home,
+        }),
+      [books.value, personaRunbooks.value, home],
     ),
     usage: useMemo(
       () => lastUsage && usagePage({ summary: lastUsage, unit, home }),

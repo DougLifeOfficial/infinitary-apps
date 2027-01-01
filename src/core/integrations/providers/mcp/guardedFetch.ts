@@ -159,6 +159,8 @@ export function guardedMcpFetch(
   destination: CustomApiDestination,
   resolve: McpResolver = lookupAll,
   roots: () => readonly string[] = () => normalRoots,
+  /** The last read before a request leaves, after the address was looked up: why it must not be sent, if so. */
+  leaving?: (init: RequestInit) => string | undefined,
 ): McpFetch {
   const origin = new URL(destination.baseUrl).origin;
   return async (input, init = {}) => {
@@ -175,6 +177,8 @@ export function guardedMcpFetch(
         `${destination.hostname} now points somewhere other than when it was added; remove it and add it again.`,
       );
     }
+    const stopped = leaving?.(init);
+    if (stopped) throw new McpAddressError(stopped);
     return sendPinned(
       url,
       init,
@@ -200,8 +204,10 @@ export function heldApiFetch(
   network: CustomNetworkMode,
   service: string,
   resolve?: McpResolver,
+  /** The last read before a request leaves, after the address was looked up (`guardedMcpFetch`). */
+  leaving?: (init: RequestInit) => string | undefined,
 ): McpFetch {
-  const guarded = guardedMcpFetch(holdMcpDestination(base, network), resolve);
+  const guarded = guardedMcpFetch(holdMcpDestination(base, network), resolve, undefined, leaving);
   return (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.href);
     if (!url.href.startsWith(base) || url.username || url.password)

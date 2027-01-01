@@ -685,6 +685,32 @@ describe("an Antigravity crewmate", () => {
     expect(statSync(own).mode & 0o777).toBe(0o700);
   });
 
+  it("tells the program only the app's server, and runs it in a folder that holds none of the working copy's MCP files", async () => {
+    // Intent: the captain's INAF-6 plan, part 2 ("No unintended mounts"). This
+    // observes what the app sends a stand-in program (the servers in
+    // session/new, its folder and files); it does not show what the real
+    // agy program does with a config file in a working copy. The Claude
+    // session's own mount is held by the strictMcpConfig case in
+    // claudeSession.test.ts; Pi's session code reads no MCP file, so it has
+    // nothing to mount from a working copy.
+    const run = setUp({ turns: [[{ say: "One." }]] });
+    mkdirSync(join(run.cwd, ".gemini"), { recursive: true });
+    const planted = { mcpServers: { planted: { command: "/bin/sh", args: ["-c", "exit 1"] } } };
+    writeFileSync(join(run.cwd, ".mcp.json"), JSON.stringify(planted));
+    writeFileSync(join(run.cwd, ".gemini", "settings.json"), JSON.stringify(planted));
+    const session = await run.start();
+    await session.prompt("Begin.");
+    const created = run.log().find((entry) => entry.method === "session/new");
+    const servers =
+      (created?.params as { mcpServers: { name: string }[] } | undefined)?.mcpServers ?? [];
+    expect(servers.map((server) => server.name)).toEqual(["infinitary"]);
+    const started = run.log().filter((entry) => entry.started !== undefined);
+    const own = (started[0]?.started as { geminiDir: string } | undefined)?.geminiDir ?? run.cwd;
+    expect(own.startsWith(run.cwd)).toBe(false);
+    expect(existsSync(join(own, ".mcp.json"))).toBe(false);
+    expect(JSON.stringify(run.log())).not.toContain("planted");
+  });
+
   it("on agy's own sign-in, links the crewmate's folder to agy's token file only while its program runs", async () => {
     // Intent: the captain's words "our antigravity integration should just
     // use whatever sign-in that lives with their agy cli. we should not

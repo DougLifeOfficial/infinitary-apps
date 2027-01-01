@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AddedItem } from "@shared/addedItems";
 import { projectHoldsFile } from "@shared/fileNamePatterns";
 import { HEARTBEAT_RULE_ID, HEARTBEAT_WAKE } from "@shared/heartbeat";
@@ -39,6 +39,7 @@ import {
   runbookMatches,
   runbookPanelId,
   runbookPanelSlice,
+  type ServedPersona,
   type ServedRunbook,
 } from "../../shared/runbooks";
 import { renderAppToolMentions } from "../axi/appToolWords";
@@ -50,6 +51,7 @@ import { watchTree } from "../treeWatch";
 import { readRunbookPiece, runbookFiles } from "./browse";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
+import { ReviewPersonas } from "./reviewPersonas";
 import { checkRunbookFiles, panelTitle, runbookRulesOf } from "./runbookFiles";
 
 /**
@@ -255,6 +257,11 @@ export class Runbooks {
       stopped: () => ReadonlySet<string>;
       view: (id: string) => AddedItem | undefined;
     } = { stopped: () => new Set(), view: () => undefined },
+    /**
+     * Where the review personas are kept, one folder per project (`ReviewPersonas`): outside both the
+     * added and the personal runbooks, so no import or personal copy can hold a persona runbook's folder.
+     */
+    private readonly personaRoot?: string,
   ) {
     this.bundled = readdirSync(root)
       .sort()
@@ -378,6 +385,42 @@ export class Runbooks {
   reread(): void {
     this.scanned = undefined;
   }
+  /** A runbook's files in the personal folder were written by the app itself (`ReviewPersonas`): read them again and tell the listeners. */
+  personalWritten(): void {
+    this.personalMade();
+    this.changed();
+  }
+  /**
+   * The persona folders: each one project's review personas, whose manifest is exactly the writer's own and whose folder is named for its id.
+   * A runbook admitted under the same id keeps it, and the persona folder is then shown as not available.
+   */
+  private personaFolders(): string[] {
+    return this.foldersIn(this.personaRoot).filter((dir) => {
+      try {
+        const manifest = checkRunbookFiles(dir);
+        return ReviewPersonas.owns(manifest) && manifest.id === basename(dir);
+      } catch {
+        return false;
+      }
+    });
+  }
+  /** The ids the persona folders hold, empty state included. */
+  personaStoreIds(): string[] {
+    return this.personaFolders().map((dir) => basename(dir));
+  }
+  /** Whether a runbook's folder is one of the persona folders. */
+  isPersonaFolder(path: string | undefined): boolean {
+    const root = this.personaRoot;
+    if (!root || !path) return false;
+    const inside = relative(resolve(root), resolve(path));
+    return (
+      inside !== "" && !inside.startsWith(`..${sep}`) && inside !== ".." && !isAbsolute(inside)
+    );
+  }
+  /** Whether a runbook outside the persona folders is admitted under this id. */
+  holdsOrdinary(id: string): boolean {
+    return this.list().some((book) => book.id === id && !this.isPersonaFolder(book.path));
+  }
   private scan(kept = false): Scan {
     const installed = this.installed();
     const key = installed.join("\0");
@@ -437,22 +480,34 @@ export class Runbooks {
   private scanFolders(installed: string[]): Scan {
     const entries = [...this.bundled];
     const unreadable: RunbookView[] = [];
+    const personas = this.personaFolders();
     const folders = [
-      ...installed.map((dir) => ({ dir, source: "installed" as const })),
-      ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
+      ...installed.map((dir) => ({ dir, source: "installed" as const, persona: false })),
+      ...this.personalFolders().map((dir) => ({
+        dir,
+        source: "personal" as const,
+        persona: false,
+      })),
+      // Last, so a runbook already admitted under a persona runbook's id keeps its row, switch and guidance.
+      ...personas.map((dir) => ({ dir, source: "personal" as const, persona: true })),
     ];
-    for (const { dir, source } of folders) {
+    for (const { dir, source, persona } of folders) {
       try {
         const { rules, ...manifest } = checkRunbookFiles(
           dir,
           undefined,
-          source === "personal" ? { rulesZone: zone() } : {},
+          source === "personal" && !persona ? { rulesZone: zone() } : {},
         );
         // An added runbook is its record's, whose folder bears its id: files
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
+        // A project with no persona left has the writer's empty state, which is not a runbook.
+        if (persona && ReviewPersonas.isEmpty(manifest)) continue;
+        if (entries.some((entry) => entry.manifest.id === manifest.id)) {
+          if (persona) throw new Error(m.settingsProjectsPersonasIdShadowed());
+          continue;
+        }
         entries.push({
           manifest,
           dir,
@@ -553,7 +608,9 @@ export class Runbooks {
     this.reread();
   }
   private personalFolders(strict = false): string[] {
-    const root = this.personalRoot;
+    return this.foldersIn(this.personalRoot, strict);
+  }
+  private foldersIn(root: string | undefined, strict = false): string[] {
     if (!root || !existsSync(root)) return [];
     if (!lstatSync(root).isDirectory()) {
       if (strict) throw new Error("Your runbooks folder must be a plain folder.");
@@ -920,23 +977,90 @@ export class Runbooks {
   }
   private sectionTexts(chosen: ReturnType<Runbooks["crewEntries"]>): string[] {
     return chosen.flatMap(({ entry, sections }) =>
-      sections.map((section) => renderAppToolMentions(this.read(entry, section.file))),
+      sections.map((section) => {
+        const text = renderAppToolMentions(this.read(entry, section.file));
+        // The persona's name heads its text, so a reviewer and its finding can name which one spoke.
+        // i18n-exempt: served to a reviewing model, never shown
+        return section.persona ? `Review persona: ${section.persona}\n\n${text}` : text;
+      }),
     );
   }
   /**
    * The crew sections a review is served for the files its change touches
-   * (`when.changes`), which ride its brief rather than its prompt, since a
-   * later round may touch a file the first did not (docs/review-handoffs.md).
+   * (`when.changes`) and every review persona, which ride its brief rather
+   * than its prompt, since a later round may touch a file the first did not
+   * and a persona edited between rounds must replace its earlier text
+   * (docs/review-handoffs.md). A persona is never in `crew`'s text, so each
+   * is served once, on this path.
    */
   reviewSections(
     facts: RunbookFacts & { changes: readonly string[] },
     serving: CrewServing = {},
+    /** The runbook ids the review conversation was opened with: a persona of any other is held back. */
+    opened?: ReadonlySet<string>,
   ): string[] {
     return this.sectionTexts(
-      this.crewEntries(facts, serving).map(({ entry, sections }) => ({
+      this.crewEntries(facts, serving, true).map(({ entry, sections }) => ({
         entry,
-        sections: sections.filter((section) => section.when?.changes),
+        sections: sections.filter(
+          (section) =>
+            (section.when?.changes || section.persona) &&
+            !(section.persona && opened && !opened.has(entry.manifest.id)),
+        ),
       })),
+    );
+  }
+  /**
+   * The review personas that reach a review of these facts, each with the selector that applies
+   * it and a hash of what it says, whichever files the change touches. A conversation keeps what it
+   * was served; `personasFor` names the ones a change's files apply.
+   */
+  personaSelection(
+    facts: RunbookFacts,
+    serving: CrewServing = {},
+    allowed: (runbooks: { id: string; source: string }[]) => ReadonlySet<string> = (all) =>
+      new Set(all.map(({ id }) => id)),
+  ): ServedPersona[] {
+    const reached = this.crewEntries(facts, serving, true).map(({ entry }) => entry);
+    const ids = allowed(reached.map(({ manifest, source }) => ({ id: manifest.id, source })));
+    return reached
+      .filter(({ manifest }) => ids.has(manifest.id))
+      .flatMap((entry) =>
+        crewSectionsOf(entry.manifest)
+          .filter((section) => {
+            if (!section.persona) return false;
+            const { changes: _changes, ...rest } = section.when ?? {};
+            return runbookMatches(rest, facts);
+          })
+          .map((section) => {
+            const when = section.when ?? {};
+            const text = this.read(entry, section.file);
+            return {
+              id: `${entry.manifest.id}/${section.persona}`,
+              when,
+              hash: createHash("sha256")
+                .update(JSON.stringify([section.persona, when, text]))
+                .digest("hex"),
+            };
+          }),
+      );
+  }
+  /** The personas of a selection that a change touching `changes` applies, in the selection's order. */
+  static personasFor(
+    selection: readonly ServedPersona[],
+    facts: RunbookFacts,
+    changes: readonly string[],
+  ): ServedPersona[] {
+    return selection.filter(({ when }) => runbookMatches(when, { ...facts, changes }));
+  }
+  /** Whether any runbook on for these facts can serve a review guidance for the files it touches, or a persona. */
+  reviewGuidanceReached(facts: RunbookFacts, serving: CrewServing = {}): boolean {
+    return this.crewEntries(facts, serving, true).some(({ entry }) =>
+      crewSectionsOf(entry.manifest).some(({ when, persona }) => {
+        if (!(when?.changes || persona)) return false;
+        const { changes: _changes, ...rest } = when ?? {};
+        return runbookMatches(rest, facts);
+      }),
     );
   }
   /**
@@ -950,6 +1074,7 @@ export class Runbooks {
   private crewEntries(
     facts: RunbookFacts,
     serving: CrewServing,
+    personas = false,
   ): { entry: Entry | ProjectEntry; sections: ReturnType<typeof crewSectionsOf> }[] {
     return this.active(facts.project, false, serving)
       .filter(
@@ -958,8 +1083,8 @@ export class Runbooks {
       )
       .map((entry) => ({
         entry,
-        sections: crewSectionsOf(entry.manifest).filter((section) =>
-          runbookMatches(section.when, facts),
+        sections: crewSectionsOf(entry.manifest).filter(
+          (section) => (personas || !section.persona) && runbookMatches(section.when, facts),
         ),
       }));
   }
@@ -1016,9 +1141,10 @@ export class Runbooks {
           sections.length > 0 ||
           entry.manifest.skills ||
           // Its section may ride a review's brief in any later round, so the session names it from the start.
-          crewSectionsOf(entry.manifest).some(({ when }) => {
-            if (!when?.changes || facts.kind !== "review") return false;
-            const { changes: _changes, ...rest } = when;
+          crewSectionsOf(entry.manifest).some(({ when, persona }) => {
+            // The same rule `reviewSections` serves by: file-reached sections and every persona.
+            if (!(when?.changes || persona) || facts.kind !== "review") return false;
+            const { changes: _changes, ...rest } = when ?? {};
             return runbookMatches(rest, facts);
           }),
       )

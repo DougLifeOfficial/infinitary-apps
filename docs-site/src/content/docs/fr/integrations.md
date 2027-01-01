@@ -203,6 +203,8 @@ Un membre d’équipage qui travaille dans un projet laissé de côté ne voit p
 Les demandes propres de votre second, et les automatisations liées à aucun projet, n’atteignent que les connexions sur **Tous les projets** : une automatisation sur une connexion limitée a donc besoin de l’un de ses projets.
 La page de chaque projet dans Réglages → **Projets** liste les connexions limitées que son travail peut atteindre.
 GitHub, GitLab, GitHub Enterprise et Bitbucket servent toujours tous les projets, et un panneau garde ce que vous avez autorisé sur sa propre carte.
+Sous le sélecteur, cochez **Seulement les tâches à qui elle est donnée** ; une tâche n’atteint alors cette connexion que si votre second la lui donne d’après son brief, avec la raison dans la chronologie de la tâche.
+La page de la tâche liste ce qu’elle a reçu, chaque élément avec un bouton **Retirer**, et l’accès prend fin quand vous le retirez ou que la tâche se ferme.
 
 ### Sur un ordinateur géré par votre organisation {#on-a-computer-your-organization-manages}
 

@@ -82,6 +82,18 @@ export const auditBodySchema = z.discriminatedUnion("name", [
     input: z.unknown(),
   }),
   z.object({
+    name: z.literal("integration.reach"),
+    /** The integration's kind (`IntegrationBinding.kind`). */
+    kind: z.string().max(128),
+    connection: z.string().max(256),
+    /** What happened to the task's entry for the connection. */
+    change: z.enum(["given", "narrowed", "withdrawn", "ended"]),
+    /** The actions the entry holds after the change: `all`, `reads`, or the named actions. */
+    actions: z.string().max(1000),
+    /** Who changed it: the first mate, the captain, an approved plan, a rule, or the host as it ended. */
+    by: z.enum(["firstmate", "captain", "plan", "rule", "host"]),
+  }),
+  z.object({
     name: z.literal("shell.command"),
     /** The harness's id for the call, as Claude's client sends `tool_use_id`. */
     callId: z.string().min(1).max(256),

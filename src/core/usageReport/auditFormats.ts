@@ -117,6 +117,14 @@ function eventAttributes(
           ? { "integration.input": auditInput(event.input) }
           : {}),
       };
+    case "integration.reach":
+      return {
+        "integration.kind": event.kind,
+        "integration.connection": event.connection,
+        "integration.reach.change": event.change,
+        "integration.reach.actions": event.actions,
+        "integration.reach.by": event.by,
+      };
     case "shell.command":
       return {
         // Claude's client's own fields, each a string as it sends them.

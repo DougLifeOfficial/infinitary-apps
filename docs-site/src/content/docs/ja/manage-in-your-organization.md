@@ -593,6 +593,8 @@ Claude Code がコマンドのヘッダーを使うのは `http/protobuf` と `h
   `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes`、`sends` のいずれか）、`integration.caller`、`integration.task_id`（タスクの呼び出しのみ）、`integration.approval` として実行を許可した承認、`integration.outcome`（`ran`、`refused`、`unknown`、`asked` のいずれか）が付きます。
   このスイッチで、`integration.input` として 2,000 文字で切った呼び出しの入力が加わります。
   「使用先」が拒んだ呼び出しは、`refused` として、`integration.refusal` に `use-on` が付き、入力なしで記録されます。
+- `infinitary.integration.reach`: タスクに付与される接続の変更ごと。
+  `integration.kind`、`integration.connection`、`integration.reach.change`（`given`、`narrowed`、`withdrawn`、`ended`）、`integration.reach.actions`、`integration.reach.by`（`firstmate`、`captain`、`plan`、`rule`、`host`）が付きます。
 - `tool_name` が `Bash` の `claude_code.tool_result`：一等航海士や乗組員が求めた各シェルコマンド。Claude Code が自身のコマンドを送るのと同じ形です。
   `tool_use_id`、`success`、`duration_ms`、`bash_command` としてプログラム名を含む `tool_parameters`、わかる場合は `infinitary.shell.exit_code` として終了コードが付きます。
   このスイッチで、`tool_parameters` に `full_command` と `description` として完全なコマンドとその説明が（`tool_input` にも同じものが）、`infinitary.shell.folder` としてプロジェクトからの相対フォルダーが加わります。コマンドは 2,000 文字で切ります。
@@ -617,6 +619,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 

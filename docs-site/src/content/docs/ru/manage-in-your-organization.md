@@ -587,6 +587,8 @@ Claude Code использует заголовки команды только 
   Событие содержит `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` или `sends`), `integration.caller`, `integration.task_id` (только для вызова задачи), согласие, которое позволило его выполнить, как `integration.approval`, и `integration.outcome` (`ran`, `refused`, `unknown` или `asked`).
   Переключатель добавляет входные данные вызова как `integration.input`, обрезанные до 2000 символов.
   Вызов, который отклонила настройка «Использовать в», записывается как `refused` со значением `use-on` в `integration.refusal` и без входных данных.
+- `infinitary.integration.reach`: каждое изменение подключений, выданных задаче.
+  Несёт `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` или `ended`), `integration.reach.actions` и `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` или `host`).
 - `claude_code.tool_result` с `tool_name` `Bash`: каждая команда оболочки, которую запросил старпом или член экипажа, — так же, как Claude Code отправляет свои.
   Событие содержит `tool_use_id`, `success`, `duration_ms`, `tool_parameters` с именем программы как `bash_command` и код выхода как `infinitary.shell.exit_code`, если он известен.
   Переключатель добавляет полную команду и её описание в `tool_parameters` как `full_command` и `description`, то же самое как `tool_input`, и папку относительно проекта как `infinitary.shell.folder`; команда обрезается до 2000 символов.
@@ -611,6 +613,7 @@ processors:
           not (body == "infinitary.browser.page"
           or body == "infinitary.browser.download"
           or body == "infinitary.integration.call"
+          or body == "infinitary.integration.reach"
           or body == "claude_code.tool_result"
           or body == "infinitary.shell.job_end")
 

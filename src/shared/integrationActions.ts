@@ -23,6 +23,7 @@ import {
 import { LOCALHOST_SUFFIX, LOOPBACK_HOSTS } from "./linkify";
 import { GOOGLE_DATA_FENCE } from "./outsideData";
 import { isSlackAddress } from "./slack";
+import { TASK_REACH_MAX_NAMED } from "./taskReach";
 import { withOptional } from "./withOptional";
 import { isXAddress, X_DATA_FENCE } from "./x";
 
@@ -369,6 +370,37 @@ export const integrationLines = {
         : null;
     },
     done: (v) => `Changed integration ${v.id}`,
+  },
+  "integration-give": {
+    area: "integrations",
+    tier: "judgment",
+    change: "inf:integrations:reach",
+    current: "inf:integrations:list",
+    value: z.strictObject({
+      task: z.string().min(1).max(128),
+      connection: z.string().min(1).max(200),
+      actions: z.union([
+        z.enum(["all", "reads", "none"]),
+        z.array(integrationActionNameSchema).min(1).max(TASK_REACH_MAX_NAMED),
+      ]),
+      why: z.string().max(1000),
+    }),
+    // i18n-exempt: instructions served to the first mate.
+    line: "Give a task a connection the captain limited to tasks given it, or take it back: task is its id, connection the integration's name or reference, actions is all, reads, action names, or none to take it back, and why is the brief's need in one sentence, which goes on the task's timeline. Give only what the brief needs: the reads when it only looks, named actions when it does one thing, nothing for a task that needs none. A connection past its Use on is refused, and a task's children, follow-ups and parts start with none. If the captain's setup keeps a connection from a task its brief needs, say so and ask them; never widen Use on yourself.",
+    toRequest: (v) => [v.task, v.connection, v.actions, v.why],
+    readValue: (c) => ({
+      integrations: (c as IntegrationsView).integrations
+        .filter((row) => row.tasksGiven)
+        .map((row) => ({
+          id: row.id,
+          name: row.name,
+          ...(row.useOn ? { useOn: row.useOn } : {}),
+        })),
+    }),
+    // The host says each change on the task's timeline and the audit stream, with the giver and the reason.
+    trailOf: () => null,
+    // i18n-exempt: the line the first mate reads back, which stays English
+    done: (v) => `Gave ${v.task} ${v.connection}: ${String(v.actions)}`,
   },
   "integration-action-rule": {
     area: "integrations",

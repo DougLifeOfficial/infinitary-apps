@@ -38,6 +38,7 @@ import type {
 } from "./integrations";
 import type { AuthNotice, AuthPromptView, ProviderView } from "./providers";
 import type { SavedResetResult, UseSavedResetOptions } from "./savedResets";
+import type { TaskReachView } from "./taskReach";
 
 /** Sign-ins on the window API: subscriptions and their accounts, where projects live, and integrations. */
 export type SignInsApi = {
@@ -271,6 +272,14 @@ export type SignInsApi = {
       allowed: boolean,
       expected?: string,
     ) => Promise<IntegrationsView>;
+    /** Give a task a connection limited to tasks given it, or take it back with `none`; answers the task's entries. */
+    reach: (
+      taskId: string,
+      connection: string,
+      actions: "all" | "reads" | "none" | string[],
+      why: string,
+      by?: "captain",
+    ) => Promise<TaskReachView[]>;
     /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
     places: () => Promise<IntegrationPlacesView>;
     /** The captain's Remove on one saved place; the next call there asks. */

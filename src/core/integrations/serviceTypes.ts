@@ -19,6 +19,7 @@ import type {
 import type { InsideJobModels } from "./insideJob";
 import type { KeysReady } from "./keysReady";
 import type { IntegrationSettingsStore } from "./store";
+import type { TaskReachHost } from "./taskReach";
 
 /**
  * The shapes `IntegrationsService` (`service.ts`) is built with and answers
@@ -132,6 +133,12 @@ export type IntegrationsServiceOptions = {
    */
   projectOf?: (taskId: string) => string | null;
   /**
+   * The connections given to each task (docs/integrations.md, "Only tasks
+   * given it"): kept on the task's record, said on its timeline and on the
+   * audit stream. Absent, no task is given any.
+   */
+  reach?: TaskReachHost;
+  /**
    * The captain changed an action's rule: a place's question up on a card
    * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).
    */
@@ -240,6 +247,9 @@ export type IntegrationListen = {
 
 /** A refusal the catalog line's caller reads as the reason. */
 export class IntegrationRefusal extends Error {}
+
+/** A change to the connections given to a task, as the audit stream hears it (`AuditBody`'s `integration.reach`). */
+export type IntegrationReachAudit = Extract<AuditBody, { name: "integration.reach" }>;
 
 /** One integration call as the audit stream hears it (`AuditBody`'s `integration.call`). */
 export type IntegrationCallAudit = Extract<AuditBody, { name: "integration.call" }>;

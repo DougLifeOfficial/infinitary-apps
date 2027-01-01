@@ -72371,6 +72371,25 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -72720,6 +72739,47 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "tasksGiven": {
+                    "type": "boolean"
+                  },
+                  "opened": {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "type": "string"
+                      },
+                      "useOn": {
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      },
+                      "useOnUnread": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "tasksGiven": {
+                        "anyOf": [
+                          {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          {
+                            "type": "string",
+                            "const": "unread"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -73281,6 +73341,25 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -73572,6 +73651,108 @@
           "integrations",
           "addable"
         ]
+      }
+    },
+    "inf:integrations:reach": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "reads",
+                  "none"
+                ]
+              },
+              {
+                "minItems": 1,
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                }
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "maxLength": 1000
+          },
+          {
+            "type": "string",
+            "const": "captain"
+          }
+        ],
+        "items": false,
+        "minItems": 4,
+        "maxItems": 5
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "actions": {
+              "type": "string",
+              "enum": [
+                "all",
+                "reads",
+                "named"
+              ]
+            },
+            "named": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "by": {
+              "type": "string",
+              "enum": [
+                "firstmate",
+                "captain",
+                "plan",
+                "rule"
+              ]
+            },
+            "why": {
+              "type": "string"
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "connection",
+            "name",
+            "actions",
+            "by",
+            "why",
+            "at"
+          ]
+        }
       }
     },
     "inf:integrations:rule": {
@@ -74129,6 +74310,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -74984,6 +75184,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -76229,6 +76448,25 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77065,6 +77303,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -77920,6 +78177,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -78808,6 +79084,25 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79674,6 +79969,25 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "takesTasksGiven": {
                       "type": "boolean",
                       "const": true
                     },
@@ -80591,6 +80905,25 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "takesTasksGiven": {
                       "type": "boolean",
                       "const": true
                     },
@@ -81515,6 +81848,25 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "takesTasksGiven": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82357,6 +82709,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -83205,6 +83576,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -84105,6 +84495,25 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "tasksGiven": {
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        {
+                          "type": "string",
+                          "const": "unread"
+                        }
+                      ]
+                    },
+                    "ref": {
+                      "type": "string"
+                    },
+                    "takesTasksGiven": {
                       "type": "boolean",
                       "const": true
                     },
@@ -85012,6 +85421,25 @@
                   "type": "boolean",
                   "const": true
                 },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -85841,6 +86269,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },
@@ -116424,6 +116871,57 @@
               "floorPercent",
               "candidates"
             ]
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "actions": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "reads",
+                    "named"
+                  ]
+                },
+                "named": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "firstmate",
+                    "captain",
+                    "plan",
+                    "rule"
+                  ]
+                },
+                "why": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "connection",
+                "name",
+                "actions",
+                "by",
+                "why",
+                "at"
+              ]
+            }
           },
           "reasoning": {
             "type": "object",
@@ -160188,6 +160686,265 @@
         }
       }
     },
+    "inf:settings:review-personas:get": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          }
+        ],
+        "items": false,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "repoId": {
+              "type": "string"
+            },
+            "runbookId": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "admitted": {
+              "type": "boolean"
+            },
+            "personas": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "when": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "when",
+                  "text"
+                ]
+              }
+            }
+          },
+          "required": [
+            "repoId",
+            "runbookId",
+            "path",
+            "admitted",
+            "personas"
+          ]
+        }
+      }
+    },
+    "inf:settings:review-personas:save": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "when": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "when",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "repoId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "deleted"
+            ]
+          },
+          "personas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "when": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "when",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "repoId",
+          "name",
+          "change",
+          "personas"
+        ]
+      }
+    },
+    "inf:settings:review-personas:delete": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "repoId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "deleted"
+            ]
+          },
+          "personas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "when": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "when",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "repoId",
+          "name",
+          "change",
+          "personas"
+        ]
+      }
+    },
     "inf:settings:added-panels:get": {
       "effect": "read",
       "reach": "views",
@@ -186785,6 +187542,84 @@
                           "minLength": 1,
                           "maxLength": 300
                         },
+                        "connections": {
+                          "maxItems": 24,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "connection": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "actions": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "all",
+                                      "reads"
+                                    ]
+                                  },
+                                  {
+                                    "minItems": 1,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    }
+                                  }
+                                ]
+                              },
+                              "why": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "approved": {
+                                "type": "object",
+                                "properties": {
+                                  "connection": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "signature": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "signature"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "connection",
+                                  "actions"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "connection",
+                              "actions",
+                              "why"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "waits_for": {
                           "type": "object",
                           "properties": {
@@ -204800,6 +205635,102 @@
                               "approval",
                               "outcome",
                               "input"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "at": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "task": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
+                                },
+                                "required": [
+                                  "id"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "firstmate",
+                                  "crewmate",
+                                  "other"
+                                ]
+                              },
+                              "harness": {
+                                "type": "string",
+                                "enum": [
+                                  "pi",
+                                  "claude",
+                                  "antigravity"
+                                ]
+                              },
+                              "name": {
+                                "type": "string",
+                                "const": "integration.reach"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "maxLength": 128
+                              },
+                              "connection": {
+                                "type": "string",
+                                "maxLength": 256
+                              },
+                              "change": {
+                                "type": "string",
+                                "enum": [
+                                  "given",
+                                  "narrowed",
+                                  "withdrawn",
+                                  "ended"
+                                ]
+                              },
+                              "actions": {
+                                "type": "string",
+                                "maxLength": 1000
+                              },
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "firstmate",
+                                  "captain",
+                                  "plan",
+                                  "rule",
+                                  "host"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "task",
+                              "role",
+                              "name",
+                              "kind",
+                              "connection",
+                              "change",
+                              "actions",
+                              "by"
                             ]
                           },
                           {
@@ -225416,6 +226347,25 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "tasksGiven": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "type": "string",
+                      "const": "unread"
+                    }
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "takesTasksGiven": {
                   "type": "boolean",
                   "const": true
                 },

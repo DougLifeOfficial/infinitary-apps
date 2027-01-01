@@ -16,6 +16,7 @@ import type { CustomNetworkMode } from "../../../pi/customApiPolicy";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
 import type { IntegrationBinding, IntegrationConnection, IntegrationKeyField } from "../../binding";
 import type { IntegrationKeys } from "../../secrets";
+import { leavingNow, NO_CALLER_WORDS, sendingAs } from "../../sendingContext";
 import { heldApiFetch } from "../mcp/guardedFetch";
 import {
   ATTACHMENT_MAX,
@@ -98,7 +99,9 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
   const cdn = options.reach ? `${options.reach.replace(/\/+$/, "")}/attachments/` : DISCORD_CDN;
   const network = options.reach ? (options.network ?? "local") : "public";
   const apiFetch = heldApiFetch(api, network, DISCORD_NAME);
-  const cdnFetch = heldApiFetch(cdn, network, DISCORD_NAME);
+  // Task requests only: the last read runs after the address was looked up, as the request is about to leave.
+  const taskApiFetch = heldApiFetch(api, network, DISCORD_NAME, undefined, () => leavingNow());
+  const cdnFetch = heldApiFetch(cdn, network, DISCORD_NAME, undefined, () => leavingNow());
   const file = join(options.root, DISCORD_FILE);
   // i18n-exempt: Discord's form for a bot's User-Agent, which it asks every bot to send
   const userAgent = `DiscordBot (https://getinfinitary.com, ${options.version})`;
@@ -231,28 +234,41 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       label: m.integrationsDiscordUseLabel(),
       signIn: true,
       resolve,
-      send: (url, init) => apiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) }),
+      send: async (url, init) => {
+        // The last read before the request leaves, after Secrets lent the token: its own caller's.
+        const stopped = leavingNow();
+        if (stopped) throw new DiscordNotSent(stopped);
+        return taskApiFetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+      },
     }),
   );
 
-  const send: DiscordSend = async (connection, call) => {
+  const send: DiscordSend = async (connection, call, stands) => {
     const bot = byId(connection);
-    const used = await options.keys.use({
-      id: crypto.randomUUID(),
-      reason: m.integrationsDiscordUseReason({ name: bot.bot.name }),
-      broker: DISCORD_BROKER,
-      input: {
-        connection,
-        method: call.method,
-        path: call.path,
-        query: Object.fromEntries(
-          Object.entries(call.query ?? {}).flatMap(([key, value]) =>
-            value === undefined ? [] : [[key, typeof value === "string" ? value : [...value]]],
-          ),
+    const input = {
+      connection,
+      method: call.method,
+      path: call.path,
+      query: Object.fromEntries(
+        Object.entries(call.query ?? {}).flatMap(([key, value]) =>
+          value === undefined ? [] : [[key, typeof value === "string" ? value : [...value]]],
         ),
-        ...(call.body !== undefined ? { body: JSON.stringify(call.body) } : {}),
-      },
-    });
+      ),
+      ...(call.body !== undefined ? { body: JSON.stringify(call.body) } : {}),
+    };
+    const sent = await sendingAs(
+      () => stands?.(),
+      () =>
+        options.keys.use({
+          id: crypto.randomUUID(),
+          reason: m.integrationsDiscordUseReason({ name: bot.bot.name }),
+          broker: DISCORD_BROKER,
+          input,
+        }),
+    );
+    // The request did not leave: a refusal at the last read is no unknown outcome.
+    if ("refused" in sent) throw new DiscordNotSent(sent.refused);
+    const used = sent.value;
     const response = used.state === "completed" ? used.result : undefined;
     // i18n-exempt: words served to the crew, which stay English
     // A use that ran and failed may have reached Discord; any other did not start.
@@ -360,20 +376,24 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
     };
   };
 
-  const context = (bot: SavedBot): DiscordActionContext => ({
+  const context = (bot: SavedBot, holds?: () => string | undefined): DiscordActionContext => ({
     bot: bot.bot.id,
     you: bot.team ? bot.team.you : bot.owner?.id,
-    request: (call: DiscordCall, needs) => discordRequest(reach, bot.id, call, needs),
+
+    request: (call: DiscordCall, needs) => discordRequest(reach, bot.id, call, needs, holds),
     serverOf: async (channel) => {
       const key = JSON.stringify([bot.id, channel]);
       const known = serverOfChannel.get(key);
       if (known) return known;
       // The lookup runs after a send or an edit already went, so any failure here
       // answers no link: throwing would report a posted message as not sent.
-      const found = await discordRequest(reach, bot.id, {
-        method: "GET",
-        path: `channels/${channel}`,
-      }).catch(() => undefined);
+      const found = await discordRequest(
+        reach,
+        bot.id,
+        { method: "GET", path: `channels/${channel}` },
+        undefined,
+        holds,
+      ).catch(() => undefined);
       if (!found?.ok) return undefined;
       const raw = (found.data && typeof found.data === "object" ? found.data : {}) as {
         guild_id?: unknown;
@@ -391,10 +411,16 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
     attachment: async (url) => {
       // i18n-exempt: words served to the crew, which stay English
       if (!url.startsWith(cdn)) throw new Error(`Infinitary saves attachments only from ${cdn}.`);
-      const response = await cdnFetch(url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(60_000),
-      });
+      const fetched = await sendingAs(
+        () => holds?.(),
+        () =>
+          cdnFetch(url, {
+            redirect: "error",
+            signal: AbortSignal.timeout(60_000),
+          }),
+      );
+      if ("refused" in fetched) throw new DiscordNotSent(fetched.refused);
+      const response = fetched.value;
       // i18n-exempt: words served to the crew, which stay English
       if (!response.ok)
         throw new Error(`Discord's attachment address answered ${response.status}.`);
@@ -561,13 +587,19 @@ export function discordIntegration(options: DiscordIntegrationOptions): DiscordB
       await options.keys.forgetHidden(bot.token).catch(() => false);
       options.changed();
     },
-    call: async (id, action, input) => {
+    call: async (id, action, input, caller) => {
       await loaded;
       const bot = byId(id);
       const spec = DISCORD_ACTIONS.find((each) => each.name === action);
       // i18n-exempt: words served to the crew, which stay English
       if (!spec) return { text: `Discord has no action ${action}.`, refused: "invalid" };
-      return spec.run(context(bot), input as never);
+      return spec.run(
+        context(
+          bot,
+          caller?.kind === "task" ? (caller.holds ?? (() => NO_CALLER_WORDS)) : undefined,
+        ),
+        input as never,
+      );
     },
     scopeWords: async (id, action, input) => {
       if (action !== "send_message") return undefined;

@@ -14,6 +14,7 @@ import { isUnstartedWork } from "@shared/recordBarRule";
 import { type TaskHold, taskHoldWords } from "@shared/taskHold";
 import { planOf } from "@shared/taskPlan";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
+import { taskReachView } from "@shared/taskReach";
 import type { TaskDetail, TaskEventView } from "@shared/tasks";
 import { renderSavedAppToolMentions } from "../axi/appToolWords";
 import { openQuestionsOf } from "../orchestrator/lostQuestions";
@@ -306,6 +307,9 @@ export function* taskDetailParts(
     modelLabel: record.model ? modelLabel(record.model) : null,
     ...(modelReason ? { modelReason } : {}),
     ...(modelChoice ? { modelChoice } : {}),
+    ...(record.delivery?.taskReach?.length
+      ? { connections: record.delivery.taskReach.map(taskReachView) }
+      : {}),
     ...(reasoning ? { reasoning } : {}),
     cards,
     events,

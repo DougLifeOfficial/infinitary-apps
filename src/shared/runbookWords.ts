@@ -115,7 +115,9 @@ export const BUILTIN_RUNBOOK_PANEL_TITLES: Readonly<Record<string, () => string>
   "batches-panel": APP_PANEL_TITLE_WORDS["batches-panel"],
 };
 
-type ShownRunbook = Pick<RunbookView, "id" | "name" | "description" | "source" | "panels">;
+/** A runbook row, marked when it is a project's review personas runbook (`markReviewPersonaRunbooks`). */
+type Marked = { reviewPersonas?: true };
+type ShownRunbook = Pick<RunbookView, "id" | "name" | "description" | "source" | "panels"> & Marked;
 
 function builtinWords(book: Pick<RunbookView, "id" | "source">) {
   return book.source === "builtin" && Object.hasOwn(BUILTIN_RUNBOOK_WORDS, book.id)
@@ -124,12 +126,39 @@ function builtinWords(book: Pick<RunbookView, "id" | "source">) {
 }
 
 /** A runbook's name as Settings shows it: a built-in's in the app's words, any other as its author wrote it. */
-export function runbookName(book: Pick<RunbookView, "id" | "name" | "source">): string {
+export function runbookName(book: Pick<RunbookView, "id" | "name" | "source"> & Marked): string {
+  if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookName({ name: book.name });
   return builtinWords(book)?.name() ?? book.name;
 }
 
 export function runbookDescription(book: ShownRunbook): string {
+  if (isPersonaRunbook(book)) return m.settingsProjectsPersonasRunbookDescription();
   return builtinWords(book)?.description() ?? book.description;
+}
+
+/** A project's review personas runbook the app's own writer made: its manifest holds the project's name and no words of its own. */
+function isPersonaRunbook(book: Marked): boolean {
+  return book.reviewPersonas === true;
+}
+
+/**
+ * Marks the rows whose folder is one the home's persona read names as admitted,
+ * which it lists only for folders its writer proved its own. A row is told by its
+ * folder, so an ordinary runbook holding the same id is never marked. The mark
+ * lives on the reader's side so a home's Runbooks reply keeps the shape every
+ * desktop that views it already parses.
+ */
+export function markReviewPersonaRunbooks<T extends Pick<RunbookView, "id" | "source" | "path">>(
+  books: T[],
+  folders: readonly { path: string; admitted: boolean }[],
+): (T & Marked)[] {
+  return books.map((book) =>
+    book.source === "personal" &&
+    book.path !== undefined &&
+    folders.some((entry) => entry.admitted && entry.path === book.path)
+      ? { ...book, reviewPersonas: true as const }
+      : book,
+  );
 }
 
 /** The titles of the panels a runbook shows, a built-in's in the app's words. */

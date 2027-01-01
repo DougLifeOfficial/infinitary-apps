@@ -91,7 +91,7 @@ export async function panelChange(
     action === "integration-settings" &&
     value.changes &&
     typeof value.changes === "object" &&
-    "runs" in value.changes
+    ("runs" in value.changes || "tasksGiven" in value.changes)
   )
     return refused(englishOf(said("panelChangeNotGranted", { setting: action })));
   // From another device (docs/ui-plugins.md, "Changing settings"): a shared

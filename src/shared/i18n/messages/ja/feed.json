@@ -275,6 +275,8 @@
   "feedReviewFindings": "レビューで修正点が見つかりました",
   "feedReviewPassed": "レビューに合格",
   "feedReviewPassedRisk": "レビューに合格、リスク{risk}",
+  "feedReviewPersonaDeleted": "レビューのペルソナ {name} を削除しました",
+  "feedReviewPersonaSaved": "レビューのペルソナ {name} を保存しました",
   "feedReviewSettlesRepair": "{head} のレビューが、その修復で承認済みの変更が保たれたかも判断するため、別のチェックは始まりません",
   "feedReviewUpdated": "レビューを更新",
   "feedRunProjectHereInstead": "代わりに{here}実行するには、{project} の実行先を {computer} に設定してください。",

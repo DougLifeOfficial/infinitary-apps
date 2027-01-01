@@ -772,6 +772,7 @@ describe("ipc contract", () => {
       // INF-14501's approved plan, part 2: the answer to a sign-in that came back as another Google account.
       "inf:integrations:other-account",
       "inf:integrations:places",
+      "inf:integrations:reach",
       "inf:integrations:remove",
       "inf:integrations:rule",
       "inf:integrations:secret",
@@ -913,6 +914,9 @@ describe("ipc contract", () => {
       "inf:settings:project-panels:apply",
       "inf:settings:project-panels:get",
       "inf:settings:project-panels:set",
+      "inf:settings:review-personas:delete",
+      "inf:settings:review-personas:get",
+      "inf:settings:review-personas:save",
       "inf:settings:routing:get",
       "inf:settings:routing:set",
       "inf:settings:runbooks:apply",

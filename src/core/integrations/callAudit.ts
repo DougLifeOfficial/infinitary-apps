@@ -53,24 +53,82 @@ export function takenApproval(choice: IntegrationApprovalChoice): CallApproval {
  * Use on's refusal of a call, which goes on the stream as refused with its
  * reason (docs/audit-stream.md). It records the connection's known action and
  * no input. An action the connection does not have matches nothing here, so
- * this records no event for it.
+ * this records no event for it. `answer` is what a check before the place
+ * found; only one that Use on itself still refuses is recorded, so a refusal
+ * the task's reach gives alone stays off.
  */
-export function refusedByUseOn(
-  gate: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
+export function recordUseOn(
+  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
   audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
   names: { rowName(row: IntegrationRow): string },
 ): (
   caller: IntegrationCaller,
   row: IntegrationRow,
   action: string,
+  answer: IntegrationAnswer | undefined,
 ) => IntegrationAnswer | undefined {
-  return (caller, row, action) => {
-    const outside = gate.refused(caller, row);
+  return (caller, row, action, answer) => {
     const spec = row.connection.actions.find((entry) => entry.name === action);
-    if (outside && spec) {
+    if (answer && spec && useOn.refused(caller, row)) {
       const at = { row, view: { name: names.rowName(row) }, spec };
       audit?.(caller, callAudit(caller, at, undefined, "none", "refused", "use-on"));
     }
-    return outside;
+    return answer;
+  };
+}
+
+/**
+ * The caller a binding reads while it waits on its own, told whether a wait
+ * found Use on's limit: that call's record then names Use on, with no input.
+ */
+export function noticingUseOn(
+  caller: IntegrationCaller,
+  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
+  row: IntegrationRow,
+): {
+  caller: IntegrationCaller;
+  /** The refusal a call's record names: the one it was given, else Use on's where a wait found it. */
+  refusal: (given: "use-on" | undefined) => "use-on" | undefined;
+} {
+  let found = false;
+  if (caller.kind !== "task" || !caller.holds) return { caller, refusal: (given) => given };
+  const holds = caller.holds;
+  return {
+    caller: {
+      ...caller,
+      holds: () => {
+        const why = holds();
+        if (why !== undefined && useOn.refused(caller, row)) found = true;
+        return why;
+      },
+    },
+    refusal: (given) => given ?? (found ? "use-on" : undefined),
+  };
+}
+
+/**
+ * The recorder of one call's steps: a call refused with no yes, after a wait, by a limit Use on gained meanwhile
+ * is recorded as Use on's refusal with no input, whichever later check found it.
+ */
+export function callAuditor(
+  audit: ((caller: IntegrationCaller, call: IntegrationCallAudit) => void) | undefined,
+  useOn: { refused(caller: IntegrationCaller, row: IntegrationRow): IntegrationAnswer | undefined },
+  caller: IntegrationCaller,
+  input: unknown,
+) {
+  return <T>(
+    answer: T,
+    at: CallAt,
+    approval: CallApproval,
+    outcome: CallOutcome,
+    refusal?: IntegrationCallAudit["refusal"],
+  ): T => {
+    const gate =
+      refusal ??
+      (approval === "none" && outcome === "refused" && useOn.refused(caller, at.row)
+        ? "use-on"
+        : undefined);
+    audit?.(caller, callAudit(caller, at, input, approval, outcome, gate));
+    return answer;
   };
 }

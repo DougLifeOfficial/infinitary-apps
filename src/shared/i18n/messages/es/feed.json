@@ -293,6 +293,8 @@
   "feedReviewFindings": "La revisión encontró cosas que corregir",
   "feedReviewPassed": "Superó su revisión",
   "feedReviewPassedRisk": "Superó su revisión, riesgo {risk}",
+  "feedReviewPersonaDeleted": "eliminó la persona de revisión {name}",
+  "feedReviewPersonaSaved": "guardó la persona de revisión {name}",
   "feedReviewSettlesRepair": "La revisión de {head} también decide si su reparación mantuvo el cambio que aprobaste, así que no empieza ninguna comprobación aparte",
   "feedReviewUpdated": "Revisión actualizada",
   "feedRunProjectHereInstead": "Para ejecutarla {here} en su lugar, configura {project} para que se ejecute en {computer}.",

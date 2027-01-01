@@ -33,6 +33,7 @@ import {
 import { agreedGrant } from "../personal/framedPanels";
 import { panelRemovalDeps, removePanel } from "../personal/panelRemoval";
 import { ShellPreferencesService } from "../preferences/shellPreferences";
+import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { Runbooks, stageRunbookSkills } from "../runbooks/runbooks";
 import { runbookAddedLine, runbookRemovedLine } from "../runbooks/words";
 import { SettingsStore } from "../storage/settingsStore";
@@ -1036,6 +1037,83 @@ describe("adding runbooks through the panel installer's consent", () => {
       expect(h.records.installed()).toEqual([]);
       expect(h.books.list().find((book) => book.id === "my-workflows")?.path).toBe(path);
       expect(h.cards()).toEqual([]);
+    } finally {
+      h.personal.dispose();
+    }
+  });
+  it("adds a runbook whose id only looks like a persona runbook's, and refuses the id a project's saved personas already use", async () => {
+    // Intent: a runbook added before personas existed keeps working; only an id the persona store holds is refused, as any installed folder's id is.
+    const h = await harness();
+    try {
+      const body = (id: string) => ({
+        "runbook.json": JSON.stringify({
+          id,
+          version: "1.0.0",
+          name: "Guidance",
+          description: "Some guidance.",
+          author: "Studio",
+          firstmate: "firstmate.json",
+        }),
+        "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
+      });
+      const shape = ReviewPersonas.runbookId("shop-repo");
+      for (const id of ["review-personas-notes", shape]) {
+        const alike = h.plugin(id, body(id));
+        await h.installer.install({ source: "path", spec: alike });
+        expect(h.records.pending().map((record) => record.id)).toContain(id);
+        h.supervisor.cardActions.act(consentCardId(id), "add");
+        await h.settled();
+        expect(h.records.get(id)).toMatchObject({ kind: "runbook", pending: null });
+        expect(h.books.list().find((book) => book.id === id)).toMatchObject({ enabled: true });
+      }
+      const other = ReviewPersonas.runbookId("site-repo");
+      const store = join(h.paths.userData, "review-personas");
+      const writer = new ReviewPersonas(
+        store,
+        { allowed: () => true, holdsOrdinary: () => false, changed: () => {} },
+        () => [{ id: "site-repo", name: "Site" }],
+      );
+      const saved = await writer.save("site-repo", {
+        name: "Payments",
+        when: [],
+        text: "Check the totals.",
+      });
+      // The last delete leaves the writer's empty manifest, which the runbook list hides, so only the store's own ids hold the name.
+      await writer.delete("site-repo", saved.personas[0]?.id as string);
+      expect(h.books.list().some((book) => book.id === other)).toBe(false);
+      expect(
+        await h.installer.install({ source: "path", spec: h.plugin(other, body(other)) }),
+      ).toContain("already taken");
+    } finally {
+      h.personal.dispose();
+    }
+  });
+  it("withdraws an add whose id a first save of review personas took while its files moved in, so the save and the admitted runbook agree", async () => {
+    // Intent: a first save and an add of one id can cross at publication; whichever finishes second gives way.
+    const h = await harness();
+    try {
+      const id = ReviewPersonas.runbookId("shop-repo");
+      const dir = h.plugin(id, {
+        "runbook.json": JSON.stringify({
+          id,
+          version: "1.0.0",
+          name: "Guidance",
+          description: "Some guidance.",
+          author: "Studio",
+          firstmate: "firstmate.json",
+        }),
+        "firstmate.json": JSON.stringify("# Guidance\n\nBe careful.\n"),
+      });
+      await h.installer.install({ source: "path", spec: dir });
+      // The store holds the id only once the files have moved: the click's own check saw none.
+      let looks = 0;
+      vi.spyOn(h.books, "personaStoreIds").mockImplementation(() => (++looks > 1 ? [id] : []));
+      h.supervisor.cardActions.act(consentCardId(id), "add");
+      await h.settled();
+      expect(h.records.get(id)?.pending ?? null).toBeNull();
+      expect(h.records.installed().map((record) => record.id)).not.toContain(id);
+      expect(existsSync(join(h.paths.pluginsDir, id))).toBe(false);
+      expect(h.books.list().some((book) => book.id === id)).toBe(false);
     } finally {
       h.personal.dispose();
     }

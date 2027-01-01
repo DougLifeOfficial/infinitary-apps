@@ -1586,6 +1586,66 @@ describe("an ask kept for a connection removed or replaced since", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  // INAF-6 plan, part 2: "a waiting ask clicked after is refused" - the card comes down and its asker hears once.
+  it("takes a card down when the task's reach on its connection ends, keeps the other action's ask, and tells the crewmate once", async () => {
+    const { h, crewmate, send, heard } = replacedSetup();
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Count the nightly sign-ups",
+      intent: intentOf("count the nightly sign-ups"),
+    });
+    await tick();
+    const ended = notesAsk("ia-ended", "c-old");
+    const kept = { ...notesAsk("ia-kept", "c-old"), action: "read_note" };
+    for (const one of [ended, kept]) {
+      h.tasks.delivery.keepWriteAsk(taskId, one);
+      h.supervisor.integrationAsks.askIntegration(taskId, one);
+    }
+    await endTurn(crewmate, taskId, "The notes wait on the captain.");
+    const prompts = crewmate.promptCalls.length;
+
+    h.supervisor.integrationAsks.withdrawReached(
+      taskId,
+      "c-old",
+      (action) => action === "read_note",
+    );
+    await tick();
+
+    // The two asks share a card, which is drawn again without the one that ended.
+    const drawn = JSON.stringify(h.supervisor.cards.get("integration-ask-ia-ended")?.actions);
+    expect(drawn).toContain('"ask":"ia-kept"');
+    expect(drawn).not.toContain('"ask":"ia-ended"');
+    const asks = h.tasks.get(taskId)?.delivery?.writeAsks ?? [];
+    expect(asks.find((one) => one.id === "ia-ended")?.outcome).toMatchObject({ kind: "refused" });
+    expect(asks.find((one) => one.id === "ia-kept")?.sentAt).toBeUndefined();
+    const told = heard(prompts);
+    expect(told.split("ask ia-ended").length - 1).toBe(1);
+    expect(told).not.toContain("ia-kept");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("leaves a first mate's or a panel's waiting ask alone when a task's reach on the connection ends", async () => {
+    const { h } = replacedSetup();
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Count the nightly sign-ups",
+      intent: intentOf("count the nightly sign-ups"),
+    });
+    await tick();
+    const mate = notesAsk("ia-mate", "c-old", "firstmate");
+    const panel = {
+      ...notesAsk("ia-panel", "c-old"),
+      by: "panel" as const,
+      panel: { key: "yours:p", title: "P" },
+    };
+    const crew = notesAsk("ia-crew", "c-old");
+    for (const one of [mate, panel, crew]) h.tasks.delivery.keepWriteAsk(taskId, one);
+    h.supervisor.integrationAsks.withdrawReached(taskId, "c-old", () => false);
+    await tick();
+    const asks = h.tasks.get(taskId)?.delivery?.writeAsks ?? [];
+    expect(asks.find((one) => one.id === "ia-crew")?.outcome).toMatchObject({ kind: "refused" });
+    expect(asks.find((one) => one.id === "ia-mate")?.outcome).toBeUndefined();
+    expect(asks.find((one) => one.id === "ia-panel")?.outcome).toBeUndefined();
+  });
+
   it("takes the first mate's card down and wakes the first mate once", async () => {
     const { h, standing } = replacedSetup();
     const cardId = h.supervisor.integrationAsks.askIntegrationForFirstmate(

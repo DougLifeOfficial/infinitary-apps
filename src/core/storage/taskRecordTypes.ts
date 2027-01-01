@@ -17,6 +17,7 @@ import type { RiskAssessment } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { LevelWaitCause } from "@shared/taskHold";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
+import type { TaskReachEntry } from "@shared/taskReach";
 import type { ReviewFrom, RunChecks, TaskDeliveryMode } from "@shared/tasks";
 import type { IntegrationAllowance, IntegrationDecline, WriteAsk } from "@shared/writeAsk";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
@@ -623,6 +624,12 @@ export type TaskDelivery = {
    */
   servedWakes?: string[];
   /**
+   * The review personas the conversation of a review last opened with, so a review that
+   * resumes after the app quit still knows which instructions its conversation holds
+   * (docs/runbooks.md, "Review personas").
+   */
+  servedPersonas?: import("@shared/runbooks").ServedPersona[];
+  /**
    * The card sections the guidance served when the crewmate's conversation
    * last opened asks for (`Runbooks.crew`), each as the ids any one of which
    * answers it: the host refuses a story without one, so only a crewmate
@@ -952,6 +959,13 @@ export type TaskDelivery = {
    * `TaskService` is their one writer, and a close drops them.
    */
   integrationDeclines?: IntegrationDecline[];
+  /**
+   * The connections given to this task and the actions of each
+   * (docs/integrations.md, "Only tasks given it"). A task starts with none:
+   * a child, follow-up, program part or review child never inherits them.
+   * `TaskService` is their one writer, and a close drops them.
+   */
+  taskReach?: TaskReachEntry[];
   /**
    * When an unsafe data reader first held something of the captain's, such
    * as an integration's answer or a read of its project past the public

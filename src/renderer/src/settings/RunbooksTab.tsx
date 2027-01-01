@@ -1,8 +1,10 @@
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { lockSetBy } from "@shared/managedPolicy";
+import { isReviewPersonaRunbookId } from "@shared/reviewPersonas";
 import type { RunbookView } from "@shared/runbooks";
 import {
+  markReviewPersonaRunbooks,
   RUNBOOK_VIEW_NOTE,
   runbookDescription,
   runbookExamples,
@@ -35,10 +37,16 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
+import { useReviewPersonaFolders } from "./useReviewPersonaFolders";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
   const saved = useSettingSave(() => window.infinitary.settings.getRunbooks());
+  const personaFolders = useReviewPersonaFolders();
+  // A row is a persona row by its folder. Until the writer has answered, a row of the persona runbook's id shape is not offered for sharing.
+  const ownedByPersonas = (book: { id: string; reviewPersonas?: true }) =>
+    book.reviewPersonas === true ||
+    (personaFolders === undefined && isReviewPersonaRunbookId(book.id));
   const thisMac = useShellStore((s) => s.thisMac);
   const policy = useManagedPolicy();
   const sharing = useShare();
@@ -76,6 +84,14 @@ export function RunbooksTab() {
   // A policy that locks a runbook, or lets one go, changes what each row
   // serves, so the list is read again whenever the policy changes.
   useEffect(() => followPolicyChanges(() => void saved.refresh()), [saved.refresh]);
+  // A persona saved in Settings → Projects or by the first mate adds, changes or removes a row here.
+  useEffect(
+    () =>
+      window.infinitary.events.on((event) => {
+        if (event.type === "runbooks_changed") void saved.refresh();
+      }),
+    [saved.refresh],
+  );
   useEffect(
     () => window.infinitary.settings.onAddedChange(() => void saved.refresh()),
     [saved.refresh],
@@ -97,7 +113,7 @@ export function RunbooksTab() {
     }
   };
   const reread = () => window.infinitary.settings.getRunbooks();
-  const row = (book: RunbookView) => {
+  const row = (book: RunbookView & { reviewPersonas?: true }) => {
     const name = runbookName(book);
     const { added } = book;
     // A runbook the organization's policy names shows the state it comes to
@@ -144,7 +160,7 @@ export function RunbooksTab() {
             {expanded(book.id) ? m.settingsRunbooksFilesClose() : m.settingsRunbooksView()}
           </Button>
         )}
-        {book.source === "personal" && sharing.offered && (
+        {book.source === "personal" && sharing.offered && !ownedByPersonas(book) && (
           <ShareButton item={mine} name={name} sharing={sharing} />
         )}
         {locked || replacedBy ? (
@@ -282,8 +298,9 @@ export function RunbooksTab() {
   };
   const builtins = (saved.value ?? []).filter((book) => book.source === "builtin");
   // A project's runbook carries no source, so a view from before lists it with yours.
-  const yours = (saved.value ?? []).filter(
-    (book) => book.source !== "builtin" && book.project === undefined,
+  const yours = markReviewPersonaRunbooks(
+    (saved.value ?? []).filter((book) => book.source !== "builtin" && book.project === undefined),
+    personaFolders ?? [],
   );
   return (
     <div data-runbooks ref={rowsRef}>

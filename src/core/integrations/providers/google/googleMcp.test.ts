@@ -549,3 +549,82 @@ describe("Google's MCP servers", () => {
     expect(kept()).toEqual([]);
   });
 });
+
+describe("a task's Gmail tool call whose reach ends while it waits", () => {
+  const toolCalls = (google: Fixture["google"]) =>
+    google.seen.filter((seen) => seen.rpc === "tools/call").length;
+
+  it("sends its tool calls while its reach holds, and the one whose last read refuses never leaves", async () => {
+    const { google, integrations, binding } = await signedIn();
+    const id = google.deliver(ARRIVING);
+    const row = integrations.view().integrations[0]?.id ?? "";
+    const call = (holds: () => string | undefined) =>
+      binding.call(row, "read_message", { id }, { kind: "task", taskId: "task-1", holds });
+
+    const start = toolCalls(google);
+    let reads = 0;
+    const control = await call(() => {
+      reads += 1;
+      return undefined;
+    });
+    expect(control.refused).toBeUndefined();
+    // An action can make several tool calls; each is judged at its own last read.
+    const perRun = toolCalls(google) - start;
+    expect(perRun).toBeGreaterThan(0);
+    // Per tool call: at least one read after the link and one as the request leaves; dropping either lowers the count.
+    expect(reads).toBeGreaterThanOrEqual(2 * perRun);
+
+    const sent = toolCalls(google);
+    let seen = 0;
+    const ended = await call(() =>
+      ++seen === reads ? "Not run: this task's reach changed." : undefined,
+    ).catch((error: unknown) => error);
+    expect(seen).toBe(reads);
+    expect(toolCalls(google) - sent).toBe(perRun - 1);
+    expect(ended instanceof Error ? ended.message : (ended as { text: string }).text).toContain(
+      "reach changed",
+    );
+  });
+
+  it("sends nothing on the retry after a renewal when the task's reach ended while the renewal waited", async () => {
+    const { google, integrations, binding } = await signedIn();
+    const id = google.deliver(ARRIVING);
+    const row = integrations.view().integrations[0]?.id ?? "";
+    const renewals = () =>
+      google.tokens.filter((form) => form.grant_type === "refresh_token").length;
+    const readWhile = (ends: boolean) => {
+      google.lapse();
+      const start = renewals();
+      const sent = toolCalls(google);
+      const answer = binding
+        .call(
+          row,
+          "read_message",
+          { id },
+          {
+            kind: "task",
+            taskId: "task-1",
+            holds: () =>
+              ends && renewals() > start ? "Not run: this task's reach changed." : undefined,
+          },
+        )
+        .catch((error: unknown) => error);
+      return { answer, renewed: () => renewals() - start, sent: () => toolCalls(google) - sent };
+    };
+
+    const control = readWhile(false);
+    expect(await control.answer).not.toBeInstanceOf(Error);
+    expect(((await control.answer) as { refused?: string }).refused).toBeUndefined();
+    expect(control.renewed()).toBeGreaterThan(0);
+    // The first attempt answers 401 and the retry is answered.
+    expect(control.sent()).toBeGreaterThanOrEqual(2);
+
+    const ended = readWhile(true);
+    const outcome = await ended.answer;
+    expect(ended.renewed()).toBeGreaterThan(0);
+    expect(ended.sent()).toBe(1);
+    expect(
+      outcome instanceof Error ? outcome.message : (outcome as { text: string }).text,
+    ).toContain("reach changed");
+  });
+});

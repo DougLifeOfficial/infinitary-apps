@@ -40,10 +40,27 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   The one exception is a call Use on refuses (`docs/integrations.md`, "Use on"):
   it goes on the stream once as `refused` with approval `none` and `integration.refusal` `use-on`, for an action the connection has,
   and carries no input, whichever check refused it: the early ones refuse before the input is checked, and the arguments of a refused call are no part of its record.
-  It is heard at the call's first two checks, at the captain's click on a kept ask (before the place starts and again after),
+  It is heard at the call's first two checks, at the captain's click on a kept ask (before the place starts, after the click waits for the keys and after the place starts),
+  wherever a task's reach is read again after a wait (after the reviewer,
+  after an inside job is placed,
+  after the place names its own words and when the place's own wait reads it last before a request leaves),
   and at the door to the place that a limit saved after the yes was kept still stops, which also records approval `none`, never the yes it reached the door under.
   An ask-ahead row (`askAhead`) is a preview, never a call, and the captain's click on a kept one runs nothing, so neither is on the stream.
   A refusal a later gate adds names its own reason there.
+- `infinitary.integration.reach`:
+  each change to the connections a task is given (`docs/integrations.md`,
+  "Only tasks given it"),
+  with the integration's kind,
+  the connection's name,
+  the change (`integration.reach.change`:
+  `given`,
+  `narrowed`,
+  `withdrawn` or `ended`),
+  the actions (`integration.reach.actions`) and who made it (`integration.reach.by`:
+  `firstmate`,
+  `captain`,
+  `plan`,
+  `rule` or `host`).
 - `claude_code.tool_result` with `tool_name` `Bash`: each shell command the agent asked for, shaped as Claude's own client sends its own ("Shell commands" below).
 - `infinitary.shell.job_end`: a background job's exit, after its command.
 

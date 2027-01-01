@@ -7,6 +7,7 @@ import {
   type WriteAsk,
   type WriteAskOutcome,
 } from "@shared/writeAsk";
+import { actionSignature, lastingYes, scopeOf } from "../yeses/integrationYeses";
 import { MODE_WORDS, type ModeKeep } from "../yeses/outsideYeses";
 import type { IntegrationAskStore } from "./askStore";
 import type {
@@ -15,7 +16,9 @@ import type {
   IntegrationCaller,
   IntegrationConfirm,
 } from "./binding";
+import type { IntegrationRow } from "./connectionNames";
 import { READER_WORDS } from "./readerReach";
+import type { Standing } from "./taskReach";
 
 /**
  * The asks a call keeps for the captain (docs/integrations.md, "Approval"):
@@ -52,6 +55,8 @@ export type AskedCall = {
   reader: boolean;
   /** What a grant binds to (`IntegrationsService.signature`). */
   signature: string;
+  /** The task's grant of a limited connection it asked under (`IntegrationAsk.grant`). */
+  grant?: string;
   /**
    * What an allowance for the rest of the task would cover, or a place
    * Always allow here would keep; none for a reader, nor for the first
@@ -62,6 +67,33 @@ export type AskedCall = {
   always?: IntegrationAsk["always"];
   now: () => number;
 };
+
+/** The call a kept ask names (`AskedCall`), as the service resolved it; its reader, grant and clock are the service's own reads. */
+export function askedCall(
+  caller: IntegrationCaller,
+  row: IntegrationRow,
+  name: string,
+  spec: IntegrationActionSpec,
+  input: unknown,
+  read: { reader: boolean; grant: string | null; now: () => number },
+  /** The scope's words as the place named it (`CallConsent.scopeWords`). */
+  words?: string,
+): Omit<AskedCall, "reason"> {
+  return {
+    caller,
+    integration: row.connection.id,
+    connection: row.ref,
+    name,
+    ...(row.shared && row.connection.account ? { account: row.connection.account } : {}),
+    spec,
+    input,
+    reader: read.reader,
+    signature: actionSignature(spec),
+    ...(read.grant === null ? {} : { grant: read.grant }),
+    ...(read.reader ? {} : offered(caller, spec, input, words)),
+    now: read.now,
+  };
+}
 
 /** A kept ask's id, as the crewmate and its card name it. */
 export function newAskId(): string {
@@ -179,6 +211,7 @@ export function askOf(call: AskedCall): IntegrationAsk {
     description: spec.description,
     effect: spec.effect,
     signature: call.signature,
+    ...(call.grant !== undefined ? { grant: call.grant } : {}),
     ...(call.reason !== undefined ? { reason: call.reason } : {}),
     ...(call.standing !== undefined ? { standing: call.standing } : {}),
     input: JSON.stringify(input),
@@ -309,4 +342,58 @@ function presentConfirm(
       refused: `Not run: ${ask.place} asks the captain to confirm ${ask.action} first, and the app could not keep the question: ${error instanceof Error ? error.message : String(error)}.${ran}`,
     };
   }
+}
+
+/**
+ * What an ask's card offers past Only this time: the scope, always for a
+ * crewmate and for the first mate or a panel where Always allow keeps a
+ * place or none, and what Always allow saves (INF-7339 piece 2).
+ */
+export function offered(
+  caller: IntegrationCaller,
+  spec: IntegrationActionSpec,
+  input: unknown,
+  words?: string,
+) {
+  const own = scopeOf(spec, input);
+  const scope = words === undefined ? own : { ...own, words };
+  const always = lastingYes(spec, scope);
+  return {
+    ...(caller.kind === "task" || always ? { scope } : {}),
+    ...(always ? { always } : {}),
+  };
+}
+
+/** A refusal's words with what the place reported it already did, which a refusal must not hide. */
+export function reported(text: string, ran?: string): string {
+  return [text, ran].filter(Boolean).join(" ");
+}
+
+/** Why an ask kept before connections had references is refused, before its place starts. */
+export function unreferencedWhy(place: string): string {
+  // i18n-exempt: words served to the crew, which stay English
+  return `it was kept before the app could tell one ${place} connection from another; ask again`;
+}
+
+/** What a kept ask rests on, to be read again once it is taken (`TaskReachGate.stands`). */
+export function askStanding(ask: IntegrationAsk): Standing {
+  return {
+    ref: ask.connection ?? "",
+    name: ask.place,
+    action: ask.action,
+    signature: ask.ahead?.signature ?? ask.signature ?? "",
+    grant: ask.grant ?? null,
+  };
+}
+
+/** A panel's call is counted toward its reads that keep failing, by where it reached and how it ended. */
+export function panelRead(
+  caller: IntegrationCaller,
+  row: { connection: { id: string } },
+  place: string,
+  action: string,
+  failure: string | null,
+): void {
+  if (caller.kind !== "panel") return;
+  caller.panel.reads?.({ kind: "call", integration: row.connection.id, place, action }, failure);
 }

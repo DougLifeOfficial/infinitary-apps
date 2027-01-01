@@ -177,6 +177,11 @@ import type { ResetAnswer, ResetScope } from "./reset";
 import type { ComputerResourcesView } from "./resources";
 import type { RetentionApi } from "./retentionApi";
 import type { ReviewModels } from "./reviewModels";
+import type {
+  ProjectReviewPersonas,
+  ReviewPersonaChange,
+  ReviewPersonaDraft,
+} from "./reviewPersonas";
 import type { RunbookView } from "./runbooks";
 import type { SecretBringAnswer, SecretBringInput } from "./secretBring";
 import type {
@@ -1163,6 +1168,10 @@ export type FirstmateApi = SignInsApi & {
     /** Applies a project panel's waiting change at the commit shown, or puts its add card up when it asks for more. */
     applyProjectPanel: (id: string, commit: string) => Promise<ProjectPanelView[]>;
     removeRunbook: (id: string) => Promise<RunbookView[]>;
+    /** Each project repository's review personas (docs/runbooks.md, "Review personas"). */
+    reviewPersonas: (repoId?: string) => Promise<ProjectReviewPersonas[]>;
+    saveReviewPersona: (repoId: string, draft: ReviewPersonaDraft) => Promise<ReviewPersonaChange>;
+    deleteReviewPersona: (repoId: string, id: string) => Promise<ReviewPersonaChange>;
     /** Starts the task that shares one of the captain's own panels or runbooks, or takes its listing back (docs/listing-share.md). */
     share: (item: ShareRequest) => Promise<ShareStart>;
     /** What the public list says of an added panel or runbook changed. */

@@ -34,7 +34,7 @@ export { keepPlanSteps } from "../tasks/planSteps";
  * call never came.
  */
 export type PlanStartHost = {
-  options: Pick<CrewSupervisorOptions, "tasks" | "repos">;
+  options: Pick<CrewSupervisorOptions, "tasks" | "repos" | "integrations">;
   cards: Pick<CardService, "newestResolutionForTask" | "holdStepsForTurn">;
   intake: Pick<TaskIntake, "plan" | "announcePlanned" | "closeUnhandled" | "dropTask">;
   /** The captain's pending Starts (`HostOps.pendingStarts`), and ending one without a start. */
@@ -123,7 +123,7 @@ export function refuseStepsWithoutMoment(
  */
 
 export function checkPlanDeclaration(
-  { tasks, repos }: PlanStartHost["options"],
+  { tasks, repos, integrations }: PlanStartHost["options"],
   taskId: string,
   isAnswer: boolean,
   input: {
@@ -189,6 +189,13 @@ export function checkPlanDeclaration(
       "shape",
       "parts on a task that is not an answer",
     );
+  // The app's own record of what each declared connection was when the card went up; the planner's own is dropped.
+  for (const part of input.planParts)
+    for (const declared of part.connections ?? []) {
+      const facts = integrations?.reach?.approvalFacts(declared.connection, declared.actions);
+      if (facts) declared.approved = facts;
+      else delete declared.approved;
+    }
   const careful = carefulAskRefusal(input.planParts, input.body ?? "", input.requiredActions);
   if (careful) throw new CardRefusedError(`Card refused: ${careful}`, "shape", careful);
   const unsaid =
@@ -215,6 +222,73 @@ export function checkPlanDeclaration(
 }
 
 /**
+ * Each started part's declared connections, given before the sweep starts the
+ * part, and only where the captain's kept choice of a button that does not
+ * decline approved the plan (`approved`): an acknowledgement, a deferral or an
+ * answer by the app is no approval of what the plan declares. A refusal (a
+ * connection not limited to tasks given it, one Use on keeps out, or a host
+ * with no way to give) leaves that one out and is named for the first mate,
+ * never a reason to hold the plan.
+ */
+export function giveDeclared(
+  host: PlanStartHost,
+  planId: string,
+  filed: StartedPlan["filed"],
+  approved: boolean,
+): string[] {
+  return filed.flatMap((entry) =>
+    entry.kind === "part" ? giveDeclaredTo(host, planId, entry.id, entry.task.id, approved) : [],
+  );
+}
+
+/**
+ * One part's declared connections. The start calls it inside the filing's own
+ * write, so a part is never filed without the decision on what it was given
+ * (a refusal is part of the decision), and a replay of a filed plan gives
+ * nothing again: a connection the captain took back stays taken back.
+ */
+export function giveDeclaredTo(
+  host: PlanStartHost,
+  planId: string,
+  partId: string,
+  taskId: string,
+  approved: boolean,
+): string[] {
+  const chain = host.options.tasks.get(planId)?.delivery?.requiredActionOffer?.chain;
+  const refused: string[] = [];
+  for (const declared of chain?.parts.find((part) => part.id === partId)?.connections ?? []) {
+    const reach = host.options.integrations?.reach;
+    if (!approved || !reach) {
+      refused.push(
+        // i18n-exempt: a tool answer served to the first mate, not shown to a person
+        `${partId}: ${declared.connection} was not given: ${approved ? "this app has no way to give it" : "the captain's own choice of the plan card's approving button, on this offer of it, was not kept"}. Give it from the task's brief if the work needs it.`,
+      );
+      continue;
+    }
+    if (!declared.approved) {
+      refused.push(
+        // i18n-exempt: a tool answer served to the first mate, not shown to a person
+        `${partId}: ${declared.connection} was not given: what the captain approved could not be verified. Give it from the task's brief if the work needs it.`,
+      );
+      continue;
+    }
+    try {
+      reach.give({
+        taskId,
+        connection: declared.connection,
+        actions: declared.actions,
+        by: "plan",
+        why: declared.why,
+        approved: declared.approved,
+      });
+    } catch (error) {
+      refused.push(`${partId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return refused;
+}
+
+/**
  * The first mate's start of an approved plan (`startPlan`): its parts and
  * steps for the captain, filed in one write with the changes the words sent
  * with the approval make. The captain's answers on the plan's card decide its
@@ -235,6 +309,8 @@ export function startApprovedPlan(
       standing: TaskRecord[];
       /** Each part's or step's event watch as made: ok, or why it waits only on its other waits. */
       watched: { id: string; ok: boolean; text: string }[];
+      /** What a declared connection was refused, by part; the part still starts, without it. */
+      reachRefused?: string[];
     })
   | { refused: string } {
   const offer = host.options.tasks.get(planId)?.delivery?.requiredActionOffer;
@@ -246,6 +322,12 @@ export function startApprovedPlan(
   // (docs/card-authoring.md, "The You asked line"); one that is no approval
   // of theirs leaves the parts the origin their walk reaches through the plan.
   const origin = choiceOrigin(resolution);
+  // The declarations were kept for this offer; a choice on another offer of the same card approved something else.
+  const approvedOffer =
+    origin !== undefined &&
+    offer?.offerId !== undefined &&
+    resolution?.card.offerId === offer.offerId;
+  const reachRefused: string[] = [];
   const started = startPlan(
     {
       tasks: host.options.tasks,
@@ -255,6 +337,7 @@ export function startApprovedPlan(
       file: (filing) => {
         const part = host.intake.plan(filing, undefined, true);
         if (origin) host.options.tasks.capture.saveOrigin(part.id, origin);
+        reachRefused.push(...giveDeclaredTo(host, planId, filing.part, part.id, approvedOffer));
         return part;
       },
       ...(host.events ? { events: host.events.refusal } : {}),
@@ -297,6 +380,7 @@ export function startApprovedPlan(
   host.sweepGates();
   return {
     ...started,
+    ...(reachRefused.length > 0 ? { reachRefused } : {}),
     // As the watches and the sweep left them.
     filed: started.filed.map((entry) => ({
       ...entry,

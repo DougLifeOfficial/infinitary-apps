@@ -1,5 +1,6 @@
 import type { IntegrationEventView } from "@shared/integrations";
 import { seatTool } from "../axi/appToolWords";
+import type { AppEventSource } from "./appEvents";
 import type { IntegrationEventSpec } from "./binding";
 
 /** An event as Settings reads it. */
@@ -31,5 +32,18 @@ export function eventShown(id: string, spec: IntegrationEventSpec): Record<strin
     looks: spec.every === 1 ? "every minute" : `every ${spec.every} minutes`,
     // i18n-exempt: served only to the model, in the integrations tool's list
     listen: `${seatTool("schedule_prompt")} on_event "${id}/${spec.name}": it runs as new ones arrive, their summaries at {{events}} in its prompt or after it`,
+  };
+}
+
+/** The app's own events as the integrations tool shows them: no connection, no actions. */
+export function appSourceShown(own: AppEventSource): Record<string, unknown> {
+  return {
+    integration: own.name,
+    id: own.id,
+    kind: "app",
+    // i18n-exempt: served only to the model, in the integrations tool's show
+    about: "The app's own events: always there, with nothing to connect and no actions.",
+    actions: [],
+    events: own.events.map((spec) => eventShown(own.id, spec)),
   };
 }

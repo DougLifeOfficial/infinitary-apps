@@ -244,6 +244,9 @@ function notesService(
     called?: () => void;
     ruleChanged?: () => void;
     crew?: CrewModeReach;
+    keysReady?: ConstructorParameters<typeof IntegrationsService>[0]["keysReady"];
+    /** The place's own wait before a request leaves: it reads the caller's last word after it. */
+    waits?: () => void;
   } = {},
 ) {
   const actions = [
@@ -286,8 +289,13 @@ function notesService(
     connections: () => [{ id: "mcp-notes", name: "Notes", account: "sam", health: "ok", actions }],
     check: async () => {},
     remove: () => {},
-    call: async () => {
+    call: async (_id, _action, _input, caller) => {
       extra.called?.();
+      if (extra.waits) {
+        extra.waits();
+        const held = caller.kind === "task" ? caller.holds?.() : undefined;
+        if (held !== undefined) return { text: held, refused: "refused" };
+      }
       return { text: "1. Water the ferns" };
     },
     ...(extra.prepare ? { prepare: extra.prepare } : {}),
@@ -302,6 +310,7 @@ function notesService(
     ...(projectOf ? { projectOf } : {}),
     ...(extra.ruleChanged ? { ruleChanged: extra.ruleChanged } : {}),
     ...(extra.crew ? { crew: extra.crew } : {}),
+    ...(extra.keysReady ? { keysReady: extra.keysReady } : {}),
     asks: {
       keep: (_taskId, ask) => {
         kept.set(ask.id, ask);
@@ -644,6 +653,80 @@ describe("a call Use on refuses, on the audit stream", () => {
 
   it("records nothing for a kept preview when the limit is saved as the click prepares the place", () =>
     keptThenLimitedAsTheClickPrepares(true));
+
+  it("records one refusal for a kept call when the limit is saved while the click waits for the keys", async () => {
+    let limit = () => {};
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    const place = counted();
+    let armed = false;
+    const { service, latest } = notesService(route(telemetry), acme, {
+      ...place.hooks,
+      keysReady: {
+        wait: async () => {
+          if (armed) limit();
+          return true;
+        },
+        end: () => {},
+      },
+    });
+    limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
+    await service
+      .forTask("t1")
+      .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
+    armed = true;
+    const before = place.counts();
+    const sent = await service.sendAsk("t1", latest().id, "once");
+    expect(sent.outcome.kind).toBe("refused");
+    // The limit lands after the click's first check and before the place starts.
+    expect(place.counts()).toEqual(before);
+    expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("records one refusal for a direct call when the limit is saved during the place's own wait", async () => {
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    let limit = () => {};
+    const { service } = notesService(route(telemetry), acme, { waits: () => limit() });
+    limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
+    service.setRule("mcp-notes", "add_note", true);
+    const answer = await service
+      .forTask("t1")
+      .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
+    expect(answer.refused).toBe("refused");
+    expect(sequence(await audits(telemetry, org.arrived, 1))).toEqual([refusedRow]);
+    expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
+    telemetry.stop();
+    await closeCollectors();
+  });
+
+  it("records one refusal for a kept call when the limit is saved during the place's own wait", async () => {
+    const org = await collector();
+    const telemetry = await telemetryOn(
+      "home",
+      managedSettings(org.url, { OTEL_LOG_TOOL_DETAILS: "1" }),
+    );
+    let limit = () => {};
+    const { service, latest } = notesService(route(telemetry), acme, { waits: () => limit() });
+    limit = () => service.configure("mcp-notes", { useOn: ["garden"] });
+    await service
+      .forTask("t1")
+      .call("Notes", "add_note", { text: "x", api_key: secret }, undefined, why);
+    const sent = await service.sendAsk("t1", latest().id, "once");
+    expect(sent.outcome.kind).toBe("refused");
+    expect(sequence(await audits(telemetry, org.arrived, 2))).toEqual([askedRow, refusedRow]);
+    expect(JSON.stringify(org.arrived)).not.toContain("sk-live-4f9a8b7c");
+    telemetry.stop();
+    await closeCollectors();
+  });
 
   it("keeps an ask-ahead preview off the stream", async () => {
     const { org, telemetry, service } = await limited();

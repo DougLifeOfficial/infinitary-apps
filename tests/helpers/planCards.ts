@@ -105,6 +105,8 @@ export async function plannerWithPlanCard(
   prepare?: (
     h: ReturnType<typeof setup>,
   ) => Record<string, unknown> | undefined | Promise<Record<string, unknown> | undefined>,
+  /** What the home is given besides the classifier, such as the integrations a task reaches. */
+  extras: Parameters<typeof setup>[1] = {},
 ) {
   const crewmate = fakeCrewmate();
   const h = setup(crewmate, {
@@ -112,6 +114,7 @@ export async function plannerWithPlanCard(
       classify: async () =>
         ({ kind: "research", source: "classifier:test", version: "kc1" }) as const,
     },
+    ...extras,
   });
   const declared = (await prepare?.(h)) ?? first;
   const { taskId } = await h.supervisor.intake.commission({

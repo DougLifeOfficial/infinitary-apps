@@ -450,6 +450,11 @@ The rows go with the task when the record is purged.
 `v_task_time_v1` publishes them, one row per task and lane, with `minutes` and `whole_minutes` (`docs/ui-plugins.md`, "The record, through SQL"), so one query on a crewmate's card or a personal panel can sum a week of tasks by lane; lanes may overlap, so a task's lanes can add up past its whole.
 `src/core/tasks/taskTimeKept.test.ts` holds the kept totals to the read at each close, and `tests/e2e/task-time-totals.spec.ts` closes a task from its record in the window and charts the week on a crewmate's card from the view.
 
+## The connections a task is given
+
+A task's delivery record holds `taskReach`, the entries giving it connections marked "Only tasks given it" (`docs/integrations.md`, "Only tasks given it").
+A close drops them, a new row starts with none, and the task's detail lists them as `connections`.
+
 ## Derived, never stored: the basis and the review join
 
 The record keeps no stamp of a fact the graph already holds (migration 46 removed the two it had).

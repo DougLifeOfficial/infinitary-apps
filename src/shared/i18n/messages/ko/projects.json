@@ -71,6 +71,7 @@
   "projectsMoveTitleOwn": "{repositories}을(를) 별도 프로젝트로 옮길까요?",
   "projectsPickerAll": "모든 프로젝트",
   "projectsPickerCancel": "취소",
+  "projectsPickerChoose": "먼저 사용할 위치를 고르세요",
   "projectsPickerClear": "지우기",
   "projectsPickerCount": {
     "plural": "count",

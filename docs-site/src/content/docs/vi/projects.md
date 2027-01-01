@@ -310,6 +310,22 @@ Khi một tài khoản bị giới hạn bằng **Dùng cho**, trang của một
 Để thay đổi, hãy mở menu của tài khoản trong **Cài đặt → Trí tuệ** và chọn **Dùng cho**; xem [Chọn tài khoản nào làm việc gì](/vi/subscriptions-and-quota/#choose-which-account-does-what).
 Nếu không tài khoản nào được phép chạy dự án, công việc của dự án sẽ chờ cho đến khi có một tài khoản được phép.
 
+## Persona rà soát {#review-personas}
+
+Persona rà soát là một chỉ dẫn lâu dài cho người rà soát, chẳng hạn mỗi khoản thanh toán phải hoạt động thế nào hoặc một thay đổi cơ sở dữ liệu phải giữ nguyên điều gì.
+Mỗi kho lưu trữ giữ persona riêng trên trang của nó trong **Cài đặt → Dự án**, ở mục **Persona rà soát**.
+
+1. Nhấn **Tạo persona**.
+2. Nhập một **Tên**.
+3. Trong **Khi nào áp dụng**, liệt kê tên tệp, mỗi dòng một tên, như `src/payments/**` hoặc `*.sql`. Để trống để persona được đọc trong mọi lần rà soát.
+4. Viết những gì người rà soát kiểm tra, rồi nhấn **Lưu**.
+
+Một lần rà soát đọc persona khi thay đổi nó đang xem chạm vào một tệp mà persona nêu, bắt đầu từ lần rà soát kế tiếp sau khi bạn lưu.
+Nhấn **Sửa** để đổi persona, hoặc **Xóa** để gỡ nó; Xóa hỏi một lần, và tiêu điểm nằm ở Hủy nên Enter không bao giờ xóa.
+Mọi thứ đều dùng được bằng bàn phím: Tab di chuyển giữa các điều khiển, Enter nhấn nút, và Esc rời trình soạn mà không lưu.
+Bạn cũng có thể nhờ thuyền phó tạo, đổi hoặc xóa persona.
+Persona được giữ trong thư mục riêng của ứng dụng, tách khỏi các quy trình bạn thêm hoặc tự tạo, và hiện trong **Cài đặt → Quy trình**, nơi công tắc của chúng tắt được chúng.
+
 ## Gỡ bỏ một dự án {#remove-a-project}
 
 1. Mở dự án trong **Cài đặt → Dự án**.
