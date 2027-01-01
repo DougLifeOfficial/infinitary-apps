@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { freshDatabase } from "../../../tests/helpers/database";
+import { fakeClockEachTest, setup, tick, toolsOf } from "../../../tests/helpers/firstmateHarness";
+import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
+import { ScheduleStore } from "../storage/scheduleStore";
+import { seedTask } from "../tasks/seedTask";
+import { TaskService } from "../tasks/taskService";
+import { AskCapture } from "./askCapture";
+import { Scheduler } from "./scheduler";
+import { turnOriginOf } from "./turnOrigins";
+
+fakeClockEachTest();
+
+// The captain's bounded INAF-6 part 3 increment records one directly spawned task per run; it grants nothing.
+function fixture() {
+  const db = freshDatabase();
+  const tasks = new TaskService({ db, strict: true, now: () => 1_000 });
+  const inbox = new InboxStore(db, { now: () => 1_000 });
+  const store = new ScheduleStore(db);
+  const scheduler = new Scheduler({
+    store,
+    inbox,
+    now: () => 1_000,
+    notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+    broadcastEvent: () => {},
+  });
+  scheduler.create(
+    { kind: "once", at: 61_000 },
+    "Review the dependency report.",
+    true,
+    "Dependency review",
+  );
+  scheduler.tick(61_001);
+  const [row] = inbox.allFor(FIRSTMATE_RECIPIENT);
+  if (!row) throw new Error("The scheduled run did not reach the inbox");
+  const origin = turnOriginOf(row, () => undefined);
+  if (origin?.origin.kind !== "automation" || origin.origin.run === undefined)
+    throw new Error("The run has no exact origin");
+  const capture = new AskCapture(tasks, undefined, () => [origin]);
+  const source = capture.directRunSource();
+  if (!source) throw new Error("The scheduled wake has no direct source");
+  return { db, tasks, source, origin: origin.origin, row };
+}
+
+function file(
+  tasks: TaskService,
+  id: string,
+  origin: ReturnType<typeof fixture>["origin"],
+  parentId?: string,
+) {
+  seedTask(tasks, {
+    id,
+    title: "Review the dependency report",
+    status: "queued",
+    ...(parentId ? { parentId } : {}),
+  });
+  tasks.capture.saveOrigin(id, origin);
+}
+
+describe("the approved rule-reach plan's durable direct-run claim", () => {
+  it("records the real first mate spawn from the scheduled wake in the task creation transaction", async () => {
+    const { agent, session, specs, tasks, db } = setup();
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(db),
+      inbox: new InboxStore(db),
+      notify: (wake, origin) => agent.notifyOp(wake, origin),
+      broadcastEvent: () => {},
+    });
+    const at = Date.now() + 60_000;
+    scheduler.create(
+      { kind: "once", at },
+      "Review the dependency report.",
+      true,
+      "Dependency review",
+    );
+    scheduler.tick(at + 1);
+    await tick();
+    await toolsOf(specs).get("spawn_crewmate")?.execute("start", {
+      title: "Review the dependency report",
+      goal: "The dependency report is reviewed.",
+      user_words: "Review the dependency report.",
+    });
+    const task = tasks.list().find((item) => item.title === "Review the dependency report");
+    expect(task).toBeDefined();
+    const origin = task && tasks.capture.savedOrigin(task.id);
+    expect(origin?.kind).toBe("automation");
+    if (!task || origin?.kind !== "automation" || origin.run === undefined)
+      throw new Error("Missing run task");
+    expect(tasks.directRunClaims.get(origin.run)?.taskId).toBe(task.id);
+    expect(tasks.delivery.taskReach(task.id)).toEqual([]);
+    session.emitTurnEnd("Started the review.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+  it("keeps one task for an exact run, including after a second candidate and another owner reads it", () => {
+    const { db, tasks, source, origin } = fixture();
+    tasks.atomic(
+      () => {
+        file(tasks, "run-task", origin);
+        expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
+      },
+      () => {},
+    );
+    expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
+    file(tasks, "second-task", origin);
+    expect(tasks.directRunClaims.claim("second-task", source)).toBe(false);
+    expect(
+      new TaskService({ db, strict: true, now: () => 2_000 }).directRunClaims.get(source.run),
+    ).toEqual({ ...source, taskId: "run-task" });
+    expect(tasks.delivery.taskReach("run-task")).toEqual([]);
+    new ScheduleStore(db).delete(source.ruleId);
+    expect(tasks.directRunClaims.get(source.run)).toEqual({ ...source, taskId: "run-task" });
+    expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
+    expect(tasks.directRunClaims.claim("second-task", source)).toBe(false);
+  });
+
+  it("rolls back task, origin and claim together, and lets a retry claim the run", () => {
+    const { tasks, source, origin } = fixture();
+    expect(() =>
+      tasks.atomic(
+        () => {
+          file(tasks, "rolled-back", origin);
+          expect(tasks.directRunClaims.claim("rolled-back", source)).toBe(true);
+          throw new Error("The task creation failed");
+        },
+        () => {},
+      ),
+    ).toThrow("The task creation failed");
+    expect(tasks.get("rolled-back")).toBeUndefined();
+    expect(tasks.directRunClaims.get(source.run)).toBeUndefined();
+    tasks.atomic(
+      () => {
+        file(tasks, "retry", origin);
+        expect(tasks.directRunClaims.claim("retry", source)).toBe(true);
+      },
+      () => {},
+    );
+    expect(tasks.directRunClaims.get(source.run)).toEqual({ ...source, taskId: "retry" });
+  });
+
+  it("does not claim a child or a follow-up, even if its run provenance matches", () => {
+    const { tasks, source, origin } = fixture();
+    file(tasks, "parent", origin);
+    file(tasks, "child", origin, "parent");
+    file(tasks, "followup", origin);
+    tasks.graph.insertLink("followup", "parent", "discovered-from", "crewmate", 1_000);
+    expect(tasks.directRunClaims.claim("child", source)).toBe(false);
+    expect(tasks.directRunClaims.claim("followup", source)).toBe(false);
+    expect(tasks.directRunClaims.get(source.run)).toBeUndefined();
+    expect(tasks.directRunClaims.claim("parent", source)).toBe(true);
+  });
+
+  it("does not treat a report or a run-leading notice as the direct scheduled wake", () => {
+    const { tasks, origin, row } = fixture();
+    const report = {
+      ...row,
+      origin: "crewmate-report" as const,
+      facts: {
+        kind: "report" as const,
+        task: { id: "parent", title: "Review" },
+        crewmate: "crewmate",
+        excerpt: "Done",
+        filed: [],
+        cards: [],
+      },
+    };
+    const inherited = turnOriginOf(
+      report,
+      () => undefined,
+      () => origin,
+    );
+    expect(inherited).toBeDefined();
+    const capture = new AskCapture(tasks, undefined, () => (inherited ? [inherited] : []));
+    expect(capture.directRunSource()).toBeUndefined();
+    const notice = {
+      ...row,
+      origin: "agent" as const,
+      ref: "parent",
+      facts: {
+        kind: "requested-response" as const,
+        requestId: "r",
+        responseId: "a",
+        taskId: "parent",
+        contributorTask: "parent",
+        status: "answered" as const,
+        question: "Result?",
+        excerpt: "Done",
+      },
+    };
+    const carried = turnOriginOf(
+      notice,
+      () => undefined,
+      () => origin,
+    );
+    const fromNotice = new AskCapture(tasks, undefined, () => (carried ? [carried] : []));
+    expect(fromNotice.directRunSource()).toBeUndefined();
+  });
+});

@@ -17,6 +17,7 @@ import { migration as projectRunsInStep } from "./migration-steps/project-runs-i
 import { migration as cardLinkPreviewStep } from "./migration-steps/card-link-preview";
 import { migration as endedCardDraftsStep } from "./migration-steps/ended-card-drafts";
 import { migration as ownLevelsStep } from "./migration-steps/own-levels";
+import { migration as directRunClaimsStep } from "./migration-steps/direct-run-claims";
 
 export const MIGRATION_STEPS: readonly Migration[] = [
   cardRowEndingsStep,
@@ -36,4 +37,5 @@ export const MIGRATION_STEPS: readonly Migration[] = [
   cardLinkPreviewStep,
   endedCardDraftsStep,
   ownLevelsStep,
+  directRunClaimsStep,
 ];

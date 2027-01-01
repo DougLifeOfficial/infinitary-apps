@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "direct-automation-run-claims",
+      "reason": "Records internal direct-run claims without changing connection access or adding a control."
+    }
+  ]
+}

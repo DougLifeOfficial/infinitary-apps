@@ -305,8 +305,10 @@ export function buildFirstmateTools(
       const attachments = host.asks.currentPictures();
       // The answer waits for the record, never for the start (INF-3060).
       const origin = host.asks.startOrigin();
+      const directRun = host.asks.directRunSource();
       const handle = await supervisor.intake.commission({
         ...input,
+        ...(directRun ? { directRun } : {}),
         merging: leaveMergingToProject ? "project" : "unsaid",
         ...(origin ? { origin } : {}),
         messageFiles: host.asks.current()?.messageFiles ?? [],

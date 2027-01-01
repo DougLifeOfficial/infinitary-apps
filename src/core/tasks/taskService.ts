@@ -75,6 +75,7 @@ import { isLean, wholeRows } from "./boardRecords";
 import { compactBrief, expandBrief, reportHash } from "./briefReceipt";
 import { admitUnderParent, type ContainerLoop, reopenHeldContainers } from "./containerParents";
 import { CrewFilings, type FileFollowupInput, type FileFollowupResult } from "./crewFilings";
+import { DirectRunClaims } from "./directRunClaims";
 import { GateAllowances } from "./gateAllowances";
 import { type KeptLoadRun, keepLoadRuns } from "./keptLoadRuns";
 import { ListedTasks } from "./listedTasks";
@@ -351,6 +352,7 @@ export class TaskService {
   readonly graph: TaskGraph;
   /** Asks and the question, decision and operation kinds filed from them (taskCapture.ts). */
   readonly capture: TaskCapture;
+  readonly directRunClaims: DirectRunClaims;
   /** The queue and the start of work (taskStarts.ts). */
   readonly starts: TaskStarts;
   /** Where work runs: moves between computers, placement and the workspace (taskPlacement.ts). */
@@ -389,6 +391,7 @@ export class TaskService {
     this.graph = new TaskGraph(this.writer, this);
     this.moves = { writer: this.writer, graph: this.graph, repos: options.repos };
     this.capture = new TaskCapture(this.writer, this);
+    this.directRunClaims = new DirectRunClaims(this.writer, this);
     this.placement = new TaskPlacement(this.writer);
     this.stays = new StayHolder(this.placement);
     this.placement.stayChanged = (id) => this.stays.settle(id);
