@@ -13,6 +13,7 @@ import {
   validationEffectActsAt,
   validationEvidenceSchema,
 } from "./liveValidation";
+import { personaName } from "./personaName";
 
 /** Result words shared by the record, public table and their keyboard journeys. */
 export const LIVE_VALIDATION_RESULT_WORDS = {
@@ -34,7 +35,9 @@ export const liveValidationSummarySchema = z.object({
   live: z.number().int().nonnegative().optional(),
   total: z.number().int().nonnegative().optional(),
   verdict: z.string().optional(),
-  personas: z.array(personaCoverageSchema).optional(),
+  personas: z
+    .array(personaCoverageSchema.and(z.object({ name: z.string().optional() })))
+    .optional(),
   /** Private audit only; never published in forge Markdown. */
   approvals: z
     .array(z.object({ scenario: z.string(), source: z.string(), runs: z.number() }))
@@ -83,7 +86,9 @@ export function liveValidationSummary(
       },
     ];
   });
-  const personas = state.reviews.at(-1)?.personaCoverage;
+  const personas = state.reviews
+    .at(-1)
+    ?.personaCoverage?.map((entry) => ({ ...entry, name: personaName(entry.id) }));
   const summary: LiveValidationSummary = {
     ...(personas?.length ? { personas } : {}),
     ...(approvals.length ? { approvals } : {}),

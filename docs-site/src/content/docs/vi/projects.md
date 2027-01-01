@@ -326,9 +326,9 @@ Mọi thứ đều dùng được bằng bàn phím: Tab di chuyển giữa các
 Bạn cũng có thể nhờ thuyền phó tạo, đổi hoặc xóa persona.
 Persona được giữ trong thư mục riêng của ứng dụng, tách khỏi các quy trình bạn thêm hoặc tự tạo, và hiện trong **Cài đặt → Quy trình**, nơi công tắc của chúng tắt được chúng.
 
-Người đánh giá có thể thêm một nhân vật khác cho lần đánh giá đó khi cần danh sách kiểm tra của nhân vật ấy.
-Phần chi tiết của tác vụ và thẻ hợp nhất cho biết các nhân vật đã kiểm tra, phiên bản đã đọc và bản sửa đổi của danh sách kiểm tra.
-Ở vòng sau, các nhân vật có phát hiện hoặc tệp thay đổi và những nhân vật có danh sách kiểm tra thay đổi sẽ được kiểm tra lại.
+Người rà soát có thể thêm một persona khác cho lần rà soát đó khi cần danh sách kiểm tra của persona ấy.
+Phần chi tiết của tác vụ và thẻ hợp nhất cho biết các persona đã kiểm tra, phiên bản đã đọc và bản sửa đổi của danh sách kiểm tra.
+Ở vòng sau, các persona có phát hiện hoặc tệp thay đổi và những persona có danh sách kiểm tra thay đổi sẽ được kiểm tra lại.
 
 ## Gỡ bỏ một dự án {#remove-a-project}
 

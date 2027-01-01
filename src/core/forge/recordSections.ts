@@ -211,7 +211,7 @@ export function liveValidationDrawing(
   const personas = summary.personas ?? [];
   if (!personas.length) return drawing;
   const rows = personas
-    .map(({ id, head, textRevision, state }) => {
+    .map(({ id, name, head, textRevision, state }) => {
       const status = saidPart(
         state === "clear"
           ? "recordReviewPersonaClear"
@@ -219,7 +219,7 @@ export function liveValidationDrawing(
             ? "recordReviewPersonaFindings"
             : "recordReviewPersonaNotReached",
       );
-      return `<li>${saidMark(said("recordReviewPersona", { name: id, head: head.slice(0, 7), revision: textRevision.slice(0, 7), state: status }))}</li>`;
+      return `<li>${saidMark(said("recordReviewPersona", { name: name ?? id, head: head.slice(0, 7), revision: textRevision.slice(0, 7), state: status }))}</li>`;
     })
     .join("");
   return {

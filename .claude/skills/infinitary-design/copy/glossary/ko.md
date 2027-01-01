@@ -9,7 +9,6 @@ Particles after a filled value are avoided by word order, or written in the pair
 
 ## Terms
 
-| checklist (review persona) | 체크리스트 | The instructions a review persona asks a reviewer to check. |
 | English | Korean | Note |
 | --- | --- | --- |
 | a panel by <name> | <name>의 패널 | |
@@ -64,6 +63,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | certificate (the HTTPS certificate Tailscale gives a computer's name) | 인증서 | "HTTPS 인증서", as the Tailscale rows already say. |
 | certificate log (public, where certificates are recorded) | 인증서 로그 | "공개 인증서 로그". |
 | Chat (card button) | 채팅 | Pages name it as the button shows. |
+| checklist (review persona) | 체크리스트 | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | CI 대기열 | As the app says it: "CI 대기열에서 대기 중". |
 | claim (recorded claim) | 주장 | "Recorded claim" is 기록된 주장 |
 | clipboard | 클립보드 | Where Copy value puts a secret's value. |

@@ -249,6 +249,13 @@ export class ReviewReads {
         since: refreshed.sinceRead,
       });
     if (guidance.changed) throw new UseOnRefusal(review.id);
+    const keepAssignment = () =>
+      this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
+        validationAssignment: {
+          ...validationAssignment(builder.delivery?.liveValidation, refreshed.headSha),
+          ...(guidance.personas ? { personas: guidance.personas } : {}),
+        },
+      });
     const facts = {
       ...refreshed,
       ...(guidance.sections.length > 0
@@ -262,8 +269,11 @@ export class ReviewReads {
       !restarted &&
       facts.headSha === review.delivery?.headSha &&
       review.prompt.includes(facts.headSha)
-    )
-      return this.briefedRead(review, builder, facts);
+    ) {
+      const briefed = this.briefedRead(review, builder, facts);
+      if (briefed) keepAssignment();
+      return briefed;
+    }
     const approval = currentCarefulApproval(builder);
     if (
       approval &&
@@ -272,9 +282,7 @@ export class ReviewReads {
       routineRepairReviewDeferred(builder, facts.headSha)
     )
       return undefined;
-    this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
-      validationAssignment: validationAssignment(builder.delivery?.liveValidation, facts.headSha),
-    });
+    keepAssignment();
     const previousHead = review.delivery?.headSha;
     if (!review.intent) throw new Error("The review has no recorded brief to refresh.");
     if (facts.headSha !== previousHead) {

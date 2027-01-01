@@ -1275,7 +1275,7 @@ export class CrewBrief {
     reviewId: string,
     changes: readonly string[],
     round?: { head: string; since?: SinceRead },
-  ): Promise<{ changed: boolean; sections: string[] }> {
+  ): Promise<{ changed: boolean; sections: string[]; personas?: ReturnType<typeof personaRound> }> {
     await this.readProjectFiles(builderId);
     const changed = this.personasChanged(reviewId, changes);
     if (changed) return { changed, sections: [] };
@@ -1284,12 +1284,12 @@ export class CrewBrief {
       .get(builderId)
       ?.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === reviewId);
     const scope =
-      round && record?.delivery?.servedPersonas?.length
+      round && record
         ? personaRound({
             head: round.head,
-            personas: record.delivery.servedPersonas,
+            personas: record.delivery?.servedPersonas ?? [],
             checklist: changes,
-            additional: record.delivery.reviewAddedPersonas?.map(({ id }) => id),
+            additional: record.delivery?.reviewAddedPersonas?.map(({ id }) => id),
             previous,
             since: round.since,
           })
@@ -1308,7 +1308,11 @@ export class CrewBrief {
       }
     }
     const inventory = this.personaInventory(reviewId, changes, scope);
-    return { changed, sections: inventory ? [inventory, ...sections] : sections };
+    return {
+      changed,
+      sections: inventory ? [inventory, ...sections] : sections,
+      ...(scope ? { personas: scope } : {}),
+    };
   }
 
   private personaInventory(
@@ -1344,7 +1348,7 @@ export class CrewBrief {
       );
       return `- ${persona.id}: served; revision ${persona.hash}; matched files ${JSON.stringify(matched)}`;
     });
-    return `Review personas at this assignment:\n${lines.join("\n")}\nWhen your judgment calls for an unserved persona, run infinitary-task-axi persona with its id and your reason. Read the complete pinned checklist returned before recording its coverage; if unavailable, do not claim a clean review. Record each served or added persona in personaCoverage with its id, state, assigned head and textRevision. Include every carried persona with its earlier head, revision and clear state exactly as listed; these were not assigned for rereview. A persona you could not reach needs state not-reached and a reason; do not report code clear. Each finding names the personas it came from in personas. Give findings of the same defect at the same file and line the same id; resolve any disagreement in the finding's text. Put all ask-user findings from this round on one decision card, with each finding tagged by its persona names.`;
+    return `Review personas at this assignment:\n${lines.join("\n")}\nWhen your judgment calls for an unserved persona, run infinitary-task-axi persona with its id and your reason. Read the complete pinned checklist returned before recording its coverage; if unavailable, do not claim a clean review. Record each served or added persona in personaCoverage with its id, state, assigned head and textRevision. Include every carried persona with its earlier head, revision and clear state as listed unless you read it again; a persona you read again may be recorded at this assignment's head. A persona you could not reach needs state not-reached and a reason; do not report code clear. For a persona finding, list its persona names (the part of each id after the first slash) in personas; leave personas empty for a general finding. Give findings of the same defect at the same file and line the same id; resolve any disagreement in the finding's text. Put all ask-user findings from this round on one decision card, with each finding tagged by its persona names.`;
   }
 
   private sectionsNow(

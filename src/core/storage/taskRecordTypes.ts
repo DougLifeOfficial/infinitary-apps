@@ -664,6 +664,10 @@ export type TaskDelivery = {
     scenarioRevision: number;
     stateRevision?: number;
     effects: string[];
+    personas?: {
+      read: import("@shared/runbooks").ServedPersona[];
+      carry: NonNullable<import("@shared/liveValidation").ValidationReview["personaCoverage"]>;
+    };
   };
   validationHead?: string;
   validationReadiness?: {

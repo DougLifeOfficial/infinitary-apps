@@ -326,9 +326,9 @@ Tout se fait au clavier : Tab passe d'une commande à l'autre, Entrée appuie su
 Vous pouvez aussi demander à votre second de créer, modifier ou supprimer une persona.
 Les personas sont gardées dans le dossier propre de l'app, à part des procédures que vous ajoutez ou créez ; elles apparaissent sous **Réglages → Procédures**, où leur interrupteur les désactive.
 
-La personne qui effectue la revue peut ajouter un autre persona lorsque sa liste de vérification est nécessaire.
-Les détails de la tâche et la carte de fusion indiquent les personas couverts, les versions examinées et les révisions de leurs listes.
-Lors d’une revue ultérieure, les personas avec des constats ou des fichiers modifiés, ainsi que ceux dont la liste a changé, sont examinés à nouveau.
+Le relecteur peut ajouter une autre persona lorsque sa liste de vérification est nécessaire.
+Les détails de la tâche et la carte de fusion indiquent les personas couvertes, les versions examinées et les révisions de leurs listes.
+Lors d’une revue ultérieure, les personas avec des constats ou des fichiers modifiés, ainsi que celles dont la liste a changé, sont examinées à nouveau.
 
 ## Retirer un projet {#remove-a-project}
 

@@ -814,13 +814,14 @@ The host never infers a stop from a wait on the captain and keeps no round count
    When personas are assigned,
    the typed record names each persona's coverage state,
    reviewed head and pinned text revision,
-   and each finding names the personas that found it;
+   and a persona finding names the personas that found it while a general finding needs none;
    the host refuses missing or mismatched coverage by name and refuses a clear verdict when a persona was not reached.
    Reports of the same defect at the same file and line use the same id, so the host merges them with every persona name and the strongest severity and action.
    A later round rechecks personas with open findings,
    touched paths or changed checklist text,
-   and carries the others at their earlier covered versions;
-   an incomplete change range refuses the assignment.
+   and carries the others at their earlier covered versions.
+   When the change range is unavailable, incomplete or rewritten, the review reads every applicable and previously covered admitted persona again and carries none.
+   A persona no longer admitted is not carried.
    The task record and merge card show each persona's coverage version and checklist revision; the public description does not carry persona names.
    The host reads nothing off the report's words: the code judgment is the verdict (`REVIEW_VERDICT_OF_CODE` - clear is a pass), the record refuses one that contradicts itself (clear code beside a finding that blocks, or code findings none of which block; `recordValidation`), and info findings ride a clear review because info never blocks (`findingsBlock` - blocking is an error or warning severity, or an ask-user action at any severity).
    A report with no typed review record, or one naming another head than the assigned commit, records nothing - a reviewer's acknowledgment ("standing by") is not a verdict, and the review stays open, so it still fails toward the human.

@@ -9,7 +9,6 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 
 ## Terms
 
-| checklist (review persona) | lista de verificação | The instructions a review persona asks a reviewer to check. |
 | English | Portuguese (Brazil) | Note |
 | --- | --- | --- |
 | a count of checks (a reading's tally) | "3 aprovadas", "1 cancelada" | The count leads and the state agrees with "verificação", feminine, singular for 0 and 1, and the verb with the count: "2 puladas", "1 não iniciou", "5 precisam de uma decisão"; a reading of one check names its state alone ("aprovada"). |
@@ -61,6 +60,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | certificate (the HTTPS certificate Tailscale gives a computer's name) | certificado | "certificado HTTPS", as the Tailscale rows already say. |
 | certificate log (public, where certificates are recorded) | registro de certificados | "registros públicos de certificados". |
 | Chat (card button) | Chat | The established word in Brazilian software; pages name it as the button shows. |
+| checklist (review persona) | lista de verificação | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | fila do seu CI | As the app says it: “aguardando na fila do seu CI”; CI is masculine. |
 | claim (a recorded relationship) | afirmação | "Afirmação registrada". |
 | clipboard | área de transferência | Where Copy value puts a secret's value. |

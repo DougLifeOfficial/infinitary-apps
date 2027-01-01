@@ -12,7 +12,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 
 ## Terms
 
-| checklist (review persona) | lista kontrolna | The instructions a review persona asks a reviewer to check. |
 | English | Polish | Note |
 | --- | --- | --- |
 | a count of checks (a reading's tally) | "1 zaliczona", "3 zaliczone", "5 zaliczonych" | The state agrees with "kontrola" and its count's form: "1 trwa", "3 trwają", "5 trwa", "5 nie uruchomiło się"; a reading of one check names its state alone ("zaliczona"). |
@@ -76,6 +75,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | certificate | certyfikat | "Certyfikat urzędu certyfikacji" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | dziennik certyfikatów | "publiczne dzienniki certyfikatów". |
 | Chat (card button) | Czat | Pages name it as the button shows. |
+| checklist (review persona) | lista kontrolna | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | kolejka swojego CI | As the app says it: „czeka w kolejce swojego CI”; CI stays as written. |
 | claim (recorded claim) | twierdzenie | "Zapisane twierdzenie" |
 | clipboard | schowek | Where Copy value puts a secret's value. |

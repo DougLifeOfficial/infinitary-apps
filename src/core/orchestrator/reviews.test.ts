@@ -26,7 +26,6 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
-import { PERSONA_ASK_FINDINGS } from "../../../tests/helpers/reviewPersonaFindings";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { initOverflowDir } from "../overflow";
@@ -976,7 +975,14 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           code: "findings",
           findings: [
             { ...RACY, text: "the flush is awaited after the read" },
-            ...PERSONA_ASK_FINDINGS,
+            {
+              id: "F2",
+              severity: "warning",
+              file: "src/meter.ts",
+              line: 40,
+              text: "the copy says Later",
+              action: "ask-user",
+            },
           ],
           risk: { level: "medium", why: "one production line moves." },
         },
@@ -995,20 +1001,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       // with the fix rules; the brief names the care and nothing it asks.
       expect(ops.filter((line) => line.includes("with verdict findings"))).toEqual([]);
       const cardAsk = reviewer.promptCalls.at(-1) ?? "";
-      expect(cardAsk).toContain(JSON.stringify(tasks.get(builderId)?.goal));
-      expect(cardAsk).toContain("Findings for the captain:");
-      // INAF-7: one handoff gives all persona-tagged findings to one decision card.
-      expect(cardAsk).toContain("Put all findings on one decision card for this round");
       expect(cardAsk).toContain(
-        "F2 warning src/meter.ts:40 [Accessibility] the copy says Later - ask-user",
+        `${JSON.stringify(tasks.get(builderId)?.goal)}\nFindings for the captain:\n- F2 warning src/meter.ts:40 the copy says Later - ask-user\n${REVIEW_CARD_RULES}`,
       );
-      expect(cardAsk).toContain(
-        "F3 warning src/meter.ts:41 [Interface] the label hides its unit - ask-user",
-      );
-      expect(cardAsk).toContain(
-        "F4 warning src/meter.ts:42 [Documentation] the copy omits its source - ask-user",
-      );
-      expect(cardAsk).toContain(REVIEW_CARD_RULES);
       expect(received(builder)).toContain("F1 error src/meter.test.ts:12");
       expect(builder.promptCalls[0]).toContain(renderRigorSection("reviewed"));
       expect(inbox.allFor("supervision")).toHaveLength(0);

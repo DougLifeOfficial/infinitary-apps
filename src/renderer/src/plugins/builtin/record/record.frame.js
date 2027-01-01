@@ -1197,7 +1197,7 @@
       const item = document.createElement("li");
       item.setAttribute("data-review-persona", persona.id);
       item.textContent = word("recordReviewPersona", {
-        name: persona.id,
+        name: persona.name ?? persona.id,
         head: persona.head.slice(0, 7),
         revision: persona.textRevision.slice(0, 7),
         state: word(

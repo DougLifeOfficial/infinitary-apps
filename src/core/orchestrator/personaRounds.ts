@@ -14,9 +14,6 @@ export function personaRound(input: {
 }): { read: ServedPersona[]; carry: NonNullable<ValidationReview["personaCoverage"]> } {
   const previous = input.previous?.personaCoverage ?? [];
   const additional = new Set(input.additional ?? []);
-  for (const id of additional)
-    if (!input.personas.some((persona) => persona.id === id))
-      throw new Error(`Persona ${id} is unavailable for rereview.`);
   if (!input.previous) {
     return {
       read: input.personas.filter(
@@ -30,17 +27,25 @@ export function personaRound(input: {
   }
   const from = input.previous?.head;
   const since = input.since;
-  if (
-    from !== input.head &&
-    (!since || since.from !== from || !since.ancestor || since.pathCount !== since.paths.length)
-  )
-    throw new Error("The changed paths since the previous persona review are unavailable.");
+  const complete =
+    from === input.head ||
+    (since && since.from === from && since.ancestor && since.pathCount === since.paths.length);
   const paths = from === input.head ? [] : (since?.paths ?? []);
   const byId = new Map(input.personas.map((persona) => [persona.id, persona]));
-  for (const entry of previous) {
-    if (!byId.has(entry.id)) throw new Error(`Persona ${entry.id} is unavailable for rereview.`);
-  }
-  const coverage = new Map(previous.map((entry) => [entry.id, entry]));
+  const coverage = new Map(
+    previous.filter(({ id }) => byId.has(id)).map((entry) => [entry.id, entry]),
+  );
+  if (!complete)
+    return {
+      read: input.personas.filter(
+        ({ id, when }) =>
+          coverage.has(id) ||
+          additional.has(id) ||
+          !when.changes ||
+          input.checklist.some(fileNameMatcher(when.changes)),
+      ),
+      carry: [],
+    };
   const read = input.personas.filter((persona) => {
     const old = coverage.get(persona.id);
     if (old && (old.state !== "clear" || old.textRevision !== persona.hash)) return true;
@@ -57,5 +62,5 @@ export function personaRound(input: {
     );
   });
   const readIds = new Set(read.map(({ id }) => id));
-  return { read, carry: previous.filter(({ id }) => !readIds.has(id)) };
+  return { read, carry: previous.filter(({ id }) => byId.has(id) && !readIds.has(id)) };
 }

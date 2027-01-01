@@ -59,7 +59,10 @@ it("requires each assigned persona at the assigned head and checklist revision",
       }),
       context,
     );
-  expect(() => withFinding()).toThrow("Finding F1 needs the names of the personas that found it");
+  expect(withFinding().reviews[0]?.findings?.[0]?.personas).toBeUndefined();
+  expect(() => withFinding(["Unassigned"])).toThrow(
+    "Finding F1 names an unassigned persona: Unassigned",
+  );
   expect(withFinding(["Payments"]).reviews[0]?.findings?.[0]?.personas).toEqual(["Payments"]);
 
   const next = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
@@ -80,7 +83,7 @@ it("requires each assigned persona at the assigned head and checklist revision",
   expect(recordValidation(undefined, rereview, carried).reviews[0]?.personaCoverage).toEqual([
     covered,
   ]);
-  expect(() =>
+  expect(
     recordValidation(
       undefined,
       keptValidationInputSchema.parse({
@@ -89,6 +92,6 @@ it("requires each assigned persona at the assigned head and checklist revision",
         personaCoverage: [{ ...covered, head: next }],
       }),
       carried,
-    ),
-  ).toThrow("Persona review/Payments needs coverage at the assigned head and text revision");
+    ).reviews[0]?.personaCoverage,
+  ).toEqual([{ ...covered, head: next }]);
 });

@@ -9,7 +9,6 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 
 ## Terms
 
-| checklist (review persona) | Checkliste | The instructions a review persona asks a reviewer to check. |
 | English | German | Note |
 | --- | --- | --- |
 | a crewmate's notes | die Notizen des Crewmitglieds | |
@@ -69,6 +68,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | certificate | Zertifikat | "CA-Zertifikat" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | Zertifikatsprotokoll | "öffentliche Zertifikatsprotokolle". |
 | Chat (card button) | Chat | The established German word (der Chat); pages name it as the button shows. |
+| checklist (review persona) | Checkliste | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | Warteschlange seiner CI | As the app says it: „wartet in der Warteschlange seiner CI“; CI is feminine. |
 | claim (recorded claim) | Aussage | "Festgehaltene Aussage" |
 | clipboard | Zwischenablage | Where Copy value puts a secret's value. |

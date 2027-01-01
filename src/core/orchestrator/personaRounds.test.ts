@@ -61,10 +61,12 @@ it("assigns the expected personas and keeps untouched coverage at its original v
       additional: ["review/Guides"],
     }).read,
   ).toEqual([personas[2], personas[4]]);
-  expect(() =>
-    personaRound({ head, personas, checklist: [], additional: ["review/Retired"] }),
-  ).toThrow("Persona review/Retired is unavailable for rereview");
-  expect(() =>
+  expect(personaRound({ head, personas, checklist: [], additional: ["review/Retired"] })).toEqual({
+    read: [],
+    carry: [],
+  });
+  const reread = { read: personas.slice(0, 4), carry: [] };
+  expect(
     personaRound({
       head: next,
       personas,
@@ -72,8 +74,22 @@ it("assigns the expected personas and keeps untouched coverage at its original v
       previous,
       since: { ...since, pathCount: 2 },
     }),
-  ).toThrow("changed paths since the previous persona review are unavailable");
-  expect(() =>
+  ).toEqual(reread);
+  expect(
+    personaRound({
+      head: next,
+      personas,
+      checklist: [],
+      previous,
+      since: { ...since, ancestor: false },
+    }),
+  ).toEqual(reread);
+  expect(personaRound({ head: next, personas, checklist: [], previous })).toEqual(reread);
+  expect(
     personaRound({ head: next, personas: personas.slice(1), checklist: [], previous, since }),
-  ).toThrow("Persona review/Safety is unavailable for rereview");
+  ).toEqual({ read: personas.slice(1, 3), carry: [coverage("Build", "clear")] });
+  expect(personaRound({ head: next, personas: [], checklist: [], previous, since })).toEqual({
+    read: [],
+    carry: [],
+  });
 });

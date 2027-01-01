@@ -18,6 +18,8 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ReviewPersonas } from "../runbooks/reviewPersonas";
 import { Runbooks } from "../runbooks/runbooks";
 import { readSince } from "../workspace/reviewRevision";
+import type { TaskRuntime } from "./crewRuntime";
+import { forgetServedFacts } from "./crewServedFacts";
 
 // Intent: the captain's answer on the persona editor's review, "start fresh when persona instructions
 // change": a review's conversation is served its personas' text, an edit its change applies to opens
@@ -129,6 +131,11 @@ async function editedReview() {
     (tool) => tool.name === "review_persona",
   );
   if (!personaCommand) throw new Error("The review did not receive its persona command.");
+  const runtime = (h.supervisor as unknown as { tasks: Map<string, TaskRuntime> }).tasks.get(
+    reviewId,
+  );
+  if (!runtime) throw new Error("The review did not start.");
+  forgetServedFacts(runtime);
   const selected = await personaCommand.run({
     id: guideId,
     reason: "The change introduces a new example.",
@@ -160,6 +167,7 @@ async function editedReview() {
   await expect(
     personaCommand.run({ id: guideId, reason: "The change introduces a new example." }),
   ).rejects.toThrow(`Persona ${guideId} at its assigned revision is unavailable`);
+  forgetServedFacts(runtime);
   await h.specs[1]?.onReport?.("One finding.", undefined, {
     validation: typedReview(h.tasks, reviewId, {
       code: "findings",

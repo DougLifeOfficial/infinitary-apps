@@ -59,7 +59,6 @@ import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { type PersonalBriefFacts, renderFollowupBrief } from "./intentBrief";
 import { checkBackReceipt } from "./jobWakes";
-import { personaRound } from "./personaRounds";
 import { READER_DATA_LABEL, readerDataAnswer, readerDataLine } from "./readerData";
 import { repeatedFixes } from "./repeatedFixes";
 import { implausibleReport } from "./reportPlausibility";
@@ -533,33 +532,13 @@ export class ReportIntake {
     }
     const selectedPersonas = (() => {
       if (input.kind !== "review" || !builder || !assigned) return undefined;
-      const personas = record.delivery?.servedPersonas ?? [];
-      if (!personas.length) {
-        const previous =
-          builder.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === task.id)
-            ?.personaCoverage?.[0] ?? record.delivery?.reviewAddedPersonas?.[0];
-        if (previous)
-          throw new Error(
-            `Live validation refused: persona ${previous.id} is unavailable at this assignment.`,
-          );
-        return [];
-      }
-      const read = task.heldReview?.review;
-      if (!read || read.head !== assigned.head || read.checklist === null)
+      const scope = assigned.personas;
+      if (!scope) {
+        if (!record.delivery?.servedPersonas?.length) return [];
         throw new Error(
-          "Live validation refused: the assigned review persona checklist is unavailable; request a fresh review turn.",
+          "Live validation refused: the assigned review personas are unavailable; request a fresh review turn.",
         );
-      const previous = builder.delivery?.liveValidation?.reviews.findLast(
-        (entry) => entry.reviewer === task.id,
-      );
-      const scope = personaRound({
-        head: assigned.head,
-        personas,
-        checklist: read.checklist,
-        additional: record.delivery?.reviewAddedPersonas?.map(({ id }) => id),
-        previous,
-        since: read.sinceRead,
-      });
+      }
       const readNow = scope.read;
       return [
         ...readNow,

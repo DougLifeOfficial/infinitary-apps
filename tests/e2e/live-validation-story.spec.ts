@@ -7,6 +7,7 @@ import { ChangePresentations } from "../../src/core/orchestrator/changePresentat
 import { appPathsFor, crewmateCardPicturesDir } from "../../src/core/paths";
 import { stageChangePresentation } from "../../src/core/pi/changePresentation";
 import { keepValidationEvidence } from "../../src/core/pi/validationEvidence";
+import { ReviewPersonas } from "../../src/core/runbooks/reviewPersonas";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
@@ -122,7 +123,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     { head },
   );
   const persona = {
-    id: "review/Runbooks",
+    id: `${ReviewPersonas.runbookId("sample")}/Runbooks`,
     hash: createHash("sha256")
       .update("Check that runbook guidance remains reachable.")
       .digest("hex"),
@@ -214,7 +215,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     const table = frame.locator("[data-live-validation]");
     await expect(table).toContainText(line);
     const personaWords = recordReviewPersona({
-      name: "review/Runbooks",
+      name: "Runbooks",
       head: head.slice(0, 7),
       revision: persona.hash.slice(0, 7),
       state: recordReviewPersonaClear(),
@@ -281,9 +282,7 @@ test("a saved story shows its recorded scenarios and opens their kept evidence",
     await pressKey(record.locator('[data-record-section="details"] > summary'), "Enter");
     const validation = record.locator('[data-record-section="validation"]');
     await expect(validation).toContainText(line);
-    await expect(validation.locator('[data-review-persona="review/Runbooks"]')).toHaveText(
-      personaWords,
-    );
+    await expect(validation.locator("[data-review-persona]")).toHaveText(personaWords);
     await expect(validation.getByRole("columnheader")).toHaveText([
       "Scenario",
       "Result",

@@ -18,7 +18,7 @@ import {
 import type { Slot } from "@shared/modelSlots";
 import { isHostAssessment } from "@shared/planCritique";
 import type { RoundLines } from "@shared/provenance";
-import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
+import { REVIEW_VERDICT_OF_CODE, renderFinding, type ReviewFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { shortTaskTitle } from "@shared/taskTitle";
 import type { SinceRead } from "@shared/work";
@@ -153,6 +153,18 @@ export type ReviewsHost = {
   /** Whether the decision model's merge question is on now (`changedWorkDecider`); absent, off. */
   mergeQuestionOn?(): boolean;
 };
+
+export function reviewCardHandoff(
+  title: string,
+  goal: string | undefined,
+  asks: readonly ReviewFinding[],
+) {
+  return {
+    // i18n-exempt: this handoff is served to the reviewer.
+    excerpt: `Your review of "${title}" holds ${asks.length === 1 ? "a finding" : `${asks.length} findings`} for the captain.${goal ? ` The builder's goal: ${JSON.stringify(goal)}` : ""}${asks.some((finding) => finding.personas?.length) ? " Put all findings on one decision card for this round, and show each finding's persona names beside it." : ""}`,
+    findings: asks.map(renderFinding),
+  };
+}
 
 /**
  * An independent review's reads and verdict, and the independent assessment
@@ -1170,9 +1182,7 @@ export class Reviews {
     // A finding for the captain goes back to the reviewer that read the
     // change, which puts it to them on its own card (INF-4338's direction
     // D); the first mate is not on that path.
-    const asks = (typed.findings ?? [])
-      .filter((finding) => finding.action === "ask-user")
-      .map(renderFinding);
+    const asks = (typed.findings ?? []).filter((finding) => finding.action === "ask-user");
     // The card opens by reminding the captain what the builder set out to do,
     // and the brief carries its goal only when no words of the user's stand.
     const goal = builder.goal?.trim();
@@ -1184,9 +1194,7 @@ export class Reviews {
           head: sha,
           stage: "card",
           ...(lines ? { lines } : {}),
-          // i18n-exempt: served to the reviewer crewmate in its card handoff, stays English
-          excerpt: `Your review of "${builder.title}" holds ${asks.length === 1 ? "a finding" : `${asks.length} findings`} for the captain.${goal ? ` The builder's goal: ${JSON.stringify(goal)}` : ""}${typed.findings?.some((finding) => finding.action === "ask-user" && finding.personas?.length) ? " Put all findings on one decision card for this round, and show each finding's persona names beside it." : ""}`,
-          findings: asks,
+          ...reviewCardHandoff(builder.title, goal, asks),
           history,
           round: this.roundsOf(builder),
         },

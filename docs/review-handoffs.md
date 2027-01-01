@@ -46,6 +46,9 @@ A review started before this rule keeps the brief it was started with.
 The host keeps what a reviewer conversation last read of its assignment (`ReviewRead`, `src/core/orchestrator/reviewHandoff.ts`): a digest of each part, the checklist, a digest of each served validation entry and of each review history entry.
 It is held on the running task beside the conversation's id (`heldReview`), marked read the way the standing directions are (`crewDirections.ts`), and no longer counts once the conversation is summarized, renewed or reopened.
 
+A review assignment also inventories the served persona names, matched paths and revisions, the carried coverage, and the names and patterns of unserved personas.
+The persona round reads its change range from the preceding persona verdict's head, which can differ from the conversation's last read head.
+
 A later turn whose assignment changed is served only the difference (`renderReviewHandoff`):
 
 1. A lead line saying the assignment changed since this conversation read it, and the head it read when the head moved.

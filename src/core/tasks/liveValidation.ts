@@ -1,5 +1,6 @@
 import type { CaptainAllowance } from "@shared/captainAllowances";
 import { STANDING_WORDS_FROM } from "@shared/holds";
+import { personaName } from "@shared/personaName";
 import {
   acceptedGap,
   carriedWrite,
@@ -332,9 +333,9 @@ export function recordValidation(
         const entry = coverage[0];
         if (
           !entry ||
-          entry.head !== (persona.head ?? assigned.head) ||
           entry.textRevision !== persona.hash ||
-          (persona.state && entry.state !== persona.state)
+          (entry.head !== assigned.head &&
+            (entry.head !== persona.head || entry.state !== persona.state))
         )
           // i18n-exempt: this refusal is served to the reviewer.
           fail(`Persona ${persona.id} needs coverage at the assigned head and text revision.`);
@@ -348,11 +349,11 @@ export function recordValidation(
             // i18n-exempt: this refusal is served to the reviewer.
             fail(`Persona ${entry.id} was not assigned to this review.`);
       }
-      if (assigned.personas?.length)
-        for (const finding of input.findings ?? [])
-          if (!finding.personas?.length)
+      for (const finding of input.findings ?? [])
+        for (const name of finding.personas ?? [])
+          if (!assigned.personas?.some((persona) => personaName(persona.id) === name))
             // i18n-exempt: this refusal is served to the reviewer.
-            fail(`Finding ${finding.id} needs the names of the personas that found it.`);
+            fail(`Finding ${finding.id} names an unassigned persona: ${name}.`);
       if (input.coverage === "complete" && input.omitted.length)
         fail("An omitted required scenario is incomplete coverage.");
       // The typed record is the verdict (INF-1875), so it cannot contradict

@@ -387,7 +387,8 @@ A reviewer may add an admitted,
 unserved persona for its current review with `infinitary-task-axi persona`,
 giving its id and a reason;
 the command returns its complete checklist only while its text still matches the conversation's pinned revision.
-The added persona's coverage stays with the review on subsequent rounds, and an unavailable or changed pinned text is refused rather than replaced.
+The added persona's coverage stays with the review on subsequent rounds while the persona remains admitted; deleting or switching it off removes it from later assignments.
+An unavailable or changed pinned text is refused rather than replaced.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
