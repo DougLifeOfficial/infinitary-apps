@@ -14,6 +14,7 @@ import { ACTION_NAMES, ACTIONS, actionRefusal } from "./actions";
 import { deviceUpdateBody, sourceMatchCard } from "./deviceUpdateNudge";
 import { inLanguage } from "./i18n/current";
 import * as m from "./i18n/messages.generated.ts";
+import { wordSaid } from "./i18n/said";
 import {
   CORE_INVOKE_CHANNELS,
   type CoreInvokeChannel,
@@ -824,5 +825,19 @@ it("reads a SHA-256 project's 64-digit commit in both Apply lines", () => {
   expect(ACTIONS["automation-apply"].value.parse({ id: "outside-intake", commit })).toEqual({
     id: "outside-intake",
     commit,
+  });
+});
+
+// Review persona actions (the persona editor's plan): both Activity lines are saved facts that read in the
+// reader's language and keep the persona's own name as it was typed.
+describe("the review persona Activity lines", () => {
+  it("word a save and a delete in German with the name untouched", () => {
+    const name = "Zahlungen & Rückerstattungen";
+    const read = (action: "review-persona" | "review-persona-delete") => {
+      const part = ACTIONS[action].donePart?.({ name });
+      return part ? inLanguage("de", () => wordSaid(part)) : undefined;
+    };
+    expect(read("review-persona")).toBe(`hat die Review-Persona ${name} gespeichert`);
+    expect(read("review-persona-delete")).toBe(`hat die Review-Persona ${name} gelöscht`);
   });
 });

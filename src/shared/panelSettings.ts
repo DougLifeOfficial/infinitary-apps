@@ -168,6 +168,8 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "project-batch-control": { unreadable: "names" },
   runbook: { unreadable: "names" },
   "runbook-copy": { unreadable: "names" },
+  "review-persona": { unreadable: "names" },
+  "review-persona-delete": { unreadable: "names" },
   "panel-collapse": { unreadable: "layout" },
   "automation-edit": { unreadable: "read" },
   "automation-state": { unreadable: "read" },

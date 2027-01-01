@@ -58,6 +58,29 @@ describe("the record a move carries", () => {
 });
 
 /**
+ * The review of the persona editor: a project's saved review personas are the
+ * person's own instructions, so a move and a standby copy carry their folder
+ * with the settings and projects that name them.
+ */
+describe("the review personas in the record", () => {
+  it("lists a persona folder's manifest and text files from the source walk for a move and for a standby copy", () => {
+    const userData = scratchDir("infinitary-record-personas-");
+    const folder = join(userData, "review-personas", "review-personas-shop-1a2b3c");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "runbook.json"), "{}");
+    writeFileSync(join(folder, "payments-1a2b3c4d.aaaaaa.md"), "Check the totals.");
+    const expected = [
+      "review-personas/review-personas-shop-1a2b3c/payments-1a2b3c4d.aaaaaa.md",
+      "review-personas/review-personas-shop-1a2b3c/runbook.json",
+    ];
+    const listed = listRecord(userData, null, { kinds: false }).map(({ path }) => path);
+    expect(listed.sort()).toEqual(expected);
+    expect(listed.filter(crossesInMove).sort()).toEqual(expected);
+    expect(recordLooksHere(recordPlaces(userData, null)).look([]).sort()).toEqual(expected);
+  });
+});
+
+/**
  * Outside request #2057: after a first mate's move, Kept running lists every
  * recorded kept job under the computer it runs on, each kept folder stays at
  * its path, and each task's stops and keeps run on the computer that holds

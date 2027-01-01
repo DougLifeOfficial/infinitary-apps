@@ -302,6 +302,8 @@
   "feedReviewFindings": "Ревью нашло, что исправить",
   "feedReviewPassed": "Прошла ревью",
   "feedReviewPassedRisk": "Прошла ревью, риск {risk}",
+  "feedReviewPersonaDeleted": "удалил персону проверки {name}",
+  "feedReviewPersonaSaved": "сохранил персону проверки {name}",
   "feedReviewSettlesRepair": "Ревью версии {head} также решает, сохранило ли её исправление одобренное вами изменение, поэтому отдельная проверка не запускается",
   "feedReviewUpdated": "Ревью обновлено",
   "feedRunProjectHereInstead": "Чтобы вместо этого запустить её {here}, переведите проект {project} на {computer}.",

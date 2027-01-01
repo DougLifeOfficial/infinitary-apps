@@ -19,6 +19,13 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "an adviser's longer reason shows its first sentence on the card, and the rest opens under Why, and what it checked",
     },
   },
+  // A review waits for the list of files its change touches only a few sweeps
+  // (docs/runbooks.md, "Review personas").
+  "src/core/orchestrator/reviewReads.ts": {
+    MAX_UNREAD_WAITS: physical(
+      "after the waits the reviewer is handed the prepared assignment with words saying the guidance chosen by file is missing, and the next review reads the list again",
+    ),
+  },
   // A folder read macOS holds for a person's answer on a Mac nobody sits at may
   // never answer (docs/macos-privacy.md, "A folder the first mate asks about").
   "src/core/workspace/heldReads.ts": {

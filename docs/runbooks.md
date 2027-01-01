@@ -321,6 +321,89 @@ Each session writes them in a staging folder of its own beside its record, so no
 HTML parts stay beside their skill and can be read through the same file access.
 Only the folders a manifest lists in `panels` show as panels; panel source or parts anywhere else in a runbook show nothing.
 
+### Review personas
+
+A review persona is a crew section that names a `persona` (`runbookSectionSchema`,
+`src/shared/runbooks.ts`) and whose `when` selects kind `review`: the person's own words for what a review of one project also checks.
+A section without `persona` serves as it always did; one with it is served the same way, headed `Review persona: <name>` in the text the reviewer is given,
+so the reviewer and its findings can say which persona spoke.
+Its `when.changes` patterns are the files that bring it into a review ("Reach by file names"); with none, it joins every review of its repository.
+Either way a persona rides the review's brief with the other file-reached sections (`Runbooks.reviewSections`), never the session's first prompt,
+so a reused review's next round carries an edited persona's text and drops a deleted one;
+`crew` leaves personas out so each is served once.
+
+Settings → Projects shows each repository's personas on its page, under Review personas: each one's name, when it applies and its text (folded under a native disclosure,
+so long instructions stay out of the way), with Create, Edit and Delete (Delete asks once, with Cancel focused).
+While a save or delete is pending the controls it would race are locked, and a refused delete returns focus to the list.
+The page reads its own repository's personas, and a read that fails shows a failed-load line with no Create, never an empty list; it reads again when its window returns and when the runbooks change,
+and an edit or delete naming a persona that is gone is refused, not applied to a new one.
+Every control is a native button or field, Escape leaves an open editor and focus returns to the control that opened it.
+The first mate does the same on the captain's words through the asked catalog actions `review-persona` (create without an id, edit with one) and `review-persona-delete`,
+which carry the same channels (`inf:settings:review-personas:get`, `save`, `delete`).
+
+`ReviewPersonas` (`src/core/runbooks/reviewPersonas.ts`) is the only writer.
+A repository's personas are one runbook, `review-personas-<repository id>-<hash>`, in the app's own `review-personas/` folder, which holds no added and no personal runbook,
+limited to that repository by its `projects` list: a `runbook.json` with one crew section per persona and one Markdown file per section.
+A persona's id is the name's slug and a random tail, never given twice and kept when it is renamed; each save gives its text file a new revision tail (`<id>.<revision>.md`),
+so a file a review may be reading is never rewritten.
+The runbook's name is the repository's name and its description is empty;
+the Runbooks lists on the desktop,
+and the phone's layout of them on the desktop,
+word it in the reader's language (`markReviewPersonaRunbooks` in `src/shared/runbookWords.ts`) for the ids the persona read names (`runbookId`),
+and the home's Runbooks reply carries no marker, so a desktop that views a newer home parses it as before.
+The native iPhone, iPad and Android readers pass the shared page only that reply, so their row keeps the repository's name and an empty description; no phone editor exists.
+It is on from its first persona, since an absent switch reads as on.
+Writes to one repository run one at a time, and a name is unique within a repository, case aside.
+A save stages the whole runbook in a scratch folder and admits it there first.
+A first persona is built whole in a folder beside the runbooks and moved in by one rename, so an interrupted write leaves nothing at the place.
+A later save puts the new text where no file is yet (a name already taken is a refusal, never a replacement), then publishes the manifest by one rename:
+a refused or failed save removes only what it wrote and leaves the earlier personas serving.
+Once the manifest is renamed the save has happened; telling `Runbooks` to read the folder again is tidying that never turns it into a refusal.
+After the rename the save retires the one text file the earlier manifest named for that persona, and a delete retires the removed persona's;
+a file the writer finds at the place by its name alone is never its own, so it is neither read, removed nor swept.
+Reading a repository's personas waits behind this app's writes, so a read here never meets a retired text.
+An edit serves from the next review: a reused review's later round carries the edited text.
+A persona that came on, changed, was removed or was switched off after a review conversation opened is not carried into it,
+since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
+A review assignment compares the personas its change's files apply with the ones its conversation was opened with (`CrewBrief.personasChanged`):
+each is its runbook id and name, its selector and a hash of what it says, so only a persona the change applies decides it.
+When they differ, the assignment's words go back unspent (`UseOnRefusal`) and a new conversation opens (`CrewRenewals.reopenForPersonas`),
+whose open names the personas to the same check and serves them.
+A change to other guidance or to a persona the change's files do not apply, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
+The personas a conversation opened with are kept on the review's record (`delivery.servedPersonas`) only once the task accepts that conversation,
+so a refused open leaves the earlier association and the restart still owed,
+and a review resumed after a quit is compared the same way.
+One whose opened personas are unknown, such as a record from before they were kept, starts a new conversation when any persona applies.
+A read of the change's files that fails or is not made keeps the prepared assignment only while no guidance depends on those files;
+otherwise the turn goes back unspent and its lane reads again at the next sweep (`NotOpenThere`), never ending the review.
+That wait ends after three sweeps, or at once when the builder is closed and out of reach:
+the reviewer is then handed the prepared assignment with words saying the guidance chosen by file was not applied.
+The comparison and the text served are one read with no wait inside it (`CrewBrief.reviewAssignment`), under the review's own policy and facts, the ones its open named to the receiving computer,
+so a text is only ever the one the comparison accepted.
+The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
+The place is the writer's only when nothing is there, or the folder is empty,
+or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:
+this repository's id as the only project, no description, the writer's author and version, a crew list with one section per distinct text file,
+and each section holding only its file, persona name and the review selector with optional file patterns.
+Any other folder, an unreadable one included, is refused as it is and never written or removed, and a read of it fails rather than reading as none.
+Files in a proven folder that its manifest does not name stay as they are.
+The runbook list reads the added and personal runbooks first and the persona folders last.
+A folder counts only when it is named for its id and holds the writer's manifest, its empty state included.
+A runbook already admitted under a persona runbook's id keeps its row, switch, guidance and Share, and the persona folder with that id shows as not available.
+A first save of a project's personas is refused while an admitted runbook holds the persona runbook's id, saying so, and nothing is written.
+A first save and an add of one id can cross at publication: each looks again once its own files are in place, and the one that finishes second removes what it wrote and reports the refusal,
+so a reported save and the admitted runbook agree.
+The Share and Add checks tell a persona folder by its place in the persona store (`Runbooks.isPersonaFolder`, `personaStoreIds`),
+and Settings tells a row by the folder the persona read names as admitted (`ProjectReviewPersonas.path`, `admitted`),
+so an ordinary runbook of the same id keeps its words and Share, and Share is not offered on an id of that shape before the read answers,
+and an add of an id the store holds is refused at staging, at the click and as its files move in.
+A saved persona is the row and guidance the list and reviews read.
+A save refuses text naming a tool the app does not have.
+The last persona's delete leaves the manifest with no sections, which the runbook list hides, then removes the texts it named by name.
+The empty manifest stays in its folder, and any other file stays where it is, so the place reads as empty and a persona can be created again.
+Nothing is moved, and only the texts the earlier manifest named are removed, so a file that arrives later is never displaced.
+A staging folder is made exclusively, and a failed write removes only the files it put there.
+
 ## Built-ins
 
 Common workflows is the single switch for planning, features, bugfixes, refactors and explanations.

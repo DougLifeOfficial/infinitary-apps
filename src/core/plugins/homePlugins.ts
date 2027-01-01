@@ -150,6 +150,7 @@ export async function startHomePlugins({
         .list()
         .filter((book) => book.path)
         .map((book) => book.id),
+      ...runbooks.personaStoreIds(),
       ...(await readdir(paths.personalWorkspaceDir, { withFileTypes: true }).catch(() => []))
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name),

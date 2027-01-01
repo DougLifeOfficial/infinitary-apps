@@ -281,6 +281,7 @@ async function buildServices(
     projectRunbooks,
     projectPanels,
     repos,
+    reviewPersonas,
     fseventsdWatched,
   } = await startHomeRunbooks({
     db,
@@ -1669,6 +1670,7 @@ async function buildServices(
     personal,
     removePanel,
     removeRunbook,
+    reviewPersonas,
     added,
     listings,
     startShare: (item) =>

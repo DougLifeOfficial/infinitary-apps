@@ -115,6 +115,14 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
     shows: "nothing",
     why: "An open: the task's browser says whether it takes the page",
   },
+  "inf:settings:review-personas:save": {
+    shows: "working",
+    why: "The writer may refuse the save, so the editor locks its fields and reads as saving until the answer",
+  },
+  "inf:settings:review-personas:delete": {
+    shows: "working",
+    why: "The writer may refuse the delete, so the confirmation locks its row and reads as deleting until the answer",
+  },
 };
 
 /**

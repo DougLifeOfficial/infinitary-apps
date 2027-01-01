@@ -10,6 +10,7 @@ import type { ImageGenerationRow } from "@shared/imageGeneration";
 import type { ShareRequest } from "@shared/listingShare";
 import { PolicyLocked } from "@shared/managedPolicy";
 import { projectPanelItemOf } from "@shared/projectPanels";
+import type { ReviewPersonaDraft } from "@shared/reviewPersonas";
 import { projectRunbookOf } from "@shared/runbooks";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
 import type { VideoGenerationChoice } from "@shared/videoGeneration";
@@ -43,6 +44,7 @@ export function plainSettingsChannels(
     CoreServices,
     | "runbooks"
     | "removeRunbook"
+    | "reviewPersonas"
     | "startShare"
     | "madeItems"
     | "added"
@@ -98,6 +100,15 @@ export function plainSettingsChannels(
       await services.removeRunbook(id);
       return services.runbooks.list();
     },
+    // A project repository's review personas (docs/runbooks.md, "Review personas").
+    "inf:settings:review-personas:get": async (repoId?: string) =>
+      repoId === undefined
+        ? await services.reviewPersonas.all()
+        : [services.reviewPersonas.entry(repoId, await services.reviewPersonas.list(repoId))],
+    "inf:settings:review-personas:save": (repoId: string, draft: ReviewPersonaDraft) =>
+      services.reviewPersonas.save(repoId, draft),
+    "inf:settings:review-personas:delete": (repoId: string, id: string) =>
+      services.reviewPersonas.delete(repoId, id),
     // What was added from elsewhere (docs/personal-panels.md, "Updates and withdrawals").
     "inf:settings:added-panels:get": () => services.added.panels(),
     "inf:settings:added-panels:remove": async (id: string) => {

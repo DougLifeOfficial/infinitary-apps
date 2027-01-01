@@ -5,10 +5,11 @@ import {
 } from "@shared/liveValidation";
 import { isHostAssessment } from "@shared/planCritique";
 import { renderSavedAppToolMentions } from "../axi/appToolWords";
-import { NotOpenThere } from "../placed/crewMachines";
+import { NotOpenThere, UseOnRefusal } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { currentCarefulApproval, routineRepairReviewDeferred } from "./carefulRepair";
+import type { CrewBrief } from "./crewBrief";
 import type { CrewFacts } from "./crewFacts";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -31,10 +32,21 @@ export type ReviewServed = { text?: string; read?: ReviewRead };
 export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
+  /** The persona comparison and text of a review's assignment, and whether guidance depends on its files. */
+  briefs: () => Pick<CrewBrief, "reviewAssignment" | "servesReviewGuidance">;
   claimRepair: Reviews["claimRepair"];
   taskDelivery: CrewFacts["taskDelivery"];
   outOfReach: CrewFacts["outOfReach"];
 }
+
+/** Sweeps a review waits for the list of files its change touches before it goes on without it. */
+const MAX_UNREAD_WAITS = 3;
+
+/** Served to a reviewer whose assignment could not take the guidance chosen by the change's files. */
+// i18n-exempt: served to the reviewing model, never shown to a person
+const UNREAD_FILES_WORDS =
+  "The list of files this change touches could not be read, so the review guidance chosen by file is not part of this assignment. " +
+  "Read the change yourself, and say in your report that this guidance was not applied.";
 
 /** The review still has the assignment its commission prepared, and never reported on it. */
 function keepsFirstAssignment(review: TaskRecord): boolean {
@@ -47,8 +59,10 @@ function keepsFirstAssignment(review: TaskRecord): boolean {
  * reads, and the brief a review turn starts from.
  */
 export class ReviewReads {
-  /** Reviews whose last turn lost its computer: their lanes wait for the next sweep. */
+  /** Reviews whose last turn lost its computer or could not read its change's files: their lanes wait for the next sweep. */
   private readonly lostTurns = new Set<string>();
+  /** The sweeps a review has waited for its change's file list, which ends the wait at `MAX_UNREAD_WAITS`. */
+  private readonly unreadWaits = new Map<string, number>();
 
   constructor(private readonly host: ReviewReadsHost) {}
 
@@ -114,7 +128,8 @@ export class ReviewReads {
    * the builder's conversation, though it may have with the review's own.
    * A first assignment is already prepared and reads without it, and a closed
    * builder may never catch up, so neither waits. Any review waits for its next
-   * sweep once a turn of its lost that computer (`lostTurns`).
+   * sweep once a turn of its lost that computer or could not read its change's
+   * files (`lostTurns`).
    */
   awaitsBuilder(review: TaskRecord | undefined): boolean {
     if (!review) return false;
@@ -188,14 +203,50 @@ export class ReviewReads {
     // provider failure, takes the builder's newer commit like any later
     // turn (INF-3141). A head that cannot be read then keeps the prepared one.
     const firstAssignment = keepsFirstAssignment(review);
-    const facts = await this.host.reviewFacts(builder, read?.head).catch((caught: unknown) => {
-      if (firstAssignment) return undefined;
-      throw caught;
+    // Without the files the change touches, the guidance for them cannot be chosen consistently:
+    // the turn goes back unspent and its lane reads again at the next sweep, never ending the review.
+    // A builder that is closed and out of reach may never be read, and a read that keeps failing
+    // is not waited on for ever: either way the reviewer is handed the prepared assignment and told.
+    const unread = (): ReviewServed | undefined => {
+      const waited = (this.unreadWaits.get(review.id) ?? 0) + 1;
+      const never = TaskService.isClosed(builder) && this.host.outOfReach(builder.id);
+      if (never || waited > MAX_UNREAD_WAITS) {
+        this.unreadWaits.delete(review.id);
+        const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
+        return { text: kept ? `${kept}\n\n${UNREAD_FILES_WORDS}` : UNREAD_FILES_WORDS };
+      }
+      this.unreadWaits.set(review.id, waited);
+      this.lostTurns.add(review.id);
+      throw new NotOpenThere(review.id);
+    };
+    let told: ReviewServed | undefined;
+    const refreshed = await this.host.reviewFacts(builder, read?.head).catch((caught: unknown) => {
+      if (!firstAssignment) throw caught;
+      if (this.host.briefs().servesReviewGuidance(review.id)) told = unread();
+      return undefined;
     });
-    if (!facts) {
+    if (told) return told;
+    if (!refreshed) {
       const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
       return kept ? { text: kept } : undefined;
     }
+    if (!refreshed.changedFiles && this.host.briefs().servesReviewGuidance(review.id))
+      return unread();
+    this.unreadWaits.delete(review.id);
+    // The comparison with what the conversation holds and the text served are one read
+    // (`CrewBrief.reviewAssignment`). A conversation holding other persona instructions than this
+    // change applies continues in a new one: this turn's words go back unspent, and the lane
+    // opens it (`CrewRenewals.reopenForPersonas`).
+    const guidance = await this.host
+      .briefs()
+      .reviewAssignment(builder.id, review.id, refreshed.changedFiles ?? []);
+    if (guidance.changed) throw new UseOnRefusal(review.id);
+    const facts = {
+      ...refreshed,
+      ...(guidance.sections.length > 0
+        ? { changeSections: guidance.sections }
+        : { changeSections: undefined }),
+    };
     // A later turn whose prompt came back unread has moved the record's head already, so the brief
     // told this one only when it names it.
     if (
@@ -308,12 +359,19 @@ export class ReviewReads {
     facts: ReviewBriefFacts,
   ): ReviewServed | undefined {
     if (!review.intent) return undefined;
-    const joined = this.briefParts(review, builder, facts)
-      .parts.flatMap((part) => part.lines)
+    const built = this.briefParts(review, builder, facts);
+    const joined = built.parts
+      .filter((part) => part.key !== "changeSections")
+      .flatMap((part) => part.lines)
       .join("\n");
-    if (joined !== renderSavedAppToolMentions(review.prompt)) return undefined;
+    // The brief holds no runbook sections: the first turn carries those the conversation was opened with,
+    // whether or not the builder's report changed at this head since the brief was made.
+    const sections = built.parts.find((part) => part.key === "changeSections")?.lines ?? [];
+    const sameBrief = joined === renderSavedAppToolMentions(review.prompt);
+    if (!sameBrief && sections.length === 0) return undefined;
     return {
-      read: reviewRead(this.briefParts(review, builder, facts), this.scoped(review, facts)),
+      ...(sections.length > 0 ? { text: sections.join("\n") } : {}),
+      ...(sameBrief ? { read: reviewRead(built, this.scoped(review, facts)) } : {}),
     };
   }
 }

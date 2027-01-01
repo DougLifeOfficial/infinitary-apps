@@ -310,6 +310,22 @@ Once an account is limited with **Use on**, a project's page in **Settings → P
 To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
 If no account may run the project, its work waits until one does.
 
+## Review personas
+
+A review persona is a standing instruction for the reviewer, such as how every charge must behave or what a database change must leave alone.
+Each repository keeps its own on its page in **Settings → Projects**, under **Review personas**.
+
+1. Press **Create persona**.
+2. Type a **Name**.
+3. Under **When it applies**, list file names, one per line, such as `src/payments/**` or `*.sql`. Leave it empty to read the persona in every review.
+4. Write what the reviewer checks, then press **Save**.
+
+A review reads a persona when the change it reviews touches a file the persona names, starting with the next review after you save.
+Press **Edit** to change a persona, or **Delete** to remove it; Delete asks once, and Cancel is focused so Enter never deletes.
+Everything works from the keyboard: Tab moves between the controls, Enter presses a button, and Escape leaves the editor without saving.
+You can also ask your first mate to create, change or delete a persona.
+Personas are kept in the app's own folder, apart from the runbooks you add or make, and they appear under **Settings → Runbooks**, where their switch turns them off.
+
 ## Remove a project
 
 1. Open the project in **Settings → Projects**.

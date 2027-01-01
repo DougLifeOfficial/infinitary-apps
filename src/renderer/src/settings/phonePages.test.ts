@@ -11,6 +11,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { quotaSnapshotViewSchema } from "@shared/quota";
 import { repoViewSchema } from "@shared/repos";
 import { runbookViewSchema } from "@shared/runbooks";
+import { markReviewPersonaRunbooks } from "@shared/runbookWords";
 import { deviceSignInsSchema } from "@shared/signIns";
 import { projectViewSchema } from "@shared/tasks";
 import {
@@ -871,5 +872,48 @@ describe("the phone's Runbooks page for a runbook added from Community", () => {
         withdrawn,
       ).toEqual(["remove"]);
     }
+  });
+});
+
+// Review personas (this change's plan): the runbook the app writes for a
+// repository's personas carries no authored words, so a reader sees them in
+// its own language; a runbook someone else wrote keeps its words.
+describe("the Runbooks page row of a review personas runbook", () => {
+  it("words the app's own persona runbook in the reader's language and leaves an authored one alone", () => {
+    const books = [
+      {
+        id: "review-personas-shop-1a2b3c4d",
+        name: "Shop",
+        description: "",
+        enabled: true,
+        source: "personal",
+        path: "/home/me/review-personas/review-personas-shop-1a2b3c4d",
+      },
+      {
+        id: "review-personas-mine",
+        name: "Mine",
+        description: "My own notes",
+        enabled: true,
+        source: "personal",
+      },
+    ].map((book) => runbookViewSchema.parse(book));
+    const marked = markReviewPersonaRunbooks(books, [
+      { path: "/home/me/review-personas/review-personas-shop-1a2b3c4d", admitted: true },
+    ]);
+    const rows = runbooksPage({ books: marked, home: "Studio Mac" }).groups.flatMap(
+      (group) => group.books,
+    );
+    const german = inLanguage("de", () => runbooksPage({ books: marked, home: "Studio Mac" }))
+      .groups.flatMap((group) => group.books)
+      .find((row) => row.id === "review-personas-shop-1a2b3c4d");
+    expect(german?.name).toBe("Review-Personas: Shop");
+    const own = rows.find((row) => row.id === "review-personas-shop-1a2b3c4d");
+    const mine = rows.find((row) => row.id === "review-personas-mine");
+    expect(own?.name).toBe("Review personas: Shop");
+    expect(own?.description).toBe(
+      "What a review of this project also checks, by the files its change touches. Kept in Settings → Projects.",
+    );
+    expect(mine?.name).toBe("Mine");
+    expect(mine?.description).toBe("My own notes");
   });
 });

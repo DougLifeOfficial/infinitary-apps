@@ -101,6 +101,11 @@
               },
               "additionalProperties": false
             },
+            "persona": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
             "asks": {
               "maxItems": 8,
               "type": "array",
@@ -204,6 +209,11 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "persona": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
               },
               "asks": {
                 "maxItems": 8,

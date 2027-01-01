@@ -310,6 +310,22 @@ Sobald ein Konto mit **Verwenden für** eingeschränkt ist, zeigt die Seite eine
 Um das zu ändern, öffne das Menü des Kontos in **Einstellungen → Intelligenz** und wähle **Verwenden für**; siehe [Wählen, welches Konto was tut](/de/subscriptions-and-quota/#choose-which-account-does-what).
 Darf kein Konto das Projekt ausführen, wartet seine Arbeit, bis eines es darf.
 
+## Review-Personas {#review-personas}
+
+Eine Review-Persona ist eine feste Anweisung für den Reviewer, etwa wie jede Abbuchung sich verhalten muss oder was eine Datenbankänderung unberührt lassen muss.
+Jedes Repository hat seine eigenen, auf seiner Seite unter **Einstellungen → Projekte**, bei **Review-Personas**.
+
+1. Drück auf **Persona erstellen**.
+2. Gib einen **Namen** ein.
+3. Liste unter **Wann sie gilt** Dateinamen auf, einen pro Zeile, etwa `src/payments/**` oder `*.sql`. Lass das Feld leer, damit die Persona in jedem Review gelesen wird.
+4. Schreib auf, was der Reviewer prüft, und drück auf **Speichern**.
+
+Ein Review liest eine Persona, wenn die Änderung, die es prüft, eine Datei berührt, die die Persona nennt, ab dem nächsten Review nach dem Speichern.
+Mit **Bearbeiten** änderst du eine Persona, mit **Löschen** entfernst du sie; Löschen fragt einmal nach, und der Fokus liegt auf Abbrechen, sodass die Eingabetaste nie löscht.
+Alles geht per Tastatur: Tab wechselt zwischen den Bedienelementen, die Eingabetaste drückt eine Schaltfläche, und Esc verlässt den Editor ohne zu speichern.
+Du kannst auch deinen ersten Offizier bitten, eine Persona zu erstellen, zu ändern oder zu löschen.
+Personas liegen im eigenen Ordner der App, getrennt von den Leitfäden, die du hinzufügst oder selbst erstellst, und erscheinen unter **Einstellungen → Leitfäden**, wo ihr Schalter sie ausschaltet.
+
 ## Ein Projekt entfernen {#remove-a-project}
 
 1. Öffne das Projekt unter **Einstellungen → Projekte**.

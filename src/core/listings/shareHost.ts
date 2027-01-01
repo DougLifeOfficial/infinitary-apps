@@ -16,7 +16,7 @@ export function homeShareHost(parts: {
   /** The person's panels' workspace. */
   workspaceDir: string;
   builtinRunbooksDir: string;
-  runbooks: Pick<Runbooks, "list">;
+  runbooks: Pick<Runbooks, "list" | "isPersonaFolder">;
   forgeSignIns: Pick<HomeForges["signIns"], "isSignedIn" | "loginOf">;
   accountForge: HomeForges["accountForge"];
   githubGateway: Pick<GithubGatewayService, "keepShare" | "shareOf" | "finishShare">;
@@ -38,20 +38,27 @@ export function homeShareHost(parts: {
       return api ? new ShareGitHub(api) : undefined;
     },
     login: () => parts.forgeSignIns.loginOf(GITHUB_COM) ?? undefined,
-    items: async () => [
-      ...(await personalPanelFolders(parts.workspaceDir)).map(({ id, title, folder }) => ({
-        kind: "panel" as const,
-        id,
-        name: title,
-        folder,
-      })),
-      ...parts.runbooks
-        .list()
-        .filter((book) => book.source === "personal" && !book.error)
-        .flatMap(({ id, name, path }) =>
-          path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],
-        ),
-    ],
+    items: async () => {
+      return [
+        ...(await personalPanelFolders(parts.workspaceDir)).map(({ id, title, folder }) => ({
+          kind: "panel" as const,
+          id,
+          name: title,
+          folder,
+        })),
+        ...parts.runbooks
+          .list()
+          .filter(
+            (book) =>
+              book.source === "personal" &&
+              !book.error &&
+              !parts.runbooks.isPersonaFolder(book.path),
+          )
+          .flatMap(({ id, name, path }) =>
+            path ? [{ kind: "runbook" as const, id, name, folder: path }] : [],
+          ),
+      ];
+    },
     root: (taskId) => crewmateShareDir(paths, taskId),
     keepPicture: (taskId, file) =>
       keepPictureFile(file, { dir: crewmateCardPicturesDir(paths, taskId), taskId })?.src,

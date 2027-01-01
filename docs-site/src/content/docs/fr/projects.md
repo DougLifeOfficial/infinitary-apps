@@ -310,6 +310,22 @@ Dès qu’un compte est limité avec **Utiliser pour**, la page d’un projet da
 Pour la modifier, ouvrez le menu du compte dans **Réglages → Intelligence** et choisissez **Utiliser pour** ; voir [Choisir ce que fait chaque compte](/fr/subscriptions-and-quota/#choose-which-account-does-what).
 Si aucun compte ne peut faire tourner le projet, son travail attend qu’un compte le puisse.
 
+## Personas de revue {#review-personas}
+
+Une persona de revue est une consigne permanente pour le relecteur, par exemple comment chaque paiement doit se comporter ou ce qu'un changement de base de données doit laisser intact.
+Chaque dépôt garde les siennes sur sa page de **Réglages → Projets**, sous **Personas de revue**.
+
+1. Appuyez sur **Créer une persona**.
+2. Saisissez un **Nom**.
+3. Sous **Quand elle s'applique**, listez des noms de fichiers, un par ligne, comme `src/payments/**` ou `*.sql`. Laissez vide pour que la persona soit lue à chaque revue.
+4. Écrivez ce que le relecteur vérifie, puis appuyez sur **Enregistrer**.
+
+Une revue lit une persona quand le changement qu'elle examine touche un fichier que la persona nomme, à partir de la revue qui suit l'enregistrement.
+Appuyez sur **Modifier** pour changer une persona, ou sur **Supprimer** pour la retirer ; Supprimer demande une fois, et le focus est sur Annuler, si bien qu'Entrée ne supprime jamais.
+Tout se fait au clavier : Tab passe d'une commande à l'autre, Entrée appuie sur un bouton et Échap quitte l'éditeur sans enregistrer.
+Vous pouvez aussi demander à votre second de créer, modifier ou supprimer une persona.
+Les personas sont gardées dans le dossier propre de l'app, à part des procédures que vous ajoutez ou créez ; elles apparaissent sous **Réglages → Procédures**, où leur interrupteur les désactive.
+
 ## Retirer un projet {#remove-a-project}
 
 1. Ouvrez le projet dans **Réglages → Projets**.

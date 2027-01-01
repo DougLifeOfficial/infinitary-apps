@@ -275,6 +275,8 @@
   "feedReviewFindings": "審查發現需要修正的地方",
   "feedReviewPassed": "已通過審查",
   "feedReviewPassedRisk": "已通過審查，{risk}風險",
+  "feedReviewPersonaDeleted": "已刪除審查角色 {name}",
+  "feedReviewPersonaSaved": "已儲存審查角色 {name}",
   "feedReviewSettlesRepair": "{head} 的審查也會判斷這次修復是否保留了你核准的變更，因此不會另行開始檢查",
   "feedReviewUpdated": "審查已更新",
   "feedRunProjectHereInstead": "若要改為{here}執行，請將 {project} 設為在 {computer} 上執行。",

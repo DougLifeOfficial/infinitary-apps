@@ -43,6 +43,8 @@ const OWN_BRANCH: readonly ActionName[] = [
   "project-settings",
   "project-setup",
   "refresh-usage",
+  "review-persona",
+  "review-persona-delete",
   "runbook",
   "runbook-copy",
   "show-card",

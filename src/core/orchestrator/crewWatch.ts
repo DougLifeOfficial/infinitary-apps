@@ -27,6 +27,7 @@ import { TaskService } from "../tasks/taskService";
 import { recordLocalTip, recordUnpushed } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
+import { leavesTaskAsItWas } from "./crewFacts";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { IDLE_CLIENT_LOOK_MS } from "./crewSessions";
 import { JOB_BOUND_MS } from "./idleLadder";
@@ -740,6 +741,12 @@ export class CrewWatch {
     }
     const pictures = this.core.facts.rowPictures(taskId, due);
     if (pictures.blocked) return;
+    // A review resumed from its saved conversation, whose personas changed since it opened,
+    // takes its assignment in a new conversation, as the lane does for one already open.
+    if (due.some((row) => !leavesTaskAsItWas(row)) && this.core.briefs.freshOpenWanted(taskId)) {
+      await this.core.turns.reopenForPersonas(taskId);
+      return;
+    }
     const ids = this.core.turns.deliverRows(taskId, due);
     try {
       const resumed = await this.core.sessions.resumeTask(taskId, "lane-resume");
