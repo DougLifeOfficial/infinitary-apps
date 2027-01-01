@@ -9,7 +9,10 @@
   border: 1px solid var(--accent);
   background: var(--accent-dim);
   color: var(--fg-1);
-  font: 500 var(--text-sm) / 1 var(--font-ui);
+  /* The face's own line height holds its letters in every font and language;
+     a line of 1 is shorter than they are, and the language sweep reads the
+     label running out of its box. The pill's fixed height keeps it centred. */
+  font: 500 var(--text-sm) / normal var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
   transition:
