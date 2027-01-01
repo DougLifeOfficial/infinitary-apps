@@ -539,6 +539,13 @@ export class ReportIntake {
           "Live validation refused: the assigned review personas are unavailable; request a fresh review turn.",
         );
       }
+      for (const id of scope.pending ?? []) {
+        const entry = input.personaCoverage?.find((item) => item.id === id);
+        if (entry && entry.state !== "not-reached")
+          throw new Error(
+            `Live validation refused: read persona ${id} before recording it as reached.`,
+          );
+      }
       const readNow = scope.read;
       return [
         ...readNow,

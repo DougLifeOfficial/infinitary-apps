@@ -371,19 +371,26 @@ export class CrewToolHooks {
               const scope = assigned.personas;
               const added = record.delivery?.reviewAddedPersonas ?? [];
               const existing = added.find((item) => item.head === assigned.head && item.id === id);
-              if (!existing && scope.read.some((persona) => persona.id === id))
+              const pending = scope.pending?.includes(id) === true;
+              if (!existing && !pending && scope.read.some((persona) => persona.id === id))
                 throw new Error(`Persona ${id} is already served to this review.`);
               const { hash, text } = this.core.briefs.readAddedPersona(task.id, id);
               if (existing && existing.hash !== hash)
                 throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
-              if (!existing)
+              if (!existing || pending)
                 this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
-                  reviewAddedPersonas: [...added, { id, head: assigned.head, hash, reason: why }],
+                  reviewAddedPersonas:
+                    existing || pending
+                      ? added
+                      : [...added, { id, head: assigned.head, hash, reason: why }],
                   validationAssignment: {
                     ...assigned,
                     personas: {
-                      read: [...scope.read, pinned],
+                      read: pending ? scope.read : [...scope.read, pinned],
                       carry: scope.carry.filter((entry) => entry.id !== id),
+                      ...(scope.pending
+                        ? { pending: scope.pending.filter((item) => item !== id) }
+                        : {}),
                     },
                   },
                 });

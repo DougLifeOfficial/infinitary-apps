@@ -667,6 +667,7 @@ export type TaskDelivery = {
     personas?: {
       read: import("@shared/runbooks").ServedPersona[];
       carry: NonNullable<import("@shared/liveValidation").ValidationReview["personaCoverage"]>;
+      pending?: string[];
     };
   };
   validationHead?: string;

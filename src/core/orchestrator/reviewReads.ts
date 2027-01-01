@@ -213,7 +213,23 @@ export class ReviewReads {
       if (never || waited > MAX_UNREAD_WAITS) {
         this.unreadWaits.delete(review.id);
         const kept = restarted ? renderSavedAppToolMentions(review.prompt) : "";
-        return { text: kept ? `${kept}\n\n${UNREAD_FILES_WORDS}` : UNREAD_FILES_WORDS };
+        const assigned = review.delivery?.validationAssignment;
+        const personas = review.delivery?.servedPersonas ?? [];
+        let inventory = "";
+        if (assigned && !assigned.personas && personas.length) {
+          this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
+            validationAssignment: {
+              ...assigned,
+              personas: { read: personas, carry: [], pending: personas.map(({ id }) => id) },
+            },
+          });
+        }
+        const pending =
+          assigned?.personas?.pending ?? (!assigned?.personas ? personas.map(({ id }) => id) : []);
+        const unreadPersonas = personas.filter(({ id }) => pending.includes(id));
+        if (unreadPersonas.length)
+          inventory = `\n\nThe changed files could not be read, so each pinned review persona must be reached or recorded as not-reached:\n${unreadPersonas.map(({ id, hash }) => `- ${id}: revision ${hash}`).join("\n")}\nRun infinitary-task-axi persona with each id to read its pinned checklist. If unavailable, record its coverage as not-reached with a reason; do not report code clear.`;
+        return { text: `${kept ? `${kept}\n\n` : ""}${UNREAD_FILES_WORDS}${inventory}` };
       }
       this.unreadWaits.set(review.id, waited);
       this.lostTurns.add(review.id);
@@ -249,10 +265,12 @@ export class ReviewReads {
         since: refreshed.sinceRead,
       });
     if (guidance.changed) throw new UseOnRefusal(review.id);
-    const keepAssignment = () =>
+    const keepAssignment = (briefed = false) =>
       this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
         validationAssignment: {
-          ...validationAssignment(builder.delivery?.liveValidation, refreshed.headSha),
+          ...(briefed && review.delivery?.validationAssignment
+            ? review.delivery.validationAssignment
+            : validationAssignment(builder.delivery?.liveValidation, refreshed.headSha)),
           ...(guidance.personas ? { personas: guidance.personas } : {}),
         },
       });
@@ -271,7 +289,7 @@ export class ReviewReads {
       review.prompt.includes(facts.headSha)
     ) {
       const briefed = this.briefedRead(review, builder, facts);
-      if (briefed) keepAssignment();
+      if (briefed) keepAssignment(true);
       return briefed;
     }
     const approval = currentCarefulApproval(builder);

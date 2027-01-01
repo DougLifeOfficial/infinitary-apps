@@ -131,6 +131,21 @@ async function editedReview() {
     (tool) => tool.name === "review_persona",
   );
   if (!personaCommand) throw new Error("The review did not receive its persona command.");
+  const assignment = h.tasks.get(reviewId)?.delivery?.validationAssignment;
+  if (!assignment?.personas) throw new Error("The review has no persona assignment.");
+  const paymentsId = `${ReviewPersonas.runbookId(repoId)}/Payments`;
+  h.tasks.delivery.recordChangeEvidence(reviewId, {
+    validationAssignment: {
+      ...assignment,
+      personas: { ...assignment.personas, pending: [paymentsId] },
+    },
+  });
+  const retrieved = await personaCommand.run({
+    id: paymentsId,
+    reason: "The file list was unreadable.",
+  });
+  expect(retrieved.text).toContain(FIRST);
+  expect(h.tasks.get(reviewId)?.delivery?.validationAssignment?.personas?.pending).toEqual([]);
   const runtime = (h.supervisor as unknown as { tasks: Map<string, TaskRuntime> }).tasks.get(
     reviewId,
   );
