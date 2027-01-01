@@ -507,6 +507,10 @@ export class TaskIntake {
     };
 
     const alongside = this.withFound(input.foundOn, input.alongside);
+    const direct =
+      input.directRun && input.origin?.kind === "automation" && !graph.parentId
+        ? { source: input.directRun, origin: input.origin, hostMarked: crewStarted.internal_step }
+        : undefined;
     if (input.startAfter || placement.blockedBy.length > 0) {
       const wait = this.waitFromStartAfter(input.startAfter ?? {}, placement.blockedBy);
       // The kind is established at gate-open, so this row's deliverable is
@@ -522,6 +526,7 @@ export class TaskIntake {
         shape,
         { ...wait, ...graph },
         alongside,
+        direct,
       );
       if (input.origin)
         this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
@@ -570,9 +575,7 @@ export class TaskIntake {
       shape,
       graph,
       alongside,
-      input.directRun && input.origin?.kind === "automation" && !graph.parentId
-        ? { source: input.directRun, origin: input.origin, hostMarked: crewStarted.internal_step }
-        : undefined,
+      direct,
     );
     if (input.origin)
       this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);

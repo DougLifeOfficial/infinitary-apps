@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { fakeClockEachTest, setup, tick, toolsOf } from "../../../tests/helpers/firstmateHarness";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
@@ -11,7 +11,6 @@ import { turnOriginOf } from "./turnOrigins";
 
 fakeClockEachTest();
 
-// The captain's bounded INAF-6 part 3 increment records one directly spawned task per run; it grants nothing.
 function fixture() {
   const db = freshDatabase();
   const tasks = new TaskService({ db, strict: true, now: () => 1_000 });
@@ -92,6 +91,86 @@ describe("the approved rule-reach plan's durable direct-run claim", () => {
     session.resolveNextPrompt();
     await tick();
   });
+  it("records a directly spawned task that waits behind a start time", async () => {
+    const { agent, session, specs, tasks, db } = setup();
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(db),
+      inbox: new InboxStore(db),
+      notify: (wake, origin) => agent.notifyOp(wake, origin),
+      broadcastEvent: () => {},
+    });
+    const at = Date.now() + 60_000;
+    scheduler.create(
+      { kind: "once", at },
+      "Review the dependency report.",
+      true,
+      "Dependency review",
+    );
+    scheduler.tick(at + 1);
+    await tick();
+    await toolsOf(specs)
+      .get("spawn_crewmate")
+      ?.execute("queue", {
+        title: "Review the dependency report",
+        goal: "The dependency report is reviewed.",
+        user_words: "Review the dependency report.",
+        start_after: { at_time: new Date(at + 86_400_000).toISOString() },
+      });
+    const task = tasks.list().find((item) => item.title === "Review the dependency report");
+    const origin = task && tasks.capture.savedOrigin(task.id);
+    if (!task || origin?.kind !== "automation" || origin.run === undefined)
+      throw new Error("Missing queued run task");
+    expect(tasks.directRunClaims.get(origin.run)?.taskId).toBe(task.id);
+    session.emitTurnEnd("Queued the review.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  it("rolls back the spawn when recording its claim fails", async () => {
+    const { agent, session, specs, tasks, db } = setup();
+    const store = new ScheduleStore(db);
+    const scheduler = new Scheduler({
+      store,
+      inbox: new InboxStore(db),
+      notify: (wake, origin) => agent.notifyOp(wake, origin),
+      broadcastEvent: () => {},
+    });
+    const at = Date.now() + 60_000;
+    const rule = scheduler.create(
+      { kind: "once", at },
+      "Review the dependency report.",
+      true,
+      "Dependency review",
+    );
+    scheduler.tick(at + 1);
+    await tick();
+    const [run] = store.runs(rule.id);
+    if (!run) throw new Error("Missing scheduled run");
+    let attempted = "";
+    const claim = vi.spyOn(tasks.directRunClaims, "claim").mockImplementation((id) => {
+      attempted = id;
+      throw new Error("Claim storage failed");
+    });
+    await expect(
+      toolsOf(specs).get("spawn_crewmate")?.execute("start", {
+        title: "Review the dependency report",
+        goal: "The dependency report is reviewed.",
+        user_words: "Review the dependency report.",
+      }),
+    ).rejects.toThrow("Claim storage failed");
+    claim.mockRestore();
+    expect(attempted).not.toBe("");
+    expect(tasks.get(attempted)).toBeUndefined();
+    expect(tasks.capture.savedOrigin(attempted)).toBeUndefined();
+    expect(tasks.directRunClaims.get(run.id)).toBeUndefined();
+    expect(
+      tasks.list().find((item) => item.title === "Review the dependency report"),
+    ).toBeUndefined();
+    session.emitTurnEnd("The review could not start.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
   it("keeps one task for an exact run, including after a second candidate and another owner reads it", () => {
     const { db, tasks, source, origin } = fixture();
     tasks.atomic(
