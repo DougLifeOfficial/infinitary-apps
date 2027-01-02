@@ -22,6 +22,7 @@ function fixture() {
     now: () => 1_000,
     notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
     broadcastEvent: () => {},
+    holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
   });
   scheduler.create(
     { kind: "once", at: 61_000 },
@@ -38,7 +39,7 @@ function fixture() {
   const capture = new AskCapture(tasks, undefined, () => [origin]);
   const source = capture.directRunSource();
   if (!source) throw new Error("The scheduled wake has no direct source");
-  return { db, tasks, source, origin: origin.origin, row };
+  return { db, tasks, store, scheduler, source, origin: origin.origin, row };
 }
 
 function file(
@@ -347,9 +348,6 @@ describe("the approved rule-reach plan's ownership records", () => {
     const blocked = tasks.ruleReachOwners.reserve(second.run, second.taskId, "c-work-notes");
     expect(held?.state).toBe("held");
     expect(blocked?.state).toBe("blocked");
-    if (!held) throw new Error("Missing rule reservation");
-    expect(tasks.ruleReachOwners.retireOneTime(held.ruleId)).toBe(false);
-    expect(tasks.ruleReachOwners.retired(held.ruleId)).toBe(false);
     tasks.close(first.taskId, { status: "dropped", reason: "cancelled", actor: "firstmate" });
     expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("ended");
     expect(tasks.ruleReachOwners.reserve(second.run, second.taskId, "c-work-notes")).toEqual(
@@ -362,40 +360,20 @@ describe("the approved rule-reach plan's ownership records", () => {
     expect(tasks.ruleReachOwners.reserve(second.run, third.taskId, "c-work-notes")).toBeUndefined();
   });
 
-  it("retains the running reservation when a one-time rule retires and its run history is removed", () => {
-    const { db, tasks, source, origin } = fixture();
-    const store = new ScheduleStore(db);
+  it("keeps a completed one-time rule until its holding task closes, as chosen in the review", () => {
+    const { tasks, store, scheduler, source, origin } = fixture();
     file(tasks, "run-task", origin);
     expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
-    const owner = tasks.ruleReachOwners.reserve(source.run, "run-task", "c-work-notes");
-    if (!owner) throw new Error("Missing rule reservation");
-    tasks.atomic(
-      () => {
-        expect(tasks.ruleReachOwners.retireOneTime(source.ruleId)).toBe(true);
-        store.delete(source.ruleId);
-      },
-      () => {},
+    expect(tasks.ruleReachOwners.reserve(source.run, "run-task", "c-work-notes")?.state).toBe(
+      "held",
     );
-    const restarted = new TaskService({ db, strict: true, now: () => 2_000 });
+    store.settle(source.run, { delivery: "handled", at: 62_000, tasks: ["run-task"], cards: [] });
+    scheduler.tick(62_001);
+    expect(store.get(source.ruleId)?.state).toBe("completed");
+    expect(store.runs(source.ruleId)).toHaveLength(1);
+    tasks.close("run-task", { status: "dropped", reason: "cancelled", actor: "firstmate" });
+    scheduler.tick(63_001);
+    expect(store.get(source.ruleId)).toBeUndefined();
     expect(store.runs(source.ruleId)).toEqual([]);
-    expect(restarted.ruleReachOwners.retired(source.ruleId)).toBe(true);
-    expect(restarted.ruleReachOwners.retireOneTime(source.ruleId)).toBe(true);
-    expect(restarted.ruleReachOwners.get(source.run)).toEqual(owner);
-    expect(restarted.ruleReachOwners.end(owner)).toBe(true);
-    expect(restarted.ruleReachOwners.reserve(source.run, "run-task", "c-work-notes")?.state).toBe(
-      "ended",
-    );
-    expect(restarted.delivery.taskReach("run-task")).toEqual([]);
-  });
-
-  it("does not start a new reservation after a one-time rule retires", () => {
-    const { tasks, source, origin } = fixture();
-    file(tasks, "run-task", origin);
-    expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
-    expect(tasks.ruleReachOwners.retireOneTime(source.ruleId)).toBe(true);
-    const blocked = tasks.ruleReachOwners.reserve(source.run, "run-task", "c-work-notes");
-    expect(blocked?.state).toBe("blocked");
-    expect(tasks.ruleReachOwners.reserve(source.run, "run-task", "c-work-notes")).toEqual(blocked);
-    expect(tasks.delivery.taskReach("run-task")).toEqual([]);
   });
 });

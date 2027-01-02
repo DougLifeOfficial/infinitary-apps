@@ -139,6 +139,8 @@ export type SchedulerOptions = {
   endHold?: (taskId: string, ruleId: string, events: string) => void;
   /** Told each rule taken away, with the task it is tied to and what it watched, so a part it alone could start is not left waiting unseen. */
   removed?: (rule: ScheduleRecord) => void;
+  /** Keep a completed rule available while its task holds the rule's reservation. */
+  holdsRule?: (ruleId: string) => boolean;
   /**
    * Told each rule that is saved or turned on and ends enabled, so the
    * event screen can be offered for one with an Only if condition while it
@@ -950,7 +952,8 @@ export class Scheduler {
    * A one-time rule that ran leaves Automation once its delivery settled
    * (docs/automation.md, "A rule"): deleted with its history, with a feed
    * line. One whose delivery still waits stays until a turn handles it or
-   * it is taken back, so finishing never withdraws its own prompt.
+   * it is taken back, so finishing never withdraws its own prompt. A rule
+   * with a held reservation stays until the task closes or the rule is removed.
    */
   private retire(): void {
     for (const record of this.options.store.list()) {
@@ -958,7 +961,7 @@ export class Scheduler {
         continue;
       }
       // A once rule a runbook brings stays completed while it serves, or the next keep would bring it again.
-      if (record.runbook?.key) continue;
+      if (record.runbook?.key || this.options.holdsRule?.(record.id)) continue;
       this.options.store.delete(record.id);
       this.options.broadcastEvent({
         type: "firstmate_note",

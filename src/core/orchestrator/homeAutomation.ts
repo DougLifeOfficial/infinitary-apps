@@ -122,6 +122,7 @@ export function startHomeAutomation({
     // A hold's event rule ends its task's hold (docs/automation.md, "A rule that ends a hold").
     endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),
     removed: (rule) => supervisor.holdRules.ruleGone(rule),
+    holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
     screen: eventScreen(decisions),
     heartbeat: (at, line) => heartbeatBeat(beatHost, at, line),
     runbookRules: () => runbooks.rules(),

@@ -1,4 +1,3 @@
-import { ScheduleStore } from "../storage/scheduleStore";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
 
@@ -20,14 +19,10 @@ type OwnerRow = {
 
 /** Reservations are ownership facts, not connection grants. */
 export class RuleReachOwners {
-  private readonly schedules: ScheduleStore;
-
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
-  ) {
-    this.schedules = new ScheduleStore(writer.db);
-  }
+  ) {}
 
   get(run: number): RuleReachOwner | undefined {
     // i18n-exempt: SQL, never shown
@@ -45,11 +40,11 @@ export class RuleReachOwners {
     );
   }
 
-  retired(ruleId: string): boolean {
+  holdsRule(ruleId: string): boolean {
     // i18n-exempt: SQL, never shown
     return (
       this.writer.db
-        .prepare("SELECT 1 FROM rule_reach_retirements WHERE rule_id = ?")
+        .prepare("SELECT 1 FROM rule_reach_owners WHERE rule_id = ? AND state = 'held'")
         .get(ruleId) !== undefined
     );
   }
@@ -80,13 +75,7 @@ export class RuleReachOwners {
             .run(held.run_id);
         }
       }
-      // i18n-exempt: SQL, never shown
-      const live =
-        this.writer.db
-          .prepare("SELECT 1 FROM rule_reach_owners WHERE rule_id = ? AND state = 'held'")
-          .get(direct.ruleId) !== undefined;
-      const state: RuleReachOwner["state"] =
-        live || this.retired(direct.ruleId) ? "blocked" : "held";
+      const state: RuleReachOwner["state"] = this.holdsRule(direct.ruleId) ? "blocked" : "held";
       // i18n-exempt: SQL, never shown
       this.writer.db
         .prepare(
@@ -105,20 +94,6 @@ export class RuleReachOwners {
           "UPDATE rule_reach_owners SET state = 'ended' WHERE task_id = ? AND state = 'held'",
         )
         .run(taskId);
-    })();
-  }
-
-  /** Retirement ends future reservations, not the reservation already held by the running task. */
-  retireOneTime(ruleId: string): boolean {
-    return this.writer.write(() => {
-      if (this.retired(ruleId)) return true;
-      const rule = this.schedules.get(ruleId);
-      if (rule?.spec.kind !== "once" || rule.state !== "completed") return false;
-      // i18n-exempt: SQL, never shown
-      this.writer.db
-        .prepare("INSERT OR IGNORE INTO rule_reach_retirements (rule_id) VALUES (?)")
-        .run(ruleId);
-      return true;
     })();
   }
 

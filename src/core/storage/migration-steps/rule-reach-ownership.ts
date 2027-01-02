@@ -1,8 +1,8 @@
 import type { Migration } from "../migration";
 
 /**
- * Rule-owned run reservations and one-time retirements (docs/saved-data/rule-reach-ownership.md).
- * TaskService is the only writer. Dropping the two tables reverses it.
+ * Rule-owned run reservations (docs/saved-data/rule-reach-ownership.md).
+ * TaskService is the only writer. Dropping the table reverses it.
  */
 // i18n-exempt: SQL, never shown
 export const migration: Migration = `
@@ -17,7 +17,4 @@ export const migration: Migration = `
     ON rule_reach_owners (rule_id) WHERE state = 'held';
   CREATE INDEX IF NOT EXISTS rule_reach_task_holder
     ON rule_reach_owners (task_id) WHERE state = 'held';
-  CREATE TABLE IF NOT EXISTS rule_reach_retirements (
-    rule_id TEXT PRIMARY KEY
-  );
 `;
