@@ -360,7 +360,7 @@ describe("the approved rule-reach plan's ownership records", () => {
     expect(tasks.ruleReachOwners.reserve(second.run, third.taskId, "c-work-notes")).toBeUndefined();
   });
 
-  it("keeps a completed one-time rule until its holding task closes, as chosen in the review", () => {
+  it("keeps a completed one-time rule until its holding task closes", () => {
     const { tasks, store, scheduler, source, origin } = fixture();
     file(tasks, "run-task", origin);
     expect(tasks.directRunClaims.claim("run-task", source)).toBe(true);
