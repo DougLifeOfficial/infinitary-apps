@@ -604,6 +604,11 @@ export class TaskReachGate {
       throw new IntegrationRefusal("Name at least one action, or give all or reads.");
     const kept = host.entries(taskId);
     const earlier = kept.find((entry) => entry.connection === row.ref && this.live(row, entry));
+    if (earlier && earlier.by !== by)
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        `${name} is already given to this task by another giver. Ask the captain to remove that entry before giving it again.`,
+      );
     // The new entry replaces any entry of this connection, a recovered one included, so only the others fill slots.
     if (kept.filter((other) => other.connection !== row.ref).length >= TASK_REACH_MAX_ENTRIES)
       // i18n-exempt: a refusal the first mate reads, which stays English
@@ -693,6 +698,11 @@ export class TaskReachGate {
     const kept = host?.entries(taskId) ?? [];
     const entry = kept.find((other) => other.connection === row.ref);
     if (!host || !entry) return;
+    if (by !== "captain" && entry.by !== by)
+      throw new IntegrationRefusal(
+        // i18n-exempt: a refusal the first mate reads, which stays English
+        `Cannot remove ${row.connection.name}: another giver holds this task's entry. Ask the captain to remove it.`,
+      );
     host.set(
       taskId,
       kept.filter((other) => other.connection !== row.ref),

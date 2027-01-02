@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "task-connection-one-giver",
+      "kind": "improvement",
+      "title": "Keep each task connection with its giver",
+      "body": "A task's connection has one giver at a time. A different giver cannot replace or remove that entry; you can still remove any entry from the task's page.",
+      "area": "settings",
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" },
+      "noPicture": "The existing task connection controls do not change."
+    }
+  ],
+  "exclusions": []
+}

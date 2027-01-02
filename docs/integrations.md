@@ -122,6 +122,7 @@ It sits in the task record's delivery (`taskReach`, `src/core/tasks/taskDeliveri
 The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, with its reason, which goes on the task's timeline only, never on the audit stream;
 the host sets who gave it.
 The captain takes one back with Remove beside it on the task's page, a keyboard button that sends the same channel's `captain` value, so the timeline and the audit event name the captain.
+Each task and connection has one giver: another giver cannot replace or remove that entry, while its own giver can change or remove it and the captain can remove any entry.
 The tick sits inside the picker before Save and Cancel, so Escape and the keyboard order cover it (`IntegrationUseOnPicker.tsx`).
 Save sends only what the person changed, read against the row as it was when the picker opened (`taskLimitDraft.ts`).
 It also sends that row as it was, with the connection's reference (`opened`), and the home compares it with what it holds, in `TaskReachGate.assertOpened`, before it writes:
