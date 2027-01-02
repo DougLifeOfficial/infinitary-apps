@@ -11,8 +11,15 @@ import {
   type MessageFile,
   overflowFilePath,
   removeOverflowFiles,
+  SET_ASIDE_TAG,
+  withoutCutFile,
   withPastedFiles,
 } from "./overflow";
+
+/** The file the line under a cut text names. */
+function fileOf(excerpt: string): string {
+  return /full text: (.+)\]$/.exec(excerpt)?.[1] ?? "";
+}
 
 // INF-1767: a shared worker may already have run taskService.test.ts and wired
 // its overflow directory. Load an unconfigured module for this pre-boot case;
@@ -98,6 +105,30 @@ describe("capWithOverflow", () => {
     expect(readFileSync(kept[0]?.path ?? "").equals(Buffer.from(text))).toBe(true);
     expect(readFileSync(kept[1]?.path ?? "").length).toBe(0);
     expect(kept[0]?.bytes).toBe(Buffer.byteLength(text));
+  });
+
+  // An earlier version's set-aside notice can name a whole text holding a
+  // key, and nothing in a notice shows which file is its own, so its line
+  // names none and the file stays as a turn may have been handed it. Anyone's
+  // words can end in such a line: one naming a file of another kind or folder
+  // stays as it is.
+  it("names no file under a set-aside notice's cut, leaving that file as it was", () => {
+    const text = `Name the sheet Lens rentals 2027. ${"Add a row for the next lens. ".repeat(4)}`;
+    const cut = capWithOverflow(text, SET_ASIDE_TAG, { limit: 40 });
+    const report = capWithOverflow(text, "task-report", { limit: 40 });
+    const elsewhere = join(scratchDir("fm-overflow-elsewhere-"), `${SET_ASIDE_TAG}-notes.txt`);
+    const head = text.slice(0, 40).trimEnd();
+    const omitted = text.length - 40;
+    const before = readdirSync(dir).sort();
+
+    expect(withoutCutFile(cut, SET_ASIDE_TAG)).toBe(
+      `${head}\n[truncated ${omitted} more characters]`,
+    );
+    expect(readdirSync(dir).sort()).toEqual(before);
+    expect(readFileSync(fileOf(cut), "utf8")).toBe(text);
+    expect(withoutCutFile(report, SET_ASIDE_TAG)).toBe(report);
+    const named = `${head}\n[truncated ${omitted} more characters; full text: ${elsewhere}]`;
+    expect(withoutCutFile(named, SET_ASIDE_TAG)).toBe(named);
   });
 
   it("keeps the tail instead of the head when asked, still pointing at the full text", () => {

@@ -1085,6 +1085,17 @@ export type CrewSupervisorOptions = {
     reach?: Pick<TaskReachGate, "give" | "approvalFacts">;
     /** Every connection reference still kept (`IntegrationsService.standing`). */
     standing?: { refs: () => ReadonlySet<string> };
+    /**
+     * Words an earlier run kept, such as a place's receipt, with every key
+     * replaced (`IntegrationsService.redactKept`).
+     */
+    redactKept?: (text: string) => string;
+    /**
+     * A quote an earlier run kept beside anyone's words, with no saved row
+     * to read it from, cut before a receipt holding a key
+     * (`IntegrationsService.redactQuote`).
+     */
+    redactQuote?: (text: string) => string;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

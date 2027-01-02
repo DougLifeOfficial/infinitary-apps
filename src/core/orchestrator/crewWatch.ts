@@ -8,7 +8,7 @@ import { interruptedJobNote } from "../bootRecovery";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { unstepped } from "../freeze/passSteps";
 import { crewmateJobEndWake, type JobExit } from "../jobs/jobManager";
-import { capWithOverflow } from "../overflow";
+import { capWithOverflow, SET_ASIDE_TAG } from "../overflow";
 import { errorText } from "../personal/errorText";
 import { KeptUntilBack, NotOpenThere } from "../placed/crewMachines";
 import { ownInterval, type Repeat } from "../restClock";
@@ -861,7 +861,7 @@ export class CrewWatch {
   private escalateTaskGuidance(taskId: string, rows: InboxRow[]): void {
     const title =
       this.core.tasks.get(taskId)?.title ?? this.core.options.tasks.get(taskId)?.title ?? taskId;
-    const excerpt = capWithOverflow(laneText(rows.map(withoutFiles)), "escalate-guidance");
+    const excerpt = capWithOverflow(laneText(rows.map(withoutFiles)), SET_ASIDE_TAG);
     // A marked row its computer's link refused (`releaseTooLong`): the first mate's next message
     // puts it back only if it fits by then (`CrewFacts.guidanceUnfit`). The wake is read later,
     // so it tells the refusal, which stays so, never whether the row fits now.

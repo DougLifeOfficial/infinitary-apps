@@ -31,6 +31,7 @@ import {
   type RenewingClient,
   SECRETS_LOCKED,
 } from "./googleAccount";
+import { beforeReceipt } from "./mcp";
 import {
   GOOGLE_REQUEST_TIMEOUT_MS,
   type GoogleTokenExchange,
@@ -97,6 +98,15 @@ export { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 
 /** How long a sign-in held as another account waits for the person's answer before it is let go. */
 export const GOOGLE_OTHER_ACCOUNT_WAIT_MS = 10 * 60_000;
+
+/**
+ * Google's access keys, which begin `ya29.`, as `redactKept` knows them in
+ * a receipt or an outcome an earlier run kept, and `redactQuote` after a
+ * receipt's start in a quote (`beforeReceipt`): the words a quote holds
+ * before it, such as the captain's in a reminder of waiting messages, are
+ * anyone's. A period after the key is left: it ends the sentence.
+ */
+const ACCESS_KEY = /ya29\.[\w-]+(?:\.[\w-]+)*/g;
 
 export type GoogleIntegrationOptions = {
   /** The integrations folder, where the first account's `google.json` lives. */
@@ -466,6 +476,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     await options.keys.forgetHidden(other.key);
     options.changed();
   };
+  const redact = (text: string) => {
+    let out = text;
+    for (const account of accounts.values()) out = account.redact(out);
+    const token = held?.other.issued.accessToken;
+    return token ? out.split(token).join(REDACTED) : out;
+  };
 
   return {
     /**
@@ -547,12 +563,9 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         void account.close();
       }
     },
-    redact: (text) => {
-      let out = text;
-      for (const account of accounts.values()) out = account.redact(out);
-      const token = held?.other.issued.accessToken;
-      return token ? out.split(token).join(REDACTED) : out;
-    },
+    redact,
+    redactKept: (text) => redact(text).replace(ACCESS_KEY, REDACTED),
+    redactQuote: (text) => beforeReceipt(redact(text), ACCESS_KEY),
     call: (id, action, input, caller, confirmed) => byId(id).call(action, input, caller, confirmed),
     look: (id, event, cursor, filter) => byId(id).look(event, cursor, filter),
     close: async () => {

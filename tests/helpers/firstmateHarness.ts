@@ -402,6 +402,8 @@ export function setup(
     machines?: CrewMachines;
     /** The captain's integrations, over this setup's supervisor (docs/integrations.md). */
     integrations?: (supervisor: CrewSupervisor) => IntegrationsService;
+    /** The crew's reach into those integrations (`CrewSupervisorOptions.integrations`); absent, none. */
+    crewIntegrations?: ConstructorParameters<typeof CrewSupervisor>[0]["integrations"];
     /** The cards whose press changes a setting, over this setup's supervisor. */
     settingPress?: (supervisor: CrewSupervisor) => Pick<SettingPressCards, "propose">;
     /** The home's system, whose words an offered card and a served line follow; a Mac's unless named. */
@@ -437,6 +439,7 @@ export function setup(
     ...(options.hasRunningJobs ? { hasRunningJobs: options.hasRunningJobs } : {}),
     ...(options.oldestRunningJob ? { oldestRunningJob: options.oldestRunningJob } : {}),
     ...(options.oldestLineJob ? { oldestLineJob: options.oldestLineJob } : {}),
+    ...(options.crewIntegrations ? { integrations: options.crewIntegrations } : {}),
     bind: async (accountId) => fakeBinding(accountId),
     workspace: {
       createTaskWorktree: vi.fn(async (taskId: string, repoDir?: string) => ({

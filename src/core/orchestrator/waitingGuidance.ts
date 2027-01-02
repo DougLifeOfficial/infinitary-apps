@@ -17,9 +17,11 @@ import { renderWake, replyWordsSpan, type WakeBody } from "./wakes";
  * The message's own words, on one line and clipped at a character boundary:
  * a carrier's guidance unwrapped, and the captain's verbatim words alone
  * where a thread reply or a Crewmate tab line puts the host's lead before
- * them (`replyWordsSpan`); any other message as it is served.
+ * them (`replyWordsSpan`); any other message as it is served, its facts as
+ * the inbox tells them outside their delivery (`InboxStore.tellFactsAs`),
+ * before anything is cut.
  */
-function excerptOf(row: InboxRow): string {
+export function waitingExcerpt(inbox: InboxStore, row: InboxRow): string {
   let wake: WakeBody = row.facts
     ? { facts: row.facts, ...(row.ways ? { ways: row.ways } : {}) }
     : (row.text ?? "");
@@ -29,6 +31,7 @@ function excerptOf(row: InboxRow): string {
     else if (guidance && !Array.isArray(guidance)) wake = { facts: guidance };
     else break;
   }
+  if (typeof wake !== "string") wake = { ...wake, facts: inbox.toldAs(wake.facts) };
   const served = renderWake(wake);
   const span = replyWordsSpan(wake);
   return clip(span ? served.slice(span.from, span.to) : served);
@@ -44,7 +47,7 @@ export function waitingGuidance(inbox: InboxStore, taskId: string, now: number):
     ageMs: Math.max(0, now - row.createdAt),
     state: row.deliveredAt !== null ? "handed" : row.attempts > 0 ? "tried" : "queued",
     attempts: row.attempts,
-    excerpt: excerptOf(row),
+    excerpt: waitingExcerpt(inbox, row),
   }));
 }
 
