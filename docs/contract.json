@@ -205587,6 +205587,13 @@
                                   "panel"
                                 ]
                               },
+                              "refusal": {
+                                "type": "string",
+                                "enum": [
+                                  "use-on",
+                                  "task-reach"
+                                ]
+                              },
                               "approval": {
                                 "type": "string",
                                 "enum": [

@@ -585,8 +585,10 @@ Die Ereignisse, ihre eigenen Felder und was `OTEL_LOG_TOOL_DETAILS` jedem hinzuf
   Es trägt `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` oder `not-saved`) und am Ende eines abgeschlossenen den SHA-256 der Datei als `file.hash.sha256`.
   Der Schalter fügt `url.full` und den Namen der Datei als `file.name` hinzu.
 - `infinitary.integration.call`: jeder Aufruf einer Integration.
-  Es trägt `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` oder `sends`), `integration.caller`, das Ja, das ihn erlaubt hat, als `integration.approval` und `integration.outcome` (`ran`, `refused`, `unknown` oder `asked`).
+  Es trägt `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` oder `sends`), `integration.caller`, `integration.task_id` (nur beim Aufruf einer Aufgabe), das Ja, das ihn erlaubt hat, als `integration.approval` und `integration.outcome` (`ran`, `refused`, `unknown` oder `asked`).
   Der Schalter fügt die Eingabe des Aufrufs als `integration.input` hinzu, nach 2.000 Zeichen abgeschnitten.
+  Ein Aufruf, den „Verwenden für“ ablehnt, steht als `refused` mit `use-on` in `integration.refusal` und ohne Eingabe darin.
+  Ein Aufruf, den die seiner Aufgabe gegebenen Verbindungen ablehnen, wird ebenso erfasst, mit `task-reach` in `integration.refusal`.
 - `infinitary.integration.reach`: jede Änderung an den Verbindungen, die einer Aufgabe gegeben werden.
   Es trägt `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` oder `ended`), `integration.reach.actions` und `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` oder `host`).
 - `claude_code.tool_result` mit `tool_name` `Bash`: jeder Shell-Befehl, den der erste Offizier oder ein Crewmitglied angefordert hat, so wie Claude Code seine eigenen sendet.

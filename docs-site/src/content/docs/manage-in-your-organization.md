@@ -584,8 +584,10 @@ The events and their own fields, and what `OTEL_LOG_TOOL_DETAILS` adds to each:
   It carries `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` or `not-saved`) and, at the end of one that completed, the file's SHA-256 as `file.hash.sha256`.
   The switch adds `url.full` and the file's name as `file.name`.
 - `infinitary.integration.call`: each integration call.
-  It carries `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` or `sends`), `integration.caller`, the yes that let it run as `integration.approval`, and `integration.outcome` (`ran`, `refused`, `unknown` or `asked`).
+  It carries `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` or `sends`), `integration.caller`, `integration.task_id` for a task's call, the yes that let it run as `integration.approval`, and `integration.outcome` (`ran`, `refused`, `unknown` or `asked`).
   The switch adds the call's input as `integration.input`, cut at 2,000 characters.
+  A call that Use on refuses is recorded as `refused` with `use-on` in `integration.refusal` and no input.
+  A call the connections given to its task refuse is recorded the same way, with `task-reach` in `integration.refusal`.
 - `infinitary.integration.reach`: each change to the connections a task is given.
   It carries `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` or `ended`), `integration.reach.actions` and `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` or `host`).
 - `claude_code.tool_result` with `tool_name` `Bash`: each shell command the first mate or a crewmate asked for, as Claude Code sends its own.

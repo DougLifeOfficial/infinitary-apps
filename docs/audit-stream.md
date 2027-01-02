@@ -25,9 +25,32 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   It carries `browser.outcome` (`opened` or `refused`) and, for a refusal, `browser.refusal`, the browser policy's reason (`RequestDecision.kind`, or `kept-profile` for a site its task may not use in the kept profile, or the open check's own).
 - `infinitary.browser.download`: each download, once at its start and once at its end (`download.phase`), with its size (`file.size`) and, at the end of one that completed, the saved file's SHA-256 (`file.hash.sha256`), read from the evidence folder after the file is whole, so the end may arrive after later pages.
   `download.outcome` is `completed`, `cancelled`, `interrupted`, or `not-saved` where the evidence folder could not take it.
-- `infinitary.integration.call`: each call that reached a rule's decision, with the integration's kind, the connection's name, the action and its effect (`reads`, `changes` or `sends`), the caller (`task`, `firstmate` or `panel`), the yes that let it run (`integration.approval`) and how it ended (`integration.outcome`: `ran`, `refused`, `unknown` or `asked`).
-  The approval is `always` (Always allowed), `group` (a tool the place added after its group was set to Always allowed, `docs/integrations.md`, "Group rules"), `place-asks` (a place that asks the captain itself), `place` (a place's Always allow here), `task` (allowed for the rest of the task), `job` (a call an inside job placed), `reader` (an unsafe data reader's rule), `captain-once`, `captain-task` or `captain-always` (the captain's pick on its card), `words` (a crewmate's `github_write` sent on a yes in the captain's words that it named, recorded as its sign-in's connection write), or `none` where nothing let it run: a call held for the captain's card is `asked`, and one refused for a missing reason is `refused`.
+- `infinitary.integration.call`: each call that reached a rule's decision, with the integration's kind, the connection's name, the action and its effect (`reads`, `changes` or `sends`),
+  the caller (`task`, `firstmate` or `panel`) and, for a task, its id (`integration.task_id`, the envelope's task id named again beside the caller),
+  the yes that let it run (`integration.approval`) and how it ended (`integration.outcome`: `ran`, `refused`, `unknown` or `asked`).
+  The approval is `always` (Always allowed),
+  `group` (a tool the place added after its group was set to Always allowed, `docs/integrations.md`, "Group rules"),
+  `place-asks` (a place that asks the captain itself), `place` (a place's Always allow here),
+  `task` (allowed for the rest of the task), `job` (a call an inside job placed), `reader` (an unsafe data reader's rule),
+  `captain-once`, `captain-task` or `captain-always` (the captain's pick on its card),
+  `words` (a crewmate's `github_write` sent on a yes in the captain's words that it named, recorded as its sign-in's connection write),
+  or `none` where nothing let it run: a call held for the captain's card is `asked`, and one refused for a missing reason is `refused`.
   A crewmate's `github_write` that asks outside its own project goes through its sign-in's connection write, so it is on the stream as that connection's call whichever tool sent it.
+  A call refused before any rule, for an unknown connection, a paused one, an action turned off or an input that does not parse, is not on the stream.
+  The exception is a call Use on refuses (`docs/integrations.md`, "Use on"):
+  it goes on the stream once as `refused` with approval `none` and `integration.refusal` `use-on`, for an action the connection has,
+  and carries no input, whichever check refused it: the early ones refuse before the input is checked, and the arguments of a refused call are no part of its record.
+  It is heard at the call's first two checks, at the captain's click on a kept ask (before the place starts, after the click waits for the keys and after the place starts),
+  wherever a task's reach is read again after a wait (after the reviewer,
+  after an inside job is placed,
+  after the place names its own words and when the place's own wait reads it last before a request leaves),
+  and at the door to the place that a limit saved after the yes was kept still stops, which also records approval `none`, never the yes it reached the door under.
+  An ask-ahead row (`askAhead`) is a preview, never a call, and the captain's click on a kept one runs nothing, so neither is on the stream.
+  A call the connections given to its task refuse (`docs/integrations.md`, "Only tasks given it") is recorded the same way with `integration.refusal` `task-reach`,
+  at each of those reads.
+  The reason is the one the gate that returned the refusal carries, never a later reading of a limit, so a call stopped for another cause names none.
+  A call a place's own optional follow-up found stopped, but that ran, keeps its approval and names no refusal;
+  a place's question that a gate cancelled before any work ran is a refusal, and one the place had already changed something for is a run.
 - `infinitary.integration.reach`:
   each change to the connections a task is given (`docs/integrations.md`,
   "Only tasks given it"),
@@ -42,7 +65,6 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   `captain`,
   `plan`,
   `rule` or `host`).
-  A call refused before any rule, for an unknown connection, a paused one, an action turned off or an input that does not parse, is not on the stream.
 - `claude_code.tool_result` with `tool_name` `Bash`: each shell command the agent asked for, shaped as Claude's own client sends its own ("Shell commands" below).
 - `infinitary.shell.job_end`: a background job's exit, after its command.
 

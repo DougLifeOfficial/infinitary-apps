@@ -3,6 +3,7 @@ import type { IntegrationKind, IntegrationView } from "@shared/integrations";
 import { integrationTakesUseOn } from "@shared/integrations";
 import type { IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow as Row } from "./connectionNames";
+import { refusedBy } from "./refusalGate";
 import { type IntegrationListen, IntegrationRefusal } from "./serviceTypes";
 import type { IntegrationSettingsStore, SavedUseOn } from "./store";
 
@@ -116,7 +117,10 @@ export class ConnectionUseOnGate {
     const who = project !== undefined ? project : callerForUseOn(caller, this.options.projectOf);
     const useOn = this.of(row);
     if (servedUnderUseOn(row.binding.kind, useOn, who)) return undefined;
-    return refusalUnderUseOn(this.options.rowName(row), who, useOn === "unread");
+    return refusedBy(
+      "use-on",
+      refusalUnderUseOn(this.options.rowName(row), who, useOn === "unread"),
+    );
   }
 
   /** What a row's view carries of its Use on. */

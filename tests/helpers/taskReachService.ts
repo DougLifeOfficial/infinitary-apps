@@ -73,7 +73,7 @@ export function taskReachService(
       during.send?.();
       // What a provider that waits after the service's checks does: read the caller's last word before it sends.
       const stopped = caller.kind === "task" ? caller.holds?.() : undefined;
-      if (stopped) return { text: stopped, refused: "refused" };
+      if (stopped && !during.ignoresWait) return { text: stopped, refused: "refused" };
       ran.push(action);
       return during.run?.() ?? { text: "Done." };
     },
@@ -85,9 +85,11 @@ export function taskReachService(
     send?: () => void;
     /** What the place answers a call with, in place of Done. */
     run?: () => IntegrationAnswer | undefined;
+    /** A place whose optional follow-up reads the caller's last word and goes on without it. */
+    ignoresWait?: true;
   } = {};
   /** What the audit stream was told, in order. */
-  const audits: { outcome: string }[] = [];
+  const audits: { outcome: string; approval?: string; refusal?: string; input?: unknown }[] = [];
   const asks = memoryAsks();
   const held = memoryReach(asks.revoke, asks.revokeAll);
   const build = () =>

@@ -11,6 +11,7 @@ import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from
 import { INTEGRATIONS_COMMAND } from "./commandWords";
 import type { IntegrationRow as Row } from "./connectionNames";
 import { placeAsks } from "./placeAsks";
+import { READER_WORDS } from "./readerReach";
 import type { IntegrationsServiceOptions } from "./serviceTypes";
 
 /**
@@ -23,12 +24,40 @@ import type { IntegrationsServiceOptions } from "./serviceTypes";
 export class CallConsent {
   constructor(
     private readonly yeses: IntegrationYeses,
-    private readonly options: Pick<IntegrationsServiceOptions, "store" | "crew" | "readers">,
+    private readonly options: Pick<
+      IntegrationsServiceOptions,
+      "store" | "crew" | "readers" | "files"
+    >,
   ) {}
 
   /** The caller is an unsafe data reader's task (docs/agents-reach.md, "An unsafe data reader"). */
   isReader(caller: IntegrationCaller): boolean {
     return caller.kind === "task" && this.options.readers?.is(caller.taskId) === true;
+  }
+
+  /**
+   * Why an action that delivers a file cannot run for this caller: the
+   * first mate has no folder to save into, and a task's computer may need
+   * an update first. Undefined for every other action.
+   */
+  fileRefusal(
+    caller: IntegrationCaller,
+    name: string,
+    spec: IntegrationActionSpec,
+  ): string | undefined {
+    if (spec.delivers !== "file") return undefined;
+    if (this.isReader(caller)) return READER_WORDS.file(name, spec.name);
+    // i18n-exempt: words served to the first mate and the crew, which stay English
+    if (caller.kind === "firstmate")
+      return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it. Start a crewmate whose brief names the call and its reason.`;
+    // i18n-exempt: words served to the first mate and the crew, which stay English
+    if (caller.kind === "panel")
+      return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it.`;
+    // i18n-exempt: words served to the first mate and the crew, which stay English
+    if (!this.options.files) return `Not run: ${name}'s ${spec.name} cannot save files here.`;
+    const refusal = this.options.files.refusal(caller.taskId);
+    // i18n-exempt: words served to the first mate and the crew, which stay English
+    return refusal ? `Not run: ${refusal}` : undefined;
   }
 
   /** The crew's mode on the computer a task runs on; the first mate and a panel work under none. */

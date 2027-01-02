@@ -588,8 +588,10 @@ Claude Code는 `http/protobuf`와 `http/json`에서만 명령의 헤더를 쓰�
   `url.domain`, `file.size`, `download.outcome`(`completed`, `cancelled`, `interrupted` 또는 `not-saved`), 완료된 다운로드의 끝에는 `file.hash.sha256`으로 파일의 SHA-256이 붙어요.
   이 스위치는 `url.full`과 `file.name`으로 파일 이름을 더해요.
 - `infinitary.integration.call`: 연동 호출마다.
-  `integration.kind`, `integration.connection`, `integration.action`, `integration.effect`(`reads`, `changes` 또는 `sends`), `integration.caller`, `integration.approval`로 실행을 허락한 승인, `integration.outcome`(`ran`, `refused`, `unknown` 또는 `asked`)이 붙어요.
+  `integration.kind`, `integration.connection`, `integration.action`, `integration.effect`(`reads`, `changes` 또는 `sends`), `integration.caller`, `integration.task_id` (작업의 호출에만), `integration.approval`로 실행을 허락한 승인, `integration.outcome`(`ran`, `refused`, `unknown` 또는 `asked`)이 붙어요.
   이 스위치는 `integration.input`으로 2,000자에서 자른 호출의 입력을 더해요.
+  「사용 범위」가 거절한 호출은 `refused`로, `integration.refusal`에 `use-on`이 붙고 입력 없이 기록돼요.
+  작업에 준 연결이 거절한 호출도 같은 방식으로 기록되며, `integration.refusal`에 `task-reach`가 붙어요.
 - `infinitary.integration.reach`: 작업에 부여된 연결이 바뀔 때마다.
   `integration.kind`, `integration.connection`, `integration.reach.change`(`given`, `narrowed`, `withdrawn` 또는 `ended`), `integration.reach.actions`, `integration.reach.by`(`firstmate`, `captain`, `plan`, `rule` 또는 `host`)가 붙어요.
 - `tool_name`이 `Bash`인 `claude_code.tool_result`: 일등항해사나 선원이 요청한 셸 명령마다, Claude Code가 자기 것을 보내는 방식 그대로.

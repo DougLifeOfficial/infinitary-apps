@@ -590,8 +590,10 @@ Claude Code がコマンドのヘッダーを使うのは `http/protobuf` と `h
   `url.domain`、`file.size`、`download.outcome`（`completed`、`cancelled`、`interrupted`、`not-saved` のいずれか）、完了したダウンロードの終了時には `file.hash.sha256` としてファイルの SHA-256 が付きます。
   このスイッチで、`url.full` と、`file.name` としてファイル名が加わります。
 - `infinitary.integration.call`：各連携の呼び出し。
-  `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes`、`sends` のいずれか）、`integration.caller`、`integration.approval` として実行を許可した承認、`integration.outcome`（`ran`、`refused`、`unknown`、`asked` のいずれか）が付きます。
+  `integration.kind`、`integration.connection`、`integration.action`、`integration.effect`（`reads`、`changes`、`sends` のいずれか）、`integration.caller`、`integration.task_id`（タスクの呼び出しのみ）、`integration.approval` として実行を許可した承認、`integration.outcome`（`ran`、`refused`、`unknown`、`asked` のいずれか）が付きます。
   このスイッチで、`integration.input` として 2,000 文字で切った呼び出しの入力が加わります。
+  「使用先」が拒んだ呼び出しは、`refused` として、`integration.refusal` に `use-on` が付き、入力なしで記録されます。
+  タスクに渡された接続が拒んだ呼び出しも同じように記録され、`integration.refusal` に `task-reach` が付きます。
 - `infinitary.integration.reach`: タスクに付与される接続の変更ごと。
   `integration.kind`、`integration.connection`、`integration.reach.change`（`given`、`narrowed`、`withdrawn`、`ended`）、`integration.reach.actions`、`integration.reach.by`（`firstmate`、`captain`、`plan`、`rule`、`host`）が付きます。
 - `tool_name` が `Bash` の `claude_code.tool_result`：一等航海士や乗組員が求めた各シェルコマンド。Claude Code が自身のコマンドを送るのと同じ形です。

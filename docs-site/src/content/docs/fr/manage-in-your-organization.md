@@ -584,8 +584,10 @@ Les événements et leurs propres champs, et ce que `OTEL_LOG_TOOL_DETAILS` ajou
   Il porte `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` ou `not-saved`) et, à la fin d’un téléchargement terminé, le SHA-256 du fichier dans `file.hash.sha256`.
   Le réglage ajoute `url.full` et le nom du fichier dans `file.name`.
 - `infinitary.integration.call` : chaque appel d’intégration.
-  Il porte `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` ou `sends`), `integration.caller`, le oui qui l’a laissé s’exécuter dans `integration.approval`, et `integration.outcome` (`ran`, `refused`, `unknown` ou `asked`).
+  Il porte `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` ou `sends`), `integration.caller`, `integration.task_id` (seulement pour l’appel d’une tâche), le oui qui l’a laissé s’exécuter dans `integration.approval`, et `integration.outcome` (`ran`, `refused`, `unknown` ou `asked`).
   Le réglage ajoute l’entrée de l’appel dans `integration.input`, coupée à 2 000 caractères.
+  Un appel que « Utiliser pour » refuse est enregistré comme `refused`, avec `use-on` dans `integration.refusal` et sans entrée.
+  Un appel que refusent les connexions confiées à sa tâche est enregistré de la même façon, avec `task-reach` dans `integration.refusal`.
 - `infinitary.integration.reach`: chaque changement des connexions données à une tâche.
   Il porte `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` ou `ended`), `integration.reach.actions` et `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` ou `host`).
 - `claude_code.tool_result` avec `tool_name` `Bash` : chaque commande shell que le second ou un équipier a demandée, comme Claude Code envoie les siennes.

@@ -17,6 +17,7 @@ import { actionSignature, signatureHolds } from "../yeses/integrationYeses";
 import type { IntegrationActionSpec, IntegrationAnswer, IntegrationCaller } from "./binding";
 import type { IntegrationRow as Row } from "./connectionNames";
 import { actionChanged, replacedWhy } from "./connectionRows";
+import { refusedBy } from "./refusalGate";
 import { IntegrationRefusal } from "./serviceTypes";
 import type { IntegrationSettingsStore, SavedUseOn } from "./store";
 import type { ConnectionUseOnGate } from "./useOn";
@@ -341,6 +342,16 @@ export class TaskReachGate {
     wanted?: IntegrationActionSpec | string,
     grant?: string | null,
   ): IntegrationAnswer | undefined {
+    const answer = this.verdict(caller, row, wanted, grant);
+    return answer && refusedBy("task-reach", answer);
+  }
+
+  private verdict(
+    caller: IntegrationCaller,
+    row: Row,
+    wanted?: IntegrationActionSpec | string,
+    grant?: string | null,
+  ): IntegrationAnswer | undefined {
     if (caller.kind !== "task") return undefined;
     const spec =
       typeof wanted === "string"
@@ -444,10 +455,22 @@ export class TaskReachGate {
    * The caller with the last read before a provider is sent to: a binding that waits on a link or a
    * relist after the service's own checks calls `holds` again, so a request that had not left stays unsent.
    */
-  guarded(caller: IntegrationCaller, was: Standing, input: unknown): IntegrationCaller {
-    return caller.kind === "task"
-      ? { ...caller, holds: () => this.stands(caller, was, input)?.text }
-      : caller;
+  guarded(
+    caller: IntegrationCaller,
+    was: Standing,
+    input: unknown,
+    /** Told each refusal a wait reads, with the gate that returned it. */
+    noticed?: (answer: IntegrationAnswer) => void,
+  ): IntegrationCaller {
+    if (caller.kind !== "task") return caller;
+    return {
+      ...caller,
+      holds: () => {
+        const stopped = this.stands(caller, was, input);
+        if (stopped) noticed?.(stopped);
+        return stopped?.text;
+      },
+    };
   }
 
   /** `grantOf` by reference: "" for a limited connection the task holds no entry of, which no grant equals. */
