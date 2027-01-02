@@ -747,7 +747,7 @@ export function createTrackedAgent(
   // started. That quit stops waiting after `QUIT_SETTLE_MS` and lets go of a
   // session without waiting for its last write, so the test's end waits for
   // each writer itself: nothing lands in the harness folder after the file's
-  // cleanup removed it.
+  // cleanup removed it (`docs/testing/first-mate-harness-test-end.md`).
   onTestFinished(async () => {
     await Promise.all([agent.dispose(), crew.disposeAll()]);
     await Promise.allSettled([
