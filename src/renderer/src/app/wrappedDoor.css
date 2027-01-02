@@ -9,7 +9,10 @@
   border: 1px solid var(--accent);
   background: var(--accent-dim);
   color: var(--fg-1);
-  font: 500 var(--text-sm) / 1 var(--font-ui);
+  /* A line height of 1 is shorter than the UI face's letters, which then run
+     past the label's box; the face's own line height is taller. The pill's
+     fixed height keeps the label centred. */
+  font: 500 var(--text-sm) / normal var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
   transition:

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "closed-task-snippet-fixture-clock",
+      "reason": "Test only: the Chinese closed-work snippet fixture uses one clock to create and close its task, so the assertion does not expire. App behavior is unchanged."
+    }
+  ]
+}

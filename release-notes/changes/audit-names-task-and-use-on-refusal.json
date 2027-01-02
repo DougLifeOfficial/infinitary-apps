@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "audit-names-task-and-use-on-refusal",
+      "reason": "Only an administrator's audit stream changes: each integration call names its task, and a call Use on or the task's connections refuse is recorded with its reason. Nothing a person sees in the app changes."
+    }
+  ]
+}

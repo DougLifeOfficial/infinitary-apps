@@ -329,7 +329,8 @@ A disconnected account, a row with no key saved, is seeded in the vault's own la
 ## The required typecheck
 
 `pnpm typecheck` runs the pinned tsrs checker in build mode through `scripts/typecheck.ts`, visiting the node, web and checked-JavaScript frame projects in `tsconfig.json`.
-Local, pull-request, main and release verification use this one command; there is no second project check or tsc fallback.
+Local, pull-request, main and release verification use this one command;
+there is no second project check or tsc fallback, and stock `tsc` refuses to run and names `pnpm typecheck` (`docs/testing/stock-tsc.md`).
 The selector reads the pinned package's published platform list: native on Apple silicon and Linux x64/ARM64 (the native launcher selects GNU or musl), portable `@tsrs/wasm` elsewhere, including Intel macOS.
 Selection never depends on whether a binary is installed or a check passed: a missing native binary, diagnostic or crash fails the gate without retrying another engine.
 Both engines are exact development-dependency pins; the portable checker runs single-threaded with its own 4 GiB linear-memory limit, not the old Node heap flag.
@@ -338,7 +339,9 @@ TypeScript remains a runtime library for panel compilation, generated types and 
 The three configurations keep their source lists and checking options; aliases use explicit relative targets without `baseUrl`.
 The compiler owns its incremental `.tsbuildinfo` results and invalidates results from the previous compiler version on the first run; subsequent checks reuse the new results.
 For an explicit fresh check, run `pnpm typecheck --force`; to remove saved results, run `node scripts/typecheck.ts --clean`.
-A rollback restores the old command and removes the three root `tsconfig.*.tsbuildinfo` files before checking; it changes no app data or panel output.
+A rollback restores the old command,
+takes the TypeScript patch out of `pnpm-workspace.yaml`'s `patchedDependencies` and reinstalls so stock `tsc` runs again (`docs/testing/stock-tsc.md`),
+and removes the three root `tsconfig.*.tsbuildinfo` files before checking; it changes no app data or panel output.
 This command is a batch check, not an editor, language-server or watch-mode migration.
 
 ## The statement check

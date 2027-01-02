@@ -108,9 +108,14 @@ function eventAttributes(
         "integration.action": event.action,
         "integration.effect": event.effect,
         "integration.caller": event.caller,
+        // The envelope already names the task; a first mate's or a panel's id is no task's.
+        ...(event.caller === "task" ? { "integration.task_id": event.task.id } : {}),
         "integration.approval": event.approval,
         "integration.outcome": event.outcome,
-        ...(content ? { "integration.input": auditInput(event.input) } : {}),
+        ...(event.refusal ? { "integration.refusal": event.refusal } : {}),
+        ...(content && event.input !== undefined
+          ? { "integration.input": auditInput(event.input) }
+          : {}),
       };
     case "integration.reach":
       return {

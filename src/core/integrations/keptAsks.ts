@@ -7,7 +7,7 @@ import {
   type WriteAsk,
   type WriteAskOutcome,
 } from "@shared/writeAsk";
-import { lastingYes, scopeOf } from "../yeses/integrationYeses";
+import { actionSignature, lastingYes, scopeOf } from "../yeses/integrationYeses";
 import { MODE_WORDS, type ModeKeep } from "../yeses/outsideYeses";
 import type { IntegrationAskStore } from "./askStore";
 import type {
@@ -16,6 +16,7 @@ import type {
   IntegrationCaller,
   IntegrationConfirm,
 } from "./binding";
+import type { IntegrationRow } from "./connectionNames";
 import { READER_WORDS } from "./readerReach";
 import type { Standing } from "./taskReach";
 
@@ -66,6 +67,33 @@ export type AskedCall = {
   always?: IntegrationAsk["always"];
   now: () => number;
 };
+
+/** The call a kept ask names (`AskedCall`), as the service resolved it; its reader, grant and clock are the service's own reads. */
+export function askedCall(
+  caller: IntegrationCaller,
+  row: IntegrationRow,
+  name: string,
+  spec: IntegrationActionSpec,
+  input: unknown,
+  read: { reader: boolean; grant: string | null; now: () => number },
+  /** The scope's words as the place named it (`CallConsent.scopeWords`). */
+  words?: string,
+): Omit<AskedCall, "reason"> {
+  return {
+    caller,
+    integration: row.connection.id,
+    connection: row.ref,
+    name,
+    ...(row.shared && row.connection.account ? { account: row.connection.account } : {}),
+    spec,
+    input,
+    reader: read.reader,
+    signature: actionSignature(spec),
+    ...(read.grant === null ? {} : { grant: read.grant }),
+    ...(read.reader ? {} : offered(caller, spec, input, words)),
+    now: read.now,
+  };
+}
 
 /** A kept ask's id, as the crewmate and its card name it. */
 export function newAskId(): string {

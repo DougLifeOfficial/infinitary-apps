@@ -584,8 +584,10 @@ Claude Code использует заголовки команды только 
   Событие содержит `url.domain`, `file.size`, `download.outcome` (`completed`, `cancelled`, `interrupted` или `not-saved`) и, в конце завершённой загрузки, SHA-256 файла как `file.hash.sha256`.
   Переключатель добавляет `url.full` и имя файла как `file.name`.
 - `infinitary.integration.call`: каждый вызов интеграции.
-  Событие содержит `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` или `sends`), `integration.caller`, согласие, которое позволило его выполнить, как `integration.approval`, и `integration.outcome` (`ran`, `refused`, `unknown` или `asked`).
+  Событие содержит `integration.kind`, `integration.connection`, `integration.action`, `integration.effect` (`reads`, `changes` или `sends`), `integration.caller`, `integration.task_id` (только для вызова задачи), согласие, которое позволило его выполнить, как `integration.approval`, и `integration.outcome` (`ran`, `refused`, `unknown` или `asked`).
   Переключатель добавляет входные данные вызова как `integration.input`, обрезанные до 2000 символов.
+  Вызов, который отклонила настройка «Использовать в», записывается как `refused` со значением `use-on` в `integration.refusal` и без входных данных.
+  Вызов, который отклонили подключения, выданные его задаче, записывается так же, со значением `task-reach` в `integration.refusal`.
 - `infinitary.integration.reach`: каждое изменение подключений, выданных задаче.
   Несёт `integration.kind`, `integration.connection`, `integration.reach.change` (`given`, `narrowed`, `withdrawn` или `ended`), `integration.reach.actions` и `integration.reach.by` (`firstmate`, `captain`, `plan`, `rule` или `host`).
 - `claude_code.tool_result` с `tool_name` `Bash`: каждая команда оболочки, которую запросил старпом или член экипажа, — так же, как Claude Code отправляет свои.

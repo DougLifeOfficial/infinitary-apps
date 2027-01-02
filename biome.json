@@ -1034,6 +1034,7 @@
         "!tests/release-checkouts.test.ts",
         "!tests/edited-rounds-checkout.test.ts",
         "!tests/typecheck.test.ts",
+        "!tests/stock-tsc.test.ts",
         "!tests/export-tasks.test.ts",
         "!tests/corpus-tools-plain-node.test.ts",
         "!tests/generate-self-source.test.ts",

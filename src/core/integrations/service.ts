@@ -35,7 +35,6 @@ import type { WriteAskOutcome } from "@shared/writeAsk";
 import { zodRefusal } from "@shared/zodRefusal";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
 import {
-  actionSignature,
   IntegrationYeses,
   lastingYes,
   NO_LASTING_YES,
@@ -68,8 +67,12 @@ import {
   type CallAt,
   type CallOutcome,
   callAudit,
+  callAuditor,
   callOutcome,
+  recordRefusal,
+  stoppedOutcome,
   takenApproval,
+  waitedGate,
 } from "./callAudit";
 import { CallConsent } from "./callConsent";
 import { IntegrationConnectionNames, type IntegrationRow as Row } from "./connectionNames";
@@ -89,11 +92,11 @@ import { appSourceShown, eventShown, eventView } from "./eventViews";
 import { DENIED_TOOL_WORDS, heldFacts } from "./heldWords";
 import {
   type AskedCall,
+  askedCall,
   askStanding,
   confirmAgain,
   keepAsk,
   keepConfirm,
-  offered,
   panelRead,
   reported,
   unreferencedWhy,
@@ -117,6 +120,7 @@ import {
   READER_REFUSED_KINDS,
   READER_WORDS,
 } from "./readerReach";
+import { gateOf, type RefusalGate } from "./refusalGate";
 import { actionView, rosterLineOf, rowFacts } from "./rowFacts";
 import { fenceLook, freshFence, keptLabelOf } from "./rowFence";
 import { grantRule, pressGroup } from "./rulePresses";
@@ -471,10 +475,7 @@ export class IntegrationsService {
     const checked = await this.checked(caller, name, action, input);
     if (!("spec" in checked)) return checked;
     const { row, view, spec, parsed, standing: rests } = checked;
-    const audit = <T>(answer: T, at: CallAt, approval: CallApproval, outcome: CallOutcome): T => {
-      this.options.audit?.(caller, callAudit(caller, at, parsed, approval, outcome));
-      return answer;
-    };
+    const audit = callAuditor(this.options.audit, caller, parsed);
     const kind = this.consent.isReader(caller) ? "reader" : caller.kind;
     const stopped =
       reasonRefusal(row, view.name, spec.name, kind, reason) ??
@@ -530,17 +531,22 @@ export class IntegrationsService {
       return audit(ended ?? asks(named.words), checked, "none", ended ? "refused" : "asked");
     }
     const at = placed ?? { row, view, spec };
-    const { answer: ended, unknown } = await this.run(
+    const waits = waitedGate();
+    const {
+      answer: ended,
+      unknown,
+      refusal,
+    } = await this.run(
       at.row,
       at.view.name,
       at.spec.name,
       parsed,
-      this.reach.guarded(caller, rests, parsed),
+      this.reach.guarded(caller, rests, parsed, waits.noticed),
     );
     const { heldBack, ...answer } = ended;
     const gone = answer.confirm ? this.reach.stands(caller, rests, parsed) : undefined;
-    const seen = gone ? { ...answer, confirm: undefined } : answer;
-    audit(answer, at, yes ?? "job", callOutcome(seen, unknown));
+    const outcome = stoppedOutcome(answer, gone, unknown);
+    audit(answer, at, yes ?? "job", outcome, waits.refusal(outcome, refusal, gone));
     if (placed && caller.kind === "task")
       this.options.jobs?.note(caller.taskId, placedLine(placed, answer, unknown));
     if (heldBack && caller.kind === "task")
@@ -623,7 +629,7 @@ export class IntegrationsService {
     const caller: IntegrationCaller = { kind: "task", taskId };
     const barred =
       this.consent.isReader(caller) ||
-      this.fileRefusal(caller, view.name, now.spec) ||
+      this.consent.fileRefusal(caller, view.name, now.spec) ||
       this.reach.stands(caller, standing, input);
     return !barred && stillHeld(host, taskId, now.row.ref, now.spec, placed.yes)
       ? { ...placed, ...now, view }
@@ -641,6 +647,7 @@ export class IntegrationsService {
     name: string,
     action: string,
     input: unknown,
+    previewed = false,
   ): Promise<
     | {
         row: Row;
@@ -651,6 +658,8 @@ export class IntegrationsService {
       }
     | IntegrationAnswer
   > {
+    // A preview (ask-ahead) is no call, so its refusal stays off the stream.
+    const seen = recordRefusal(previewed ? undefined : this.options.audit, this.names);
     const rows = caller.kind === "panel" ? this.rowsForPanels() : this.rows();
     let row =
       caller.kind === "panel"
@@ -664,7 +673,12 @@ export class IntegrationsService {
     if (this.consent.isReader(caller) && READER_REFUSED_KINDS.has(row.binding.kind))
       return { text: READER_WORDS.forge, refused: "refused" };
     // Before any rule, yes or start of the place: no yes lets work outside Use on reach it.
-    const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
+    const outside = seen(
+      caller,
+      row,
+      action,
+      this.door.refused(caller, row) ?? this.reach.refused(caller, row, action),
+    );
     if (outside) return outside;
     const grant = this.reach.grantOf(caller, row, action);
     if (row.settings.paused)
@@ -691,7 +705,7 @@ export class IntegrationsService {
     );
     if (!("connection" in row)) return row;
     if (row.ref !== ref) return { text: m.integrationsMcpEditChanged(), refused: "refused" };
-    const limited = this.door.refused(caller, row);
+    const limited = seen(caller, row, action, this.door.refused(caller, row));
     if (limited) return limited;
     const view = this.viewOf(row);
     if (view.paused)
@@ -706,7 +720,7 @@ export class IntegrationsService {
         refused: "invalid",
       };
     // The reach read again once the kind has prepared: a withdrawal while it started holds.
-    const given = this.reach.refused(caller, row, spec, grant);
+    const given = seen(caller, row, action, this.reach.refused(caller, row, spec, grant));
     if (given) return given;
     if (row.settings.off?.includes(spec.name))
       return {
@@ -728,7 +742,7 @@ export class IntegrationsService {
         text: `That input does not fit ${view.name}'s ${spec.name}: ${zodRefusal(parsed.error, { input: inputValue, root: "input" })}`,
         refused: "invalid",
       };
-    const noFile = this.fileRefusal(caller, view.name, spec);
+    const noFile = this.consent.fileRefusal(caller, view.name, spec);
     if (noFile) return { text: noFile, refused: "refused" };
     return {
       row,
@@ -749,7 +763,7 @@ export class IntegrationsService {
       reader: this.consent.isReader(caller),
       asks: this.options.asks,
       check: async (one) => {
-        const checked = await this.checked(caller, one.name, one.action, one.input);
+        const checked = await this.checked(caller, one.name, one.action, one.input, true);
         if (!("spec" in checked)) return { refused: checked };
         const { row, view, spec, parsed, standing: rests } = checked;
         const stopped =
@@ -860,12 +874,18 @@ export class IntegrationsService {
             { kind: "panel", panel: { key: ask.panel.key, title: ask.panel.title, uses: [] } }
           : { kind: "task", taskId };
     const was = askStanding(ask);
+    // A kept ask-ahead row runs nothing, so a click on it is no call and stays off the stream.
+    const seen = recordRefusal(ask.ahead ? undefined : this.options.audit, this.names);
     const early =
-      (this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant))
-        ?.text ?? (ask.connection === undefined ? unreferencedWhy(ask.place) : undefined);
+      seen(
+        caller,
+        row,
+        ask.action,
+        this.door.refused(caller, row) ?? this.reach.refused(caller, row, ask.action, was.grant),
+      )?.text ?? (ask.connection === undefined ? unreferencedWhy(ask.place) : undefined);
     if (early) return done({ kind: "refused", why: early });
     if (!(await this.keysReady())) return done({ kind: "refused", why: KEYS_NOT_READY_WORDS });
-    const waited = this.reach.stands(caller, was);
+    const waited = seen(caller, row, ask.action, this.reach.stands(caller, was));
     if (waited) return done({ kind: "refused", why: waited.text });
     try {
       await row.binding.prepare?.(row.connection.id);
@@ -890,9 +910,9 @@ export class IntegrationsService {
     if (!parsed.success)
       return done({ kind: "refused", why: `its input no longer fits ${view.name}'s ${spec.name}` });
     // Before the click keeps any yes, so a limit saved while the ask waited holds.
-    const outside = this.reach.stands(caller, was);
+    const outside = seen(caller, row, ask.action, this.reach.stands(caller, was));
     if (outside) return done({ kind: "refused", why: outside.text });
-    const noFile = this.fileRefusal(caller, view.name, spec);
+    const noFile = this.consent.fileRefusal(caller, view.name, spec);
     if (noFile) return done({ kind: "refused", why: noFile });
     // The policy may have changed while the ask waited for the captain.
     const blocked = mcpRefusal(
@@ -939,7 +959,8 @@ export class IntegrationsService {
         : undefined;
     // An Always choice is kept as it leaves for the place, whatever the call then answers (INF-9048).
     if (picked !== undefined && this.keeps.keep(row.ref, ask, picked)) this.changed();
-    const { answer, unknown } = await this.run(
+    const waits = waitedGate();
+    const { answer, unknown, refusal } = await this.run(
       row,
       view.name,
       spec.name,
@@ -948,14 +969,22 @@ export class IntegrationsService {
         row.binding.hearsClicks && caller.kind !== "panel" ? { ...caller, clicked: true } : caller,
         was,
         parsed.data,
+        waits.noticed,
       ),
       confirmed,
     );
     const lost = answer.confirm ? this.reach.stands(caller, was, parsed.data) : undefined;
-    const outcome = callOutcome(lost ? { ...answer, confirm: undefined } : answer, unknown);
+    const outcome = stoppedOutcome(answer, lost, unknown);
     this.options.audit?.(
       caller,
-      callAudit(caller, { row, view, spec }, parsed.data, takenApproval(choice), outcome),
+      callAudit(
+        caller,
+        { row, view, spec },
+        parsed.data,
+        takenApproval(choice),
+        outcome,
+        waits.refusal(outcome, refusal, lost),
+      ),
     );
     if (answer.confirm) {
       if (lost) return done({ kind: "refused", why: reported(lost.text, answer.confirm.ran) });
@@ -1010,7 +1039,7 @@ export class IntegrationsService {
     input: unknown,
     caller: IntegrationCaller,
     confirmed?: IntegrationConfirmed,
-  ): Promise<{ answer: IntegrationAnswer; unknown?: true }> {
+  ): Promise<{ answer: IntegrationAnswer; unknown?: true; refusal?: RefusalGate }> {
     const redact = (text: string) => this.redact(text);
     // An unsafe data reader's answer is marked whole, its binding's refusals
     // and errors too, since a server's own words can carry a stranger's; and
@@ -1044,7 +1073,7 @@ export class IntegrationsService {
         return { answer: { text: m.integrationsMcpEditChanged(), refused: "refused" } };
       // Read again here, the one door to the place, whatever let the call this far.
       const outside = this.door.refused(caller, row) ?? this.reach.refused(caller, row, action);
-      if (outside) return { answer: outside };
+      if (outside) return { answer: outside, refusal: gateOf(outside) };
       const called = await (confirmed
         ? row.binding.call(row.connection.id, action, input, caller, confirmed)
         : row.binding.call(row.connection.id, action, input, caller));
@@ -1095,27 +1124,6 @@ Do not repeat this call; read ${name} to check what happened first.`
     }
   }
 
-  /**
-   * Why an action that delivers a file cannot run for this caller: the
-   * first mate has no folder to save into, and a task's computer may need
-   * an update first. Undefined for every other action.
-   */
-  private fileRefusal(
-    caller: IntegrationCaller,
-    name: string,
-    spec: IntegrationActionSpec,
-  ): string | undefined {
-    if (spec.delivers !== "file") return undefined;
-    if (this.consent.isReader(caller)) return READER_WORDS.file(name, spec.name);
-    if (caller.kind === "firstmate")
-      return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it. Start a crewmate whose brief names the call and its reason.`;
-    if (caller.kind === "panel")
-      return `Not run: ${name}'s ${spec.name} saves a file into a task's hand-over folder, so only a crewmate can call it.`;
-    if (!this.options.files) return `Not run: ${name}'s ${spec.name} cannot save files here.`;
-    const refusal = this.options.files.refusal(caller.taskId);
-    return refusal ? `Not run: ${refusal}` : undefined;
-  }
-
   /** The call a kept ask names (`AskedCall`), as this service resolved it. */
   private asked(
     caller: IntegrationCaller,
@@ -1123,25 +1131,12 @@ Do not repeat this call; read ${name} to check what happened first.`
     name: string,
     spec: IntegrationActionSpec,
     input: unknown,
-    /** The scope's words as the place named it (`CallConsent.scopeWords`). */
     words?: string,
   ): Omit<AskedCall, "reason"> {
     const reader = this.consent.isReader(caller);
     const grant = this.reach.grantOf(caller, row, spec.name);
-    return {
-      caller,
-      integration: row.connection.id,
-      connection: row.ref,
-      name,
-      ...(row.shared && row.connection.account ? { account: row.connection.account } : {}),
-      spec,
-      input,
-      reader,
-      signature: actionSignature(spec),
-      ...(grant === null ? {} : { grant }),
-      ...(reader ? {} : offered(caller, spec, input, words)),
-      now: this.options.now ?? Date.now,
-    };
+    const now = this.options.now ?? Date.now;
+    return askedCall(caller, row, name, spec, input, { reader, grant, now }, words);
   }
 
   /** The panels saved when this build first starts, tied once (`PanelGrants.tieSaved`). */
