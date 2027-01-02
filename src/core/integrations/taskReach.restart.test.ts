@@ -68,7 +68,7 @@ function open(image: Buffer | undefined, root?: string, stopCleanup = { on: fals
 
 describe("a rule grant's waiting click after the entry is gone and the home starts again", () => {
   it("is refused from the saved record, with the ask still waiting", async () => {
-    const first = open();
+    const first = open(undefined);
     first.w.service.configure("mcp-work-notes", { tasksGiven: true });
     first.w.service.reach.give({
       taskId: "t-docs",
