@@ -607,7 +607,7 @@ export class TaskReachGate {
     if (earlier && earlier.by !== by)
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
-        `${name} is already given to this task by another giver. Ask the captain to remove that entry before giving it again.`,
+        `${name} is already given to this task by ${earlier.by === "rule" ? "an Automation rule" : "another giver"}. Ask the captain to remove that entry before giving it again.`,
       );
     // The new entry replaces any entry of this connection, a recovered one included, so only the others fill slots.
     if (kept.filter((other) => other.connection !== row.ref).length >= TASK_REACH_MAX_ENTRIES)
@@ -701,7 +701,7 @@ export class TaskReachGate {
     if (by !== "captain" && entry.by !== by)
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
-        `Cannot remove ${row.connection.name}: another giver holds this task's entry. Ask the captain to remove it.`,
+        `Cannot remove ${row.connection.name}: ${entry.by === "rule" ? "an Automation rule gave" : "another giver holds"} this task's entry. Ask the captain to remove it.`,
       );
     host.set(
       taskId,
