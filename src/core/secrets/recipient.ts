@@ -1,18 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
-import {
-  access,
-  chmod,
-  copyFile,
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  realpath,
-  rm,
-  stat,
-} from "node:fs/promises";
+import { access, chmod, copyFile, lstat, mkdir, open, realpath, rm, stat } from "node:fs/promises";
 import {
   basename,
   delimiter,
@@ -28,6 +17,7 @@ import {
   win32,
 } from "node:path";
 import type { SecretUseFailure } from "@shared/secretUseFailure";
+import { kindAt, walk } from "../files/noFollow";
 import { hostPlatform } from "../platform";
 import { windowsGit } from "../windowsGit";
 import { readRunOutput, type SourceOutput } from "./bringOutput";
@@ -640,22 +630,27 @@ export async function prepareRecipient(
 /**
  * How many files a run left in its private folder: every entry but its own
  * output files and the copies it was given. A copy the run changed counts,
- * since that change goes with the folder. A link counts as one file and is
- * never followed, as removal follows none.
+ * since that change goes with the folder. A link, a Windows junction
+ * included, counts as one file and is never followed, as removal follows
+ * none, one the run put in place of the folder itself too.
  */
-async function filesLeft(
+export async function filesLeft(
   runDir: string,
   copies: Iterable<{ path: string; sha256: string }>,
 ): Promise<number> {
   const given = new Map([...copies].map(({ path, sha256 }) => [path, sha256]));
   const output = new Set(["stdout", "stderr"].map((name) => join(runDir, "out", name)));
+  const root = await kindAt(runDir);
+  if (root !== "folder") return root === undefined ? 0 : 1;
   let left = 0;
-  for (const entry of await readdir(runDir, { recursive: true, withFileTypes: true })) {
-    const path = join(entry.parentPath, entry.name);
-    if (entry.isDirectory() || output.has(path)) continue;
+  await walk(runDir, async ({ name, kind }) => {
+    if (kind === "folder") return true;
+    const path = join(runDir, ...name.split("/"));
+    if (output.has(path)) return false;
     const digest = given.get(path);
-    if (digest === undefined || !entry.isFile() || (await digestFile(path)) !== digest) left += 1;
-  }
+    if (digest === undefined || kind !== "file" || (await digestFile(path)) !== digest) left += 1;
+    return false;
+  });
   return left;
 }
 

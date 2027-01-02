@@ -1,0 +1,7 @@
+# The left-over git lock cleanup past NTFS directory junctions
+# (src/core/workspace/gitLeftOverLocks.ts): a junction at a folder it walks,
+# or anywhere inside one, reads as a link, and no lock behind it is removed.
+# It writes only throwaway folders under the runner account's temporary
+# folder.
+name: Keep git locks behind junctions when clearing left-over locks
+test: src/core/workspace/gitLeftOverLocks.links.bounded.test.ts
