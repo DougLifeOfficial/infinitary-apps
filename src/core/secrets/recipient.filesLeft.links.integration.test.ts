@@ -7,11 +7,13 @@
  * real recipient, one run of a real Node program for each place, beside the
  * run's own output and its unchanged copy, which never count. Runs on
  * Windows too (.github/windows-tests/secrets-files-left-links.yml), where
- * each link is a junction.
+ * each link is a junction. There alone, the junction in place of the folder
+ * comes with no run: the real count and removal meet it after the prepare,
+ * so a pass there proves those two, not a receipt through a run.
  *
- * Integration budget (docs/test-cohorts.md): each case starts one short Node
- * program, the slowest 0.29 s at its fastest of three runs on Linux, so
- * vitest's 5 s default.
+ * Integration budget (docs/test-cohorts.md): each case with a run starts one
+ * short Node program, the slowest 0.29 s at its fastest of three runs on
+ * Linux, so vitest's 5 s default.
  */
 import {
   lstatSync,
