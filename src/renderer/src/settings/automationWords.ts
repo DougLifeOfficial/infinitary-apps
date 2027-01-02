@@ -247,8 +247,12 @@ export function specOf(form: RuleForm): AutomationSpec | string {
   return { kind: "once", at };
 }
 
-/** The save the form describes; `enable` is the review's Turn on. */
-export function saveOf(form: RuleForm, enable = false): AutomationSave | string {
+/**
+ * The save the form describes; `enable` is the review's Turn on.
+ * `sendsGiven` is false for a home that does not list `automation-rule-connection`:
+ * that home reads a save strictly, so omitting `given` keeps the entry it has.
+ */
+export function saveOf(form: RuleForm, enable = false, sendsGiven = true): AutomationSave | string {
   const spec = specOf(form);
   if (typeof spec === "string") return spec;
   if (!form.prompt.trim()) return m.settingsAutomationWritePrompt();
@@ -258,7 +262,7 @@ export function saveOf(form: RuleForm, enable = false): AutomationSave | string 
     spec,
     prompt: form.prompt.trim(),
     ...(form.projectId ? { projectId: form.projectId } : {}),
-    ...(form.given !== undefined ? { given: form.given || null } : {}),
+    ...(sendsGiven ? { given: form.given || null } : {}),
     ...(enable ? { enable: true } : {}),
     ...(form.reconnect && spec.kind === "event" ? { reconnect: true } : {}),
   };

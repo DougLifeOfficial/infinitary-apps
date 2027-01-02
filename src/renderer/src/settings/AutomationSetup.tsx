@@ -15,8 +15,10 @@ import type { IntegrationView } from "@shared/integrations";
 import type { ProjectView } from "@shared/tasks";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShellStore } from "../app/store";
 import { Button, GroupedChecks, IconButton, Input } from "../design";
 import { focusWithRing } from "../design/focus";
+import { isView } from "../devices/viewWords";
 import { FileRulePending, FileRuleSource } from "./AutomationFileRule";
 import { WatchPreview } from "./AutomationWatchPreview";
 import {
@@ -211,6 +213,27 @@ export function AutomationSetup({
     if (backToEnable > 0 && enableRef.current) focusWithRing(enableRef.current);
   }, [backToEnable]);
   const where = useWhere();
+  const view = isView(useShellStore((state) => state.thisMac));
+  // The first mate's own window always lists this change. A view shows the field, and sends
+  // `given`, only once the home there lists it (`automation-rule-connection.md`).
+  const [homeGives, setHomeGives] = useState(!view);
+  useEffect(() => {
+    if (!view) {
+      setHomeGives(true);
+      return;
+    }
+    setHomeGives(false);
+    let live = true;
+    void window.infinitary.app
+      .healthcheck()
+      .then((home) => {
+        if (live) setHomeGives(home.changes?.includes("automation-rule-connection") ?? false);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [view]);
   const listenable = useListenable();
   const listened = listenable.find((one) => one.value === form.event);
   // A new rule and a draft are saved as drafts and turned on after a review.
@@ -265,7 +288,7 @@ export function AutomationSetup({
   const save = () =>
     run(async () => {
       if (!saveable) return;
-      const request = saveOf(form);
+      const request = saveOf(form, false, homeGives);
       if (typeof request === "string") throw new Error(request);
       onSaved(await window.infinitary.automation.save(request));
     });
@@ -277,7 +300,7 @@ export function AutomationSetup({
     });
   const openReview = () =>
     run(async () => {
-      const request = saveOf(form, true);
+      const request = saveOf(form, true, homeGives);
       if (typeof request === "string") throw new Error(request);
       const { dates: next } = await window.infinitary.automation.preview(
         request.spec,
@@ -460,7 +483,7 @@ export function AutomationSetup({
           </div>
         </details>
       </fieldset>
-      <ConnectionField form={form} set={set} />
+      {homeGives && <ConnectionField form={form} set={set} />}
       <SettingError error={error} />
       <div
         style={{

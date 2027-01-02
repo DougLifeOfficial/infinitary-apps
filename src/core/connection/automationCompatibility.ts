@@ -25,6 +25,14 @@ export const AUTOMATION_PROJECT_FILES = contractChange("project-file-rules");
  */
 export const AUTOMATION_STOPPED_BY = contractChange("integration-use-on");
 
+/**
+ * A rule's connection (`automation-rule-connection.md`). An older view reads
+ * a rule strictly, so it gets the rule without `given`. An older home reads
+ * a save strictly, so a window asks that home without `given` and the entry
+ * it has stays.
+ */
+export const AUTOMATION_RULE_CONNECTION = contractChange("automation-rule-connection");
+
 /** The answers that carry rules: the list, and the one rule a save, a state change or an Apply answers. */
 const RULE_ANSWERS = new Set([
   "inf:automation:list",
@@ -38,6 +46,12 @@ type Listed = { rules?: readonly { id?: unknown; spec?: object; source?: unknown
 function withoutStoppedBy(rule: unknown): unknown {
   if (!rule || typeof rule !== "object" || !("stoppedBy" in rule)) return rule;
   const { stoppedBy: _by, ...rest } = rule as Record<string, unknown>;
+  return rest;
+}
+
+function withoutGiven(rule: unknown): unknown {
+  if (!rule || typeof rule !== "object" || !("given" in rule)) return rule;
+  const { given: _given, ...rest } = rule as Record<string, unknown>;
   return rest;
 }
 
@@ -57,6 +71,13 @@ export function automationFor(
       list && Array.isArray(list.rules)
         ? { ...list, rules: list.rules.map(withoutStoppedBy) }
         : withoutStoppedBy(value);
+  }
+  if (!listsChange(changes, AUTOMATION_RULE_CONNECTION)) {
+    const list = value as Listed;
+    value =
+      list && Array.isArray(list.rules)
+        ? { ...list, rules: list.rules.map(withoutGiven) }
+        : withoutGiven(value);
   }
   if (channel !== "inf:automation:list") return value;
   const times = listsChange(changes, AUTOMATION_SEVERAL_TIMES);
@@ -123,4 +144,18 @@ export function previewArgsFor(
   if (channel !== "inf:automation:preview" || listsChange(homeChanges, AUTOMATION_PREVIEW_RULE))
     return args;
   return args.slice(0, 1);
+}
+
+/** A save's arguments as `homeChanges`' home reads them. */
+export function saveArgsFor(
+  channel: string,
+  args: unknown[],
+  homeChanges: readonly string[] | null | undefined,
+): unknown[] {
+  if (channel !== "inf:automation:save" || listsChange(homeChanges, AUTOMATION_RULE_CONNECTION))
+    return args;
+  const first = args[0];
+  if (!first || typeof first !== "object" || !("given" in first)) return args;
+  const { given: _given, ...rule } = first as Record<string, unknown>;
+  return [rule, ...args.slice(1)];
 }

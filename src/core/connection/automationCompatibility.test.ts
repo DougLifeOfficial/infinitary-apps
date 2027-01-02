@@ -9,7 +9,7 @@ import { z } from "zod";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { home } from "../../../tests/helpers/connectionHome";
 import type { CoreDispatch } from "../dispatcher";
-import { keepSeveralTimes, previewArgsFor } from "./automationCompatibility";
+import { keepSeveralTimes, previewArgsFor, saveArgsFor } from "./automationCompatibility";
 
 // The captain's choice for older devices (`automation-several-times`): a view
 // from before the change keeps every other automation rule, and a rule that
@@ -211,4 +211,70 @@ it("leaves a rule's stoppedBy out for a view without Use on, and keeps it for on
   expect(await current.invoke("inf:automation:save", [save])).toEqual(limited);
   await older.close();
   await current.close();
+});
+
+// A rule's connection (`automation-rule-connection`): a view from before the
+// change reads a rule strictly, so it gets the rule without `given`, and a
+// window sends `given` only to a home that lists the change.
+it("leaves a rule's given out for a view without the change, and keeps it for one with it", async () => {
+  const granted: AutomationRule = { ...morning, given: "c-work-notes" };
+  const grant = await (
+    await home({
+      dispatch: (async (channel) => {
+        if (channel === "inf:automation:list") return { state: "ready", rules: [granted] };
+        if (channel === "inf:automation:save") return granted;
+        throw new Error("Unexpected request");
+      }) as CoreDispatch,
+    })
+  ).join();
+  const older = await connectClient(grant, { changes: [] });
+  const current = await connectClient(grant, { changes: ["automation-rule-connection"] });
+  const { given: _given, ...without } = granted;
+  expect(await older.invoke("inf:automation:list", [])).toEqual({
+    state: "ready",
+    rules: [without],
+  });
+  const save = {
+    id: morning.id,
+    name: morning.name ?? morning.id,
+    spec: morning.spec,
+    prompt: morning.prompt,
+    given: "c-work-notes",
+  };
+  expect(await older.invoke("inf:automation:save", [save])).toEqual(without);
+  expect(await current.invoke("inf:automation:list", [])).toEqual({
+    state: "ready",
+    rules: [granted],
+  });
+  expect(await current.invoke("inf:automation:save", [save])).toEqual(granted);
+  await older.close();
+  await current.close();
+});
+
+it("sends a rule's given only to a home that lists the change", () => {
+  const save = {
+    name: "Morning",
+    spec: morning.spec,
+    prompt: morning.prompt,
+    given: null,
+  };
+  const olderSave = z.strictObject({
+    name: z.string(),
+    spec: automationSpecSchema,
+    prompt: z.string(),
+  });
+  expect(olderSave.safeParse(save).success).toBe(false);
+  const toOlder = saveArgsFor("inf:automation:save", [save], []);
+  expect(toOlder).toEqual([{ name: save.name, spec: save.spec, prompt: save.prompt }]);
+  expect(olderSave.safeParse(toOlder[0]).success).toBe(true);
+  expect(saveArgsFor("inf:automation:save", [save], ["automation-rule-connection"])).toEqual([
+    save,
+  ]);
+  expect(saveArgsFor("inf:automation:save", [save], null)).toEqual([
+    { name: save.name, spec: save.spec, prompt: save.prompt },
+  ]);
+  expect(saveArgsFor("inf:automation:state", [morning.id, "pause"], [])).toEqual([
+    morning.id,
+    "pause",
+  ]);
 });
