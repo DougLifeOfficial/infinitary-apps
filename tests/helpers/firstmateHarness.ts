@@ -727,17 +727,14 @@ export function createTrackedAgent(
     seat: {
       moveFlagship(providerId: string): Promise<void>;
       creating: Promise<unknown> | undefined;
+      cutting: Promise<void> | undefined;
+      opening: { leaving: Promise<void> | undefined; leftRunning: Set<Promise<unknown>> };
     };
   };
   admission.drainInbox = admissionClock.track(admission.drainInbox.bind(agent));
   const seat = admission.seat;
   seat.moveFlagship = admissionClock.track(seat.moveFlagship.bind(seat));
-  let attach: Promise<unknown> | undefined;
-  const dispose = agent.dispose.bind(agent);
-  agent.dispose = once(() => {
-    attach = seat.creating;
-    return dispose();
-  });
+  agent.dispose = once(agent.dispose.bind(agent));
   const crew = options.supervisor;
   if (!quitOnce.has(crew)) {
     quitOnce.add(crew);
@@ -746,12 +743,23 @@ export function createTrackedAgent(
   // The app's quit (`src/core/index.ts`) at the test's end, joining one the test
   // started. That quit stops waiting after `QUIT_SETTLE_MS` and lets go of a
   // session without waiting for its last write, so the test's end waits for
-  // each writer itself: nothing lands in the harness folder after the file's
-  // cleanup removed it (`docs/testing/first-mate-harness-test-end.md`).
+  // each writer itself: first what the seat still has in flight, as its purge
+  // does, until one that settles leaves nothing new behind, then every session
+  // its seats opened, and the crew's work. Nothing lands in the harness folder
+  // after the file's cleanup removed it (`docs/testing/first-mate-harness-test-end.md`).
   onTestFinished(async () => {
     await Promise.all([agent.dispose(), crew.disposeAll()]);
+    const waited = new Set<Promise<unknown> | undefined>([undefined]);
+    for (;;) {
+      const { creating, cutting, opening } = seat;
+      const held = [creating, cutting, opening.leaving, ...opening.leftRunning].filter(
+        (writer) => !waited.has(writer),
+      );
+      if (held.length === 0) break;
+      for (const writer of held) waited.add(writer);
+      await Promise.allSettled(held);
+    }
     await Promise.allSettled([
-      attach,
       ...opened.map((session) => session.closed()),
       (crew as unknown as { settled(): Promise<void> }).settled(),
     ]);
@@ -759,7 +767,6 @@ export function createTrackedAgent(
   return agent;
 }
 
-/** The crews whose quit runs once, a later call joining it. */
 const quitOnce = new WeakSet<CrewSupervisor>();
 
 function once(start: () => Promise<void>): () => Promise<void> {
@@ -770,7 +777,6 @@ function once(start: () => Promise<void>): () => Promise<void> {
   };
 }
 
-/** The seats, each session they open kept in `opened`. */
 function keepingSessions(seats: SessionFactories, opened: ModelSession[]): SessionFactories {
   const kept: SessionFactories = { pi: seats.pi };
   for (const backend of ["pi", "claude", "antigravity"] as const) {

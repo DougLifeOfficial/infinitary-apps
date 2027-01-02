@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { parseServedInput } from "@shared/servedFrame";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
   type FakeSession,
@@ -106,6 +106,12 @@ function app(
         .factory({ backend: "pi", controlProfile: fakeSession().controlProfile, open })
         .open(spec),
     ...options.setup,
+  });
+  // The app's quit lets go of a session still streaming without waiting for it to
+  // close, and the harness's test end waits for each to close.
+  onTestFinished(() => {
+    for (const land of lateOpenings) land();
+    for (const close of closes.values()) close();
   });
   const at = (index: number): FakeSession => {
     const session = sessions.at(index);
