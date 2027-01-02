@@ -30,8 +30,9 @@ Elige una automatización para leerla o cambiarla.
 2. Dale un **Nombre**, como «Revisión semanal».
 3. En **Cuándo**, elige con qué frecuencia se ejecuta.
 4. En **Proyecto**, elige el proyecto del que trata, o deja **Sin proyecto**.
-5. En **Dile a tu primer oficial**, escribe la indicación.
-6. Elige **Guardar borrador** para guardarla para más adelante, o **Activar…** para revisarla y activarla.
+5. En **Conexión**, puedes dar a la única tarea que inicia cada ejecución una conexión marcada **Solo tareas a las que se da**, cuando el «Usar en» de esa conexión incluye el proyecto de la automatización. Solo esta ventana la escribe. Deja **Ninguna** para no dar nada. Los seguimientos y las demás tareas no la reciben.
+6. En **Dile a tu primer oficial**, escribe la indicación.
+7. Elige **Guardar borrador** para guardarla para más adelante, o **Activar…** para revisarla y activarla.
 
 **Vista previa** muestra las próximas tres veces que se ejecutará, y la indicación tal como la recibirá tu primer oficial. En una automatización con **Su respuesta cambia**, **Leer una vez** en **Vista previa** hace su lectura una vez y muestra las primeras 10 líneas de la respuesta y cuántas hay; no guarda nada.
 No se envía nada.

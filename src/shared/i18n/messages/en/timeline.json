@@ -43,6 +43,9 @@
   "timelineReachWhyProject": "its Use on no longer includes this task's project",
   "timelineReachWhyRecovered": "its connection's settings were saved again, so it has to be given again",
   "timelineReachWhyRemoved": "its connection was removed or replaced",
+  "timelineReachWhyRule": "the automation gives this to the one task its run starts",
+  "timelineReachWhyRuleChanged": "the automation's connection changed",
+  "timelineReachWhyRuleRemoved": "the automation was removed",
   "timelineReachWhySomeChanged": "an action it named changed or was turned off",
   "timelineReachWhyUnmarked": "its Use on no longer limits it to tasks given it",
   "timelineReachWithdrew": "{who} took {name} back from this task: {why}"

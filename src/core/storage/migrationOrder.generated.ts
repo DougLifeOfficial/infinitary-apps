@@ -19,6 +19,7 @@ import { migration as endedCardDraftsStep } from "./migration-steps/ended-card-d
 import { migration as ownLevelsStep } from "./migration-steps/own-levels";
 import { migration as directRunClaimsStep } from "./migration-steps/direct-run-claims";
 import { migration as ruleReachOwnershipStep } from "./migration-steps/rule-reach-ownership";
+import { migration as ruleGivenConnectionStep } from "./migration-steps/rule-given-connection";
 
 export const MIGRATION_STEPS: readonly Migration[] = [
   cardRowEndingsStep,
@@ -40,4 +41,5 @@ export const MIGRATION_STEPS: readonly Migration[] = [
   ownLevelsStep,
   directRunClaimsStep,
   ruleReachOwnershipStep,
+  ruleGivenConnectionStep,
 ];

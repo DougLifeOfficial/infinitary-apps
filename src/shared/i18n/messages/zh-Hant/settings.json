@@ -138,6 +138,9 @@
   "settingsAutomationClockHere": "這台電腦的時鐘",
   "settingsAutomationClockThere": "{where} 上的時鐘",
   "settingsAutomationComesWith": "隨 {runbook} 提供",
+  "settingsAutomationConnection": "連線",
+  "settingsAutomationConnectionNone": "無",
+  "settingsAutomationConnectionNote": "把每次執行啟動的那一個任務授予此連線。只有此視窗會寫入，並且只能寫在該連線的「用於」之內。",
   "settingsAutomationCost": "成本",
   "settingsAutomationCostDay": {
     "plural": "count",

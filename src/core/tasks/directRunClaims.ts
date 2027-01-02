@@ -16,6 +16,11 @@ export class DirectRunClaims {
     this.schedules = new ScheduleStore(writer.db);
   }
 
+  /** The connection the rule gives its run's one task, read in the task write. */
+  givenConnection(ruleId: string): string | undefined {
+    return this.schedules.get(ruleId)?.given?.connection;
+  }
+
   get(run: number): DirectRunClaim | undefined {
     // i18n-exempt: SQL, never shown
     const row = this.writer.db

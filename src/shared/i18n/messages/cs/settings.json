@@ -147,6 +147,9 @@
   "settingsAutomationClockHere": "Hodiny tohoto počítače",
   "settingsAutomationClockThere": "Hodiny počítače {where}",
   "settingsAutomationComesWith": "Dodává ji postup {runbook}",
+  "settingsAutomationConnection": "Připojení",
+  "settingsAutomationConnectionNone": "Žádné",
+  "settingsAutomationConnectionNote": "Dejte jedinému úkolu, který každý běh spustí, toto připojení. Zapisuje je jen toto okno, a jen v rámci „Použít pro“ tohoto připojení.",
   "settingsAutomationCost": "Cena",
   "settingsAutomationCostDay": {
     "plural": "count",

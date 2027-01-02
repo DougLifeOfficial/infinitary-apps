@@ -138,6 +138,9 @@
   "settingsAutomationClockHere": "Đồng hồ của máy tính này",
   "settingsAutomationClockThere": "Đồng hồ trên {where}",
   "settingsAutomationComesWith": "Đi kèm {runbook}",
+  "settingsAutomationConnection": "Kết nối",
+  "settingsAutomationConnectionNone": "Không",
+  "settingsAutomationConnectionNote": "Cấp cho tác vụ duy nhất mà mỗi lần chạy bắt đầu kết nối này. Chỉ cửa sổ này ghi nó, và chỉ trong mục Dùng cho của kết nối đó.",
   "settingsAutomationCost": "Chi phí",
   "settingsAutomationCostDay": {
     "plural": "count",

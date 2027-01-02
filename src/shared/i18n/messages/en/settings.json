@@ -141,6 +141,9 @@
   "settingsAutomationClockHere": "This computer's clock",
   "settingsAutomationClockThere": "The clock on {where}",
   "settingsAutomationComesWith": "Comes with {runbook}",
+  "settingsAutomationConnection": "Connection",
+  "settingsAutomationConnectionNone": "None",
+  "settingsAutomationConnectionNote": "Give the one task each run starts this connection. Only this window writes it, and only inside that connection's Use on.",
   "settingsAutomationCost": "Cost",
   "settingsAutomationCostDay": {
     "plural": "count",

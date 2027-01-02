@@ -87,12 +87,17 @@ export function automationHandlers(
               ...(rule.reconnect === true ? { reconnect: true } : {}),
               ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
             },
-            { enable: rule.enable === true, say },
+            {
+              enable: rule.enable === true,
+              ...(rule.given !== undefined ? { windowGiven: rule.given } : {}),
+              say,
+            },
           )
         : services.scheduler.create(rule.spec, rule.prompt, true, rule.name, rule.projectId, {
             draft: rule.enable !== true,
             by: "captain",
             ...(rule.standingStarts ? { standingStarts: rule.standingStarts } : {}),
+            ...(rule.given ? { windowGiven: rule.given } : {}),
             say,
           });
       return automationRuleOf(services, await services.scheduler.armed(record));

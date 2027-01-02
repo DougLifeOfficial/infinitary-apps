@@ -144,6 +144,9 @@
   "settingsAutomationClockHere": "L’horloge de cet ordinateur",
   "settingsAutomationClockThere": "L’horloge de {where}",
   "settingsAutomationComesWith": "Fournie par {runbook}",
+  "settingsAutomationConnection": "Connexion",
+  "settingsAutomationConnectionNone": "Aucune",
+  "settingsAutomationConnectionNote": "Donnez à la seule tâche que chaque exécution démarre cette connexion. Seule cette fenêtre l'écrit, et seulement dans le réglage « Utiliser pour » de cette connexion.",
   "settingsAutomationCost": "Coût",
   "settingsAutomationCostDay": {
     "plural": "count",

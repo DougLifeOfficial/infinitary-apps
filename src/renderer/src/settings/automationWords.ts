@@ -102,6 +102,8 @@ export type RuleForm = {
   prompt: string;
   /** Empty for none. */
   projectId: string;
+  /** The connection reference this rule gives its run's one task; empty for none. */
+  given: string;
   /**
    * A stopped event rule (`AutomationRule.stopped`): saving it listens to
    * the integration picked in the sheet, the person's own choice.
@@ -133,6 +135,7 @@ export function blankForm(): RuleForm {
     waitsFor: "",
     prompt: "",
     projectId: "",
+    given: "",
     reconnect: false,
   };
 }
@@ -168,6 +171,7 @@ export function formOf(rule: AutomationRule): RuleForm {
     waitsFor: spec.kind === "event" ? (spec.waitsFor ?? "") : "",
     prompt: rule.prompt,
     projectId: rule.projectId ?? "",
+    given: rule.given ?? "",
     // Only a lost connection is picked again by saving; a home older than Use on names no stop.
     reconnect: rule.stopped !== undefined && rule.stoppedBy !== "use-on",
   };
@@ -254,6 +258,7 @@ export function saveOf(form: RuleForm, enable = false): AutomationSave | string 
     spec,
     prompt: form.prompt.trim(),
     ...(form.projectId ? { projectId: form.projectId } : {}),
+    ...(form.given !== undefined ? { given: form.given || null } : {}),
     ...(enable ? { enable: true } : {}),
     ...(form.reconnect && spec.kind === "event" ? { reconnect: true } : {}),
   };

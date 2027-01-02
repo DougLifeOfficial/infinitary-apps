@@ -138,6 +138,9 @@
   "settingsAutomationClockHere": "这台电脑的时钟",
   "settingsAutomationClockThere": "{where} 上的时钟",
   "settingsAutomationComesWith": "随 {runbook} 提供",
+  "settingsAutomationConnection": "连接",
+  "settingsAutomationConnectionNone": "无",
+  "settingsAutomationConnectionNote": "把每次运行启动的那一个任务授予此连接。只有此窗口会写入，并且只能写在该连接的“用于”之内。",
   "settingsAutomationCost": "成本",
   "settingsAutomationCostDay": {
     "plural": "count",

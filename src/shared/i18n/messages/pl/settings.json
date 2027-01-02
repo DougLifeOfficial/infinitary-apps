@@ -147,6 +147,9 @@
   "settingsAutomationClockHere": "Zegar tego komputera",
   "settingsAutomationClockThere": "Zegar komputera {where}",
   "settingsAutomationComesWith": "Część procedury {runbook}",
+  "settingsAutomationConnection": "Połączenie",
+  "settingsAutomationConnectionNone": "Brak",
+  "settingsAutomationConnectionNote": "Daj jedynemu zadaniu, które uruchamia każdy bieg, to połączenie. Zapisuje je tylko to okno i tylko w ramach „Używaj w” tego połączenia.",
   "settingsAutomationCost": "Koszt",
   "settingsAutomationCostDay": {
     "plural": "count",

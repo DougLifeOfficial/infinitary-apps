@@ -147,6 +147,9 @@
   "settingsAutomationClockHere": "Часы этого компьютера",
   "settingsAutomationClockThere": "Часы компьютера {where}",
   "settingsAutomationComesWith": "Из руководства {runbook}",
+  "settingsAutomationConnection": "Подключение",
+  "settingsAutomationConnectionNone": "Нет",
+  "settingsAutomationConnectionNote": "Дайте единственной задаче, которую начинает каждый запуск, это подключение. Его записывает только это окно и только в пределах «Использовать в» этого подключения.",
   "settingsAutomationCost": "Стоимость",
   "settingsAutomationCostDay": {
     "plural": "count",

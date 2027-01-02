@@ -204,6 +204,7 @@ Os pedidos do seu imediato e as automações sem projeto só alcançam conexões
 A página de cada projeto em Ajustes → **Projetos** lista as conexões limitadas que o trabalho dele pode alcançar.
 GitHub, GitLab, GitHub Enterprise e Bitbucket sempre servem a todos os projetos, e um painel mantém o que você permitiu no próprio cartão.
 Abaixo do seletor, marque **Somente tarefas que a receberam**; assim, uma tarefa só alcança essa conexão quando seu imediato a concede a partir do briefing da tarefa, com o motivo na linha do tempo dela.
+Uma automação também pode dar essa conexão à única tarefa que cada execução inicia. Você define isso em Ajustes → Automação, só nesta janela, e só quando o projeto da automação está dentro do “Usar em” da conexão. Mudar ou remover tira a conexão da tarefa que essa execução iniciou.
 A página da tarefa lista o que ela recebeu, cada item com um botão **Remover**, e o acesso termina quando você o remove ou a tarefa é encerrada.
 
 ### Em um computador gerenciado pela sua organização {#on-a-computer-your-organization-manages}

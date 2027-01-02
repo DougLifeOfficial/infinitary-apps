@@ -386,7 +386,7 @@ export const integrationLines = {
       why: z.string().max(1000),
     }),
     // i18n-exempt: instructions served to the first mate.
-    line: "Give a task a connection the captain limited to tasks given it, or take it back: task is its id, connection the integration's name or reference, actions is all, reads, action names, or none to take it back, and why is the brief's need in one sentence, which goes on the task's timeline. Give only what the brief needs: the reads when it only looks, named actions when it does one thing, nothing for a task that needs none. A connection past its Use on is refused, and a task's children, follow-ups and parts start with none. If the captain's setup keeps a connection from a task its brief needs, say so and ask them; never widen Use on yourself.",
+    line: "Give a task a connection the captain limited to tasks given it, or take it back: task is its id, connection the integration's name or reference, actions is all, reads, action names, or none to take it back, and why is the brief's need in one sentence, which goes on the task's timeline. Give only what the brief needs: the reads when it only looks, named actions when it does one thing, nothing for a task that needs none. A connection past its Use on is refused, and a task's children, follow-ups and parts start with none. If the captain's setup keeps a connection from a task its brief needs, say so and ask them; never widen Use on yourself. An Automation rule may give the same connection to the one task its run starts; that entry is refused here, and only the captain removes it.",
     toRequest: (v) => [v.task, v.connection, v.actions, v.why],
     readValue: (c) => ({
       integrations: (c as IntegrationsView).integrations

@@ -1,6 +1,7 @@
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import { INBOX_WORDS } from "@shared/integrations";
+import type { TaskReachEntry } from "@shared/taskReach";
 import type { DecisionModels } from "../decisions/decisionModel";
 import { EventScreenOffer } from "../decisions/eventScreenOffer";
 import { eventScreen } from "../decisions/homeDecisions";
@@ -123,6 +124,24 @@ export function startHomeAutomation({
     endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),
     removed: (rule) => supervisor.holdRules.ruleGone(rule),
     holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
+    givenFits: (connection, projectId) => integrations.reach.ruleMayGive(connection, projectId),
+    onRuleGrant: (ruleId, connection, why, write) => {
+      const released: { taskId: string; entry: TaskReachEntry }[] = [];
+      tasks.atomic(
+        () => {
+          write();
+          for (const owner of tasks.ruleReachOwners.heldFor(ruleId)) {
+            if (owner.connection !== connection) continue;
+            const entry = integrations.reach.dropEntry(owner.taskId, connection, "rule");
+            if (entry) released.push({ taskId: owner.taskId, entry });
+          }
+        },
+        () => {
+          for (const { taskId, entry } of released)
+            integrations.reach.release(taskId, entry, "rule", why);
+        },
+      );
+    },
     screen: eventScreen(decisions),
     heartbeat: (at, line) => heartbeatBeat(beatHost, at, line),
     runbookRules: () => runbooks.rules(),

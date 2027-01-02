@@ -43,6 +43,9 @@
   "timelineReachWhyProject": "「使用先」にこのタスクのプロジェクトが含まれなくなりました",
   "timelineReachWhyRecovered": "接続の設定が保存し直されたため、あらためて渡す必要があります",
   "timelineReachWhyRemoved": "接続が削除または置き換えられました",
+  "timelineReachWhyRule": "自動化が、その実行が開始する1件のタスクにこれを与えた",
+  "timelineReachWhyRuleChanged": "自動化の接続が変わった",
+  "timelineReachWhyRuleRemoved": "自動化が削除された",
   "timelineReachWhySomeChanged": "指定した操作が変更またはオフになりました",
   "timelineReachWhyUnmarked": "「使用先」がもう、渡されたタスクだけに限定していません",
   "timelineReachWithdrew": "{who}がこのタスクから{name}を取り戻しました：{why}"

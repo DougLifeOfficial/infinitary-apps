@@ -49,6 +49,20 @@ export class RuleReachOwners {
     );
   }
 
+  heldFor(ruleId: string): RuleReachOwner[] {
+    // i18n-exempt: SQL, never shown
+    const rows = this.writer.db
+      .prepare("SELECT * FROM rule_reach_owners WHERE rule_id = ? AND state = 'held'")
+      .all(ruleId) as OwnerRow[];
+    return rows.map((row) => ({
+      run: row.run_id,
+      ruleId: row.rule_id,
+      taskId: row.task_id,
+      connection: row.connection,
+      state: row.state,
+    }));
+  }
+
   reserve(run: number, taskId: string, connection: string): RuleReachOwner | undefined {
     return this.writer.write(() => {
       const direct = this.tasks.directRunClaims.get(run);

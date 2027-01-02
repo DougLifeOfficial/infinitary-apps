@@ -153,6 +153,9 @@
   "settingsAutomationClockHere": "ساعة هذا الحاسوب",
   "settingsAutomationClockThere": "ساعة {where}",
   "settingsAutomationComesWith": "يأتي مع {runbook}",
+  "settingsAutomationConnection": "الاتصال",
+  "settingsAutomationConnectionNone": "بدون",
+  "settingsAutomationConnectionNote": "امنح المهمة الوحيدة التي يبدأها كل تشغيل هذا الاتصال. هذه النافذة وحدها تكتبه، وضمن «الاستخدام في» الخاص بهذا الاتصال فقط.",
   "settingsAutomationCost": "التكلفة",
   "settingsAutomationCostDay": {
     "plural": "count",

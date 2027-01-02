@@ -138,6 +138,9 @@
   "settingsAutomationClockHere": "このコンピューターの時計",
   "settingsAutomationClockThere": "{where} の時計",
   "settingsAutomationComesWith": "「{runbook}」に付属",
+  "settingsAutomationConnection": "接続",
+  "settingsAutomationConnectionNone": "なし",
+  "settingsAutomationConnectionNote": "各実行が開始する1件のタスクにこの接続を与えます。このウィンドウだけが書き、その接続の使用先の範囲内だけです。",
   "settingsAutomationCost": "コスト",
   "settingsAutomationCostDay": {
     "plural": "count",

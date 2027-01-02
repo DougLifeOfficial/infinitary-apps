@@ -149,6 +149,12 @@ export const automationRuleSchema = z.strictObject({
   prompt: z.string(),
   /** The project its prompt is about, when it has one. */
   projectId: z.string().optional(),
+  /**
+   * The connection this rule gives to the one task each run starts, by its
+   * reference. Absent when the rule gives none, and from a home older than
+   * `automation-rule-connection`.
+   */
+  given: z.string().min(1).max(200).optional(),
   /** Its standing answers to offers to start work; absent when it has none. */
   standingStarts: automationStandingStartsSchema.optional(),
   revision: z.number().int(),
@@ -347,6 +353,13 @@ export const automationSaveSchema = z.strictObject({
   prompt: z.string().min(1),
   /** The project its prompt is about; absent for none. */
   projectId: z.string().min(1).optional(),
+  /**
+   * The connection this rule gives to the one task each run starts, by its
+   * reference; null clears it. Absent keeps the one the rule has, so a save
+   * from a view that never shows it never clears it. Only the Settings
+   * window sends it (`automation-rule-connection`).
+   */
+  given: z.string().min(1).max(200).nullable().optional(),
   /**
    * Its standing answers to offers to start work, replacing the ones it had;
    * absent keeps them, so a view that never shows them never clears them.

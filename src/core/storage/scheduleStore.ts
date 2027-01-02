@@ -54,6 +54,13 @@ export type ScheduleRecord = {
    */
   connection?: string;
   /**
+   * The connection this rule gives to the one task each run starts, by its
+   * reference (docs/automation.md, "A rule's connection"). Written only from
+   * the Settings window, and only inside that connection's Use on. Absent
+   * when the rule gives none.
+   */
+  given?: { connection: string };
+  /**
    * The card this rule shows again when it runs (a put-off, docs/card-authoring.md
    * "Not until"; docs/automation.md "A rule that shows a card"): its run
    * raises that card instead of waking the first mate, and the rule
@@ -208,6 +215,7 @@ type Row = {
   source_key: string | null;
   source_commit: string | null;
   event_read_yes?: string | null;
+  given_connection?: string | null;
   runbook_id?: string | null;
   runbook_key?: string | null;
 };
@@ -400,6 +408,7 @@ function fromRow(row: Row): ScheduleRecord {
     ...(row.task_id !== null ? { task: row.task_id } : {}),
     ...standingStartsOf(row.standing_starts),
     ...(row.event_read_yes ? { readYes: row.event_read_yes } : {}),
+    ...(row.given_connection ? { given: { connection: row.given_connection } } : {}),
     ...(row.runbook_id
       ? { runbook: { id: row.runbook_id, ...(row.runbook_key ? { key: row.runbook_key } : {}) } }
       : {}),
@@ -470,6 +479,31 @@ function readYesColumns(record: ScheduleRecord): {
  * any other rule, so its statements stay those an older schema takes. A
  * rule's runbook never changes, so only `insert` writes them.
  */
+/**
+ * A rule's given connection, written only where the rule has one on insert,
+ * so a profile from before the column still takes that statement. A save
+ * always sets it, including to null, so a window clear does not leave the
+ * old reference.
+ */
+function givenColumns(
+  record: ScheduleRecord,
+  mode: "insert" | "save",
+): {
+  names: string;
+  marks: string;
+  set: string;
+  values: (string | null)[];
+} {
+  if (mode === "insert" && !record.given) return { names: "", marks: "", set: "", values: [] };
+  return {
+    // i18n-exempt: SQL, never shown to a person
+    names: ", given_connection",
+    marks: ", ?",
+    set: ", given_connection = ?",
+    values: [record.given?.connection ?? null],
+  };
+}
+
 function runbookColumns(record: ScheduleRecord): {
   names: string;
   marks: string;
@@ -496,11 +530,12 @@ export class ScheduleStore {
   insert(record: ScheduleRecord): void {
     const source = sourceColumns(record);
     const yes = readYesColumns(record);
+    const given = givenColumns(record, "insert");
     const runbook = runbookColumns(record);
     this.db
       .prepare(
-        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, also_at, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id, standing_starts${source.names}${yes.names}${runbook.names})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${source.marks}${yes.marks}${runbook.marks})`,
+        `INSERT INTO schedules (id, spec_kind, interval_minutes, hour, minute, at, days, time_zone, event_integration, event_name, event_filter, event_waits_for, also_at, prompt, next_fire, created_at, captain_requested, name, state, revision, project_id, event_cursor, event_connection, card_id, task_id, standing_starts${source.names}${yes.names}${given.names}${runbook.names})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${source.marks}${yes.marks}${given.marks}${runbook.marks})`,
       )
       .run(
         record.id,
@@ -520,6 +555,7 @@ export class ScheduleStore {
         standingStartsColumn(record),
         ...source.values,
         ...yes.values,
+        ...given.values,
         ...runbook.values,
       );
   }
@@ -529,11 +565,12 @@ export class ScheduleStore {
     // A yes stays once kept: it names the read it was given for, so it never
     // covers another one (`watchReadKey`).
     const yes = readYesColumns(record);
+    const given = givenColumns(record, "save");
     this.db
       .prepare(
         `UPDATE schedules SET spec_kind = ?, interval_minutes = ?, hour = ?, minute = ?, at = ?, days = ?, time_zone = ?,
            event_integration = ?, event_name = ?, event_filter = ?, event_waits_for = ?, also_at = ?, prompt = ?, next_fire = ?, captain_requested = ?, name = ?, state = ?,
-           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ?, standing_starts = ?${source.set}${yes.set}
+           revision = ?, project_id = ?, event_cursor = ?, event_connection = ?, card_id = ?, task_id = ?, standing_starts = ?${source.set}${yes.set}${given.set}
            WHERE id = ?`,
       )
       .run(
@@ -552,6 +589,7 @@ export class ScheduleStore {
         standingStartsColumn(record),
         ...source.values,
         ...yes.values,
+        ...given.values,
         record.id,
       );
   }

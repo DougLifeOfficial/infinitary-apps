@@ -59,6 +59,7 @@ import {
 import { dropHeldByCard } from "./keepsOpen";
 import { lostQuestionsText, questionsAtRisk, questionsLostBy } from "./lostQuestions";
 import type { Reviews } from "./reviews";
+import { giveClaimedRun } from "./ruleGrants";
 import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
 import { INTO_PERSONAL_REFUSAL } from "./taskInto";
@@ -1189,6 +1190,7 @@ export class TaskIntake {
       if (direct) {
         this.options.tasks.capture.saveOrigin(taskId, direct.origin, direct.hostMarked);
         this.options.tasks.directRunClaims.claim(taskId, direct.source);
+        giveClaimedRun(this.options.tasks, this.options.integrations?.reach, taskId, direct.source);
       }
     };
     if (alongside || direct) this.options.tasks.atomic(file, () => {});

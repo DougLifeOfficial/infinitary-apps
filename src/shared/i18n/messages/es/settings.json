@@ -144,6 +144,9 @@
   "settingsAutomationClockHere": "El reloj de esta computadora",
   "settingsAutomationClockThere": "El reloj de {where}",
   "settingsAutomationComesWith": "Viene con {runbook}",
+  "settingsAutomationConnection": "Conexión",
+  "settingsAutomationConnectionNone": "Ninguna",
+  "settingsAutomationConnectionNote": "Da a la única tarea que inicia cada ejecución esta conexión. Solo esta ventana la escribe, y solo dentro del «Usar en» de esa conexión.",
   "settingsAutomationCost": "Costo",
   "settingsAutomationCostDay": {
     "plural": "count",

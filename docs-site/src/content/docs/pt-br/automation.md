@@ -30,8 +30,9 @@ Escolha uma automação para lê-la ou mudá-la.
 2. Dê a ela um **Nome**, como “Revisão semanal”.
 3. Em **Quando**, escolha com que frequência ela roda.
 4. Em **Projeto**, escolha o projeto de que ela trata, ou deixe **Sem projeto**.
-5. Em **Diga ao seu imediato**, escreva o pedido.
-6. Escolha **Salvar rascunho** para guardá-la para depois, ou **Ativar…** para verificá-la e ligá-la.
+5. Em **Conexão**, você pode dar à única tarefa que cada execução inicia uma conexão marcada **Somente tarefas que a receberam**, quando o “Usar em” dessa conexão inclui o projeto da automação. Só esta janela a grava. Deixe **Nenhuma** para não dar nada. Os acompanhamentos e as outras tarefas não a recebem.
+6. Em **Diga ao seu imediato**, escreva o pedido.
+7. Escolha **Salvar rascunho** para guardá-la para depois, ou **Ativar…** para verificá-la e ligá-la.
 
 **Prévia** mostra os próximos três horários em que ela vai rodar, e o pedido do jeito que o seu imediato vai recebê-lo. Numa automação em **A resposta muda**, **Ler uma vez** em **Prévia** faz a leitura uma vez e mostra as primeiras 10 linhas da resposta e quantas são; nada é salvo.
 Nada é enviado.

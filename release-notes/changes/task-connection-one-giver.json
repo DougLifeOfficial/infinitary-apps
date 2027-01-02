@@ -3,12 +3,12 @@
     {
       "id": "task-connection-one-giver",
       "kind": "improvement",
-      "title": "Keep each task connection with its giver",
-      "body": "A task's connection has one giver at a time. A different giver cannot replace or remove that entry; you can still remove any entry from the task's page.",
+      "title": "Give an automation's run one connection",
+      "body": "In Settings → Automation, you can give the one task each run starts a connection marked Only tasks given it, inside that connection's Use on. Only this window writes it. Changing or removing it takes the connection back. A connection still has one giver at a time, and you can remove any entry from the task's page.",
       "area": "settings",
-      "docsSite": ["integrations"],
+      "docsSite": ["automation", "integrations"],
       "provenance": { "origin": "change" },
-      "noPicture": "The existing task connection controls do not change."
+      "noPicture": "The new field is an ordinary settings select; what changes is which task receives the connection, which a still does not show."
     }
   ],
   "exclusions": []

@@ -43,6 +43,9 @@
   "timelineReachWhyProject": "لم يعد «الاستخدام على» يشمل مشروع هذه المهمة",
   "timelineReachWhyRecovered": "أُعيد حفظ إعدادات اتصاله، لذا يجب منحه من جديد",
   "timelineReachWhyRemoved": "أُزيل اتصاله أو استُبدل",
+  "timelineReachWhyRule": "تمنح الأتمتة هذا للمهمة الوحيدة التي يبدأها تشغيلها",
+  "timelineReachWhyRuleChanged": "تغيّر اتصال الأتمتة",
+  "timelineReachWhyRuleRemoved": "أُزيلت الأتمتة",
   "timelineReachWhySomeChanged": "تغيّر إجراء سمّاه أو أُوقف",
   "timelineReachWhyUnmarked": "لم يعد «الاستخدام على» يقصره على المهام الممنوحة له",
   "timelineReachWithdrew": "{who} سحب {name} من هذه المهمة: {why}"

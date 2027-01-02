@@ -64,6 +64,17 @@ A rule `schedule_prompt` makes, and a one-time rule leaving once it ran, say the
 - `card` names a card the rule shows again instead of a prompt ("A rule that shows a card").
 - `runbook` names the runbook a rule comes with ("Rules a runbook brings"), saved in `schedules.runbook_id` and `runbook_key`: with a key the runbook's rule file brought it, without one the first mate tied a rule it made to that runbook.
 
+## A rule's connection
+
+Settings → Automation can give a rule's runs one connection the captain marked "Only tasks given it", inside that connection's Use on for the rule's project (`given` on the rule, `schedules.given_connection`).
+Only the Settings window writes it: a save that omits the field keeps the one the rule has, so the phone's Automation page, which does not show the picker, never clears it.
+The iPhone, iPad and Android apps need no edit for the same reason: they do not send the field, and an older home lists rules without it.
+When a run starts its one task, the host reserves that connection and gives it to that task alone, in the same write as the task, with no parent and not as a follow-up, while no earlier task of the rule still holds it.
+A child, a follow-up and a report start with none.
+Changing or removing the entry takes it back from the task that holds it, in the same write as the rule change; the waiting asks are cleaned up after that write commits.
+A second giver cannot replace the rule's entry, and the rule cannot replace another giver's.
+A finished one-time rule stays listed while its task still holds the reservation.
+
 ## A rule that shows a card
 
 A card's Not until choice waits through a rule (`docs/card-authoring.md`, "Not until"; `PutOffs` in `src/core/orchestrator/putOffs.ts`).

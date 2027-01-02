@@ -46,7 +46,11 @@ const MARKED = ["tasks"] as const;
  */
 export const TASKS_GIVEN_WORDS =
   // i18n-exempt: words served to the first mate and the crew, which stay English
-  "Only tasks given it reach this connection. A task holds it only when the first mate gave it from its brief, and then only for the actions given; any other task is refused with no card.";
+  "Only tasks given it reach this connection. A task holds it only when the first mate gave it from its brief, or an Automation rule gave it to the one task that run starts, and then only for the actions given; any other task is refused with no card. A second giver is refused.";
+
+const RULE_GIVER_WORDS =
+  // i18n-exempt: words served to the first mate and the crew, which stay English
+  "If this task's work needs it, say so in your report so the first mate can give it, or the captain can set it on the Automation rule that started the task. Neither replaces the other's entry.";
 
 /** What the host keeps of the entries and says of a change. */
 export interface TaskReachHost {
@@ -366,7 +370,7 @@ export class TaskReachGate {
     if (!entry)
       return {
         // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. If this task's work needs it, say so in your report so the first mate can give it.`,
+        text: `Not run: ${name} is given to tasks one at a time and this task was not given it. No card was raised and nothing started. ${RULE_GIVER_WORDS}`,
         refused: "refused",
       };
     const action = spec?.name ?? (typeof wanted === "string" ? wanted : undefined);
@@ -386,13 +390,13 @@ export class TaskReachGate {
     )
       return {
         // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${wanted}. No card was raised. If this task's work needs it, say so in your report so the first mate can give it.`,
+        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${wanted}. No card was raised. ${RULE_GIVER_WORDS}`,
         refused: "refused",
       };
     if (spec && !covers(entry, spec))
       return {
         // i18n-exempt: words served to the crew, which stay English
-        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${spec.name}. No card was raised. If this task's work needs it, say so in your report so the first mate can give it.`,
+        text: `Not run: this task was given ${name} for ${actionsWords(entry)} only, not ${spec.name}. No card was raised. ${RULE_GIVER_WORDS}`,
         refused: "refused",
       };
     return undefined;
@@ -686,29 +690,82 @@ export class TaskReachGate {
     };
   }
 
+  /**
+   * Whether a rule may give this connection for its project. A refusal is
+   * the words a save shows; undefined when it may.
+   */
+  ruleMayGive(connection: string, projectId: string | undefined): string | undefined {
+    const found = this.options.find(connection);
+    if (!("connection" in found)) return found.text;
+    const name = this.options.rowName(found);
+    const marked = this.marked(found);
+    if (marked !== true)
+      return marked === "unread"
+        ? // i18n-exempt: a refusal the Settings window shows, which stays English until the catalog owns the save error
+          `${name}'s limit could not be read, so nothing is given until the captain saves its Use on again.`
+        : // i18n-exempt: a refusal the Settings window shows
+          `${name} is not limited to tasks given it, so it cannot be given to one task. The captain marks it in Settings → Integrations.`;
+    const past = this.options.useOn.refused({ kind: "firstmate" }, found, projectId ?? null);
+    if (!past) return undefined;
+    // i18n-exempt: a refusal the Settings window shows
+    return `${past.text} Nothing was saved: a rule cannot give a connection past its Use on.`;
+  }
+
   /** Take a connection back from a task. */
   withdraw(taskId: string, connection: string, by: TaskReachBy, why: string): void {
-    const row = this.rowOf(connection);
-    const host = this.options.host;
     if (!why.trim())
       // i18n-exempt: a refusal the first mate reads, which stays English
       throw new IntegrationRefusal(
         "Say why it is taken back: the reason goes on the task's timeline.",
       );
+    const row = this.rowOf(connection);
+    const removed = this.dropEntry(taskId, row.ref, by);
+    if (removed) this.release(taskId, removed, by, why);
+  }
+
+  /**
+   * The write half of a withdrawal: the one-giver check and the entry off
+   * the task. Asks stay until `release`, so a rolled-back rule save does
+   * not take a card down.
+   */
+  dropEntry(taskId: string, connection: string, by: TaskReachBy): TaskReachEntry | undefined {
+    const host = this.options.host;
     const kept = host?.entries(taskId) ?? [];
-    const entry = kept.find((other) => other.connection === row.ref);
-    if (!host || !entry) return;
-    if (by !== "captain" && entry.by !== by)
+    const entry = kept.find((other) => other.connection === connection);
+    if (!host || !entry) return undefined;
+    if (by !== "captain" && entry.by !== by) {
+      const name =
+        this.options.rows().find((row) => row.ref === connection)?.connection.name ?? entry.name;
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
-        `Cannot remove ${row.connection.name}: ${entry.by === "rule" ? "an Automation rule gave" : "another giver holds"} this task's entry. Ask the captain to remove it.`,
+        `Cannot remove ${name}: ${entry.by === "rule" ? "an Automation rule gave" : "another giver holds"} this task's entry. Ask the captain to remove it.`,
       );
+    }
     host.set(
       taskId,
-      kept.filter((other) => other.connection !== row.ref),
+      kept.filter((other) => other.connection !== connection),
     );
-    host.revoke(taskId, row.ref, () => false);
-    this.said(taskId, row, "withdrawn", entry, by, why);
+    return entry;
+  }
+
+  /** After the entry is already off the task: end its asks and say so. */
+  release(taskId: string, entry: TaskReachEntry, by: TaskReachBy, why: string): void {
+    const host = this.options.host;
+    if (!host || !why.trim()) return;
+    host.revoke(taskId, entry.connection, () => false);
+    const row = this.options.rows().find((other) => other.ref === entry.connection);
+    if (row) {
+      this.said(taskId, row, "withdrawn", entry, by, why);
+      return;
+    }
+    host.note(taskId, said("timelineReachWithdrew", { who: WHO[by], name: entry.name, why }));
+    host.audit(taskId, {
+      kind: "unknown",
+      connection: entry.name,
+      change: "withdrawn",
+      actions: actionsWords(entry),
+      by,
+    });
   }
 
   /**

@@ -11,6 +11,7 @@ import {
   automationZoneWords,
 } from "@shared/automationWords";
 import * as m from "@shared/i18n/messages.generated";
+import type { IntegrationView } from "@shared/integrations";
 import type { ProjectView } from "@shared/tasks";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -114,6 +115,61 @@ export function PreviewBody({
       />
       {watch}
     </>
+  );
+}
+
+/** A marked connection the rule's project may use, plus a saved one that no longer fits. */
+function ConnectionField({
+  form,
+  set,
+}: {
+  form: RuleForm;
+  set: <K extends keyof RuleForm>(key: K, value: RuleForm[K]) => void;
+}) {
+  const [rows, setRows] = useState<{ ref: string; name: string; projects?: readonly string[] }[]>(
+    [],
+  );
+  useEffect(() => {
+    let gone = false;
+    void window.infinitary.integrations.list().then((view) => {
+      if (gone) return;
+      setRows(
+        view.integrations.flatMap((row: IntegrationView) =>
+          row.tasksGiven === true && row.ref && !row.useOnUnread
+            ? [{ ref: row.ref, name: row.name, ...(row.useOn ? { projects: row.useOn } : {}) }]
+            : [],
+        ),
+      );
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  const fits = (row: { projects?: readonly string[] }) =>
+    !row.projects || (form.projectId !== "" && row.projects.includes(form.projectId));
+  const choices = rows.filter(fits);
+  const missing = form.given !== "" && !choices.some((row) => row.ref === form.given);
+  return (
+    <div style={FIELD_STYLE}>
+      <label htmlFor="automation-connection" style={LABEL_STYLE}>
+        {m.settingsAutomationConnection()}
+      </label>
+      <select
+        id="automation-connection"
+        value={form.given}
+        onChange={(event) => set("given", event.target.value)}
+        style={SELECT_STYLE}
+      >
+        <option value="">{m.settingsAutomationConnectionNone()}</option>
+        {choices.map((row) => (
+          <option key={row.ref} value={row.ref}>
+            {row.name}
+          </option>
+        ))}
+        {missing && <option value={form.given}>{form.given}</option>}
+      </select>
+      <p style={NOTE_STYLE}>{m.settingsAutomationConnectionNote()}</p>
+    </div>
   );
 }
 
@@ -404,6 +460,7 @@ export function AutomationSetup({
           </div>
         </details>
       </fieldset>
+      <ConnectionField form={form} set={set} />
       <SettingError error={error} />
       <div
         style={{
@@ -432,8 +489,19 @@ export function AutomationSetup({
                 {m.settingsAutomationSaveDraft()}
               </Button>
             )}
+            {fromFile && form.given !== initial.given && (
+              <Button type="submit" variant="primary" disabled={busy} data-automation-save>
+                {m.settingsAutomationSave()}
+              </Button>
+            )}
           </>
-        ) : fromFile ? null : (
+        ) : fromFile ? (
+          form.given !== initial.given && (
+            <Button type="submit" variant="primary" disabled={busy} data-automation-save>
+              {m.settingsAutomationSave()}
+            </Button>
+          )
+        ) : (
           <>
             <Button
               type="submit"

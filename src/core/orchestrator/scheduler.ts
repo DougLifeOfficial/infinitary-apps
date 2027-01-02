@@ -8,6 +8,7 @@ import {
 } from "@shared/automation";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
+import * as m from "@shared/i18n/messages.generated";
 import type { DecisionRecord } from "@shared/provenance";
 import { cutText } from "@shared/textCut";
 import { inSeatCommands } from "../axi/appToolWords";
@@ -141,6 +142,18 @@ export type SchedulerOptions = {
   removed?: (rule: ScheduleRecord) => void;
   /** Keep a completed rule available while its task holds the rule's reservation. */
   holdsRule?: (ruleId: string) => boolean;
+  /**
+   * Whether a rule may give this connection for its project. Absent, a
+   * window save is not checked here; the give at spawn still is.
+   */
+  givenFits?: (connection: string, projectId: string | undefined) => string | undefined;
+  /**
+   * End a rule's given connection on the tasks that hold it, in the same
+   * write as the rule change, and clean the asks after that write commits.
+   * `write` is the rule's own store write. Absent, a rule change keeps any
+   * task entry.
+   */
+  onRuleGrant?: (ruleId: string, connection: string, why: string, write: () => void) => void;
   /**
    * Told each rule that is saved or turned on and ends enabled, so the
    * event screen can be offered for one with an Only if condition while it
@@ -1075,6 +1088,12 @@ export class Scheduler {
        * rule goes once it stops serving.
        */
       runbook?: string;
+      /**
+       * The connection the Settings window gives to the one task each run
+       * starts, by its reference. Absent, the rule gives none. Only that
+       * window passes it.
+       */
+      windowGiven?: string;
     } & SaysChange = {},
   ): ScheduleRecord {
     const runbook =
@@ -1095,6 +1114,10 @@ export class Scheduler {
     const saver: WatchSaver = options.task || options.card ? "linked" : (options.by ?? "firstmate");
     const read = watchSave(watch, spec, saver);
     if (read.refused) throw new Error(read.refused);
+    if (options.windowGiven) {
+      const refusal = this.options.givenFits?.(options.windowGiven, projectId);
+      if (refusal) throw new Error(refusal);
+    }
     const draft =
       options.draft === true ||
       read.draft === true ||
@@ -1115,6 +1138,7 @@ export class Scheduler {
       ...(options.card ? { card: options.card } : {}),
       ...(options.task ? { task: options.task } : {}),
       ...(read.readYes && !draft ? { readYes: read.readYes } : {}),
+      ...(options.windowGiven ? { given: { connection: options.windowGiven } } : {}),
       ...(runbook ? { runbook: { id: runbook } } : {}),
     };
     this.options.store.insert(record);
@@ -1135,7 +1159,15 @@ export class Scheduler {
   update(
     id: string,
     changes: RuleChanges,
-    options: { enable?: boolean } & SaysChange = {},
+    options: {
+      enable?: boolean;
+      /**
+       * The Settings window's connection for this rule: a reference sets it,
+       * null clears it, and absent keeps the one the rule has. Only that
+       * window passes it.
+       */
+      windowGiven?: string | null;
+    } & SaysChange = {},
   ): ScheduleRecord {
     const record = this.require(id);
     if (record.runbook?.key) throw new Error(broughtRuleRefusal(this.runbookName(record) ?? ""));
@@ -1206,6 +1238,17 @@ export class Scheduler {
         : {};
     if (read.refused) throw new Error(read.refused);
     const readYes = read.readYes ?? record.readYes;
+    const given =
+      options.windowGiven === undefined
+        ? record.given
+        : options.windowGiven
+          ? { connection: options.windowGiven }
+          : undefined;
+    const givenChanged = given?.connection !== record.given?.connection;
+    if (given && (givenChanged || projectId !== record.projectId)) {
+      const refusal = this.options.givenFits?.(given.connection, projectId);
+      if (refusal) throw new Error(refusal);
+    }
     const next: ScheduleRecord = {
       id: record.id,
       spec,
@@ -1228,10 +1271,18 @@ export class Scheduler {
       ...(record.task ? { task: record.task } : {}),
       ...(record.source ? { source: record.source } : {}),
       ...(readYes ? { readYes } : {}),
+      ...(given ? { given } : {}),
       ...(record.runbook ? { runbook: record.runbook } : {}),
     };
-    const recalled = edited ? this.recall(id, "edited") : 0;
-    this.options.store.save(next);
+    let recalled = 0;
+    const persist = () => {
+      recalled = edited ? this.recall(id, "edited") : 0;
+      this.options.store.save(next);
+    };
+    const previous = record.given?.connection;
+    if (previous && previous !== given?.connection && this.options.onRuleGrant)
+      this.options.onRuleGrant(id, previous, m.timelineReachWhyRuleChanged(), persist);
+    else persist();
     this.announce(
       automationWords.saved(
         state === "enabled" && record.state !== "enabled",
@@ -1357,16 +1408,26 @@ export class Scheduler {
 
   private remove(record: ScheduleRecord, options: SaysChange): boolean {
     const id = record.id;
-    this.watchGate.forget(id);
-    const inbox = this.options.inbox;
-    if (inbox) {
-      inbox.withdraw(
-        this.options.store
-          .waiting(id)
-          .flatMap((run) => (run.inboxId === null ? [] : [run.inboxId])),
+    const persist = () => {
+      this.watchGate.forget(id);
+      const inbox = this.options.inbox;
+      if (inbox) {
+        inbox.withdraw(
+          this.options.store
+            .waiting(id)
+            .flatMap((run) => (run.inboxId === null ? [] : [run.inboxId])),
+        );
+      }
+      this.options.store.delete(id);
+    };
+    if (record.given && this.options.onRuleGrant)
+      this.options.onRuleGrant(
+        id,
+        record.given.connection,
+        m.timelineReachWhyRuleRemoved(),
+        persist,
       );
-    }
-    this.options.store.delete(id);
+    else persist();
     this.announce(automationWords.cancelled(record.prompt), options);
     this.options.removed?.(record);
     return true;

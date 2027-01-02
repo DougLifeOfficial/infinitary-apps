@@ -30,8 +30,9 @@ Chọn một tự động hóa để đọc hoặc thay đổi nó.
 2. Đặt **Tên** cho nó, chẳng hạn “Rà soát hằng tuần”.
 3. Dưới **Khi nào**, chọn tần suất chạy.
 4. Dưới **Dự án**, chọn dự án liên quan, hoặc để **Không thuộc dự án nào**.
-5. Dưới **Yêu cầu gửi thuyền phó**, viết yêu cầu.
-6. Chọn **Lưu bản nháp** để giữ lại cho sau, hoặc **Bật…** để kiểm tra và bật nó.
+5. Dưới **Kết nối**, bạn có thể cấp cho tác vụ duy nhất mà mỗi lần chạy bắt đầu một kết nối được đánh dấu **Chỉ các tác vụ được cấp**, khi mục Dùng cho của kết nối đó gồm dự án của tự động hóa. Chỉ cửa sổ này ghi nó. Để **Không** nếu không cấp gì. Các việc tiếp theo và tác vụ khác không nhận nó.
+6. Dưới **Yêu cầu gửi thuyền phó**, viết yêu cầu.
+7. Chọn **Lưu bản nháp** để giữ lại cho sau, hoặc **Bật…** để kiểm tra và bật nó.
 
 **Xem trước** hiện ba thời điểm chạy tiếp theo, và yêu cầu đúng như thuyền phó sẽ nhận được. Với tự động hóa dùng **Câu trả lời của nó thay đổi**, **Đọc một lần** trong **Xem trước** đọc một lần và hiện 10 dòng đầu của câu trả lời cùng tổng số dòng; không lưu gì cả.
 Không có gì được gửi đi.
