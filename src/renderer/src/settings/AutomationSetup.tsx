@@ -14,8 +14,10 @@ import * as m from "@shared/i18n/messages.generated";
 import type { ProjectView } from "@shared/tasks";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShellStore } from "../app/store";
 import { Button, GroupedChecks, IconButton, Input } from "../design";
 import { focusWithRing } from "../design/focus";
+import { isView } from "../devices/viewWords";
 import { FileRulePending, FileRuleSource } from "./AutomationFileRule";
 import { WatchPreview } from "./AutomationWatchPreview";
 import {
@@ -117,6 +119,79 @@ export function PreviewBody({
   );
 }
 
+/** A marked connection the rule's project may use, plus a saved one that no longer fits. */
+function ConnectionField({
+  form,
+  set,
+}: {
+  form: RuleForm;
+  set: <K extends keyof RuleForm>(key: K, value: RuleForm[K]) => void;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const [rows, setRows] = useState<{ ref: string; name: string; projects?: readonly string[] }[]>(
+    [],
+  );
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let gone = false;
+    void window.infinitary.integrations.list().then((view) => {
+      if (gone) return;
+      const named = new Map<string, string>();
+      const marked: { ref: string; name: string; projects?: readonly string[] }[] = [];
+      for (const row of view.integrations) {
+        if (!row.ref) continue;
+        named.set(row.ref, row.name);
+        if (row.tasksGiven === true && !row.useOnUnread)
+          marked.push({
+            ref: row.ref,
+            name: row.name,
+            ...(row.useOn ? { projects: row.useOn } : {}),
+          });
+      }
+      setNames(named);
+      setRows(marked);
+      setLoaded(true);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  // Wait for the list, so a saved choice never draws as its reference. Hide the field until a
+  // marked connection can be chosen, or the rule already gives one.
+  if (!loaded) return null;
+  const fits = (row: { projects?: readonly string[] }) =>
+    !row.projects || (form.projectId !== "" && row.projects.includes(form.projectId));
+  const choices = rows.filter(fits);
+  if (choices.length === 0 && form.given === "") return null;
+  const missing = form.given !== "" && !choices.some((row) => row.ref === form.given);
+  return (
+    <div style={FIELD_STYLE}>
+      <label htmlFor="automation-connection" style={LABEL_STYLE}>
+        {m.settingsAutomationConnection()}
+      </label>
+      <select
+        id="automation-connection"
+        value={form.given}
+        onChange={(event) => set("given", event.target.value)}
+        style={SELECT_STYLE}
+      >
+        <option value="">{m.settingsAutomationConnectionNone()}</option>
+        {choices.map((row) => (
+          <option key={row.ref} value={row.ref}>
+            {row.name}
+          </option>
+        ))}
+        {missing && (
+          <option value={form.given}>
+            {names.get(form.given) ?? m.settingsAutomationConnectionGone()}
+          </option>
+        )}
+      </select>
+      <p style={NOTE_STYLE}>{m.settingsAutomationConnectionNote()}</p>
+    </div>
+  );
+}
+
 /** The Turn on step: the save it turns on, and what the rule will do. */
 type Review = { save: AutomationSave; spec: AutomationSpec; dates: number[]; prompt: string };
 
@@ -155,6 +230,27 @@ export function AutomationSetup({
     if (backToEnable > 0 && enableRef.current) focusWithRing(enableRef.current);
   }, [backToEnable]);
   const where = useWhere();
+  const view = isView(useShellStore((state) => state.thisMac));
+  // The first mate's own window always lists this change. A view shows the field, and sends
+  // `given`, only once the home there lists it (`automation-rule-connection.md`).
+  const [homeGives, setHomeGives] = useState(!view);
+  useEffect(() => {
+    if (!view) {
+      setHomeGives(true);
+      return;
+    }
+    setHomeGives(false);
+    let live = true;
+    void window.infinitary.app
+      .healthcheck()
+      .then((home) => {
+        if (live) setHomeGives(home.changes?.includes("automation-rule-connection") ?? false);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [view]);
   const listenable = useListenable();
   const listened = listenable.find((one) => one.value === form.event);
   // A new rule and a draft are saved as drafts and turned on after a review.
@@ -209,7 +305,7 @@ export function AutomationSetup({
   const save = () =>
     run(async () => {
       if (!saveable) return;
-      const request = saveOf(form);
+      const request = saveOf(form, false, homeGives);
       if (typeof request === "string") throw new Error(request);
       onSaved(await window.infinitary.automation.save(request));
     });
@@ -221,7 +317,7 @@ export function AutomationSetup({
     });
   const openReview = () =>
     run(async () => {
-      const request = saveOf(form, true);
+      const request = saveOf(form, true, homeGives);
       if (typeof request === "string") throw new Error(request);
       const { dates: next } = await window.infinitary.automation.preview(
         request.spec,
@@ -404,6 +500,7 @@ export function AutomationSetup({
           </div>
         </details>
       </fieldset>
+      {homeGives && <ConnectionField form={form} set={set} />}
       <SettingError error={error} />
       <div
         style={{
@@ -432,8 +529,19 @@ export function AutomationSetup({
                 {m.settingsAutomationSaveDraft()}
               </Button>
             )}
+            {fromFile && form.given !== initial.given && (
+              <Button type="submit" variant="primary" disabled={busy} data-automation-save>
+                {m.settingsAutomationSave()}
+              </Button>
+            )}
           </>
-        ) : fromFile ? null : (
+        ) : fromFile ? (
+          form.given !== initial.given && (
+            <Button type="submit" variant="primary" disabled={busy} data-automation-save>
+              {m.settingsAutomationSave()}
+            </Button>
+          )
+        ) : (
           <>
             <Button
               type="submit"

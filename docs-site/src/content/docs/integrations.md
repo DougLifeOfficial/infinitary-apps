@@ -204,6 +204,9 @@ Your first mate's own requests, and automations tied to no project, reach only c
 Each project's page in Settings → **Projects** lists the limited connections its work may reach.
 GitHub, GitLab, GitHub Enterprise and Bitbucket always serve every project, and a panel keeps what you allowed on its own card.
 Under the picker, tick **Only tasks given it**, and a task reaches that connection only when your first mate gives it from the task's brief, with the reason on the task's timeline.
+An automation can also give that connection to the one task each run starts.
+You set it in Settings → Automation, and only when the automation's project is inside the connection's Use on. Only Settings writes it. The phone and your first mate never change it.
+Changing or removing it takes the connection back from the task that run started.
 A task's page lists what it was given, each with a **Remove** button, and the access ends when you remove it or the task closes.
 
 ### On a computer your organization manages

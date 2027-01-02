@@ -1,4 +1,5 @@
 import type { BrowserViewer } from "@core/browser/browserViews";
+import { saveArgsFor } from "@core/connection/automationCompatibility";
 import { LOCAL_CLIENT } from "@core/connection/connectionTypes";
 import { dialLocalDoor, type LocalDoorRun } from "@core/connection/localDoor";
 import {
@@ -231,7 +232,11 @@ export class LocalWindow {
       )) as InvokeResponse<C>;
     return (await this.link.invoke(
       channel,
-      taskUseReadArgsFor(channel, rawArgs, this.homeChanges()),
+      taskUseReadArgsFor(
+        channel,
+        saveArgsFor(channel, rawArgs, this.homeChanges()),
+        this.homeChanges(),
+      ),
     )) as InvokeResponse<C>;
   }
 

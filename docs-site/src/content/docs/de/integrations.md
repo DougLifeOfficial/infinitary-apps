@@ -204,6 +204,9 @@ Die eigenen Anfragen deines Ersten Offiziers und Automatisierungen ohne Projekt 
 Die Seite jedes Projekts unter Einstellungen → **Projekte** listet die eingeschränkten Verbindungen, die seine Arbeit erreichen darf.
 GitHub, GitLab, GitHub Enterprise und Bitbucket dienen immer allen Projekten, und ein Panel behält, was du auf seiner eigenen Karte erlaubt hast.
 Setze unter der Auswahl das Häkchen bei **Nur für Aufgaben, denen sie gegeben wird**; dann erreicht eine Aufgabe diese Verbindung nur, wenn dein Erster Offizier sie ihr anhand der Aufgabenbeschreibung gibt, mit dem Grund im Zeitverlauf der Aufgabe.
+Eine Automatisierung kann diese Verbindung auch der einen Aufgabe geben, die jeder Lauf startet.
+Du stellst das unter Einstellungen → Automatisierung ein, und nur wenn das Projekt der Automatisierung in „Verwenden für“ der Verbindung liegt. Nur Einstellungen schreibt sie. Das Telefon und dein erster Offizier ändern sie nie.
+Ändern oder Entfernen nimmt die Verbindung der Aufgabe zurück, die dieser Lauf gestartet hat.
 Die Seite der Aufgabe listet, was sie bekommen hat, jeweils mit einem Knopf **Entfernen**, und der Zugriff endet, wenn du ihn entfernst oder die Aufgabe abgeschlossen wird.
 
 ### Auf einem Computer, den deine Organisation verwaltet {#on-a-computer-your-organization-manages}

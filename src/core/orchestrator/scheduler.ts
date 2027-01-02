@@ -15,6 +15,7 @@ import type { InboxRow } from "../storage/inboxStore";
 import type {
   CarriedNotes,
   RecordedRun,
+  RuleChanges,
   RuleNotesVersion,
   RuleSource,
   RuleState,
@@ -29,6 +30,14 @@ import { fileRuleRefusal } from "./fileRules";
 import type { HeartbeatBeat } from "./heartbeat";
 import { type LookHold, LookHolds } from "./lookHolds";
 import { checkNotesPage } from "./notesChecks";
+import {
+  type GivenFits,
+  givenForSave,
+  RULE_WHY,
+  type RuleGrantEnd,
+  requireGivenFits,
+  writeRuleGrant,
+} from "./ruleGrants";
 import {
   letsUnderUseOn,
   looksAt,
@@ -139,6 +148,12 @@ export type SchedulerOptions = {
   endHold?: (taskId: string, ruleId: string, events: string) => void;
   /** Told each rule taken away, with the task it is tied to and what it watched, so a part it alone could start is not left waiting unseen. */
   removed?: (rule: ScheduleRecord) => void;
+  /** Keep a completed rule available while its task holds the rule's reservation. */
+  holdsRule?: (ruleId: string) => boolean;
+  /** Absent, a window save is not checked here; the give at spawn still is. */
+  givenFits?: GivenFits;
+  /** Absent, a rule change keeps any task entry. */
+  onRuleGrant?: RuleGrantEnd;
   /**
    * Told each rule that is saved or turned on and ends enabled, so the
    * event screen can be offered for one with an Only if condition while it
@@ -211,25 +226,6 @@ type FailedLooks = {
 type PendingLook = { done: Promise<void>; cancel: AbortController };
 const PROMPT_EXCERPT = 80;
 const PREVIEW_COUNT = 3;
-
-/** `projectId` null takes the project off; undefined keeps it. */
-export type RuleChanges = {
-  name?: string;
-  /**
-   * An event rule listens to whatever its integration's id stands for now:
-   * the person picked it again (docs/automation.md, "Events"). Without it,
-   * an edit that keeps the integration keeps the connection the rule had.
-   */
-  reconnect?: boolean;
-  spec?: ScheduleSpec;
-  prompt?: string;
-  projectId?: string | null;
-  /**
-   * Its standing answers to offers to start work, replacing the ones it had;
-   * undefined keeps them. They change no revision: a run waiting keeps going.
-   */
-  standingStarts?: AutomationStandingStarts;
-};
 
 /** One event across every rule listening to it, whatever each one filters. */
 function listenerKey(spec: { integration: string; event: string }): string {
@@ -950,7 +946,8 @@ export class Scheduler {
    * A one-time rule that ran leaves Automation once its delivery settled
    * (docs/automation.md, "A rule"): deleted with its history, with a feed
    * line. One whose delivery still waits stays until a turn handles it or
-   * it is taken back, so finishing never withdraws its own prompt.
+   * it is taken back, so finishing never withdraws its own prompt. A rule
+   * with a held reservation stays until the task closes or the rule is removed.
    */
   private retire(): void {
     for (const record of this.options.store.list()) {
@@ -958,7 +955,7 @@ export class Scheduler {
         continue;
       }
       // A once rule a runbook brings stays completed while it serves, or the next keep would bring it again.
-      if (record.runbook?.key) continue;
+      if (record.runbook?.key || this.options.holdsRule?.(record.id)) continue;
       this.options.store.delete(record.id);
       this.options.broadcastEvent({
         type: "firstmate_note",
@@ -1072,6 +1069,8 @@ export class Scheduler {
        * rule goes once it stops serving.
        */
       runbook?: string;
+      /** The connection reference Settings → Automation gives the run's one task. Absent, the rule gives none. */
+      windowGiven?: string;
     } & SaysChange = {},
   ): ScheduleRecord {
     const runbook =
@@ -1092,6 +1091,9 @@ export class Scheduler {
     const saver: WatchSaver = options.task || options.card ? "linked" : (options.by ?? "firstmate");
     const read = watchSave(watch, spec, saver);
     if (read.refused) throw new Error(read.refused);
+    const givenConnection = options.windowGiven
+      ? requireGivenFits({ connection: options.windowGiven }, projectId, this.options.givenFits)
+      : undefined;
     const draft =
       options.draft === true ||
       read.draft === true ||
@@ -1112,6 +1114,7 @@ export class Scheduler {
       ...(options.card ? { card: options.card } : {}),
       ...(options.task ? { task: options.task } : {}),
       ...(read.readYes && !draft ? { readYes: read.readYes } : {}),
+      ...(givenConnection ? { given: { connection: givenConnection } } : {}),
       ...(runbook ? { runbook: { id: runbook } } : {}),
     };
     this.options.store.insert(record);
@@ -1132,7 +1135,11 @@ export class Scheduler {
   update(
     id: string,
     changes: RuleChanges,
-    options: { enable?: boolean } & SaysChange = {},
+    options: {
+      enable?: boolean;
+      /** A reference Settings → Automation sends sets it, null clears it, and absent keeps it. */
+      windowGiven?: string | null;
+    } & SaysChange = {},
   ): ScheduleRecord {
     const record = this.require(id);
     if (record.runbook?.key) throw new Error(broughtRuleRefusal(this.runbookName(record) ?? ""));
@@ -1203,6 +1210,13 @@ export class Scheduler {
         : {};
     if (read.refused) throw new Error(read.refused);
     const readYes = read.readYes ?? record.readYes;
+    const given = givenForSave(
+      options.windowGiven,
+      record.given,
+      projectId,
+      projectId !== record.projectId,
+      this.options.givenFits,
+    );
     const next: ScheduleRecord = {
       id: record.id,
       spec,
@@ -1225,10 +1239,22 @@ export class Scheduler {
       ...(record.task ? { task: record.task } : {}),
       ...(record.source ? { source: record.source } : {}),
       ...(readYes ? { readYes } : {}),
+      ...(given ? { given } : {}),
       ...(record.runbook ? { runbook: record.runbook } : {}),
     };
-    const recalled = edited ? this.recall(id, "edited") : 0;
-    this.options.store.save(next);
+    let recalled = 0;
+    const persist = () => {
+      recalled = edited ? this.recall(id, "edited") : 0;
+      this.options.store.save(next);
+    };
+    writeRuleGrant(
+      record.given?.connection,
+      given?.connection,
+      id,
+      this.options.onRuleGrant,
+      RULE_WHY.changed,
+      persist,
+    );
     this.announce(
       automationWords.saved(
         state === "enabled" && record.state !== "enabled",
@@ -1354,16 +1380,26 @@ export class Scheduler {
 
   private remove(record: ScheduleRecord, options: SaysChange): boolean {
     const id = record.id;
-    this.watchGate.forget(id);
-    const inbox = this.options.inbox;
-    if (inbox) {
-      inbox.withdraw(
-        this.options.store
-          .waiting(id)
-          .flatMap((run) => (run.inboxId === null ? [] : [run.inboxId])),
-      );
-    }
-    this.options.store.delete(id);
+    const persist = () => {
+      this.watchGate.forget(id);
+      const inbox = this.options.inbox;
+      if (inbox) {
+        inbox.withdraw(
+          this.options.store
+            .waiting(id)
+            .flatMap((run) => (run.inboxId === null ? [] : [run.inboxId])),
+        );
+      }
+      this.options.store.delete(id);
+    };
+    writeRuleGrant(
+      record.given?.connection,
+      undefined,
+      id,
+      this.options.onRuleGrant,
+      RULE_WHY.removed,
+      persist,
+    );
     this.announce(automationWords.cancelled(record.prompt), options);
     this.options.removed?.(record);
     return true;

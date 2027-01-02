@@ -100,7 +100,7 @@ export function askTitle(text: string, images: AskImage[] = []): string {
  * an action may declare it by: the automation's id, the card's id, the
  * reporting task's id and key.
  */
-export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[] };
+export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[]; directInbox?: number };
 
 export class AskCapture {
   /** The latest read ask, used only when an action omits its own selection. */
@@ -422,6 +422,21 @@ export class AskCapture {
    */
   startOrigin(): SavedOrigin | undefined {
     return this.current() ? undefined : this.actionOrigin();
+  }
+
+  directRunSource(): { ruleId: string; run: number; inboxId: number } | undefined {
+    if (this.current()) return undefined;
+    const selected = this.actionAsk.getStore()?.origin;
+    const read = this.readOrigins();
+    const source = selected ?? (read.length === 1 ? read[0] : undefined);
+    if (
+      !source ||
+      source.directInbox === undefined ||
+      source.origin.kind !== "automation" ||
+      source.origin.run === undefined
+    )
+      return undefined;
+    return { ruleId: source.origin.ruleId, run: source.origin.run, inboxId: source.directInbox };
   }
 
   current(): AskRecord | undefined {

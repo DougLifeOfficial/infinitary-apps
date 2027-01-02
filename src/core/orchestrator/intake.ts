@@ -59,6 +59,7 @@ import {
 import { dropHeldByCard } from "./keepsOpen";
 import { lostQuestionsText, questionsAtRisk, questionsLostBy } from "./lostQuestions";
 import type { Reviews } from "./reviews";
+import { giveClaimedRun } from "./ruleGrants";
 import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
 import { INTO_PERSONAL_REFUSAL } from "./taskInto";
@@ -290,6 +291,7 @@ export class TaskIntake {
      * reads it (docs/automation.md, "A rule's notes").
      */
     origin?: SavedOrigin;
+    directRun?: import("../tasks/directRunClaims").DirectRunSource;
     /**
      * What the first mate's spawn said of its merging beside autonomy_ask:
      * `project` when it left merging to the project on purpose, `unsaid`
@@ -506,6 +508,10 @@ export class TaskIntake {
     };
 
     const alongside = this.withFound(input.foundOn, input.alongside);
+    const direct =
+      input.directRun && input.origin?.kind === "automation" && !graph.parentId
+        ? { source: input.directRun, origin: input.origin, hostMarked: crewStarted.internal_step }
+        : undefined;
     if (input.startAfter || placement.blockedBy.length > 0) {
       const wait = this.waitFromStartAfter(input.startAfter ?? {}, placement.blockedBy);
       // The kind is established at gate-open, so this row's deliverable is
@@ -521,6 +527,7 @@ export class TaskIntake {
         shape,
         { ...wait, ...graph },
         alongside,
+        direct,
       );
       if (input.origin)
         this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
@@ -569,6 +576,7 @@ export class TaskIntake {
       shape,
       graph,
       alongside,
+      direct,
     );
     if (input.origin)
       this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
@@ -1153,6 +1161,11 @@ export class TaskIntake {
       shortTitle?: string;
     },
     alongside: ((taskId: string) => void) | undefined,
+    direct?: {
+      source: import("../tasks/directRunClaims").DirectRunSource;
+      origin: SavedOrigin;
+      hostMarked?: true;
+    },
   ): void {
     const file = () => {
       this.options.tasks.create({
@@ -1174,8 +1187,13 @@ export class TaskIntake {
         status: "open",
       });
       alongside?.(taskId);
+      if (direct) {
+        this.options.tasks.capture.saveOrigin(taskId, direct.origin, direct.hostMarked);
+        this.options.tasks.directRunClaims.claim(taskId, direct.source);
+        giveClaimedRun(this.options.tasks, this.options.integrations?.reach, taskId, direct.source);
+      }
     };
-    if (alongside) this.options.tasks.atomic(file, () => {});
+    if (alongside || direct) this.options.tasks.atomic(file, () => {});
     else file();
   }
 

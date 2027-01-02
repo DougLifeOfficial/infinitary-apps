@@ -43,6 +43,10 @@
   "timelineReachWhyProject": "其“使用范围”不再包含此任务的项目",
   "timelineReachWhyRecovered": "其连接的设置已重新保存，因此需要重新授予",
   "timelineReachWhyRemoved": "其连接已被移除或替换",
+  "timelineReachWhyRule": "自动化把此项授予该次运行启动的那一个任务",
+  "timelineReachWhyRuleBlocked": "此自动化的前一个任务仍持有该连接",
+  "timelineReachWhyRuleChanged": "自动化的连接已更改",
+  "timelineReachWhyRuleRemoved": "自动化已移除",
   "timelineReachWhySomeChanged": "它列出的某个操作已更改或关闭",
   "timelineReachWhyUnmarked": "其“使用范围”不再把它限定为已授予的任务",
   "timelineReachWithdrew": "{who}已从此任务收回{name}：{why}"

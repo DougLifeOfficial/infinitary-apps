@@ -23,6 +23,7 @@ import { heartbeatBeat } from "./heartbeat";
 import { type LetWait, letRowsWait } from "./heartbeatHandoffs";
 import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
+import { endRuleGrant } from "./ruleGrants";
 import { Scheduler, type SchedulerOptions } from "./scheduler";
 import { integrationEvents, withTaskEvents } from "./taskEvents";
 import type { WatchGate } from "./watchGate";
@@ -122,6 +123,11 @@ export function startHomeAutomation({
     // A hold's event rule ends its task's hold (docs/automation.md, "A rule that ends a hold").
     endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),
     removed: (rule) => supervisor.holdRules.ruleGone(rule),
+    holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
+    givenFits: (connection, projectId) => integrations.reach.ruleMayGive(connection, projectId),
+    onRuleGrant: (ruleId, connection, why, write) => {
+      endRuleGrant(tasks, integrations.reach, ruleId, connection, why, write);
+    },
     screen: eventScreen(decisions),
     heartbeat: (at, line) => heartbeatBeat(beatHost, at, line),
     runbookRules: () => runbooks.rules(),

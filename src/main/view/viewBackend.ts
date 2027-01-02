@@ -1,5 +1,5 @@
 import type { BrowserViewer } from "@core/browser/browserViews";
-import { previewArgsFor } from "@core/connection/automationCompatibility";
+import { previewArgsFor, saveArgsFor } from "@core/connection/automationCompatibility";
 import { HOME_ADDED_ADDRESSES } from "@core/connection/cardCompatibility";
 import { contractChange, listsChange } from "@core/connection/contractChanges";
 import {
@@ -954,7 +954,11 @@ export class ViewBackend {
             channel,
             skippedAnswersFor(
               channel,
-              pressInputFor(channel, previewArgsFor(channel, forwarded, homeChanges), homeChanges),
+              pressInputFor(
+                channel,
+                previewArgsFor(channel, saveArgsFor(channel, forwarded, homeChanges), homeChanges),
+                homeChanges,
+              ),
               homeChanges,
             ),
             homeChanges,

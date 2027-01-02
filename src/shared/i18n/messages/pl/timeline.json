@@ -43,6 +43,10 @@
   "timelineReachWhyProject": "jego „Użyj w” nie obejmuje już projektu tego zadania",
   "timelineReachWhyRecovered": "ustawienia jego połączenia zapisano ponownie, więc trzeba je dać od nowa",
   "timelineReachWhyRemoved": "jego połączenie usunięto lub zastąpiono",
+  "timelineReachWhyRule": "automatyzacja daje to jedynemu zadaniu, które uruchamia jej bieg",
+  "timelineReachWhyRuleBlocked": "wcześniejsze zadanie tej automatyzacji wciąż trzyma połączenie",
+  "timelineReachWhyRuleChanged": "połączenie automatyzacji się zmieniło",
+  "timelineReachWhyRuleRemoved": "automatyzacja została usunięta",
   "timelineReachWhySomeChanged": "wymieniona akcja zmieniła się lub została wyłączona",
   "timelineReachWhyUnmarked": "jego „Użyj w” nie ogranicza go już do zadań, którym go dano",
   "timelineReachWithdrew": "{who} odebrał(a) temu zadaniu {name}: {why}"

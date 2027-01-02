@@ -66,6 +66,35 @@ function open(image: Buffer | undefined, root?: string, stopCleanup = { on: fals
   return { db, tasks, w, kept };
 }
 
+describe("a rule grant's waiting click after the entry is gone and the home starts again", () => {
+  it("is refused from the saved record, with the ask still waiting", async () => {
+    const first = open(undefined);
+    first.w.service.configure("mcp-work-notes", { tasksGiven: true });
+    first.w.service.reach.give({
+      taskId: "t-docs",
+      connection: "Work notes",
+      actions: "all",
+      by: "rule",
+      why: "the automation gives this to the one task its run starts",
+    });
+    await first.w.callAs("t-docs", "read_note", { title: "A" });
+    const askId = first.kept[0]?.id as string;
+    const ref = first.tasks.delivery.taskReach("t-docs")[0]?.connection;
+    if (!ref) throw new Error("The rule grant was not saved");
+    expect(first.w.service.reach.dropEntry("t-docs", ref, "rule")).toBeDefined();
+    expect(first.tasks.delivery.taskReach("t-docs")).toEqual([]);
+    expect(first.tasks.get("t-docs")?.delivery?.writeAsks?.map((ask) => ask.id)).toEqual([askId]);
+
+    const file = join(scratchDir("infinitary-reach-restart-"), "rule-grant.sqlite");
+    writeFileSync(file, first.db.serialize());
+    first.db.close();
+    const second = open(new Database(file).serialize(), first.w.root);
+    const clicked = await second.w.service.sendAsk("t-docs", askId, "once");
+    expect(clicked.ok).toBe(false);
+    expect(second.w.ran).toEqual([]);
+  });
+});
+
 describe("an ask kept before a recovered mark, clicked after the home started again", () => {
   it("is refused from the saved record, and a fresh give asks again", async () => {
     const stop = { on: false };

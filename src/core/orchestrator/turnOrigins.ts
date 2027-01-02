@@ -36,7 +36,11 @@ export function turnOriginOf(
         ...(facts.rule.name ? { name: facts.rule.name } : {}),
         ...(facts.run !== undefined ? { run: facts.run } : {}),
       };
-      return { origin, refs: runRefs(origin) };
+      return {
+        origin,
+        refs: runRefs(origin),
+        ...(row.origin === "scheduled" && facts.run !== undefined ? { directInbox: row.id } : {}),
+      };
     }
     case "card-choice": {
       if (facts.to !== "firstmate" || facts.source === "frame") return undefined;
