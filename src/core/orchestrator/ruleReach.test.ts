@@ -318,6 +318,42 @@ describe("the approved rule-reach plan's durable direct-run claim", () => {
 });
 
 describe("the approved rule-reach plan's ownership records", () => {
+  it("ends a reservation only when its task loses the rule-given connection", () => {
+    const { tasks, runs } = ownershipFixture();
+    const [first, second] = runs;
+    if (!first || !second) throw new Error("Missing scheduled runs");
+    const owner = tasks.ruleReachOwners.reserve(first.run, first.taskId, "c-work-notes");
+    expect(owner?.state).toBe("held");
+    const entry = {
+      connection: "c-work-notes",
+      name: "Work notes",
+      actions: { kind: "reads" as const },
+      grant: "grant-1",
+      by: "rule" as const,
+      why: "The rule needs it.",
+      at: 1_000,
+    };
+    tasks.delivery.setTaskReach(first.taskId, [entry], 1_000);
+    tasks.delivery.setTaskReach(first.taskId, [{ ...entry, why: "Revised." }], 1_001);
+    expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("held");
+    expect(() =>
+      tasks.atomic(
+        () => {
+          tasks.delivery.setTaskReach(first.taskId, [], 1_002);
+          throw new Error("Roll back the removal");
+        },
+        () => {},
+      ),
+    ).toThrow("Roll back the removal");
+    expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("held");
+    expect(tasks.delivery.taskReach(first.taskId)).toHaveLength(1);
+    tasks.delivery.setTaskReach(first.taskId, [], 1_003);
+    expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("ended");
+    expect(tasks.ruleReachOwners.reserve(second.run, second.taskId, "c-work-notes")?.state).toBe(
+      "held",
+    );
+  });
+
   it("ends only the matching rule reservation", () => {
     const { tasks, runs } = ownershipFixture();
     const [first, second] = runs;

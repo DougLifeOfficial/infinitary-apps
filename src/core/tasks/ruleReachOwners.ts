@@ -97,6 +97,17 @@ export class RuleReachOwners {
     })();
   }
 
+  endConnection(taskId: string, connection: string): void {
+    this.writer.write(() => {
+      // i18n-exempt: SQL, never shown
+      this.writer.db
+        .prepare(
+          "UPDATE rule_reach_owners SET state = 'ended' WHERE task_id = ? AND connection = ? AND state = 'held'",
+        )
+        .run(taskId, connection);
+    })();
+  }
+
   /** A stale ending cannot affect another run's reservation. */
   end(owner: Pick<RuleReachOwner, "run" | "ruleId" | "taskId" | "connection">): boolean {
     return this.writer.write(() => {

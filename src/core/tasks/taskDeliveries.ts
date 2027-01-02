@@ -874,6 +874,18 @@ export class TaskDeliveries {
         }),
         updatedAt: at,
       });
+      for (const previous of record.delivery?.taskReach ?? []) {
+        if (
+          previous.by === "rule" &&
+          !entries.some(
+            (entry) =>
+              entry.by === "rule" &&
+              entry.connection === previous.connection &&
+              entry.grant === previous.grant,
+          )
+        )
+          this.tasks.ruleReachOwners.endConnection(id, previous.connection);
+      }
     })();
   }
 
