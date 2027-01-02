@@ -34,6 +34,7 @@ import type {
   ModelSession,
   SessionBackend,
   SessionEvent,
+  SessionFactories,
   SessionFactory,
   SessionRenewal,
   SessionResume,
@@ -713,35 +714,78 @@ export function createTrackedAgent(
   options: ConstructorParameters<typeof FirstmateAgent>[0],
   tracking: { silent?: boolean } = {},
 ): FirstmateAgent {
+  const opened: ModelSession[] = [];
+  const seats = options.seats && (tracking.silent ? options.seats : reactingSeats(options.seats));
   const agent = new FirstmateAgent({
     ...options,
-    ...(options.seats && !tracking.silent ? { seats: reactingSeats(options.seats) } : {}),
+    ...(seats ? { seats: keepingSessions(seats, opened) } : {}),
   });
   agent.converse = admissionClock.track(agent.converse.bind(agent));
   // Observe the real private admission seams; do not replace their behavior.
   const admission = agent as unknown as {
     drainInbox(): Promise<void>;
-    seat: { moveFlagship(providerId: string): Promise<void> };
+    seat: {
+      moveFlagship(providerId: string): Promise<void>;
+      creating: Promise<unknown> | undefined;
+    };
   };
   admission.drainInbox = admissionClock.track(admission.drainInbox.bind(agent));
   const seat = admission.seat;
   seat.moveFlagship = admissionClock.track(seat.moveFlagship.bind(seat));
-  onTestFinished(() => quitAsTheAppDoes(agent, options.supervisor));
+  let attach: Promise<unknown> | undefined;
+  const dispose = agent.dispose.bind(agent);
+  agent.dispose = once(() => {
+    attach = seat.creating;
+    return dispose();
+  });
+  const crew = options.supervisor;
+  if (!quitOnce.has(crew)) {
+    quitOnce.add(crew);
+    crew.disposeAll = once(crew.disposeAll.bind(crew));
+  }
+  // The app's quit (`src/core/index.ts`) at the test's end, joining one the test
+  // started. That quit stops waiting after `QUIT_SETTLE_MS` and lets go of a
+  // session without waiting for its last write, so the test's end waits for
+  // each writer itself: nothing lands in the harness folder after the file's
+  // cleanup removed it.
+  onTestFinished(async () => {
+    await Promise.all([agent.dispose(), crew.disposeAll()]);
+    await Promise.allSettled([
+      attach,
+      ...opened.map((session) => session.closed()),
+      (crew as unknown as { settled(): Promise<void> }).settled(),
+    ]);
+  });
   return agent;
 }
 
-/**
- * The app's quit (`src/core/index.ts`) at the test's end, so a seat attach or
- * a crew start still in flight writes nothing after the file's cleanup removed
- * the harness folder. A first mate or crew the test already quit is not quit
- * again, as the app quits each once.
- */
-async function quitAsTheAppDoes(agent: FirstmateAgent, supervisor: CrewSupervisor): Promise<void> {
-  const alreadyQuit = (held: unknown) => (held as { disposed: boolean }).disposed;
-  await Promise.all([
-    alreadyQuit(agent) ? undefined : agent.dispose(),
-    alreadyQuit(supervisor) ? undefined : supervisor.disposeAll(),
-  ]);
+/** The crews whose quit runs once, a later call joining it. */
+const quitOnce = new WeakSet<CrewSupervisor>();
+
+function once(start: () => Promise<void>): () => Promise<void> {
+  let started: Promise<void> | undefined;
+  return () => {
+    started ??= start();
+    return started;
+  };
+}
+
+/** The seats, each session they open kept in `opened`. */
+function keepingSessions(seats: SessionFactories, opened: ModelSession[]): SessionFactories {
+  const kept: SessionFactories = { pi: seats.pi };
+  for (const backend of ["pi", "claude", "antigravity"] as const) {
+    const factory = seats[backend];
+    if (!factory) continue;
+    kept[backend] = {
+      ...factory,
+      open: async (spec) => {
+        const session = await factory.open(spec);
+        opened.push(session);
+        return session;
+      },
+    };
+  }
+  return kept;
 }
 
 /**
