@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "wrapped-door-label-line",
+      "reason": "Test repair: the December Wrapped door's label now takes its font's own line height, so the browser gate's language sweep reads the same findings on a seeded home in December and January; the door draws pixel for pixel as before, and two screens' ledger entries drop the finding."
+    }
+  ]
+}
