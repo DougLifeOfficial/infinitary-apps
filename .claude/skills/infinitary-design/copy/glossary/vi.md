@@ -66,6 +66,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | certificate (the HTTPS certificate Tailscale gives a computer's name) | chứng chỉ | "chứng chỉ HTTPS", as the Tailscale rows already say. |
 | certificate log (public, where certificates are recorded) | nhật ký chứng chỉ | "nhật ký chứng chỉ công khai". |
 | Chat (card button) | Trò chuyện | A verb, as buttons are ("nhấn **Trò chuyện**"); pages name it as the button shows. |
+| checklist (review persona) | danh sách kiểm tra | The instructions a review persona asks a reviewer to check. |
 | checksum | mã kiểm tra | "mã kiểm tra SHA-256". |
 | CI's queue (where a check run waits) | hàng đợi CI | As the app says it: “đang chờ trong hàng đợi CI”. |
 | claim (a recorded relationship) | nhận định | "Đã ghi nhận nhận định". |

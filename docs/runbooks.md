@@ -366,10 +366,12 @@ An edit serves from the next review: a reused review's later round carries the e
 A persona that came on, changed, was removed or was switched off after a review conversation opened is not carried into it,
 since the computer running a conversation checks its own policy against the runbooks the conversation opened with and a round's text carries no check of its own.
 A review assignment compares the personas its change's files apply with the ones its conversation was opened with (`CrewBrief.personasChanged`):
-each is its runbook id and name, its selector and a hash of what it says, so only a persona the change applies decides it.
+each is its runbook id and name, its selector and a hash of what it says; a persona previously selected for this review also decides it, even when the current change no longer matches its paths.
 When they differ, the assignment's words go back unspent (`UseOnRefusal`) and a new conversation opens (`CrewRenewals.reopenForPersonas`),
 whose open names the personas to the same check and serves them.
-A change to other guidance or to a persona the change's files do not apply, or a turn that takes no assignment (a quiet look or a notice), keeps the conversation and its builder head.
+A change to other guidance or to a persona neither selected before nor applied by the change's files,
+or a turn that takes no assignment (a quiet look or a notice),
+keeps the conversation and its builder head.
 The personas a conversation opened with are kept on the review's record (`delivery.servedPersonas`) only once the task accepts that conversation,
 so a refused open leaves the earlier association and the restart still owed,
 and a review resumed after a quit is compared the same way.
@@ -380,6 +382,13 @@ That wait ends after three sweeps, or at once when the builder is closed and out
 the reviewer is then handed the prepared assignment with words saying the guidance chosen by file was not applied.
 The comparison and the text served are one read with no wait inside it (`CrewBrief.reviewAssignment`), under the review's own policy and facts, the ones its open named to the receiving computer,
 so a text is only ever the one the comparison accepted.
+The assignment lists selected personas with matched files and revisions, carried coverage, and the names and patterns of unserved personas.
+A reviewer may add an admitted,
+unserved persona for its current review with `infinitary-task-axi persona`,
+giving its id and a reason;
+the command returns its complete checklist only while its text still matches the conversation's pinned revision.
+The added persona's coverage stays with the review on subsequent rounds while the persona remains admitted; deleting or switching it off removes it from later assignments.
+An unavailable or changed pinned text is refused rather than replaced.
 The commissioned brief holds no file-reached or persona sections, so the first turn serves them from the selection the conversation was opened with, however they changed after commission.
 The place is the writer's only when nothing is there, or the folder is empty,
 or the folder passes the same admission as any runbook (`checkRunbookFiles`: plain files, containment) and its manifest is exactly what the writer makes:

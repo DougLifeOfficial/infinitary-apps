@@ -272,6 +272,8 @@ export class CrewSessions {
           task.id,
           this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
         );
+        if (!personas.length && !opened.delivery?.reviewAddedPersonas?.length)
+          delete briefed.onReviewPersona;
         const resumed = Boolean(crewmate.resumeToken) && !crewmate.fresh;
         keepOpened = () => this.core.briefs.noteReviewOpened(task.id, ids, personas, resumed);
       }
@@ -299,6 +301,11 @@ export class CrewSessions {
           servedSectionAsks: sectionAsks,
         });
     }
+    if (
+      !this.core.options.runbooks &&
+      !this.core.options.tasks.get(task.id)?.delivery?.reviewAddedPersonas?.length
+    )
+      delete briefed.onReviewPersona;
     const approvalMode = openUnderApproval(this.core, task, crewmate.machineId)?.mode;
     const served = approvalMode ? { ...briefed, approvalMode } : briefed;
     // Its computers paragraph rides its turns, which name the files command only where it has it.

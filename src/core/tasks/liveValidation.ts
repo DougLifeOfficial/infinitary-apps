@@ -34,6 +34,7 @@ import {
   verdictContradiction,
   yesListsCheck,
 } from "@shared/liveValidation";
+import { personaName } from "@shared/personaName";
 import { findingsBlock } from "@shared/rigor";
 import { appTool } from "../axi/appToolWords";
 
@@ -181,6 +182,12 @@ export function recordValidation(
       scenarioRevision: number;
       stateRevision?: number;
       effects: string[];
+      personas?: readonly {
+        id: string;
+        hash: string;
+        head?: string;
+        state?: "clear" | "findings" | "not-reached";
+      }[];
     };
     decision?: { offer: string; lifecycle?: string };
     /** Current directions, standing override and kept yeses for this task. */
@@ -319,6 +326,34 @@ export function recordValidation(
         fail("Judge only the version and evidence assigned to this review turn.");
       if (input.effects.some((id) => !assigned.effects.includes(id)))
         fail("Only effects assigned to this review may be cleared.");
+      for (const persona of assigned.personas ?? []) {
+        const coverage = input.personaCoverage?.filter((entry) => entry.id === persona.id) ?? [];
+        // i18n-exempt: this refusal is served to the reviewer.
+        if (coverage.length !== 1) fail(`Persona ${persona.id} needs exactly one coverage entry.`);
+        const entry = coverage[0];
+        if (
+          !entry ||
+          entry.textRevision !== persona.hash ||
+          (entry.head !== assigned.head &&
+            (entry.head !== persona.head || entry.state !== persona.state))
+        )
+          // i18n-exempt: this refusal is served to the reviewer.
+          fail(`Persona ${persona.id} needs coverage at the assigned head and text revision.`);
+        if (entry.state === "not-reached" && input.code === "clear")
+          // i18n-exempt: this refusal is served to the reviewer.
+          fail(`Persona ${persona.id} was not reached, so the code cannot be clear.`);
+      }
+      if (assigned.personas) {
+        for (const entry of input.personaCoverage ?? [])
+          if (!assigned.personas.some((persona) => persona.id === entry.id))
+            // i18n-exempt: this refusal is served to the reviewer.
+            fail(`Persona ${entry.id} was not assigned to this review.`);
+      }
+      for (const finding of input.findings ?? [])
+        for (const name of finding.personas ?? [])
+          if (!assigned.personas?.some((persona) => personaName(persona.id) === name))
+            // i18n-exempt: this refusal is served to the reviewer.
+            fail(`Finding ${finding.id} names an unassigned persona: ${name}.`);
       if (input.coverage === "complete" && input.omitted.length)
         fail("An omitted required scenario is incomplete coverage.");
       // The typed record is the verdict (INF-1875), so it cannot contradict

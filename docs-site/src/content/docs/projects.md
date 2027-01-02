@@ -321,6 +321,9 @@ Each repository keeps its own on its page in **Settings → Projects**, under **
 4. Write what the reviewer checks, then press **Save**.
 
 A review reads a persona when the change it reviews touches a file the persona names, starting with the next review after you save.
+The reviewer can add another persona for that review when its checklist is needed.
+The task's Details and merge card show which personas were covered, the versions they read and the revisions of their checklists.
+On a later review round, personas with findings or touched files are checked again, as are personas whose checklists changed.
 Press **Edit** to change a persona, or **Delete** to remove it; Delete asks once, and Cancel is focused so Enter never deletes.
 Everything works from the keyboard: Tab moves between the controls, Enter presses a button, and Escape leaves the editor without saving.
 You can also ask your first mate to create, change or delete a persona.

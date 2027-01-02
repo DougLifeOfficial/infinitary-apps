@@ -129,6 +129,15 @@ export const WORK_TOOL_REQUESTS = {
     }),
     response: toolTextSchema,
   },
+  "inf:work:review-persona": {
+    tool: "review_persona",
+    slot: "onReviewPersona",
+    carries: ["input"],
+    effect: "change",
+    repeats: "safe",
+    request: asked({ input: z.object({ id: z.string(), reason: z.string() }) }),
+    response: toolTextSchema,
+  },
   "inf:work:progress": {
     tool: "note_progress",
     slot: "onProgress",

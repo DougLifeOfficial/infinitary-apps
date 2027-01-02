@@ -69,6 +69,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | certificate | شهادة | "شهادة CA" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | سجل الشهادات | "سجلات الشهادات العامة". |
 | Chat (card button) | محادثة | The button that sends a card's field as a reply without a choice; pages name it as the button shows. |
+| checklist (review persona) | قائمة التحقق | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | طابور CI | As the app says it: "بانتظار دوره في طابور CI"; "منذ 40 د" for how long. |
 | claim (recorded claim) | ادعاء | "ادعاء مسجّل". |
 | clipboard | الحافظة | Where Copy value puts a secret's value. |

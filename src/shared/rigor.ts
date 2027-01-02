@@ -224,8 +224,40 @@ export const reviewFindingSchema = z.object({
   line: z.number().int().min(1).optional(),
   text: z.string().trim().min(1).max(4000),
   action: findingActionSchema,
+  personas: z.array(z.string().trim().min(1)).optional(),
 });
 export type ReviewFinding = z.infer<typeof reviewFindingSchema>;
+
+/** Merge only findings the reviewer identified as the same defect at the same location. */
+export function mergeReviewFindings(findings: readonly ReviewFinding[]): ReviewFinding[] {
+  const merged: ReviewFinding[] = [];
+  const severity = { info: 0, warning: 1, error: 2 } as const;
+  const action = { "no-op": 0, "auto-fix": 1, "ask-user": 2 } as const;
+  for (const finding of findings) {
+    const index =
+      finding.file === undefined || finding.line === undefined
+        ? -1
+        : merged.findIndex(
+            (other) =>
+              other.id === finding.id && other.file === finding.file && other.line === finding.line,
+          );
+    if (index < 0) {
+      merged.push(finding);
+      continue;
+    }
+    const previous = merged[index] as ReviewFinding;
+    merged[index] = {
+      ...previous,
+      severity:
+        severity[finding.severity] > severity[previous.severity]
+          ? finding.severity
+          : previous.severity,
+      action: action[finding.action] > action[previous.action] ? finding.action : previous.action,
+      personas: [...new Set([...(previous.personas ?? []), ...(finding.personas ?? [])])],
+    };
+  }
+  return merged;
+}
 
 /** A finding as one line, for a wake, a brief's history or a feed line. */
 export function renderFinding(finding: ReviewFinding): string {
@@ -234,7 +266,8 @@ export function renderFinding(finding: ReviewFinding): string {
       ? finding.file
       : `${finding.file}:${finding.line}`
     : undefined;
-  return `${[finding.id, finding.severity, where, finding.text].filter(Boolean).join(" ")} - ${finding.action}`;
+  const personas = finding.personas?.length ? `[${finding.personas.join(", ")}]` : undefined;
+  return `${[finding.id, finding.severity, where, personas, finding.text].filter(Boolean).join(" ")} - ${finding.action}`;
 }
 
 /**

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "persona-review-coverage",
+      "kind": "improvement",
+      "title": "See which personas reviewed a change",
+      "body": "A review records the personas it applied and the version and checklist each read. The task's Details and merge card show that coverage. When a change is revised, the reviewer checks personas with findings, touched files or changed checklists again.",
+      "area": "tasks",
+      "docsSite": ["projects"],
+      "provenance": { "origin": "change" },
+      "picture": {
+        "dark": "persona-review-coverage-dark.webp",
+        "light": "persona-review-coverage-light.webp",
+        "alt": "A task's live validation section showing the review persona, its reviewed version and checklist revision"
+      }
+    }
+  ],
+  "exclusions": []
+}

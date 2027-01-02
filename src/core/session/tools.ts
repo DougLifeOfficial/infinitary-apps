@@ -517,6 +517,10 @@ export type CrewmateToolDelegate = {
    * whole plan when the note carries one (FI3-734). Returns the tool text.
    */
   onProgress?: (text: string, plan?: unknown, signal?: AbortSignal) => Awaitable<string>;
+  onReviewPersona?: (
+    input: { id: string; reason: string },
+    signal?: AbortSignal,
+  ) => Awaitable<string>;
   /**
    * The crewmate's explicit report for the turn in flight (WI-1), with its
    * own one-line headline when it gave one. Returns the tool text.

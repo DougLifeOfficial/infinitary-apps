@@ -2,6 +2,7 @@ import { fileSizeWords } from "@shared/attachments";
 import { cardLogUrl, parseCardLogFileName } from "@shared/cardPictures";
 import type { CardSectionRecord, SavedCardSection } from "@shared/cardSections";
 import type { ChangePresentation } from "@shared/changePresentation";
+import { said, saidMark, saidPart } from "@shared/i18n/said";
 import { type LiveValidationSummary, liveValidationLine } from "@shared/liveValidationSummary";
 import { runbookManifestSchema } from "@shared/runbooks";
 import { storyPartRefusal } from "../pi/changePresentation";
@@ -206,7 +207,29 @@ export function liveValidationDrawing(
   summary: LiveValidationSummary,
   lookup?: RecordSectionLookup,
 ): Drawing {
-  return recordDrawing("live-validation", liveValidationData(summary), lookup);
+  const drawing = recordDrawing("live-validation", liveValidationData(summary), lookup);
+  const personas = summary.personas ?? [];
+  if (!personas.length) return drawing;
+  const rows = personas
+    .map(({ id, name, head, textRevision, state }) => {
+      const status = saidPart(
+        state === "clear"
+          ? "recordReviewPersonaClear"
+          : state === "findings"
+            ? "recordReviewPersonaFindings"
+            : "recordReviewPersonaNotReached",
+      );
+      return `<li>${saidMark(said("recordReviewPersona", { name: name ?? id, head: head.slice(0, 7), revision: textRevision.slice(0, 7), state: status }))}</li>`;
+    })
+    .join("");
+  return {
+    ...drawing,
+    section: {
+      ...drawing.section,
+      // i18n-exempt: markup only; visible words come from catalog marks.
+      card: `${drawing.section.card}<section data-review-personas><p>${saidMark(said("settingsProjectsPersonasTitle"), "strong")}</p><ul style="overflow-wrap:anywhere">${rows}</ul></section>`,
+    },
+  };
 }
 
 export function liveValidationSection(

@@ -4813,6 +4813,10 @@ A computer whose home predates sections (`story-sections`) refuses such a story 
 A section may be drawn from what the host holds in place of the crewmate's data (`from`, a closed list, `CARD_SECTION_RECORDS`): `live-validation`, the validation record, and `checked` and `verification`, the story's own checked facts and How it was checked lines, which the crewmate keeps giving as `checked` and `verification`.
 The app's own sections for its records are files, `resources/card-sections/`, in the same format a runbook uses, its manifest listing them under `cardSections`; every bundle reads them from a generated copy (`src/core/forge/appCardSections.generated.json`, written by `node scripts/generate-card-sections.ts`, whose drift `pnpm check` refuses).
 Live validation is one of them: under Checked at order 20, its schema naming the data the host gives (`live-validation/schema.json`) and its templates drawing the line, the Scenario, Result and Evidence table and the approvals fold.
+The host appends the review persona names,
+covered versions and checklist revisions to the merge card outside the template,
+including when a runbook replaces that section;
+it never adds that list to the pull request text.
 The checked facts are another, under Checked at order 30 (`checked/`): a ticked list on the card, which shows an empty list for a story saved without facts, and a checklist in the pull request, which leaves it out.
 The How it was checked lines are the third, inside that fold at order 50 (`verification/`): a paragraph per line, so a story with none and no section in the fold has no fold.
 A version-one story keeps its own drawing of its checked facts and lines.

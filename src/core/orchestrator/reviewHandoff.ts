@@ -23,6 +23,7 @@ export type ReviewRead = {
   head: string;
   parts: Partial<Record<ReviewBriefPartKey, string>>;
   checklist: readonly string[] | null;
+  sinceRead?: SinceRead;
   validation?: { stateRevision: number; entries: Record<string, string> };
   history: string[];
 };
@@ -52,6 +53,7 @@ export function reviewRead(
       ...(sections ? { changeSections: sections } : {}),
     },
     checklist: facts.changedFiles,
+    ...(facts.sinceRead ? { sinceRead: facts.sinceRead } : {}),
     ...(facts.validation
       ? {
           validation: {

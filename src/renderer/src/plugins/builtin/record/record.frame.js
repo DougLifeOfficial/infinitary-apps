@@ -1192,7 +1192,31 @@
     header.append(heading);
     const tbody = document.createElement("tbody");
     table.append(header, tbody);
-    rows.replaceChildren(...(validation.rows.length ? [table] : []));
+    const personaList = document.createElement("ul");
+    for (const persona of validation.personas ?? []) {
+      const item = document.createElement("li");
+      item.setAttribute("data-review-persona", persona.id);
+      item.textContent = word("recordReviewPersona", {
+        name: persona.name ?? persona.id,
+        head: persona.head.slice(0, 7),
+        revision: persona.textRevision.slice(0, 7),
+        state: word(
+          persona.state === "clear"
+            ? "recordReviewPersonaClear"
+            : persona.state === "findings"
+              ? "recordReviewPersonaFindings"
+              : "recordReviewPersonaNotReached",
+        ),
+      });
+      if (persona.reason) item.textContent += ` — ${persona.reason}`;
+      personaList.append(item);
+    }
+    const personaHeading = document.createElement("h4");
+    personaHeading.textContent = word("recordReviewPersonas");
+    rows.replaceChildren(
+      ...(personaList.childElementCount ? [personaHeading, personaList] : []),
+      ...(validation.rows.length ? [table] : []),
+    );
     tbody.replaceChildren(
       ...validation.rows.map((row) => {
         const detail = document.createElement("details");

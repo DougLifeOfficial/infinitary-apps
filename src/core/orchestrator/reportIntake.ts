@@ -25,6 +25,7 @@ import {
 import { fencedListReminder } from "@shared/outsideData";
 import { keptRecoveryWaySchema, workWaitSchema } from "@shared/recovery";
 import { deliveryFor } from "@shared/repos";
+import { mergeReviewFindings } from "@shared/rigor";
 import { type PlanItem, planCounts, planOf, readPlanItems } from "@shared/taskPlan";
 import type { CrewStop } from "@shared/tasks";
 import { savedShortTitle, shortTitleRefusal, taskTitleRefusal } from "@shared/taskTitle";
@@ -401,11 +402,15 @@ export class ReportIntake {
     declared: ReportDeclaration,
     responseText: string,
   ): Promise<string> {
-    const input = parseWithZodRefusal(keptValidationInputSchema, declared.validation, {
+    const parsed = parseWithZodRefusal(keptValidationInputSchema, declared.validation, {
       prefix: "validation",
       // i18n-exempt: refusal served only to the crewmate
       lead: "Live validation refused",
     });
+    const input =
+      parsed.kind === "review" && parsed.findings
+        ? { ...parsed, findings: mergeReviewFindings(parsed.findings) }
+        : parsed;
     const record = this.options.tasks.get(task.id);
     if (!record) throw new Error("The task no longer exists.");
     const { validation: _validation, ...declaration } = declared;
@@ -525,6 +530,35 @@ export class ReportIntake {
           `Live validation refused: nothing was recorded. ${repeated.length === 1 ? `Finding ${repeated[0]} already went` : `Findings ${repeated.join(", ")} already went`} to the builder as auto-fix at this version (${assigned.head.slice(0, 7)}, evidence revision ${assigned.revision}), and the captain has not answered or replied under your card since. A finding the builder already has from this version stays out of a new record until the builder answers it; once its answer disputes it, says it cannot make it or leaves it unmade, record it as ask-user for the captain, or drop it if the answer settles it. Findings with new ids still go to the builder as fixes. Record the review again.`,
         );
     }
+    const selectedPersonas = (() => {
+      if (input.kind !== "review" || !builder || !assigned) return undefined;
+      const scope = assigned.personas;
+      if (!scope) {
+        if (!record.delivery?.servedPersonas?.length) return [];
+        throw new Error(
+          "Live validation refused: the assigned review personas are unavailable; request a fresh review turn.",
+        );
+      }
+      for (const id of scope.pending ?? []) {
+        const entry = input.personaCoverage?.find((item) => item.id === id);
+        if (entry && entry.state !== "not-reached")
+          throw new Error(
+            `Live validation refused: read persona ${id} before recording it as reached.`,
+          );
+      }
+      const readNow = scope.read;
+      return [
+        ...readNow,
+        ...scope.carry
+          .filter((entry) => !readNow.some((item) => item.id === entry.id))
+          .map((entry) => ({
+            id: entry.id,
+            hash: entry.textRevision,
+            head: entry.head,
+            state: entry.state,
+          })),
+      ];
+    })();
     const current = this.options.tasks.get(owner.id);
     if (!current) throw new Error("The task no longer exists.");
     const before = current.delivery?.liveValidation;
@@ -532,7 +566,10 @@ export class ReportIntake {
     this.options.tasks.delivery.recordLiveValidation(owner.id, input, {
       head,
       ...(builder
-        ? { reviewer: task.id, assignment: record.delivery?.validationAssignment }
+        ? {
+            reviewer: task.id,
+            assignment: assigned ? { ...assigned, personas: selectedPersonas } : undefined,
+          }
         : { allowances: kept, publication: await this.publishedFrom(current) }),
     });
     if (currentHead !== undefined)

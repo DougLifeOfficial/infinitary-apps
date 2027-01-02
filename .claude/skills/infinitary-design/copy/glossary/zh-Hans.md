@@ -66,6 +66,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | certificate log (public, where certificates are recorded) | 证书日志 | “公开的证书日志”. |
 | Chat (card button) | 聊天 | Pages name it as the button shows. |
 | check (of a finding) | 核实 | Kept apart from 检查, which is a pull request's checks. |
+| checklist (review persona) | 检查清单 | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | CI 队列 | As the app says it: “在 CI 队列中等待”. |
 | clipboard | 剪贴板 | Where Copy value puts a secret's value. |
 | clone | 克隆 | Never 复制. |

@@ -1802,6 +1802,7 @@ A change's `delivery.liveValidation` retains scenario revisions, version-bound o
 `TaskService.delivery.recordLiveValidation` and `decideLiveValidation` are the only writers; no prose parser grants proof or consent.
 The merge card presents the live-validation result, evidence and limitations beside the merge decision; the captain need not open the task record to understand what was demonstrated.
 The task-detail read keeps the shared Live validation verdict and counts with an open Scenario, Result and Evidence table and keyboard-openable retained files as supporting history under the Info tab's More row in the existing record frame.
+It also shows the names, covered versions and checklist revisions of the review personas.
 More starts closed, so validation does not displace the record's overview and ordinary rows.
 Delivery and timeline rows contain evidence metadata and compact references, never transcript bytes or a repeated copy of the complete validation state.
 The detail reader loads only bounded retained text for presentation, never media bytes or repeated proof hashes.

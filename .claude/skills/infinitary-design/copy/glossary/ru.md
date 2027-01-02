@@ -76,6 +76,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | certificate | сертификат | "Сертификат ЦС" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | журнал сертификатов | "публичные журналы сертификатов". |
 | Chat (card button) | Чат | Pages name it as the button shows. |
+| checklist (review persona) | список проверок | The instructions a review persona asks a reviewer to check. |
 | CI's queue (where a check run waits) | очередь своей CI | As the app says it: «ждёт в очереди своей CI»; CI is feminine. |
 | claim (recorded claim) | утверждение | "Записанное утверждение" |
 | clipboard | буфер обмена | Where Copy value puts a secret's value. |

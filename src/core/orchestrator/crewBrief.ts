@@ -4,6 +4,7 @@ import type { AttachmentRef } from "@shared/attachments";
 import { alreadyAllowedWords } from "@shared/captainAllowances";
 import { cardPictureFiles } from "@shared/cardPictures";
 import type { TurnImage } from "@shared/cards";
+import { fileNameMatcher } from "@shared/fileNamePatterns";
 import { hasChangeRequests } from "@shared/forge";
 import { inheritedOverrideWords } from "@shared/holds";
 import { NO_POLICY } from "@shared/managedPolicy";
@@ -14,6 +15,7 @@ import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts, ServedPersona, ServedRunbook } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
+import type { SinceRead } from "@shared/work";
 import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
 import { appTool, renderSavedAppToolMentions } from "../axi/appToolWords";
@@ -75,6 +77,7 @@ import {
 } from "./intentBrief";
 import { questionsAtRisk, questionsLostBy } from "./lostQuestions";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
+import { personaRound } from "./personaRounds";
 import {
   HANDOVER_UPDATE_REFUSAL,
   handOverFiles,
@@ -1169,6 +1172,36 @@ export class CrewBrief {
     });
   }
 
+  /** Read a checklist only when the accepted conversation pinned this exact, still-admitted revision. */
+  readAddedPersona(reviewId: string, id: string): { hash: string; text: string } {
+    const record = this.options.tasks.get(reviewId);
+    const runbooks = this.options.runbooks;
+    const pinned = record?.delivery?.servedPersonas?.filter((persona) => persona.id === id) ?? [];
+    if (!record || !runbooks || pinned.length !== 1)
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    const facts = {
+      ...this.runbookFacts(
+        reviewId,
+        crewmateProcedureFor(this.options.tasks.policiesOf(record)),
+        this.host.backendOf(reviewId) ?? "",
+      ),
+      kind: "review",
+    };
+    let current: ServedPersona[];
+    try {
+      current = this.personaSelectionOf(reviewId, facts).filter((persona) => persona.id === id);
+    } catch {
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    }
+    const hash = pinned[0]?.hash;
+    if (!hash || current.length !== 1 || current[0]?.hash !== hash)
+      throw new Error(`Persona ${id} at its assigned revision is unavailable.`);
+    return {
+      hash,
+      text: runbooks.reviewPersonaText(facts, this.runbookServing(reviewId), id, hash),
+    };
+  }
+
   /**
    * Whether the personas this assignment applies, for the files its change touches,
    * differ from the ones its conversation was served: a saved, edited, removed or
@@ -1187,8 +1220,21 @@ export class CrewBrief {
       crewmateProcedureFor(this.options.tasks.policiesOf(record)),
       this.host.backendOf(reviewId) ?? "",
     );
-    const now = Runbooks.personasFor(this.personaSelectionOf(reviewId, facts), facts, changes);
-    const before = opened === UNKNOWN_OPEN ? [] : Runbooks.personasFor(opened, facts, changes);
+    const previous = record.parentId
+      ? this.options.tasks
+          .get(record.parentId)
+          ?.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === reviewId)
+      : undefined;
+    const retained = new Set([
+      ...(previous?.personaCoverage?.map(({ id }) => id) ?? []),
+      ...(record.delivery?.reviewAddedPersonas?.map(({ id }) => id) ?? []),
+    ]);
+    const applicable = (personas: readonly ServedPersona[]) => {
+      const matches = new Set(Runbooks.personasFor(personas, facts, changes).map(({ id }) => id));
+      return personas.filter(({ id }) => matches.has(id) || retained.has(id));
+    };
+    const now = applicable(this.personaSelectionOf(reviewId, facts));
+    const before = opened === UNKNOWN_OPEN ? [] : applicable(opened);
     const same = (a: ServedPersona[], b: ServedPersona[]) =>
       JSON.stringify(a.map(({ id, hash }) => [id, hash]).sort()) ===
       JSON.stringify(b.map(({ id, hash }) => [id, hash]).sort());
@@ -1228,13 +1274,89 @@ export class CrewBrief {
     builderId: string,
     reviewId: string,
     changes: readonly string[],
-  ): Promise<{ changed: boolean; sections: string[] }> {
+    round?: { head: string; since?: SinceRead },
+  ): Promise<{ changed: boolean; sections: string[]; personas?: ReturnType<typeof personaRound> }> {
     await this.readProjectFiles(builderId);
     const changed = this.personasChanged(reviewId, changes);
-    return { changed, sections: changed ? [] : this.sectionsNow(builderId, changes, reviewId) };
+    if (changed) return { changed, sections: [] };
+    const record = this.options.tasks.get(reviewId);
+    const previous = this.options.tasks
+      .get(builderId)
+      ?.delivery?.liveValidation?.reviews.findLast((entry) => entry.reviewer === reviewId);
+    const scope =
+      round && record
+        ? personaRound({
+            head: round.head,
+            personas: record.delivery?.servedPersonas ?? [],
+            checklist: changes,
+            additional: record.delivery?.reviewAddedPersonas?.map(({ id }) => id),
+            previous,
+            since: round.since,
+          })
+        : undefined;
+    const ids = scope ? new Set(scope.read.map(({ id }) => id)) : undefined;
+    const sections = this.sectionsNow(builderId, changes, reviewId, ids);
+    if (scope) {
+      for (const persona of scope.read) {
+        const matched =
+          !persona.when.changes || changes.some(fileNameMatcher(persona.when.changes));
+        if (!matched)
+          sections.push(
+            // i18n-exempt: this assignment is served to a reviewer.
+            `Review persona: ${persona.id}\n\n${this.readAddedPersona(reviewId, persona.id).text}`,
+          );
+      }
+    }
+    const inventory = this.personaInventory(reviewId, changes, scope);
+    return {
+      changed,
+      sections: inventory ? [inventory, ...sections] : sections,
+      ...(scope ? { personas: scope } : {}),
+    };
   }
 
-  private sectionsNow(builderId: string, changes: readonly string[], reviewId?: string): string[] {
+  private personaInventory(
+    reviewId: string,
+    changes: readonly string[],
+    scope?: ReturnType<typeof personaRound>,
+  ): string | undefined {
+    const record = this.options.tasks.get(reviewId);
+    if (!this.options.runbooks || !record) return undefined;
+    const facts = {
+      ...this.runbookFacts(
+        reviewId,
+        crewmateProcedureFor(this.options.tasks.policiesOf(record)),
+        this.host.backendOf(reviewId) ?? "",
+      ),
+      kind: "review",
+      changes,
+    };
+    const admitted = new Set(this.personaSelectionOf(reviewId, facts).map(({ id }) => id));
+    const personas = (record.delivery?.servedPersonas ?? []).filter(({ id }) => admitted.has(id));
+    if (!personas.length) return undefined;
+    const selected = new Set(
+      (scope?.read ?? Runbooks.personasFor(personas, facts, changes)).map(({ id }) => id),
+    );
+    const carried = new Map(scope?.carry.map((entry) => [entry.id, entry]) ?? []);
+    const lines = personas.map((persona) => {
+      const kept = carried.get(persona.id);
+      if (kept) return `- ${persona.id}: carried from ${kept.head}; revision ${kept.textRevision}`;
+      if (!selected.has(persona.id))
+        return `- ${persona.id}: not served; patterns ${JSON.stringify(persona.when.changes ?? [])}`;
+      const matched = changes.filter(
+        (file) => Runbooks.personasFor([persona], facts, [file]).length > 0,
+      );
+      return `- ${persona.id}: served; revision ${persona.hash}; matched files ${JSON.stringify(matched)}`;
+    });
+    return `Review personas at this assignment:\n${lines.join("\n")}\nWhen your judgment calls for an unserved persona, run infinitary-task-axi persona with its id and your reason. Read the complete pinned checklist returned before recording its coverage; if unavailable, do not claim a clean review. Record each served or added persona in personaCoverage with its id, state, assigned head and textRevision. Include every carried persona with its earlier head, revision and clear state as listed unless you read it again; a persona you read again may be recorded at this assignment's head. A persona you could not reach needs state not-reached and a reason; do not report code clear. For a persona finding, list its persona names (the part of each id after the first slash) in personas; leave personas empty for a general finding. Give findings of the same defect at the same file and line the same id; resolve any disagreement in the finding's text. Put all ask-user findings from this round on one decision card, with each finding tagged by its persona names.`;
+  }
+
+  private sectionsNow(
+    builderId: string,
+    changes: readonly string[],
+    reviewId?: string,
+    personaIds?: ReadonlySet<string>,
+  ): string[] {
     if (!this.options.runbooks) return [];
     // A review is served under its own policy and facts, as its open serves it, so what
     // a persona's text says and what the receiving computer checks are the same selection.
@@ -1255,6 +1377,7 @@ export class CrewBrief {
       },
       this.runbookServing(own),
       reviewId ? this.reviewOpened.get(reviewId) : undefined,
+      personaIds,
     );
   }
 

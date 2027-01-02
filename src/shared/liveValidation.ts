@@ -173,6 +173,16 @@ export const validationRunSchema = z.object({
   checkApprovals: z.array(id).optional(),
 });
 export type ValidationRun = z.infer<typeof validationRunSchema>;
+const personaCoverageFields = {
+  id: z.string().trim().min(1),
+  head,
+  textRevision: z.string().regex(/^[a-f0-9]{64}$/),
+};
+export const personaCoverageSchema = z.discriminatedUnion("state", [
+  z.object({ ...personaCoverageFields, state: z.literal("clear"), reason: words.optional() }),
+  z.object({ ...personaCoverageFields, state: z.literal("findings"), reason: words.optional() }),
+  z.object({ ...personaCoverageFields, state: z.literal("not-reached"), reason: words }),
+]);
 export const validationReviewSchema = z.object({
   kind: z.literal("review"),
   head,
@@ -180,6 +190,7 @@ export const validationReviewSchema = z.object({
   code: z.enum(["clear", "findings", "blocked"]),
   /** The findings the code judgment rests on (INF-1875): the verdict is this record, never a line of the report. */
   findings: z.array(reviewFindingSchema).max(100).optional(),
+  personaCoverage: z.array(personaCoverageSchema).optional(),
   /** The reviewer's risk of merging the change as it stands, recorded beside the checks and never a hold. */
   risk: z.object({ level: reviewRiskSchema, why: words }).optional(),
   coverage: z.enum(["complete", "missing"]),
