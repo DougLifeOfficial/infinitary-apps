@@ -119,7 +119,11 @@ reads,
 or named actions each bound by its signature as a kept yes is (`actionSignature`,
 `src/core/yeses/integrationYeses.ts`).
 It sits in the task record's delivery (`taskReach`, `src/core/tasks/taskDeliveries.ts`), so no migration is needed, and the task's page lists the connections given with their actions.
-The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief, and an Automation rule gives one to the one task its run starts, from Settings, inside that connection's Use on (`docs/automation.md`, "A rule's connection").
+The first mate gives one with `integration-give` (`inf:integrations:reach`) from the task's brief,
+and an Automation rule gives one to the one task its run starts,
+from Settings,
+inside that connection's Use on (`docs/automation.md`,
+"A rule's connection").
 The reason goes on the task's timeline only, never on the audit stream;
 the host sets who gave it.
 The captain takes one back with Remove beside it on the task's page, a keyboard button that sends the same channel's `captain` value, so the timeline and the audit event name the captain.

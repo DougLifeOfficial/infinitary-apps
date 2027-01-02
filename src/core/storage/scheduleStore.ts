@@ -22,6 +22,25 @@ import { prepared } from "./statements";
 
 export type ScheduleSpec = AutomationSpec;
 
+/** `projectId` null takes the project off; undefined keeps it. */
+export type RuleChanges = {
+  name?: string;
+  /**
+   * An event rule listens to whatever its integration's id stands for now:
+   * the person picked it again (docs/automation.md, "Events"). Without it,
+   * an edit that keeps the integration keeps the connection the rule had.
+   */
+  reconnect?: boolean;
+  spec?: ScheduleSpec;
+  prompt?: string;
+  projectId?: string | null;
+  /**
+   * Its standing answers to offers to start work, replacing the ones it had;
+   * undefined keeps them. They change no revision: a run waiting keeps going.
+   */
+  standingStarts?: AutomationStandingStarts;
+};
+
 export type ScheduleRecord = {
   id: string;
   spec: ScheduleSpec;

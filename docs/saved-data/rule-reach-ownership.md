@@ -11,7 +11,10 @@ A give that is refused rolls that reservation back, and the task still starts.
 
 A completed one-time rule with a held reservation stays in Automation until the reservation ends, so the rule remains available while its task runs.
 An explicit ending matches the run, rule, task and connection; a stale ending cannot end another run's reservation.
-The reservation ends in the same write that drops the rule-given entry from the task, including when the rule's connection changes or the rule is removed, when the captain removes the entry, and when the entry no longer holds.
+The reservation ends in the same write that drops the rule-given entry from the task,
+including when the rule's connection changes or the rule is removed,
+when the captain removes the entry,
+and when the entry no longer holds.
 Waiting asks for that connection are cleaned up after that write commits.
 A kept yes covers a call only under the grant bound now, so an entry that is gone refuses the call after a restart.
 

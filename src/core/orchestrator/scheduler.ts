@@ -16,6 +16,7 @@ import type { InboxRow } from "../storage/inboxStore";
 import type {
   CarriedNotes,
   RecordedRun,
+  RuleChanges,
   RuleNotesVersion,
   RuleSource,
   RuleState,
@@ -30,6 +31,13 @@ import { fileRuleRefusal } from "./fileRules";
 import type { HeartbeatBeat } from "./heartbeat";
 import { type LookHold, LookHolds } from "./lookHolds";
 import { checkNotesPage } from "./notesChecks";
+import {
+  type GivenFits,
+  type RuleGrantEnd,
+  requireGivenFits,
+  storedGiven,
+  writeRuleGrant,
+} from "./ruleGrants";
 import {
   letsUnderUseOn,
   looksAt,
@@ -142,18 +150,10 @@ export type SchedulerOptions = {
   removed?: (rule: ScheduleRecord) => void;
   /** Keep a completed rule available while its task holds the rule's reservation. */
   holdsRule?: (ruleId: string) => boolean;
-  /**
-   * Whether a rule may give this connection for its project. Absent, a
-   * window save is not checked here; the give at spawn still is.
-   */
-  givenFits?: (connection: string, projectId: string | undefined) => string | undefined;
-  /**
-   * End a rule's given connection on the tasks that hold it, in the same
-   * write as the rule change, and clean the asks after that write commits.
-   * `write` is the rule's own store write. Absent, a rule change keeps any
-   * task entry.
-   */
-  onRuleGrant?: (ruleId: string, connection: string, why: string, write: () => void) => void;
+  /** Absent, a window save is not checked here; the give at spawn still is. */
+  givenFits?: GivenFits;
+  /** Absent, a rule change keeps any task entry. */
+  onRuleGrant?: RuleGrantEnd;
   /**
    * Told each rule that is saved or turned on and ends enabled, so the
    * event screen can be offered for one with an Only if condition while it
@@ -226,25 +226,6 @@ type FailedLooks = {
 type PendingLook = { done: Promise<void>; cancel: AbortController };
 const PROMPT_EXCERPT = 80;
 const PREVIEW_COUNT = 3;
-
-/** `projectId` null takes the project off; undefined keeps it. */
-export type RuleChanges = {
-  name?: string;
-  /**
-   * An event rule listens to whatever its integration's id stands for now:
-   * the person picked it again (docs/automation.md, "Events"). Without it,
-   * an edit that keeps the integration keeps the connection the rule had.
-   */
-  reconnect?: boolean;
-  spec?: ScheduleSpec;
-  prompt?: string;
-  projectId?: string | null;
-  /**
-   * Its standing answers to offers to start work, replacing the ones it had;
-   * undefined keeps them. They change no revision: a run waiting keeps going.
-   */
-  standingStarts?: AutomationStandingStarts;
-};
 
 /** One event across every rule listening to it, whatever each one filters. */
 function listenerKey(spec: { integration: string; event: string }): string {
@@ -1088,11 +1069,7 @@ export class Scheduler {
        * rule goes once it stops serving.
        */
       runbook?: string;
-      /**
-       * The connection the Settings window gives to the one task each run
-       * starts, by its reference. Absent, the rule gives none. Only that
-       * window passes it.
-       */
+      /** The connection this window gives the run's one task. Absent, the rule gives none. */
       windowGiven?: string;
     } & SaysChange = {},
   ): ScheduleRecord {
@@ -1114,10 +1091,8 @@ export class Scheduler {
     const saver: WatchSaver = options.task || options.card ? "linked" : (options.by ?? "firstmate");
     const read = watchSave(watch, spec, saver);
     if (read.refused) throw new Error(read.refused);
-    if (options.windowGiven) {
-      const refusal = this.options.givenFits?.(options.windowGiven, projectId);
-      if (refusal) throw new Error(refusal);
-    }
+    if (options.windowGiven)
+      requireGivenFits({ connection: options.windowGiven }, projectId, this.options.givenFits);
     const draft =
       options.draft === true ||
       read.draft === true ||
@@ -1161,11 +1136,7 @@ export class Scheduler {
     changes: RuleChanges,
     options: {
       enable?: boolean;
-      /**
-       * The Settings window's connection for this rule: a reference sets it,
-       * null clears it, and absent keeps the one the rule has. Only that
-       * window passes it.
-       */
+      /** A reference sets the window's connection, null clears it, and absent keeps it. */
       windowGiven?: string | null;
     } & SaysChange = {},
   ): ScheduleRecord {
@@ -1238,17 +1209,9 @@ export class Scheduler {
         : {};
     if (read.refused) throw new Error(read.refused);
     const readYes = read.readYes ?? record.readYes;
-    const given =
-      options.windowGiven === undefined
-        ? record.given
-        : options.windowGiven
-          ? { connection: options.windowGiven }
-          : undefined;
-    const givenChanged = given?.connection !== record.given?.connection;
-    if (given && (givenChanged || projectId !== record.projectId)) {
-      const refusal = this.options.givenFits?.(given.connection, projectId);
-      if (refusal) throw new Error(refusal);
-    }
+    const given = storedGiven(options.windowGiven, record.given);
+    if (given && (given.connection !== record.given?.connection || projectId !== record.projectId))
+      requireGivenFits(given, projectId, this.options.givenFits);
     const next: ScheduleRecord = {
       id: record.id,
       spec,
@@ -1279,10 +1242,14 @@ export class Scheduler {
       recalled = edited ? this.recall(id, "edited") : 0;
       this.options.store.save(next);
     };
-    const previous = record.given?.connection;
-    if (previous && previous !== given?.connection && this.options.onRuleGrant)
-      this.options.onRuleGrant(id, previous, m.timelineReachWhyRuleChanged(), persist);
-    else persist();
+    writeRuleGrant(
+      record.given?.connection,
+      given?.connection,
+      id,
+      this.options.onRuleGrant,
+      m.timelineReachWhyRuleChanged(),
+      persist,
+    );
     this.announce(
       automationWords.saved(
         state === "enabled" && record.state !== "enabled",
@@ -1420,14 +1387,14 @@ export class Scheduler {
       }
       this.options.store.delete(id);
     };
-    if (record.given && this.options.onRuleGrant)
-      this.options.onRuleGrant(
-        id,
-        record.given.connection,
-        m.timelineReachWhyRuleRemoved(),
-        persist,
-      );
-    else persist();
+    writeRuleGrant(
+      record.given?.connection,
+      undefined,
+      id,
+      this.options.onRuleGrant,
+      m.timelineReachWhyRuleRemoved(),
+      persist,
+    );
     this.announce(automationWords.cancelled(record.prompt), options);
     this.options.removed?.(record);
     return true;
