@@ -161,6 +161,18 @@ describe.skipIf(process.platform === "win32")("a protected run inside a task's e
   );
 
   it.each([
+    ["a link to a file just like it", '"$PWD/notes.txt"'],
+    ["a link to a folder", '"$PWD"'],
+  ])("counts %s, put in place of a copy, as one file removed", BUDGET, async (_, target) => {
+    const w = world();
+    w.file("swap.sh", `#!/bin/sh\nrm -f "$1"\nln -s ${target} "$1"\n`, 0o755);
+    w.file("notes.txt", "the notes");
+    const recipient = await bound(w.prepare(["./swap.sh", "notes.txt"]));
+    expect(await launch(recipient)).toEqual({ exitCode: 0, filesRemoved: 1 });
+    expect(w.read("notes.txt")).toBe("the notes");
+  });
+
+  it.each([
     ["a program that is not there", ["no-such-program"], undefined, "program"],
     ["a file that is no program", ["./notes.txt"], undefined, "program"],
     ["a script whose interpreter is a script", ["./nested.sh"], undefined, "interpreter"],

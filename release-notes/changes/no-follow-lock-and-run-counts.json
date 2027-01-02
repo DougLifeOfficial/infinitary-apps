@@ -1,9 +1,14 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "no-follow-lock-and-run-counts",
-      "reason": "The left-over git lock cleanup and the count of files a Secrets run left now walk their folders without following a link or Windows junction, as their rules already said; only a link at a walked folder's root reaches them in the shipped app, a rare setup nobody notices, and newer Node versions that follow links in a recursive read no longer change either."
+      "kind": "fix",
+      "area": "other",
+      "title": "Git cleanup and Secrets file counts stay inside their own folders",
+      "body": "When a project's git folder holds a link to a folder elsewhere, clearing the locks a stopped git left no longer removes anything behind that link. And when a program run with a secret leaves a link in its private folder, the number of files your crewmate says were removed counts that link once, never the files it leads to.",
+      "noPicture": "No screen changes: git cleanup and the count a crewmate reports.",
+      "provenance": { "origin": "change" }
     }
-  ]
+  ],
+  "exclusions": []
 }

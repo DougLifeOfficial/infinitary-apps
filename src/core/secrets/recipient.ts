@@ -634,14 +634,14 @@ export async function prepareRecipient(
  * included, counts as one file and is never followed, as removal follows
  * none, one the run put in place of the folder itself too.
  */
-export async function filesLeft(
+async function filesLeft(
   runDir: string,
   copies: Iterable<{ path: string; sha256: string }>,
 ): Promise<number> {
   const given = new Map([...copies].map(({ path, sha256 }) => [path, sha256]));
   const output = new Set(["stdout", "stderr"].map((name) => join(runDir, "out", name)));
   const root = await kindAt(runDir);
-  if (root !== "folder") return root === undefined ? 0 : 1;
+  if (root !== "folder") return root === "link" ? 1 : 0;
   let left = 0;
   await walk(runDir, async ({ name, kind }) => {
     if (kind === "folder") return true;

@@ -36,7 +36,7 @@ export async function removeLeftOverLocks(
   const locks: string[] = [];
   for (const folder of [gitFolder, ...ownFolders]) {
     locks.push(join(folder, "HEAD.lock"));
-    for (const top of ["refs", "logs"]) locks.push(...(await locksUnder(join(folder, top))));
+    for (const top of ["refs", "logs"]) await addLocksUnder(join(folder, top), locks);
   }
   const removed: string[] = [];
   for (const lock of locks)
@@ -44,15 +44,13 @@ export async function removeLeftOverLocks(
   return removed;
 }
 
-/** Each `.lock` file under a real folder at `folder`, walked without following a link. */
-async function locksUnder(folder: string): Promise<string[]> {
-  const locks: string[] = [];
-  if (!(await realFolder(folder))) return locks;
+/** Adds each `.lock` file under a real folder at `folder` to `locks`, walked without following a link. */
+async function addLocksUnder(folder: string, locks: string[]): Promise<void> {
+  if (!(await realFolder(folder))) return;
   await walk(folder, ({ name, kind }) => {
     if (kind === "file" && name.endsWith(".lock")) locks.push(join(folder, ...name.split("/")));
     return kind === "folder";
   });
-  return locks;
 }
 
 /** Whether a folder, never a link to one, stands at `path`. */
