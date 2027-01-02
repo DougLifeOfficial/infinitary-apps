@@ -10,17 +10,35 @@
  * each link is a junction.
  *
  * Integration budget (docs/test-cohorts.md): each case starts one short Node
- * program.
+ * program, the slowest 0.29 s at its fastest of three runs on Linux, so
+ * vitest's 5 s default.
  */
-import { lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { snapshot, writeFiles } from "../../../tests/helpers/folderTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { prepareRecipient } from "./recipient";
+import { filesLeft, prepareRecipient } from "./recipient";
 
-/** Where the run puts its link, from its folder; `folder` is in place of the folder itself. */
-const PLACES = ["linked", "out/linked", "inputs/program/deeper/linked", "folder"] as const;
+/**
+ * Where the run puts its link, from its folder; `folder` is in place of the
+ * folder itself. Windows refuses to move a folder while a file under it is
+ * open, as the run's output files are until its count, so there the case in
+ * place of the folder plants its junction between the prepare and the count.
+ */
+const PLACES = [
+  "linked",
+  "out/linked",
+  "inputs/program/deeper/linked",
+  ...(process.platform === "win32" ? [] : ["folder"]),
+];
 
 // The run finds its folder from its own copy's place, as a script saving beside itself does.
 const MAKE = `const { mkdirSync, renameSync, symlinkSync } = require("node:fs");
@@ -33,25 +51,28 @@ else mkdirSync(dirname(join(runDir, place)), { recursive: true });
 symlinkSync(outside, place === "folder" ? runDir : join(runDir, place), "junction");
 `;
 
-it(`counts a link the run left as one file removed and nothing behind it, in each of ${PLACES.length} places`, {
-  timeout: 30_000,
-}, async () => {
-  const wrong: string[] = [];
-  for (const place of PLACES) {
-    const root = realpathSync(scratchDir("secrets-files-left-links-"));
-    const cwd = join(root, "project");
-    const outside = join(root, "outside");
-    const runDir = join(root, "run");
-    writeFiles(outside, ["kept.png", "score.m4a", "stills/day one.png"]);
-    mkdirSync(cwd);
-    writeFileSync(join(cwd, "make.cjs"), MAKE);
-    const before = snapshot(outside);
-    const recipient = await prepareRecipient(
-      { argv: [process.execPath, "make.cjs", place, outside], cwd, env: { KEY: "image-key" } },
-      runDir,
-      process.env.PATH ?? "",
-    );
-    if ("refused" in recipient) throw new Error(`Refused: ${recipient.refused}`);
+/** A prepared run of `make.cjs` beside a folder of files outside the run. */
+async function prepared(place: string) {
+  const root = realpathSync(scratchDir("secrets-files-left-links-"));
+  const cwd = join(root, "project");
+  const outside = join(root, "outside");
+  const runDir = join(root, "run");
+  writeFiles(outside, ["kept.png", "score.m4a", "stills/day one.png"]);
+  mkdirSync(cwd);
+  writeFileSync(join(cwd, "make.cjs"), MAKE);
+  const recipient = await prepareRecipient(
+    { argv: [process.execPath, "make.cjs", place, outside], cwd, env: { KEY: "image-key" } },
+    runDir,
+    process.env.PATH ?? "",
+  );
+  if ("refused" in recipient) throw new Error(`Refused: ${recipient.refused}`);
+  return { outside, runDir, recipient, before: snapshot(outside) };
+}
+
+it.each(PLACES)(
+  "counts a link the run left at %s as one file removed and nothing behind it",
+  async (place) => {
+    const { outside, runDir, recipient, before } = await prepared(place);
 
     const ended = await recipient.launch(
       { KEY: Buffer.from("invented-image-key") },
@@ -60,13 +81,23 @@ it(`counts a link the run left as one file removed and nothing behind it, in eac
     );
     await recipient.dispose();
 
-    const at = `link at ${place}`;
-    if (JSON.stringify(ended) !== JSON.stringify({ exitCode: 0, filesRemoved: 1 }))
-      wrong.push(`${at}: ended ${JSON.stringify(ended)}`);
-    if (lstatSync(runDir, { throwIfNoEntry: false }))
-      wrong.push(`${at}: the run's folder or its link is still there`);
-    if (JSON.stringify(snapshot(outside)) !== JSON.stringify(before))
-      wrong.push(`${at}: the linked folder changed`);
-  }
-  expect(wrong).toEqual([]);
-});
+    expect(ended).toEqual({ exitCode: 0, filesRemoved: 1 });
+    expect(lstatSync(runDir, { throwIfNoEntry: false })).toBeUndefined();
+    expect(snapshot(outside)).toEqual(before);
+  },
+);
+
+it.runIf(process.platform === "win32")(
+  "counts a junction in place of the run's folder as one file removed and removes it alone",
+  async () => {
+    const { outside, runDir, recipient, before } = await prepared("folder");
+    renameSync(runDir, `${runDir}-moved`);
+    symlinkSync(outside, runDir, "junction");
+
+    expect(await filesLeft(runDir, [])).toBe(1);
+    await recipient.dispose();
+
+    expect(lstatSync(runDir, { throwIfNoEntry: false })).toBeUndefined();
+    expect(snapshot(outside)).toEqual(before);
+  },
+);

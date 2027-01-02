@@ -1,7 +1,15 @@
 import { spawn } from "node:child_process";
-import { chmodSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { snapshot } from "../../../tests/helpers/folderTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ExecValues } from "../../../worker-environments/lib/client.ts";
 import { EnvironmentError } from "../../../worker-environments/lib/protocol.ts";
@@ -168,8 +176,14 @@ describe.skipIf(process.platform === "win32")("a protected run inside a task's e
     w.file("swap.sh", `#!/bin/sh\nrm -f "$1"\nln -s ${target} "$1"\n`, 0o755);
     w.file("notes.txt", "the notes");
     const recipient = await bound(w.prepare(["./swap.sh", "notes.txt"]));
+    const before = snapshot(w.cwd);
     expect(await launch(recipient)).toEqual({ exitCode: 0, filesRemoved: 1 });
-    expect(w.read("notes.txt")).toBe("the notes");
+    // The start names the run's private folder, which is gone once the run ended.
+    const start = w.ran.find(({ values }) => Object.values(values).includes(VALUE));
+    const folder = /\/tmp\/infinitary-run-\w+/.exec(start?.command.join(" ") ?? "")?.[0] ?? "";
+    expect(folder).not.toBe("");
+    expect(lstatSync(folder, { throwIfNoEntry: false })).toBeUndefined();
+    expect(snapshot(w.cwd)).toEqual(before);
   });
 
   it.each([

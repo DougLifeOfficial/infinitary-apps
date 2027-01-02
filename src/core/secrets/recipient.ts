@@ -634,7 +634,7 @@ export async function prepareRecipient(
  * included, counts as one file and is never followed, as removal follows
  * none, one the run put in place of the folder itself too.
  */
-async function filesLeft(
+export async function filesLeft(
   runDir: string,
   copies: Iterable<{ path: string; sha256: string }>,
 ): Promise<number> {
