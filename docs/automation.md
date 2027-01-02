@@ -69,7 +69,8 @@ A rule `schedule_prompt` makes, and a one-time rule leaving once it ran, say the
 Settings → Automation can give a rule's runs one connection the captain marked "Only tasks given it",
 inside that connection's Use on for the rule's project (`given` on the rule,
 `schedules.given_connection`).
-Only Settings writes it. The phone and the first mate never change it: a save that omits the field keeps the one the rule has.
+Only Settings writes it.
+The phone and the first mate never change it: a save that omits the field keeps the one the rule has.
 The iPhone, iPad and Android apps need no edit for the same reason: they do not send the field, and an older home lists rules without it.
 When a run starts its one task,
 the host reserves that connection and gives it to that task alone,

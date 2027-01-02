@@ -721,8 +721,7 @@ export class TaskReachGate {
     projectId: string | undefined,
   ): { connection: string } | { refusal: string } {
     const found = this.options.find(connection);
-    if (!("connection" in found))
-      return { refusal: m.settingsAutomationConnectionMissing() };
+    if (!("connection" in found)) return { refusal: m.settingsAutomationConnectionMissing() };
     const name = this.options.rowName(found);
     const marked = this.marked(found);
     if (marked !== true)
