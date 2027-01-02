@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,23 @@ Was eine Integration antwortet, sind Informationen für deinen ersten Offizier u
 Auch ein Panel kann die Integrationen nutzen, die es nennt.
 Seine Bitten lösen dieselbe Karte aus, auf der das Panel genannt wird.
 Siehe [Panels](/de/panels/).
+
+## Lesezugriffe, die dein erster Offizier ohne Rückfrage ausführen darf {#delegated-reads}
+
+Delegierte Lesezugriffe halten fest, welche Lesezugriffe du delegieren würdest.
+Sie sind aus, bis du sie einschaltest, und vorerst fragt jeder Lesezugriff weiter wie gewohnt nach.
+Öffne die **Einstellungen**, dann **Integrationen**, und such nach deinen Verbindungen den Kasten **Delegierte Lesezugriffe**.
+Nur du kannst sie einschalten oder die Einträge ändern, durch einen Klick in einem Infinitary-Fenster: dein erster Offizier, ein Crewmitglied, ein Panel, der Infinitary-Befehl und die Dateien eines Projekts können das nicht.
+Ausschalten geht aus jedem Fenster, über die Befehlssuche oder indem du deinen ersten Offizier darum bittest.
+Drücke **Eintrag hinzufügen**, wähle Projekt, Verbindung und Aktion und gib dann die genauen Werte der Eingaben an, oder für einen Lesezugriff auf einen Ort eine Beispielanfrage.
+Ein Eintrag wird abgelehnt, mit Worten dazu, was durchgeht, außer die Aktion liest nur, kann keine Daten zerstören, keine Abfrage ausführen, die du nicht geschrieben hast, und keinen Schlüssel zurückgeben, und jede Eingabe mit freiem Text hat genaue Werte.
+Bei einem Werkzeug eines MCP-Servers fragt das Formular dich, ob es eine Anweisung zum Ausführen annimmt und ob es einen Schlüssel zurückgeben kann, weil der Server das nicht sagt.
+**Letzte Entscheidungen** zeigt künftig, was dein erster Offizier entschieden hat, sobald er die Richtlinie nutzt, und die Seite jedes Projekts listet seine Einträge.
+Ein Eintrag endet, wenn sich seine Verbindung oder Aktion ändert und wenn Infinitary neu startet, und du fügst ihn neu hinzu.
+Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert, und ein Eintrag kommt nur hinzu.
+Eine Aktion, die keinen einzelnen Ort nennt, können nur genaue Werte ihrer Eingaben abdecken, und ein Eintrag, der ein Limit überschreitet, nennt das Limit.
+Lässt sich die gespeicherte Richtlinie nicht lesen, bleiben delegierte Lesezugriffe aus, das Ausschalten lässt die Datei unverändert, und beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.
+Ein beendeter Eintrag bleibt in der Liste, und du kannst denselben Lesezugriff erneut hinzufügen.
 
 ## Ein Crewmitglied, das Texte liest, die jeder schreiben kann {#a-crewmate-that-reads-words-anyone-can-write}
 

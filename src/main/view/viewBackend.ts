@@ -3,6 +3,7 @@ import type { Socket } from "node:net";
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { AUTOMATION_SEVERAL_TIMES, previewArgsFor } from "@core/connection/automationCompatibility";
 import {
+  DELEGATED_READS,
   HOME_ADDED_ADDRESSES,
   MCP_OWN_APPS,
   SIGN_IN_ATTEMPTS,
@@ -860,6 +861,7 @@ export class ViewBackend {
         : {}),
       ...(listsChange(state.homeChanges, MCP_OWN_APPS) ? { mcpOwnApps: true as const } : {}),
       ...(listsChange(state.homeChanges, X_INTEGRATION) ? { xIntegration: true as const } : {}),
+      ...(listsChange(state.homeChanges, DELEGATED_READS) ? { delegatedReads: true as const } : {}),
       ...(listsChange(state.homeChanges, USAGE_TASK_SORT)
         ? { homeUsageTaskSort: true as const }
         : {}),

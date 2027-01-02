@@ -25262,6 +25262,12 @@ ${events}` : prompt;
        * (docs/integrations.md, "X").
        */
       xIntegration: literal(true).optional(),
+      /**
+       * The first mate's computer keeps the delegated read policy (the
+       * `delegated-reads` contract change), so Settings → Integrations and
+       * command search offer its box and its turn-off.
+       */
+      delegatedReads: literal(true).optional(),
       homeUsageTaskSort: literal(true).optional(),
       /**
        * What this Mac's cards ask of the first mate there, read from its latest

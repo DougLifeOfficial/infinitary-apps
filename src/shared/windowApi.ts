@@ -69,6 +69,7 @@ import type {
 import type { CustomApiFileView } from "./customApiFile";
 import type { DecisionModelId, DecisionsSettings, DecisionsView } from "./decisions";
 import type { DecisionUseRequest } from "./decisionUses";
+import type { DelegatedEntryRequest, DelegatedReadsView } from "./delegatedReads";
 import type { AbilityAnswer, DeviceAbility } from "./deviceAbilities";
 import type { DeviceRestartResult } from "./deviceRestart";
 import type {
@@ -1567,6 +1568,18 @@ export type FirstmateApi = {
       allowed: boolean,
       expected?: string,
     ) => Promise<IntegrationsView>;
+    /**
+     * The owner's delegated read policy (docs/integrations.md, "Delegated
+     * reads"): the window turns it on and changes its entries, and any window
+     * turns it off.
+     */
+    delegatedReads: {
+      view: () => Promise<DelegatedReadsView>;
+      turnOn: () => Promise<DelegatedReadsView>;
+      turnOff: () => Promise<DelegatedReadsView>;
+      add: (entry: DelegatedEntryRequest) => Promise<DelegatedReadsView>;
+      remove: (id: string) => Promise<DelegatedReadsView>;
+    };
     /** Always allow here's saved places and open tasks' yeses (INF-7339 piece 2). */
     places: () => Promise<IntegrationPlacesView>;
     /** The captain's Remove on one saved place; the next call there asks. */

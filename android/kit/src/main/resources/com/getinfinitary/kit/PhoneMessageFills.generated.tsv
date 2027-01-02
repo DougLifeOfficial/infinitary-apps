@@ -2429,6 +2429,28 @@ integrationsConnectOfferButton
 integrationsConnectOfferNotNow		
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
+integrationsDelegatedChanged	action	
+integrationsDelegatedDestructive	action	
+integrationsDelegatedDuplicate		
+integrationsDelegatedExample	action,why	
+integrationsDelegatedFreeText	action,fields	
+integrationsDelegatedFull	count	
+integrationsDelegatedInputsUnread	action	
+integrationsDelegatedNoAction	action,name	
+integrationsDelegatedNoConnection		
+integrationsDelegatedNoEntry		
+integrationsDelegatedNoPlace	action	
+integrationsDelegatedNoProject		
+integrationsDelegatedNotRead	action	
+integrationsDelegatedOwnerAsk	action	
+integrationsDelegatedOwnerYes	action	
+integrationsDelegatedPlaceNone		
+integrationsDelegatedUnknownField	action,field	
+integrationsDelegatedValueType	field	
+integrationsDelegatedWindowOnly		
+integrationsDelegatedYieldsCredential	action	
+integrationsDelegatedYieldsQuery	action	
+integrationsDelegatedYieldsUndeclared	action	
 integrationsForgeSignInKeyLabel	account,name	
 integrationsForgeSignInReadOperation	name	
 integrationsForgeSignInRenewOperation	name	
@@ -5400,6 +5422,52 @@ settingsDecisionsUsesLocked
 settingsDecisionsUsesNeedsApproval	model	
 settingsDecisionsUsesTurnOn		
 settingsDecisionsUsesTurnOnNamed	name	
+settingsDelegatedAction		
+settingsDelegatedActionChoose		
+settingsDelegatedActionOption	action,connection	
+settingsDelegatedAdd		
+settingsDelegatedAllowed	action,connection	
+settingsDelegatedApprovalsNote		
+settingsDelegatedCancel		
+settingsDelegatedDecisions		
+settingsDelegatedDenied	action,connection	
+settingsDelegatedEnded		
+settingsDelegatedEntries		
+settingsDelegatedEntryLine	action,connection	
+settingsDelegatedEntryProject	project	
+settingsDelegatedExact		
+settingsDelegatedFieldHelp		
+settingsDelegatedFieldText	field	
+settingsDelegatedGone		
+settingsDelegatedKey		
+settingsDelegatedKind		
+settingsDelegatedLead		
+settingsDelegatedLimitFields	count,max	
+settingsDelegatedLimitTotal	count,max	
+settingsDelegatedLimitValue	field,max	
+settingsDelegatedLimitValues	count,field,max	
+settingsDelegatedNo		
+settingsDelegatedNoDecisions		
+settingsDelegatedNoPlaceNote		
+settingsDelegatedNone		
+settingsDelegatedOff		
+settingsDelegatedOn		
+settingsDelegatedOwnerNote		
+settingsDelegatedPlace		
+settingsDelegatedPlaceHelp		
+settingsDelegatedPlaceOf	place	
+settingsDelegatedProject		
+settingsDelegatedProjectChoose		
+settingsDelegatedRemove		
+settingsDelegatedRemoveLabel	action,connection	
+settingsDelegatedSave		
+settingsDelegatedStatement		
+settingsDelegatedSwitch		
+settingsDelegatedTitle		
+settingsDelegatedTurnOff		
+settingsDelegatedUnreadable		
+settingsDelegatedUnreadableKept		
+settingsDelegatedYes		
 settingsDevicesAbilities		
 settingsDevicesAbilityControl		
 settingsDevicesAbilityControlLine		
@@ -6676,6 +6744,9 @@ settingsProjectsDecisionCardsChooseDescription
 settingsProjectsDecisionCardsConsents		
 settingsProjectsDecisionCardsRecommend		
 settingsProjectsDecisionCardsRecommendDescription		
+settingsProjectsDelegated		
+settingsProjectsDelegatedDescription		
+settingsProjectsDelegatedOff		
 settingsProjectsDelivery		
 settingsProjectsDeliveryNoBatch		
 settingsProjectsDeliveryTitle		

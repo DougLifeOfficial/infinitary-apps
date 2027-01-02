@@ -21,6 +21,7 @@ import { showFirstMate } from "../devices/FirstMateSwitcher";
 import { sectionWaitsForUpdate, showsSection } from "../devices/viewWords";
 import { pluginHost } from "../plugins/host";
 import { beginPointing, settingsPlaceState } from "../plugins/point/settingsPlace";
+import { messageOf } from "../settings/automationParts";
 import {
   type CardSearchRow,
   cardSearchRefusal,
@@ -71,7 +72,8 @@ type SearchRow = CommandRow | FirstMateSearchRow | CardSearchRow | SettingSearch
 
 function rowIdentity(row: SearchRow): string {
   if ("cardId" in row) return `card:${row.cardId}`;
-  if ("setting" in row) return `setting:${row.setting.section}:${row.setting.item}`;
+  if ("setting" in row)
+    return `setting:${row.setting.section}:${row.setting.item}${row.turnOff ? ":off" : ""}`;
   if ("firstMateId" in row) return `first-mate:${row.firstMateId}`;
   return `command:${row.id}`;
 }
@@ -98,8 +100,14 @@ function SearchPanel({
   const only = shell.commandSearchOnly;
   const opening = open ? (only ?? "mixed") : null;
   const [previousOpening, setPreviousOpening] = useState(opening);
+  // Why a turn-off the search ran did not take, shown where the owner chose it.
+  const [turnOffFailure, setTurnOffFailure] = useState<string | null>(null);
+  // Counts openings, so a turn-off answered after its search closed changes nothing the owner sees.
+  const openings = useRef(0);
   if (opening !== previousOpening) {
+    openings.current += 1;
     setPreviousOpening(opening);
+    setTurnOffFailure(null);
     if (opening !== null) {
       setQuery(startWords);
       setSelected(null);
@@ -223,9 +231,18 @@ function SearchPanel({
       closeCommandSearch();
       void showFirstMate(row.firstMateId, { menu: true });
     } else if ("setting" in row) {
-      closeCommandSearch();
-      beginPointing();
-      useShellStore.setState(settingsPlaceState(row.setting));
+      const issuedIn = openings.current;
+      const land = () => {
+        if (issuedIn !== openings.current) return;
+        closeCommandSearch();
+        beginPointing();
+        useShellStore.setState(settingsPlaceState(row.setting));
+      };
+      if (row.turnOff)
+        void window.infinitary.integrations.delegatedReads.turnOff().then(land, (caught) => {
+          if (issuedIn === openings.current) setTurnOffFailure(messageOf(caught));
+        });
+      else land();
     } else if ("cardId" in row) {
       const now = useShellStore.getState();
       const card = now.cards.find((candidate) => candidate.id === row.cardId);
@@ -490,6 +507,20 @@ function SearchPanel({
       >
         {only === "settings" ? m.shellSettingSearchHint() : m.shellCommandSearchHint()}
       </p>
+      {turnOffFailure !== null && (
+        <p
+          role="alert"
+          data-command-turn-off-failed=""
+          style={{
+            margin: 0,
+            padding: "var(--space-1) var(--space-3) 0",
+            fontSize: "var(--text-xs)",
+            color: "var(--danger)",
+          }}
+        >
+          {turnOffFailure}
+        </p>
+      )}
       {chosen?.refusal && (
         <span role="status" style={VISUALLY_HIDDEN}>
           {`${chosen.label}: ${chosen.refusal}`}

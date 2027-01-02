@@ -422,6 +422,7 @@
         "!src/core/core.connection.outputReport.test.ts",
         "!src/main/homeConnection.remoteAccess.test.ts",
         "!src/core/dispatcher.media.test.ts",
+        "!src/core/dispatcher.delegatedReads.test.ts",
         "!src/core/dispatcher.panelReads.test.ts",
         "!src/core/core.taskDetailEvidence.test.ts",
         "!src/core/core.repeatReads.test.ts",

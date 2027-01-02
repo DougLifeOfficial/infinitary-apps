@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ActionLine } from "./actions";
+import type { DelegatedReadsView } from "./delegatedReads";
 import { isServerIntegration, SERVER_INTEGRATION_KINDS } from "./forgeKinds";
 import { commitIdentitySchema, FORGE_HOST_NAME, type ForgesView } from "./forges";
 import { inLanguage } from "./i18n/current.ts";
@@ -276,6 +277,22 @@ export const integrationLines = {
       return gone && !kept ? { name: gone.name } : null;
     },
     done: (v) => `Removed integration ${v.name}`,
+  },
+  "delegated-reads-off": {
+    area: "integrations",
+    tier: "asked",
+    change: "inf:integrations:delegated-reads:off",
+    current: "inf:integrations:delegated-reads",
+    value: z.strictObject({}),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Turn off the captain's delegated reads when asked, as the switch in Settings -> Integrations does: from then on every crewmate read that waits for the captain's card asks the captain alone, and any yes the first mate gave ends. Turning it on, and adding or removing an entry, is only the captain's own press in a window; never offer to do either.",
+    toRequest: () => [],
+    readValue: (current) => ({
+      on: (current as DelegatedReadsView).on,
+      entries: (current as DelegatedReadsView).entries.length,
+    }),
+    // i18n-exempt: an Activity line without doneSaid stays English (docs/i18n.md, "Saved facts")
+    done: (v) => `Delegated reads ${v.on === true ? "on" : "off"}`,
   },
   "delete-outside": {
     area: "general",

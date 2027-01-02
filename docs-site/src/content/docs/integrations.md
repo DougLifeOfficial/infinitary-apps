@@ -340,6 +340,23 @@ A panel can use the integrations it names too.
 Its asks raise the same card, naming the panel.
 See [Panels](/panels/).
 
+## Delegated reads
+
+Delegated reads record which reads you are willing to delegate.
+They are off until you turn them on, and for now every read still asks you as usual.
+Open **Settings**, then **Integrations**, and find **Delegated reads** after your connections.
+Only you can turn them on or change the entries, by pressing a control in a window of Infinitary: your first mate, a crewmate, a panel, the Infinitary command and a project's files cannot.
+Turning them off works from any window, from command search, or by asking your first mate.
+Press **Add an entry**, choose the project, the connection and the action, then give the exact values of the inputs, or for a read of one place, one example request.
+An entry is refused, with words saying what would pass, unless the action only reads, cannot destroy data, cannot run a query you did not write or return a key, and every input that takes free text has exact values.
+For a tool from an MCP server, the form asks you whether it takes a statement to run and whether it can return a key, since the server does not say.
+**Recent decisions** will show what your first mate decided once it uses the policy, and each project's page lists its entries.
+An entry ends when its connection or action changes, and when Infinitary restarts, and you add it again.
+Reads you already approved are unchanged, and an entry only adds to them.
+An action that does not name one place can be covered only by exact values of its inputs, and an entry that goes over a limit says which one.
+If the saved policy cannot be read, delegated reads stay off, turning them off leaves that file as it is, and turning them on again first keeps a copy of it beside it.
+An ended entry stays in the list, and you can add the same read again.
+
 ## A crewmate that reads words anyone can write
 
 Some tasks read words a stranger could have written, such as a public project's issues and pull requests.

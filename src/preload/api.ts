@@ -1120,6 +1120,13 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         expected === undefined
           ? invoke("inf:integrations:group-rule", id, effect, allowed)
           : invoke("inf:integrations:group-rule", id, effect, allowed, expected),
+      delegatedReads: {
+        view: () => invoke("inf:integrations:delegated-reads"),
+        turnOn: () => invoke("inf:integrations:delegated-reads:on"),
+        turnOff: () => invoke("inf:integrations:delegated-reads:off"),
+        add: (entry) => invoke("inf:integrations:delegated-reads:add", entry),
+        remove: (id) => invoke("inf:integrations:delegated-reads:remove", id),
+      },
       places: () => invoke("inf:integrations:places"),
       forgetPlace: (id, action, scope) =>
         invoke("inf:integrations:forget-place", id, action, scope),

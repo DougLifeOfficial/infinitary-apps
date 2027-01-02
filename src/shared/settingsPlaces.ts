@@ -23,6 +23,11 @@ export type SettingsPlace = {
    */
   words?: () => string;
   /**
+   * The words of an off-only action command search lists beside the row, which
+   * turns the row's switch off and lands on the row; it never turns anything on.
+   */
+  turnOff?: () => string;
+  /**
    * The kind of window that draws the row, where not every one does: `home`
    * only where the first mate lives, not on a computer that controls it;
    * `home-settings` there and in views of a first mate that offers them;
@@ -33,7 +38,9 @@ export type SettingsPlace = {
    * `tmux` only under the tmux preset; `grouping` only where Group crew
    * animation shows (two projects, a second computer that runs work, or a
    * choice other than By computer); `presence` only where this computer
-   * watches whether you are away; `state` only while something Settings
+   * watches whether you are away; `delegated-reads` where the first mate lives
+   * or on a computer whose first mate keeps the policy (`delegatedReads`);
+   * `state` only while something Settings
    * reads holds, such as the inbox being on, which no window knows before
    * Settings draws. Command search lists a row only where its window draws
    * it, so never a `state` row.
@@ -48,6 +55,7 @@ export type SettingsPlace = {
     | "tmux"
     | "grouping"
     | "presence"
+    | "delegated-reads"
     | "state";
 };
 
@@ -77,6 +85,7 @@ export const SETTINGS_ROWS_WITHOUT_PLACES = [
   "policy-unknown-values",
   "policy-unreadable",
   "project-accounts",
+  "project-delegated-reads",
   "project-integrations",
 ] as const;
 
@@ -299,6 +308,13 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     item: "inbox",
     title: () => INBOX_WORDS.title,
     words: m.settingsPlaceWordsInbox,
+  },
+  {
+    section: "integrations",
+    item: "delegated-reads",
+    title: m.settingsDelegatedTitle,
+    turnOff: m.settingsDelegatedTurnOff,
+    drawnOn: "delegated-reads",
   },
   // Drawn only once the Infinitary command has been turned on.
   {

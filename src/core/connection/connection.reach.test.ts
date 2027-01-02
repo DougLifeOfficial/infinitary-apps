@@ -362,4 +362,30 @@ describe("the home's connection", () => {
     expect(at.pairing.list().find((d) => d.id === macGrant.deviceId)?.system).toBe("macos");
     await macAsIos.close();
   });
+
+  // The delegated read policy turns on from a desktop window alone, so the
+  // actor a paired phone's request is stamped with must say it is a phone.
+  it("stamps a paired phone's request as a phone and a paired Mac's as a window", async () => {
+    const actors: Array<{ view?: string; phone?: true }> = [];
+    const dispatch = (async (_channel, _args, actor) => {
+      if (actor?.kind === "captain")
+        actors.push({ view: actor.view, ...(actor.phone ? { phone: true as const } : {}) });
+      return { on: false, readable: true, mark: "", entries: [], decisions: [], choices: [] };
+    }) as CoreDispatch;
+    const at = await home({ dispatch });
+    const phoneLink = at.link("mac");
+    await at.connection.settled();
+    const phoneGrant = await claimLink(phoneLink, { kind: "mac", name: "Phone", system: "ios" });
+    const macGrant = await at.join("view", "Mac");
+    const phone = await connectClient(phoneGrant, { system: { system: "ios" } });
+    const mac = await connectClient(macGrant, { system: { system: "macos" } });
+    await phone.invoke("inf:integrations:delegated-reads", []);
+    await mac.invoke("inf:integrations:delegated-reads", []);
+    expect(actors).toEqual([
+      { view: phoneGrant.deviceId, phone: true },
+      { view: macGrant.deviceId },
+    ]);
+    await phone.close();
+    await mac.close();
+  });
 });

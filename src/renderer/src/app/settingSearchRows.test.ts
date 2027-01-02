@@ -117,3 +117,25 @@ it("finds a row by its words in the window's language and by its English ones", 
     "inbox",
   );
 });
+
+// The delegated read policy's off-only action in command search (INA-6's approved plan, part 2).
+it("lists a turn-off row beside the delegated reads row, and none for a row without one", () => {
+  const rows = settingSearchRows("delegated reads", facts());
+  expect(rows.map((row) => [row.setting.item, row.label, row.turnOff === true])).toEqual([
+    ["delegated-reads", "Delegated reads", false],
+    ["delegated-reads", "Turn off delegated reads", true],
+  ]);
+  expect(settingSearchRows("turn off", facts()).every((row) => row.turnOff === true)).toBe(true);
+  expect(settingSearchRows("inbox", facts()).some((row) => row.turnOff)).toBe(false);
+});
+
+// An older first mate has no delegated read policy, so a window of it lists neither
+// the box nor its turn-off, which would open a Settings row that does not draw.
+it("lists the delegated reads rows only where the first mate keeps the policy", () => {
+  expect(items("delegated reads")).toEqual(["delegated-reads", "delegated-reads"]);
+  expect(items("delegated reads", facts({ thisMac: VIEW }))).toEqual([]);
+  expect(items("delegated reads", facts({ thisMac: { ...VIEW, delegatedReads: true } }))).toEqual([
+    "delegated-reads",
+    "delegated-reads",
+  ]);
+});

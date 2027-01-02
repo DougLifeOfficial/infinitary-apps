@@ -98,6 +98,10 @@ export const PANEL_CHANGES = {
   hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
   "integration-key": ["credential", "An integration's key"],
   "integration-check": true,
+  "delegated-reads-off": [
+    "consent",
+    "The owner's policy for letting reads run unasked stays with the owner's own window",
+  ],
   "forge-commit-identity": [
     "consent",
     "Commit attribution requires an explicit identity from the person",

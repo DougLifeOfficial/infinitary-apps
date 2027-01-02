@@ -196,6 +196,21 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "The captain's Remove on a place their Always allow here kept, in Settings; it takes back their own yes",
   ],
+  "inf:integrations:delegated-reads:on": [
+    "consent",
+    // i18n-exempt: an inventory reason the channel parity test reads, never shown
+    "The captain's own switch in Settings -> Integrations that lets the first mate allow a crewmate's read inside their entries; only a window asks it, never the command or the first mate",
+  ],
+  "inf:integrations:delegated-reads:add": [
+    "consent",
+    // i18n-exempt: an inventory reason the channel parity test reads, never shown
+    "The captain's own Add of a delegated read entry after the form's refusals; only a window asks it, never the command or the first mate",
+  ],
+  "inf:integrations:delegated-reads:remove": [
+    "consent",
+    // i18n-exempt: an inventory reason the channel parity test reads, never shown
+    "The captain's own Remove of a delegated read entry; only a window asks it, never the command or the first mate",
+  ],
   "inf:integrations:sign-in-page": [
     "credential",
     "Sign-in interaction: the waiting sign-in's page opened once more in the captain's browser",

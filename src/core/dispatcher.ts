@@ -60,6 +60,7 @@ import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
 import { integrationHandlers } from "./dispatcher/integrationHandlers";
 import { knowledgeHandlers } from "./dispatcher/knowledgeHandlers";
 import { localYesHandlers } from "./dispatcher/localYesHandlers";
+import { ownerWindowRefusal } from "./dispatcher/ownerWindow";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
 import { resetHandlers } from "./dispatcher/resetHandlers";
@@ -1664,6 +1665,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     viewer?: BrowserViewer,
   ): Promise<InvokeResponse<C>> => {
     if (isWorkInvokeChannel(channel)) return answerWork(channel, rawArgs, actor);
+    const notOwner = ownerWindowRefusal(channel, actor);
+    if (notOwner) return Promise.reject(notOwner);
     if (viewer && VIEWER_CHANNELS.has(channel) && (actor ?? { kind: "captain" }).kind === "captain")
       return answerViewer(channel, rawArgs, viewer) as Promise<InvokeResponse<C>>;
     // A paired phone's own word, handed only by that phone (`./phoneAsks.ts`).

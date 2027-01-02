@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,23 @@ Lo que responde una integración es información para tu primer oficial y tu tri
 Un panel también puede usar las integraciones que nombra.
 Sus peticiones abren la misma tarjeta, que nombra el panel.
 Consulta [Paneles](/es/panels/).
+
+## Lecturas que tu primer oficial puede ejecutar sin preguntar {#delegated-reads}
+
+Las lecturas delegadas anotan qué lecturas estás dispuesto a delegar.
+Están desactivadas hasta que las actives, y por ahora cada lectura te sigue preguntando como siempre.
+Abre **Configuración**, luego **Integraciones**, y busca **Lecturas delegadas** después de tus conexiones.
+Solo tú puedes activarlas o cambiar las entradas, pulsando un control en una ventana de Infinitary: tu primer oficial, un tripulante, un panel, el comando Infinitary y los archivos de un proyecto no pueden.
+Desactivarlas funciona desde cualquier ventana, desde la búsqueda de comandos o pidiéndoselo a tu primer oficial.
+Pulsa **Añadir una entrada**, elige el proyecto, la conexión y la acción, y da los valores exactos de las entradas o, para leer un solo lugar, una solicitud de ejemplo.
+Se rechaza una entrada, con palabras que dicen qué pasaría, salvo que la acción solo lea, no pueda destruir datos, no pueda ejecutar una consulta que no escribiste ni devolver una clave, y cada entrada de texto libre tenga valores exactos.
+Para una herramienta de un servidor MCP, el formulario te pregunta si acepta una sentencia para ejecutar y si puede devolver una clave, porque el servidor no lo dice.
+**Decisiones recientes** mostrará lo que decidió tu primer oficial cuando use la política, y la página de cada proyecto enumera sus entradas.
+Una entrada termina cuando cambia su conexión o su acción y cuando Infinitary se reinicia, y la añades de nuevo.
+Las lecturas que ya aprobaste no cambian, y una entrada solo se suma a ellas.
+Una acción que no indica un único lugar solo puede cubrirse con valores exactos de sus entradas, y una entrada que supera un límite dice cuál.
+Si no se puede leer la política guardada, las lecturas delegadas siguen desactivadas, desactivarlas deja el archivo como está y, al activarlas de nuevo, se conserva antes una copia junto a él.
+Una entrada terminada sigue en la lista y puedes añadir de nuevo la misma lectura.
 
 ## Un tripulante que lee palabras que cualquiera puede escribir {#a-crewmate-that-reads-words-anyone-can-write}
 

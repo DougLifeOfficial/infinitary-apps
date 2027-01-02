@@ -88772,6 +88772,752 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Connect ${name}`;
   }
+  function integrationsDelegatedChanged(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر ${action} بعد أن عرضه هذا النموذج. اختره مرة أخرى.`;
+      case "de":
+        return `${action} hat sich geändert, nachdem dieses Formular es angezeigt hat. Wähle es erneut.`;
+      case "es":
+        return `${action} cambió después de que este formulario lo mostrara. Elígelo de nuevo.`;
+      case "fr":
+        return `${action} a changé depuis son affichage dans ce formulaire. Choisissez-le à nouveau.`;
+      case "ja":
+        return `${action} は、このフォームに表示された後に変更されました。もう一度選んでください。`;
+      case "ko":
+        return `${action}이(가) 이 양식에 표시된 뒤 바뀌었습니다. 다시 선택하세요.`;
+      case "pl":
+        return `${action} zmieniło się po wyświetleniu w tym formularzu. Wybierz je ponownie.`;
+      case "pt-BR":
+        return `${action} mudou depois que este formulário o mostrou. Escolha-o de novo.`;
+      case "ru":
+        return `${action} изменилось после того, как форма его показала. Выберите его снова.`;
+      case "vi":
+        return `${action} đã thay đổi sau khi biểu mẫu này hiển thị nó. Hãy chọn lại.`;
+      case "zh-Hans":
+        return `${action} 在此表单显示后发生了变化。请重新选择。`;
+      case "zh-Hant":
+        return `${action} 在此表單顯示後發生了變化。請重新選擇。`;
+      case "en-XA":
+        return `[${action} çĥáñĝéð áƒţéŕ ţĥîš ƒöŕɱ šĥöŵéð îţ. Çĥööšé îţ áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ changed after this form showed it. Choose it again.‬`;
+    }
+    return `${action} changed after this form showed it. Choose it again.`;
+  }
+  function integrationsDelegatedDestructive(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} قد يتلف البيانات، لذا لا يمكن تفويضه. اختر إجراءً يقرأ فقط.`;
+      case "de":
+        return `${action} kann Daten zerstören und kann deshalb nicht delegiert werden. Wähle eine Aktion, die nur liest.`;
+      case "es":
+        return `${action} puede destruir datos, así que no se puede delegar. Elige una acción que solo lea.`;
+      case "fr":
+        return `${action} peut détruire des données, donc il ne peut pas être délégué. Choisissez une action qui ne fait que lire.`;
+      case "ja":
+        return `${action} はデータを破壊する可能性があるため、委任できません。読み取りだけの操作を選んでください。`;
+      case "ko":
+        return `${action}은(는) 데이터를 파괴할 수 있어 위임할 수 없습니다. 읽기만 하는 동작을 고르세요.`;
+      case "pl":
+        return `${action} może niszczyć dane, więc nie można go delegować. Wybierz działanie, które tylko odczytuje.`;
+      case "pt-BR":
+        return `${action} pode destruir dados, então não pode ser delegada. Escolha uma ação que só leia.`;
+      case "ru":
+        return `${action} может уничтожать данные, поэтому его нельзя делегировать. Выберите действие, которое только читает.`;
+      case "vi":
+        return `${action} có thể phá hủy dữ liệu nên không thể ủy quyền. Hãy chọn thao tác chỉ đọc.`;
+      case "zh-Hans":
+        return `${action} 可能销毁数据，因此不能委托。请选择只读取的操作。`;
+      case "zh-Hant":
+        return `${action} 可能銷毀資料，因此不能委派。請選擇只讀取的操作。`;
+      case "en-XA":
+        return `[${action} çáñ ðéšţŕöý ðáţá, šö îţ çáññöţ ƀé ðéļéĝáţéð. Þîçķ áñ áçţîöñ ţĥáţ öñļý ŕéáðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ can destroy data, so it cannot be delegated. Pick an action that only reads.‬`;
+    }
+    return `${action} can destroy data, so it cannot be delegated. Pick an action that only reads.`;
+  }
+  function integrationsDelegatedDuplicate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الإدخال موجود بالفعل.`;
+      case "de":
+        return `Diesen Eintrag gibt es schon.`;
+      case "es":
+        return `Esa entrada ya existe.`;
+      case "fr":
+        return `Cette entrée existe déjà.`;
+      case "ja":
+        return `その項目はすでにあります。`;
+      case "ko":
+        return `이미 있는 항목입니다.`;
+      case "pl":
+        return `Taki wpis już istnieje.`;
+      case "pt-BR":
+        return `Essa entrada já existe.`;
+      case "ru":
+        return `Такая запись уже есть.`;
+      case "vi":
+        return `Mục đó đã tồn tại.`;
+      case "zh-Hans":
+        return `该条目已存在。`;
+      case "zh-Hant":
+        return `該項目已存在。`;
+      case "en-XA":
+        return `[Ţĥáţ éñţŕý áļŕéáðý éẋîšţš. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That entry already exists.‬`;
+    }
+    return `That entry already exists.`;
+  }
+  function integrationsDelegatedExample(input2) {
+    const action = input2.action;
+    const why = input2.why;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم رفض مثال الطلب لـ ${action}: ${why}`;
+      case "de":
+        return `Die Beispielanfrage für ${action} wurde abgelehnt: ${why}`;
+      case "es":
+        return `Se rechazó la solicitud de ejemplo para ${action}: ${why}`;
+      case "fr":
+        return `La requête d’exemple pour ${action} a été refusée : ${why}`;
+      case "ja":
+        return `${action} の例のリクエストは拒否されました: ${why}`;
+      case "ko":
+        return `${action}의 예시 요청이 거부되었습니다: ${why}`;
+      case "pl":
+        return `Przykładowe żądanie dla ${action} zostało odrzucone: ${why}`;
+      case "pt-BR":
+        return `A solicitação de exemplo para ${action} foi recusada: ${why}`;
+      case "ru":
+        return `Пример запроса для ${action} отклонён: ${why}`;
+      case "vi":
+        return `Yêu cầu ví dụ cho ${action} bị từ chối: ${why}`;
+      case "zh-Hans":
+        return `${action} 的示例请求被拒绝：${why}`;
+      case "zh-Hant":
+        return `${action} 的範例請求被拒絕：${why}`;
+      case "en-XA":
+        return `[Ţĥé éẋáɱþļé ŕéǫûéšţ ƒöŕ ${action} ŵáš ŕéƒûšéð: ${why} ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The example request for ‬${action}‮ was refused: ‬${why}`;
+    }
+    return `The example request for ${action} was refused: ${why}`;
+  }
+  function integrationsDelegatedFreeText(input2) {
+    const action = input2.action;
+    const fields = input2.fields;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} يقبل نصًا حرًا في ${fields}. أعطِ قيمًا محددة لكل من هذه المدخلات.`;
+      case "de":
+        return `${action} akzeptiert freien Text in ${fields}. Gib für jede dieser Eingaben genaue Werte an.`;
+      case "es":
+        return `${action} acepta texto libre en ${fields}. Da valores exactos para cada una de esas entradas.`;
+      case "fr":
+        return `${action} accepte du texte libre dans ${fields}. Donnez des valeurs exactes pour chacune de ces entrées.`;
+      case "ja":
+        return `${action} は ${fields} に自由なテキストを受け付けます。これらの入力それぞれに正確な値を指定してください。`;
+      case "ko":
+        return `${action}은(는) ${fields}에 자유 텍스트를 받습니다. 각 입력에 정확한 값을 지정하세요.`;
+      case "pl":
+        return `${action} przyjmuje dowolny tekst w ${fields}. Podaj dokładne wartości dla każdego z tych pól.`;
+      case "pt-BR":
+        return `${action} aceita texto livre em ${fields}. Informe valores exatos para cada uma dessas entradas.`;
+      case "ru":
+        return `${action} принимает произвольный текст в ${fields}. Укажите точные значения для каждого из этих полей.`;
+      case "vi":
+        return `${action} nhận văn bản tự do ở ${fields}. Hãy nhập giá trị chính xác cho từng trường đó.`;
+      case "zh-Hans":
+        return `${action} 在 ${fields} 中接受自由文本。请为这些输入分别给出确切的值。`;
+      case "zh-Hant":
+        return `${action} 在 ${fields} 中接受自由文字。請為這些輸入分別給出確切的值。`;
+      case "en-XA":
+        return `[${action} áççéþţš ƒŕéé ţéẋţ îñ ${fields}. Ĝîṽé éẋáçţ ṽáļûéš ƒöŕ éáçĥ öƒ ţĥöšé îñþûţš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ accepts free text in ‬${fields}‮. Give exact values for each of those inputs.‬`;
+    }
+    return `${action} accepts free text in ${fields}. Give exact values for each of those inputs.`;
+  }
+  function integrationsDelegatedFull(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `القائمة ممتلئة. أزل إدخالًا أولًا. عدد الإدخالات المسموح: ${count}.`;
+      case "de":
+        return `Die Liste ist voll. Entferne zuerst einen Eintrag. Erlaubte Einträge: ${count}.`;
+      case "es":
+        return `La lista está llena. Quita primero una entrada. Entradas permitidas: ${count}.`;
+      case "fr":
+        return `La liste est pleine. Supprimez d’abord une entrée. Entrées autorisées : ${count}.`;
+      case "ja":
+        return `一覧がいっぱいです。先に項目を削除してください。上限: ${count}。`;
+      case "ko":
+        return `목록이 가득 찼습니다. 먼저 항목을 삭제하세요. 허용 개수: ${count}.`;
+      case "pl":
+        return `Lista jest pełna. Najpierw usuń wpis. Dozwolona liczba wpisów: ${count}.`;
+      case "pt-BR":
+        return `A lista está cheia. Remova uma entrada primeiro. Entradas permitidas: ${count}.`;
+      case "ru":
+        return `Список заполнен. Сначала удалите запись. Допустимое число записей: ${count}.`;
+      case "vi":
+        return `Danh sách đã đầy. Hãy xóa một mục trước. Số mục tối đa: ${count}.`;
+      case "zh-Hans":
+        return `列表已满。请先移除一个条目。允许的条目数：${count}。`;
+      case "zh-Hant":
+        return `清單已滿。請先移除一個項目。允許的項目數：${count}。`;
+      case "en-XA":
+        return `[Ţĥé ļîšţ îš ƒûļļ. Ŕéɱöṽé áñ éñţŕý ƒîŕšţ. Éñţŕîéš áļļöŵéð: ${count}. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The list is full. Remove an entry first. Entries allowed: ‬${count}‮.‬`;
+    }
+    return `The list is full. Remove an entry first. Entries allowed: ${count}.`;
+  }
+  function integrationsDelegatedInputsUnread(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت قراءة مدخلات ${action}، لذا لا يمكن تفويضه.`;
+      case "de":
+        return `Die Eingaben von ${action} lassen sich nicht lesen, deshalb kann es nicht delegiert werden.`;
+      case "es":
+        return `No se pueden leer las entradas de ${action}, así que no se puede delegar.`;
+      case "fr":
+        return `Les entrées de ${action} sont illisibles, donc il ne peut pas être délégué.`;
+      case "ja":
+        return `${action} の入力を読み取れないため、委任できません。`;
+      case "ko":
+        return `${action}의 입력을 읽을 수 없어 위임할 수 없습니다.`;
+      case "pl":
+        return `Nie można odczytać pól działania ${action}, więc nie można go delegować.`;
+      case "pt-BR":
+        return `Não é possível ler as entradas de ${action}, então ela não pode ser delegada.`;
+      case "ru":
+        return `Поля действия ${action} не удаётся прочитать, поэтому его нельзя делегировать.`;
+      case "vi":
+        return `Không đọc được các trường của ${action} nên không thể ủy quyền.`;
+      case "zh-Hans":
+        return `无法读取 ${action} 的输入，因此不能委托。`;
+      case "zh-Hant":
+        return `無法讀取 ${action} 的輸入，因此不能委派。`;
+      case "en-XA":
+        return `[Ţĥé îñþûţš öƒ ${action} çáññöţ ƀé ŕéáð, šö îţ çáññöţ ƀé ðéļéĝáţéð. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The inputs of ‬${action}‮ cannot be read, so it cannot be delegated.‬`;
+    }
+    return `The inputs of ${action} cannot be read, so it cannot be delegated.`;
+  }
+  function integrationsDelegatedNoAction(input2) {
+    const action = input2.action;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name} ليس فيه إجراء ${action}.`;
+      case "de":
+        return `${name} hat keine Aktion ${action}.`;
+      case "es":
+        return `${name} no tiene la acción ${action}.`;
+      case "fr":
+        return `${name} n’a pas d’action ${action}.`;
+      case "ja":
+        return `${name} に ${action} という操作はありません。`;
+      case "ko":
+        return `${name}에는 ${action} 동작이 없습니다.`;
+      case "pl":
+        return `${name} nie ma działania ${action}.`;
+      case "pt-BR":
+        return `${name} não tem a ação ${action}.`;
+      case "ru":
+        return `У ${name} нет действия ${action}.`;
+      case "vi":
+        return `${name} không có thao tác ${action}.`;
+      case "zh-Hans":
+        return `${name} 没有操作 ${action}。`;
+      case "zh-Hant":
+        return `${name} 沒有操作 ${action}。`;
+      case "en-XA":
+        return `[${name} ĥáš ñö áçţîöñ ${action}. ~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ has no action ‬${action}‮.‬`;
+    }
+    return `${name} has no action ${action}.`;
+  }
+  function integrationsDelegatedNoConnection() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الاتصال غير موجود.`;
+      case "de":
+        return `Diese Verbindung gibt es nicht.`;
+      case "es":
+        return `Esa conexión no existe.`;
+      case "fr":
+        return `Cette connexion n’existe pas.`;
+      case "ja":
+        return `その接続は存在しません。`;
+      case "ko":
+        return `해당 연결이 없습니다.`;
+      case "pl":
+        return `Takie połączenie nie istnieje.`;
+      case "pt-BR":
+        return `Essa conexão não existe.`;
+      case "ru":
+        return `Такого подключения нет.`;
+      case "vi":
+        return `Kết nối đó không tồn tại.`;
+      case "zh-Hans":
+        return `该连接不存在。`;
+      case "zh-Hant":
+        return `該連線不存在。`;
+      case "en-XA":
+        return `[Ţĥáţ çöññéçţîöñ ðöéš ñöţ éẋîšţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That connection does not exist.‬`;
+    }
+    return `That connection does not exist.`;
+  }
+  function integrationsDelegatedNoEntry() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الإدخال غير موجود.`;
+      case "de":
+        return `Diesen Eintrag gibt es nicht.`;
+      case "es":
+        return `Esa entrada no existe.`;
+      case "fr":
+        return `Cette entrée n’existe pas.`;
+      case "ja":
+        return `その項目は存在しません。`;
+      case "ko":
+        return `해당 항목이 없습니다.`;
+      case "pl":
+        return `Taki wpis nie istnieje.`;
+      case "pt-BR":
+        return `Essa entrada não existe.`;
+      case "ru":
+        return `Такой записи нет.`;
+      case "vi":
+        return `Mục đó không tồn tại.`;
+      case "zh-Hans":
+        return `该条目不存在。`;
+      case "zh-Hant":
+        return `該項目不存在。`;
+      case "en-XA":
+        return `[Ţĥáţ éñţŕý ðöéš ñöţ éẋîšţ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That entry does not exist.‬`;
+    }
+    return `That entry does not exist.`;
+  }
+  function integrationsDelegatedNoPlace(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن تفويض ${action} بحسب المكان. أعطِ قيمًا محددة بدلًا من ذلك.`;
+      case "de":
+        return `${action} kann nicht nach Ort delegiert werden. Gib stattdessen genaue Werte an.`;
+      case "es":
+        return `${action} no se puede delegar por lugar. Da valores exactos en su lugar.`;
+      case "fr":
+        return `${action} ne peut pas être délégué par emplacement. Donnez plutôt des valeurs exactes.`;
+      case "ja":
+        return `${action} は場所では委任できません。代わりに正確な値を指定してください。`;
+      case "ko":
+        return `${action}은(는) 위치로 위임할 수 없습니다. 대신 정확한 값을 지정하세요.`;
+      case "pl":
+        return `${action} nie można delegować według miejsca. Podaj zamiast tego dokładne wartości.`;
+      case "pt-BR":
+        return `${action} não pode ser delegada por local. Informe valores exatos.`;
+      case "ru":
+        return `${action} нельзя делегировать по месту. Укажите точные значения.`;
+      case "vi":
+        return `${action} không thể ủy quyền theo vị trí. Hãy nhập giá trị chính xác.`;
+      case "zh-Hans":
+        return `${action} 不能按位置委托。请改为给出确切的值。`;
+      case "zh-Hant":
+        return `${action} 不能依位置委派。請改為給出確切的值。`;
+      case "en-XA":
+        return `[${action} çáññöţ ƀé ðéļéĝáţéð ƀý þļáçé. Ĝîṽé éẋáçţ ṽáļûéš îñšţéáð. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ cannot be delegated by place. Give exact values instead.‬`;
+    }
+    return `${action} cannot be delegated by place. Give exact values instead.`;
+  }
+  function integrationsDelegatedNoProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا المشروع غير موجود.`;
+      case "de":
+        return `Dieses Projekt gibt es nicht.`;
+      case "es":
+        return `Ese proyecto no existe.`;
+      case "fr":
+        return `Ce projet n’existe pas.`;
+      case "ja":
+        return `そのプロジェクトは存在しません。`;
+      case "ko":
+        return `해당 프로젝트가 없습니다.`;
+      case "pl":
+        return `Taki projekt nie istnieje.`;
+      case "pt-BR":
+        return `Esse projeto não existe.`;
+      case "ru":
+        return `Такого проекта нет.`;
+      case "vi":
+        return `Dự án đó không tồn tại.`;
+      case "zh-Hans":
+        return `该项目不存在。`;
+      case "zh-Hant":
+        return `該專案不存在。`;
+      case "en-XA":
+        return `[Ţĥáţ þŕöĵéçţ ðöéš ñöţ éẋîšţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That project does not exist.‬`;
+    }
+    return `That project does not exist.`;
+  }
+  function integrationsDelegatedNotRead(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} يفعل أكثر من القراءة، لذا لا يمكن تفويضه. اختر إجراءً يقرأ فقط.`;
+      case "de":
+        return `${action} tut mehr als lesen und kann deshalb nicht delegiert werden. Wähle eine Aktion, die nur liest.`;
+      case "es":
+        return `${action} hace más que leer, así que no se puede delegar. Elige una acción que solo lea.`;
+      case "fr":
+        return `${action} fait plus que lire, donc il ne peut pas être délégué. Choisissez une action qui ne fait que lire.`;
+      case "ja":
+        return `${action} は読み取り以外も行うため、委任できません。読み取りだけの操作を選んでください。`;
+      case "ko":
+        return `${action}은(는) 읽기 외의 일도 하므로 위임할 수 없습니다. 읽기만 하는 동작을 고르세요.`;
+      case "pl":
+        return `${action} robi coś więcej niż odczyt, więc nie można go delegować. Wybierz działanie, które tylko odczytuje.`;
+      case "pt-BR":
+        return `${action} faz mais do que ler, então não pode ser delegada. Escolha uma ação que só leia.`;
+      case "ru":
+        return `${action} делает больше, чем чтение, поэтому его нельзя делегировать. Выберите действие, которое только читает.`;
+      case "vi":
+        return `${action} làm nhiều hơn việc đọc nên không thể ủy quyền. Hãy chọn thao tác chỉ đọc.`;
+      case "zh-Hans":
+        return `${action} 不只是读取，因此不能委托。请选择只读取的操作。`;
+      case "zh-Hant":
+        return `${action} 不只是讀取，因此不能委派。請選擇只讀取的操作。`;
+      case "en-XA":
+        return `[${action} ðöéš ɱöŕé ţĥáñ ŕéáð, šö îţ çáññöţ ƀé ðéļéĝáţéð. Þîçķ áñ áçţîöñ ţĥáţ öñļý ŕéáðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ does more than read, so it cannot be delegated. Pick an action that only reads.‬`;
+    }
+    return `${action} does more than read, so it cannot be delegated. Pick an action that only reads.`;
+  }
+  function integrationsDelegatedOwnerAsk(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} يأتي من خادم، لذا أجب أولًا عن السؤالين المتعلقين به.`;
+      case "de":
+        return `${action} stammt von einem Server, beantworte deshalb zuerst beide Fragen dazu.`;
+      case "es":
+        return `${action} viene de un servidor, así que responde primero las dos preguntas sobre ella.`;
+      case "fr":
+        return `${action} vient d’un serveur ; répondez d’abord aux deux questions à son sujet.`;
+      case "ja":
+        return `${action} はサーバーが提供する操作なので、先にそれについての 2 つの質問に答えてください。`;
+      case "ko":
+        return `${action}은(는) 서버에서 온 동작이므로 먼저 두 질문에 답하세요.`;
+      case "pl":
+        return `${action} pochodzi z serwera, więc najpierw odpowiedz na oba pytania o nie.`;
+      case "pt-BR":
+        return `${action} vem de um servidor, então responda primeiro às duas perguntas sobre ela.`;
+      case "ru":
+        return `${action} предоставлено сервером, поэтому сначала ответьте на оба вопроса о нём.`;
+      case "vi":
+        return `${action} đến từ một máy chủ, nên hãy trả lời cả hai câu hỏi về nó trước.`;
+      case "zh-Hans":
+        return `${action} 来自服务器，请先回答关于它的两个问题。`;
+      case "zh-Hant":
+        return `${action} 來自伺服器，請先回答關於它的兩個問題。`;
+      case "en-XA":
+        return `[${action} çöɱéš ƒŕöɱ á šéŕṽéŕ, šö áñšŵéŕ ƀöţĥ ǫûéšţîöñš áƀöûţ îţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ comes from a server, so answer both questions about it first.‬`;
+    }
+    return `${action} comes from a server, so answer both questions about it first.`;
+  }
+  function integrationsDelegatedOwnerYes(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} يقبل عبارة أو يُرجع مفتاحًا، لذا لا يمكن تفويضه. اختر أداة لا تفعل أيًّا منهما.`;
+      case "de":
+        return `${action} nimmt eine Anweisung entgegen oder liefert einen Schlüssel und kann deshalb nicht delegiert werden. Wähle ein Werkzeug, das beides nicht tut.`;
+      case "es":
+        return `${action} acepta una sentencia o devuelve una clave, así que no se puede delegar. Elige una herramienta que no haga ninguna de las dos cosas.`;
+      case "fr":
+        return `${action} accepte une instruction ou renvoie une clé, donc il ne peut pas être délégué. Choisissez un outil qui ne fait ni l’un ni l’autre.`;
+      case "ja":
+        return `${action} は文を受け取るか鍵を返すため、委任できません。どちらもしないツールを選んでください。`;
+      case "ko":
+        return `${action}은(는) 구문을 받거나 키를 반환하므로 위임할 수 없습니다. 둘 다 하지 않는 도구를 고르세요.`;
+      case "pl":
+        return `${action} przyjmuje instrukcję lub zwraca klucz, więc nie można go delegować. Wybierz narzędzie, które nie robi żadnej z tych rzeczy.`;
+      case "pt-BR":
+        return `${action} aceita uma instrução ou devolve uma chave, então não pode ser delegada. Escolha uma ferramenta que não faça nenhuma das duas coisas.`;
+      case "ru":
+        return `${action} принимает инструкцию или возвращает ключ, поэтому его нельзя делегировать. Выберите инструмент, который не делает ни того ни другого.`;
+      case "vi":
+        return `${action} nhận một câu lệnh hoặc trả về khóa nên không thể ủy quyền. Hãy chọn công cụ không làm cả hai việc đó.`;
+      case "zh-Hans":
+        return `${action} 接受语句或返回密钥，因此不能委托。请选择两者都不做的工具。`;
+      case "zh-Hant":
+        return `${action} 接受陳述式或回傳金鑰，因此不能委派。請選擇兩者都不做的工具。`;
+      case "en-XA":
+        return `[${action} ţáķéš á šţáţéɱéñţ öŕ ŕéţûŕñš á ķéý, šö îţ çáññöţ ƀé ðéļéĝáţéð. Þîçķ á ţööļ ţĥáţ ðöéš ñéîţĥéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ takes a statement or returns a key, so it cannot be delegated. Pick a tool that does neither.‬`;
+    }
+    return `${action} takes a statement or returns a key, so it cannot be delegated. Pick a tool that does neither.`;
+  }
+  function integrationsDelegatedPlaceNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا المثال لا يحدد مكانًا واحدًا. أعطِ مثالًا يقرأ مكانًا واحدًا.`;
+      case "de":
+        return `Dieses Beispiel nennt keinen einzelnen Ort. Gib ein Beispiel an, das einen Ort liest.`;
+      case "es":
+        return `Ese ejemplo no nombra un lugar concreto. Da un ejemplo que lea un solo lugar.`;
+      case "fr":
+        return `Cet exemple ne désigne aucun emplacement précis. Donnez un exemple qui lit un seul emplacement.`;
+      case "ja":
+        return `この例は特定の場所を指していません。1 か所を読む例を指定してください。`;
+      case "ko":
+        return `이 예시는 특정 위치를 가리키지 않습니다. 한 위치를 읽는 예시를 입력하세요.`;
+      case "pl":
+        return `Ten przykład nie wskazuje jednego miejsca. Podaj przykład czytający jedno miejsce.`;
+      case "pt-BR":
+        return `Esse exemplo não indica um local específico. Informe um exemplo que leia um único local.`;
+      case "ru":
+        return `Этот пример не указывает на одно место. Приведите пример, читающий одно место.`;
+      case "vi":
+        return `Ví dụ đó không chỉ ra một vị trí cụ thể. Hãy đưa ví dụ đọc một vị trí.`;
+      case "zh-Hans":
+        return `该示例没有指向单一位置。请给出读取单一位置的示例。`;
+      case "zh-Hant":
+        return `該範例沒有指向單一位置。請給出讀取單一位置的範例。`;
+      case "en-XA":
+        return `[Ţĥáţ éẋáɱþļé ñáɱéš ñö šîñĝļé þļáçé. Ĝîṽé áñ éẋáɱþļé ţĥáţ ŕéáðš öñé þļáçé. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That example names no single place. Give an example that reads one place.‬`;
+    }
+    return `That example names no single place. Give an example that reads one place.`;
+  }
+  function integrationsDelegatedUnknownField(input2) {
+    const action = input2.action;
+    const field = input2.field;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${field} ليس مُدخلًا في ${action}.`;
+      case "de":
+        return `${field} ist keine Eingabe von ${action}.`;
+      case "es":
+        return `${field} no es una entrada de ${action}.`;
+      case "fr":
+        return `${field} n’est pas une entrée de ${action}.`;
+      case "ja":
+        return `${field} は ${action} の入力ではありません。`;
+      case "ko":
+        return `${field}은(는) ${action}의 입력이 아닙니다.`;
+      case "pl":
+        return `${field} nie jest polem działania ${action}.`;
+      case "pt-BR":
+        return `${field} não é uma entrada de ${action}.`;
+      case "ru":
+        return `${field} не является полем действия ${action}.`;
+      case "vi":
+        return `${field} không phải là trường của ${action}.`;
+      case "zh-Hans":
+        return `${field} 不是 ${action} 的输入。`;
+      case "zh-Hant":
+        return `${field} 不是 ${action} 的輸入。`;
+      case "en-XA":
+        return `[${field} îš ñöţ áñ îñþûţ öƒ ${action}. ~~~~~~~]`;
+      case "ar-XB":
+        return `${field}‮ is not an input of ‬${action}‮.‬`;
+    }
+    return `${field} is not an input of ${action}.`;
+  }
+  function integrationsDelegatedValueType(input2) {
+    const field = input2.field;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيمة ${field} ليست مما يقبله هذا الإدخال. استخدم النوع الذي يعلنه.`;
+      case "de":
+        return `Ein Wert für ${field} wird von dieser Eingabe nicht akzeptiert. Verwende den Typ, den sie angibt.`;
+      case "es":
+        return `Un valor de ${field} no es de los que admite esa entrada. Usa el tipo que declara.`;
+      case "fr":
+        return `Une valeur de ${field} n’est pas acceptée par cette entrée. Utilisez le type qu’elle déclare.`;
+      case "ja":
+        return `${field} の値は、この入力が受け付けるものではありません。宣言されている型の値を使ってください。`;
+      case "ko":
+        return `${field}의 값이 이 입력에서 허용되지 않습니다. 입력이 선언한 형식의 값을 쓰세요.`;
+      case "pl":
+        return `Wartość pola ${field} nie jest akceptowana przez to wejście. Użyj typu, który deklaruje.`;
+      case "pt-BR":
+        return `Um valor de ${field} não é aceito por essa entrada. Use o tipo que ela declara.`;
+      case "ru":
+        return `Значение для ${field} это поле не принимает. Используйте заявленный им тип.`;
+      case "vi":
+        return `Một giá trị của ${field} không được trường này chấp nhận. Hãy dùng kiểu mà nó khai báo.`;
+      case "zh-Hans":
+        return `${field} 的某个值不是该输入接受的值。请使用它声明的类型。`;
+      case "zh-Hant":
+        return `${field} 的某個值不是該輸入接受的值。請使用它宣告的類型。`;
+      case "en-XA":
+        return `[Å ṽáļûé ƒöŕ ${field} îš ñöţ öñé ţĥáţ îñþûţ áççéþţš. Ûšé ţĥé ţýþé îţ ðéçļáŕéš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A value for ‬${field}‮ is not one that input accepts. Use the type it declares.‬`;
+    }
+    return `A value for ${field} is not one that input accepts. Use the type it declares.`;
+  }
+  function integrationsDelegatedWindowOnly() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن للمالك وحده تغيير القراءات المفوّضة، بالضغط على عنصر تحكم في نافذة Infinitary.`;
+      case "de":
+        return `Nur der Eigentümer kann delegierte Lesezugriffe ändern, durch einen Klick in einem Infinitary-Fenster.`;
+      case "es":
+        return `Solo el propietario puede cambiar las lecturas delegadas, pulsando un control en una ventana de Infinitary.`;
+      case "fr":
+        return `Seul le propriétaire peut modifier les lectures déléguées, en appuyant sur une commande dans une fenêtre Infinitary.`;
+      case "ja":
+        return `委任された読み取りを変更できるのは所有者だけで、Infinitary のウインドウで操作して行います。`;
+      case "ko":
+        return `위임된 읽기는 소유자만 Infinitary 창에서 직접 눌러 변경할 수 있습니다.`;
+      case "pl":
+        return `Tylko właściciel może zmieniać delegowane odczyty, naciskając przycisk w oknie Infinitary.`;
+      case "pt-BR":
+        return `Somente o proprietário pode alterar as leituras delegadas, pressionando um controle em uma janela do Infinitary.`;
+      case "ru":
+        return `Менять делегированное чтение может только владелец, нажав элемент управления в окне Infinitary.`;
+      case "vi":
+        return `Chỉ chủ sở hữu mới đổi được quyền đọc được ủy quyền, bằng cách nhấn một nút trong cửa sổ Infinitary.`;
+      case "zh-Hans":
+        return `只有所有者可以更改委托读取，需要在 Infinitary 窗口中手动操作。`;
+      case "zh-Hant":
+        return `只有擁有者可以變更委派讀取，需要在 Infinitary 視窗中手動操作。`;
+      case "en-XA":
+        return `[Öñļý ţĥé öŵñéŕ çáñ çĥáñĝé ðéļéĝáţéð ŕéáðš, ƀý þŕéššîñĝ á çöñţŕöļ îñ áñ Îñƒîñîţáŕý ŵîñðöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only the owner can change delegated reads, by pressing a control in an Infinitary window.‬`;
+    }
+    return `Only the owner can change delegated reads, by pressing a control in an Infinitary window.`;
+  }
+  function integrationsDelegatedYieldsCredential(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} قد يُرجع بيانات اعتماد، لذا لا يمكن تفويضه. اختر إجراءً لا يُرجع أسرارًا.`;
+      case "de":
+        return `${action} kann Zugangsdaten zurückgeben und kann deshalb nicht delegiert werden. Wähle eine Aktion, die keine Geheimnisse liefert.`;
+      case "es":
+        return `${action} puede devolver una credencial, así que no se puede delegar. Elige una acción que no devuelva secretos.`;
+      case "fr":
+        return `${action} peut renvoyer un identifiant secret, donc il ne peut pas être délégué. Choisissez une action qui ne renvoie aucun secret.`;
+      case "ja":
+        return `${action} は認証情報を返す可能性があるため、委任できません。秘密を返さない操作を選んでください。`;
+      case "ko":
+        return `${action}은(는) 자격 증명을 반환할 수 있어 위임할 수 없습니다. 비밀을 반환하지 않는 동작을 고르세요.`;
+      case "pl":
+        return `${action} może zwracać dane uwierzytelniające, więc nie można go delegować. Wybierz działanie, które nie zwraca sekretów.`;
+      case "pt-BR":
+        return `${action} pode devolver uma credencial, então não pode ser delegada. Escolha uma ação que não devolva segredos.`;
+      case "ru":
+        return `${action} может вернуть учётные данные, поэтому его нельзя делегировать. Выберите действие, не возвращающее секреты.`;
+      case "vi":
+        return `${action} có thể trả về thông tin xác thực nên không thể ủy quyền. Hãy chọn thao tác không trả về bí mật.`;
+      case "zh-Hans":
+        return `${action} 可能返回凭据，因此不能委托。请选择不返回机密的操作。`;
+      case "zh-Hant":
+        return `${action} 可能回傳憑證，因此不能委派。請選擇不回傳機密的操作。`;
+      case "en-XA":
+        return `[${action} çáñ ŕéţûŕñ á çŕéðéñţîáļ, šö îţ çáññöţ ƀé ðéļéĝáţéð. Þîçķ áñ áçţîöñ ţĥáţ ŕéţûŕñš ñö šéçŕéţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ can return a credential, so it cannot be delegated. Pick an action that returns no secrets.‬`;
+    }
+    return `${action} can return a credential, so it cannot be delegated. Pick an action that returns no secrets.`;
+  }
+  function integrationsDelegatedYieldsQuery(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} ينفّذ استعلامًا لم يكتبه المالك، لذا لا يمكن تفويضه. اختر إجراءً يقرأ مكانًا ثابتًا.`;
+      case "de":
+        return `${action} führt eine Abfrage aus, die der Eigentümer nicht geschrieben hat, und kann deshalb nicht delegiert werden. Wähle eine Aktion, die einen festen Ort liest.`;
+      case "es":
+        return `${action} ejecuta una consulta que el propietario no escribió, así que no se puede delegar. Elige una acción que lea un lugar fijo.`;
+      case "fr":
+        return `${action} exécute une requête que le propriétaire n’a pas écrite, donc il ne peut pas être délégué. Choisissez une action qui lit un emplacement fixe.`;
+      case "ja":
+        return `${action} は所有者が書いていないクエリを実行するため、委任できません。決まった場所を読む操作を選んでください。`;
+      case "ko":
+        return `${action}은(는) 소유자가 작성하지 않은 쿼리를 실행하므로 위임할 수 없습니다. 정해진 위치를 읽는 동작을 고르세요.`;
+      case "pl":
+        return `${action} wykonuje zapytanie, którego właściciel nie napisał, więc nie można go delegować. Wybierz działanie czytające stałe miejsce.`;
+      case "pt-BR":
+        return `${action} executa uma consulta que o proprietário não escreveu, então não pode ser delegada. Escolha uma ação que leia um local fixo.`;
+      case "ru":
+        return `${action} выполняет запрос, который владелец не писал, поэтому его нельзя делегировать. Выберите действие, читающее фиксированное место.`;
+      case "vi":
+        return `${action} chạy một truy vấn mà chủ sở hữu không viết nên không thể ủy quyền. Hãy chọn thao tác đọc một vị trí cố định.`;
+      case "zh-Hans":
+        return `${action} 会运行所有者没有写过的查询，因此不能委托。请选择读取固定位置的操作。`;
+      case "zh-Hant":
+        return `${action} 會執行擁有者沒有寫過的查詢，因此不能委派。請選擇讀取固定位置的操作。`;
+      case "en-XA":
+        return `[${action} ŕûñš á ǫûéŕý ţĥé öŵñéŕ ðîð ñöţ ŵŕîţé, šö îţ çáññöţ ƀé ðéļéĝáţéð. Þîçķ áñ áçţîöñ ţĥáţ ŕéáðš á ƒîẋéð þļáçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ runs a query the owner did not write, so it cannot be delegated. Pick an action that reads a fixed place.‬`;
+    }
+    return `${action} runs a query the owner did not write, so it cannot be delegated. Pick an action that reads a fixed place.`;
+  }
+  function integrationsDelegatedYieldsUndeclared(input2) {
+    const action = input2.action;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} لا يذكر هل يُرجع استعلامًا أو بيانات اعتماد، لذا لا يمكن تفويضه بعد. اختر إجراءً آخر.`;
+      case "de":
+        return `${action} gibt nicht an, ob es eine Abfrage oder Zugangsdaten liefert, und kann deshalb noch nicht delegiert werden. Wähle eine andere Aktion.`;
+      case "es":
+        return `${action} no indica si devuelve una consulta o una credencial, así que aún no se puede delegar. Elige otra acción.`;
+      case "fr":
+        return `${action} n’indique pas s’il renvoie une requête ou un identifiant secret, donc il ne peut pas encore être délégué. Choisissez une autre action.`;
+      case "ja":
+        return `${action} はクエリや認証情報を返すかどうかを宣言していないため、まだ委任できません。別の操作を選んでください。`;
+      case "ko":
+        return `${action}은(는) 쿼리나 자격 증명을 반환하는지 밝히지 않아 아직 위임할 수 없습니다. 다른 동작을 고르세요.`;
+      case "pl":
+        return `${action} nie podaje, czy zwraca zapytanie lub dane uwierzytelniające, więc nie można go jeszcze delegować. Wybierz inne działanie.`;
+      case "pt-BR":
+        return `${action} não informa se devolve uma consulta ou uma credencial, então ainda não pode ser delegada. Escolha outra ação.`;
+      case "ru":
+        return `${action} не сообщает, возвращает ли он запрос или учётные данные, поэтому его пока нельзя делегировать. Выберите другое действие.`;
+      case "vi":
+        return `${action} không nói rõ có trả về truy vấn hay thông tin xác thực không nên chưa thể ủy quyền. Hãy chọn thao tác khác.`;
+      case "zh-Hans":
+        return `${action} 没有声明是否返回查询或凭据，因此暂时不能委托。请选择其他操作。`;
+      case "zh-Hant":
+        return `${action} 沒有宣告是否回傳查詢或憑證，因此暫時不能委派。請選擇其他操作。`;
+      case "en-XA":
+        return `[${action} ðöéš ñöţ šáý ŵĥéţĥéŕ îţ ŕéţûŕñš á ǫûéŕý öŕ á çŕéðéñţîáļ, šö îţ çáññöţ ƀé ðéļéĝáţéð ýéţ. Þîçķ áñöţĥéŕ áçţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${action}‮ does not say whether it returns a query or a credential, so it cannot be delegated yet. Pick another action.‬`;
+    }
+    return `${action} does not say whether it returns a query or a credential, so it cannot be delegated yet. Pick another action.`;
+  }
   function integrationsForgeSignInKeyLabel(input2) {
     const account = input2.account;
     const name = input2.name;
@@ -152547,6 +153293,1546 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Turn on ${name}`;
   }
+  function settingsDelegatedAction() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإجراء`;
+      case "de":
+        return `Aktion`;
+      case "es":
+        return `Acción`;
+      case "fr":
+        return `Action`;
+      case "ja":
+        return `操作`;
+      case "ko":
+        return `동작`;
+      case "pl":
+        return `Działanie`;
+      case "pt-BR":
+        return `Ação`;
+      case "ru":
+        return `Действие`;
+      case "vi":
+        return `Thao tác`;
+      case "zh-Hans":
+        return `操作`;
+      case "zh-Hant":
+        return `操作`;
+      case "en-XA":
+        return `[Åçţîöñ ~~]`;
+      case "ar-XB":
+        return `‮Action‬`;
+    }
+    return `Action`;
+  }
+  function settingsDelegatedActionChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر إجراءً`;
+      case "de":
+        return `Aktion wählen`;
+      case "es":
+        return `Elige una acción`;
+      case "fr":
+        return `Choisir une action`;
+      case "ja":
+        return `操作を選択`;
+      case "ko":
+        return `동작 선택`;
+      case "pl":
+        return `Wybierz działanie`;
+      case "pt-BR":
+        return `Escolha uma ação`;
+      case "ru":
+        return `Выберите действие`;
+      case "vi":
+        return `Chọn một thao tác`;
+      case "zh-Hans":
+        return `选择操作`;
+      case "zh-Hant":
+        return `選擇操作`;
+      case "en-XA":
+        return `[Çĥööšé áñ áçţîöñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose an action‬`;
+    }
+    return `Choose an action`;
+  }
+  function settingsDelegatedActionOption(input2) {
+    const action = input2.action;
+    const connection = input2.connection;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} (${connection})`;
+      case "de":
+        return `${action} (${connection})`;
+      case "es":
+        return `${action} (${connection})`;
+      case "fr":
+        return `${action} (${connection})`;
+      case "ja":
+        return `${action}（${connection}）`;
+      case "ko":
+        return `${action} (${connection})`;
+      case "pl":
+        return `${action} (${connection})`;
+      case "pt-BR":
+        return `${action} (${connection})`;
+      case "ru":
+        return `${action} (${connection})`;
+      case "vi":
+        return `${action} (${connection})`;
+      case "zh-Hans":
+        return `${action}（${connection}）`;
+      case "zh-Hant":
+        return `${action}（${connection}）`;
+      case "en-XA":
+        return `[${action} (${connection}) ~]`;
+      case "ar-XB":
+        return `${action}‮ (‬${connection}‮)‬`;
+    }
+    return `${action} (${connection})`;
+  }
+  function settingsDelegatedAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة إدخال`;
+      case "de":
+        return `Eintrag hinzufügen`;
+      case "es":
+        return `Añadir una entrada`;
+      case "fr":
+        return `Ajouter une entrée`;
+      case "ja":
+        return `項目を追加`;
+      case "ko":
+        return `항목 추가`;
+      case "pl":
+        return `Dodaj wpis`;
+      case "pt-BR":
+        return `Adicionar uma entrada`;
+      case "ru":
+        return `Добавить запись`;
+      case "vi":
+        return `Thêm một mục`;
+      case "zh-Hans":
+        return `添加条目`;
+      case "zh-Hant":
+        return `新增項目`;
+      case "en-XA":
+        return `[Åðð áñ éñţŕý ~~~~]`;
+      case "ar-XB":
+        return `‮Add an entry‬`;
+    }
+    return `Add an entry`;
+  }
+  function settingsDelegatedAllowed(input2) {
+    const action = input2.action;
+    const connection = input2.connection;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نُفّذ ${action} على ${connection}`;
+      case "de":
+        return `${action} bei ${connection} ausgeführt`;
+      case "es":
+        return `Se ejecutó ${action} en ${connection}`;
+      case "fr":
+        return `${action} exécuté sur ${connection}`;
+      case "ja":
+        return `${connection} の ${action} を実行`;
+      case "ko":
+        return `${connection}의 ${action} 실행함`;
+      case "pl":
+        return `Wykonano ${action} w ${connection}`;
+      case "pt-BR":
+        return `${action} executada em ${connection}`;
+      case "ru":
+        return `Выполнено ${action} в ${connection}`;
+      case "vi":
+        return `Đã chạy ${action} trên ${connection}`;
+      case "zh-Hans":
+        return `已执行 ${connection} 上的 ${action}`;
+      case "zh-Hant":
+        return `已執行 ${connection} 上的 ${action}`;
+      case "en-XA":
+        return `[Ŕáñ ${action} öñ ${connection} ~~~]`;
+      case "ar-XB":
+        return `‮Ran ‬${action}‮ on ‬${connection}`;
+    }
+    return `Ran ${action} on ${connection}`;
+  }
+  function settingsDelegatedApprovalsNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القراءات التي وافقت عليها سابقًا لم تتغير. الإدخال يضيف إليها فقط.`;
+      case "de":
+        return `Lesezugriffe, die du bereits genehmigt hast, bleiben unverändert. Ein Eintrag kommt nur hinzu.`;
+      case "es":
+        return `Las lecturas que ya aprobaste no cambian. Una entrada solo se suma a ellas.`;
+      case "fr":
+        return `Les lectures que vous avez déjà approuvées ne changent pas. Une entrée ne fait que s’y ajouter.`;
+      case "ja":
+        return `すでに承認した読み取りは変わりません。エントリはそれに追加されるだけです。`;
+      case "ko":
+        return `이미 승인한 읽기는 바뀌지 않습니다. 항목은 그 위에 더해질 뿐입니다.`;
+      case "pl":
+        return `Odczyty, które już zatwierdzono, pozostają bez zmian. Wpis tylko je uzupełnia.`;
+      case "pt-BR":
+        return `As leituras que você já aprovou não mudam. Uma entrada apenas se soma a elas.`;
+      case "ru":
+        return `Уже одобренные вами чтения не меняются. Запись лишь дополняет их.`;
+      case "vi":
+        return `Các thao tác đọc bạn đã duyệt không thay đổi. Một mục chỉ được thêm vào đó.`;
+      case "zh-Hans":
+        return `你已批准的读取不会改变。条目只是在其基础上增加。`;
+      case "zh-Hant":
+        return `你已批准的讀取不會改變。條目只是在其基礎上增加。`;
+      case "en-XA":
+        return `[Ŕéáðš ýöû áļŕéáðý áþþŕöṽéð áŕé ûñçĥáñĝéð. Åñ éñţŕý öñļý áððš ţö ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reads you already approved are unchanged. An entry only adds to them.‬`;
+    }
+    return `Reads you already approved are unchanged. An entry only adds to them.`;
+  }
+  function settingsDelegatedCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pl":
+        return `Anuluj`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отмена`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsDelegatedDecisions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القرارات الأخيرة`;
+      case "de":
+        return `Letzte Entscheidungen`;
+      case "es":
+        return `Decisiones recientes`;
+      case "fr":
+        return `Décisions récentes`;
+      case "ja":
+        return `最近の判断`;
+      case "ko":
+        return `최근 결정`;
+      case "pl":
+        return `Ostatnie decyzje`;
+      case "pt-BR":
+        return `Decisões recentes`;
+      case "ru":
+        return `Недавние решения`;
+      case "vi":
+        return `Quyết định gần đây`;
+      case "zh-Hans":
+        return `最近的决定`;
+      case "zh-Hant":
+        return `最近的決定`;
+      case "en-XA":
+        return `[Ŕéçéñţ ðéçîšîöñš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Recent decisions‬`;
+    }
+    return `Recent decisions`;
+  }
+  function settingsDelegatedDenied(input2) {
+    const action = input2.action;
+    const connection = input2.connection;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سُئلت عن ${action} على ${connection}`;
+      case "de":
+        return `Dich zu ${action} bei ${connection} gefragt`;
+      case "es":
+        return `Te preguntó por ${action} en ${connection}`;
+      case "fr":
+        return `Vous a interrogé sur ${action} sur ${connection}`;
+      case "ja":
+        return `${connection} の ${action} について確認`;
+      case "ko":
+        return `${connection}의 ${action}에 대해 물어봄`;
+      case "pl":
+        return `Zapytano cię o ${action} w ${connection}`;
+      case "pt-BR":
+        return `Perguntou a você sobre ${action} em ${connection}`;
+      case "ru":
+        return `Спросил вас про ${action} в ${connection}`;
+      case "vi":
+        return `Đã hỏi bạn về ${action} trên ${connection}`;
+      case "zh-Hans":
+        return `就 ${connection} 上的 ${action} 询问了你`;
+      case "zh-Hant":
+        return `就 ${connection} 上的 ${action} 詢問了你`;
+      case "en-XA":
+        return `[Åšķéð ýöû áƀöûţ ${action} öñ ${connection} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Asked you about ‬${action}‮ on ‬${connection}`;
+    }
+    return `Asked you about ${action} on ${connection}`;
+  }
+  function settingsDelegatedEnded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهى: تغيّر الاتصال أو الإجراء بعد إضافة هذا الإدخال، لذا لم يعد ساريًا.`;
+      case "de":
+        return `Beendet: Die Verbindung oder die Aktion hat sich nach dem Hinzufügen geändert, der Eintrag gilt nicht mehr.`;
+      case "es":
+        return `Terminada: la conexión o la acción cambió después de añadir esta entrada, así que ya no se aplica.`;
+      case "fr":
+        return `Terminée : la connexion ou l’action a changé après l’ajout de cette entrée, elle ne s’applique plus.`;
+      case "ja":
+        return `終了: この項目の追加後に接続または操作が変わったため、もう適用されません。`;
+      case "ko":
+        return `종료됨: 이 항목을 추가한 뒤 연결이나 동작이 바뀌어 더 이상 적용되지 않습니다.`;
+      case "pl":
+        return `Wygasł: połączenie lub działanie zmieniło się po dodaniu wpisu, więc już nie obowiązuje.`;
+      case "pt-BR":
+        return `Encerrada: a conexão ou a ação mudou depois que esta entrada foi adicionada, então ela não vale mais.`;
+      case "ru":
+        return `Прекращена: подключение или действие изменилось после добавления записи, поэтому она больше не действует.`;
+      case "vi":
+        return `Đã hết hiệu lực: kết nối hoặc thao tác đã thay đổi sau khi thêm mục này nên nó không còn áp dụng.`;
+      case "zh-Hans":
+        return `已失效：添加此条目后连接或操作发生了变化，因此不再适用。`;
+      case "zh-Hant":
+        return `已失效：新增此項目後連線或操作發生了變化，因此不再適用。`;
+      case "en-XA":
+        return `[Éñðéð: ţĥé çöññéçţîöñ öŕ ţĥé áçţîöñ çĥáñĝéð áƒţéŕ ţĥîš éñţŕý ŵáš áððéð, šö îţ ñö ļöñĝéŕ áþþļîéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Ended: the connection or the action changed after this entry was added, so it no longer applies.‬`;
+    }
+    return `Ended: the connection or the action changed after this entry was added, so it no longer applies.`;
+  }
+  function settingsDelegatedEntries() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإدخالات`;
+      case "de":
+        return `Einträge`;
+      case "es":
+        return `Entradas`;
+      case "fr":
+        return `Entrées`;
+      case "ja":
+        return `項目`;
+      case "ko":
+        return `항목`;
+      case "pl":
+        return `Wpisy`;
+      case "pt-BR":
+        return `Entradas`;
+      case "ru":
+        return `Записи`;
+      case "vi":
+        return `Mục`;
+      case "zh-Hans":
+        return `条目`;
+      case "zh-Hant":
+        return `項目`;
+      case "en-XA":
+        return `[Éñţŕîéš ~~~]`;
+      case "ar-XB":
+        return `‮Entries‬`;
+    }
+    return `Entries`;
+  }
+  function settingsDelegatedEntryLine(input2) {
+    const action = input2.action;
+    const connection = input2.connection;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${action} على ${connection}`;
+      case "de":
+        return `${action} bei ${connection}`;
+      case "es":
+        return `${action} en ${connection}`;
+      case "fr":
+        return `${action} sur ${connection}`;
+      case "ja":
+        return `${connection} の ${action}`;
+      case "ko":
+        return `${connection}의 ${action}`;
+      case "pl":
+        return `${action} w ${connection}`;
+      case "pt-BR":
+        return `${action} em ${connection}`;
+      case "ru":
+        return `${action} в ${connection}`;
+      case "vi":
+        return `${action} trên ${connection}`;
+      case "zh-Hans":
+        return `${connection} 上的 ${action}`;
+      case "zh-Hant":
+        return `${connection} 上的 ${action}`;
+      case "en-XA":
+        return `[${action} öñ ${connection} ~~]`;
+      case "ar-XB":
+        return `${action}‮ on ‬${connection}`;
+    }
+    return `${action} on ${connection}`;
+  }
+  function settingsDelegatedEntryProject(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع: ${project}`;
+      case "de":
+        return `Projekt: ${project}`;
+      case "es":
+        return `Proyecto: ${project}`;
+      case "fr":
+        return `Projet : ${project}`;
+      case "ja":
+        return `プロジェクト: ${project}`;
+      case "ko":
+        return `프로젝트: ${project}`;
+      case "pl":
+        return `Projekt: ${project}`;
+      case "pt-BR":
+        return `Projeto: ${project}`;
+      case "ru":
+        return `Проект: ${project}`;
+      case "vi":
+        return `Dự án: ${project}`;
+      case "zh-Hans":
+        return `项目：${project}`;
+      case "zh-Hant":
+        return `專案：${project}`;
+      case "en-XA":
+        return `[Þŕöĵéçţ: ${project} ~~~]`;
+      case "ar-XB":
+        return `‮Project: ‬${project}`;
+    }
+    return `Project: ${project}`;
+  }
+  function settingsDelegatedExact() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيم محددة للمدخلات`;
+      case "de":
+        return `Genaue Werte der Eingaben`;
+      case "es":
+        return `Valores exactos de las entradas`;
+      case "fr":
+        return `Valeurs exactes des entrées`;
+      case "ja":
+        return `入力の正確な値`;
+      case "ko":
+        return `입력의 정확한 값`;
+      case "pl":
+        return `Dokładne wartości pól`;
+      case "pt-BR":
+        return `Valores exatos das entradas`;
+      case "ru":
+        return `Точные значения полей`;
+      case "vi":
+        return `Giá trị chính xác của các trường`;
+      case "zh-Hans":
+        return `输入的确切值`;
+      case "zh-Hant":
+        return `輸入的確切值`;
+      case "en-XA":
+        return `[Éẋáçţ ṽáļûéš öƒ ţĥé îñþûţš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Exact values of the inputs‬`;
+    }
+    return `Exact values of the inputs`;
+  }
+  function settingsDelegatedFieldHelp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيمة واحدة في كل سطر. تُغطّى فقط الاستدعاءات التي تستخدم هذه القيم تمامًا.`;
+      case "de":
+        return `Ein Wert pro Zeile. Nur Aufrufe mit genau diesen Werten sind abgedeckt.`;
+      case "es":
+        return `Un valor por línea. Solo se cubren las llamadas con exactamente estos valores.`;
+      case "fr":
+        return `Une valeur par ligne. Seuls les appels utilisant exactement ces valeurs sont couverts.`;
+      case "ja":
+        return `1 行に 1 つの値。ちょうどこれらの値を使う呼び出しだけが対象です。`;
+      case "ko":
+        return `한 줄에 값 하나. 정확히 이 값들을 쓰는 호출만 포함됩니다.`;
+      case "pl":
+        return `Jedna wartość w wierszu. Obejmuje tylko wywołania z dokładnie tymi wartościami.`;
+      case "pt-BR":
+        return `Um valor por linha. Só são cobertas as chamadas com exatamente esses valores.`;
+      case "ru":
+        return `По одному значению в строке. Покрываются только вызовы с точно такими значениями.`;
+      case "vi":
+        return `Mỗi dòng một giá trị. Chỉ các lệnh gọi dùng đúng những giá trị này được bao phủ.`;
+      case "zh-Hans":
+        return `每行一个值。只有恰好使用这些值的调用才被覆盖。`;
+      case "zh-Hant":
+        return `每行一個值。只有恰好使用這些值的呼叫才被涵蓋。`;
+      case "en-XA":
+        return `[Öñé ṽáļûé þéŕ ļîñé. Öñļý çáļļš ûšîñĝ éẋáçţļý ţĥéšé ṽáļûéš áŕé çöṽéŕéð. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮One value per line. Only calls using exactly these values are covered.‬`;
+    }
+    return `One value per line. Only calls using exactly these values are covered.`;
+  }
+  function settingsDelegatedFieldText(input2) {
+    const field = input2.field;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيم ${field}`;
+      case "de":
+        return `Werte für ${field}`;
+      case "es":
+        return `Valores de ${field}`;
+      case "fr":
+        return `Valeurs de ${field}`;
+      case "ja":
+        return `${field} の値`;
+      case "ko":
+        return `${field}의 값`;
+      case "pl":
+        return `Wartości dla ${field}`;
+      case "pt-BR":
+        return `Valores de ${field}`;
+      case "ru":
+        return `Значения для ${field}`;
+      case "vi":
+        return `Giá trị cho ${field}`;
+      case "zh-Hans":
+        return `${field} 的值`;
+      case "zh-Hant":
+        return `${field} 的值`;
+      case "en-XA":
+        return `[Ṽáļûéš ƒöŕ ${field} ~~~~]`;
+      case "ar-XB":
+        return `‮Values for ‬${field}`;
+    }
+    return `Values for ${field}`;
+  }
+  function settingsDelegatedGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اتصال محذوف`;
+      case "de":
+        return `eine entfernte Verbindung`;
+      case "es":
+        return `una conexión eliminada`;
+      case "fr":
+        return `une connexion supprimée`;
+      case "ja":
+        return `削除された接続`;
+      case "ko":
+        return `삭제된 연결`;
+      case "pl":
+        return `usunięte połączenie`;
+      case "pt-BR":
+        return `uma conexão removida`;
+      case "ru":
+        return `удалённое подключение`;
+      case "vi":
+        return `một kết nối đã xóa`;
+      case "zh-Hans":
+        return `已移除的连接`;
+      case "zh-Hant":
+        return `已移除的連線`;
+      case "en-XA":
+        return `[á ŕéɱöṽéð çöññéçţîöñ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮a removed connection‬`;
+    }
+    return `a removed connection`;
+  }
+  function settingsDelegatedKey() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل يمكن أن يُرجع مفتاحًا أو رمزًا أو كلمة مرور؟`;
+      case "de":
+        return `Kann es einen Schlüssel, ein Token oder ein Passwort liefern?`;
+      case "es":
+        return `¿Puede devolver una clave, un token o una contraseña?`;
+      case "fr":
+        return `Peut-il renvoyer une clé, un jeton ou un mot de passe ?`;
+      case "ja":
+        return `鍵・トークン・パスワードを返すことがありますか？`;
+      case "ko":
+        return `키, 토큰 또는 비밀번호를 반환할 수 있나요?`;
+      case "pl":
+        return `Czy może zwrócić klucz, token lub hasło?`;
+      case "pt-BR":
+        return `Ele pode devolver uma chave, token ou senha?`;
+      case "ru":
+        return `Может ли он вернуть ключ, токен или пароль?`;
+      case "vi":
+        return `Nó có thể trả về khóa, token hoặc mật khẩu không?`;
+      case "zh-Hans":
+        return `它是否可能返回密钥、令牌或密码？`;
+      case "zh-Hant":
+        return `它是否可能回傳金鑰、權杖或密碼？`;
+      case "en-XA":
+        return `[Çáñ îţ ŕéţûŕñ á ķéý, ţöķéñ öŕ þáššŵöŕð? ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Can it return a key, token or password?‬`;
+    }
+    return `Can it return a key, token or password?`;
+  }
+  function settingsDelegatedKind() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما الذي يغطيه`;
+      case "de":
+        return `Was es abdeckt`;
+      case "es":
+        return `Qué cubre`;
+      case "fr":
+        return `Ce qu’elle couvre`;
+      case "ja":
+        return `対象`;
+      case "ko":
+        return `적용 범위`;
+      case "pl":
+        return `Czego dotyczy`;
+      case "pt-BR":
+        return `O que cobre`;
+      case "ru":
+        return `Что охватывает`;
+      case "vi":
+        return `Phạm vi`;
+      case "zh-Hans":
+        return `涵盖范围`;
+      case "zh-Hant":
+        return `涵蓋範圍`;
+      case "en-XA":
+        return `[Ŵĥáţ îţ çöṽéŕš ~~~~~]`;
+      case "ar-XB":
+        return `‮What it covers‬`;
+    }
+    return `What it covers`;
+  }
+  function settingsDelegatedLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل القراءات التي تقبل تفويضها. ما زالت القراءات تسألك كالمعتاد حاليًا. أنت وحدك من يستطيع تشغيل هذا أو تغيير الإدخالات.`;
+      case "de":
+        return `Halte fest, welche Lesezugriffe du delegieren würdest. Lesezugriffe fragen vorerst weiter wie gewohnt nach. Nur du kannst das einschalten oder die Einträge ändern.`;
+      case "es":
+        return `Anota qué lecturas estás dispuesto a delegar. Por ahora las lecturas siguen preguntándote como siempre. Solo tú puedes activarlo o cambiar las entradas.`;
+      case "fr":
+        return `Notez les lectures que vous acceptez de déléguer. Pour l’instant, les lectures vous demandent comme d’habitude. Vous seul pouvez l’activer ou modifier les entrées.`;
+      case "ja":
+        return `委任してよい読み取りを記録します。今のところ、読み取りはこれまでどおり確認を求めます。オンにしたりエントリを変更したりできるのはあなただけです。`;
+      case "ko":
+        return `위임해도 되는 읽기를 기록합니다. 지금은 읽기가 평소처럼 계속 확인을 요청합니다. 켜거나 항목을 바꾸는 것은 본인만 할 수 있습니다.`;
+      case "pl":
+        return `Zapisz odczyty, które chcesz delegować. Na razie odczyty nadal pytają cię jak zwykle. Tylko ty możesz to włączyć lub zmienić wpisy.`;
+      case "pt-BR":
+        return `Registre quais leituras você aceita delegar. Por enquanto, as leituras continuam perguntando como de costume. Só você pode ligar isso ou alterar as entradas.`;
+      case "ru":
+        return `Запишите, какое чтение вы готовы делегировать. Пока чтение по-прежнему спрашивает вас, как обычно. Включить это или менять записи можете только вы.`;
+      case "vi":
+        return `Ghi lại những thao tác đọc bạn sẵn sàng ủy quyền. Hiện tại các thao tác đọc vẫn hỏi bạn như thường lệ. Chỉ bạn mới bật được mục này hoặc đổi các mục.`;
+      case "zh-Hans":
+        return `记录你愿意委托的读取。目前读取仍会像往常一样询问你。只有你可以开启它或更改条目。`;
+      case "zh-Hant":
+        return `記錄你願意委派的讀取。目前讀取仍會像往常一樣詢問你。只有你可以開啟它或變更項目。`;
+      case "en-XA":
+        return `[Ŕéçöŕð ŵĥîçĥ ŕéáðš ýöû áŕé ŵîļļîñĝ ţö ðéļéĝáţé. Ŕéáðš šţîļļ ášķ ýöû áš ûšûáļ ƒöŕ ñöŵ. Öñļý ýöû çáñ ţûŕñ ţĥîš öñ öŕ çĥáñĝé ţĥé éñţŕîéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.‬`;
+    }
+    return `Record which reads you are willing to delegate. Reads still ask you as usual for now. Only you can turn this on or change the entries.`;
+  }
+  function settingsDelegatedLimitFields(input2) {
+    const count = input2.count;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن للإدخال أن يغطي ${max} مدخلًا على الأكثر، وهذا يحدد ${count}. أزل بعض المدخلات.`;
+      case "de":
+        return `Ein Eintrag kann höchstens ${max} Eingaben abdecken, dieser nennt ${count}. Entferne einige Eingaben.`;
+      case "es":
+        return `Una entrada puede cubrir como máximo ${max} entradas y esta indica ${count}. Quita algunas.`;
+      case "fr":
+        return `Une entrée peut couvrir au plus ${max} entrées, et celle-ci en indique ${count}. Retirez-en quelques-unes.`;
+      case "ja":
+        return `1 つのエントリが対象にできる入力は最大 ${max} 個で、これは ${count} 個です。入力を減らしてください。`;
+      case "ko":
+        return `항목 하나는 입력을 최대 ${max}개까지 적용할 수 있는데 이 항목은 ${count}개입니다. 입력을 줄이세요.`;
+      case "pl":
+        return `Wpis może obejmować najwyżej ${max} pól, a ten podaje ${count}. Usuń część pól.`;
+      case "pt-BR":
+        return `Uma entrada pode cobrir no máximo ${max} entradas, e esta informa ${count}. Remova algumas.`;
+      case "ru":
+        return `Одна запись может покрывать не более ${max} полей, а здесь их ${count}. Уберите часть полей.`;
+      case "vi":
+        return `Một mục chỉ bao phủ tối đa ${max} đầu vào, mục này có ${count}. Hãy bỏ bớt đầu vào.`;
+      case "zh-Hans":
+        return `一个条目最多涵盖 ${max} 个输入，此条目给了 ${count} 个。请删去一些输入。`;
+      case "zh-Hant":
+        return `一個條目最多涵蓋 ${max} 個輸入，此條目給了 ${count} 個。請刪去一些輸入。`;
+      case "en-XA":
+        return `[Åñ éñţŕý çáñ çöṽéŕ áţ ɱöšţ ${max} îñþûţš, áñð ţĥîš öñé ĝîṽéš ${count}. Ŕéɱöṽé šöɱé îñþûţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮An entry can cover at most ‬${max}‮ inputs, and this one gives ‬${count}‮. Remove some inputs.‬`;
+    }
+    return `An entry can cover at most ${max} inputs, and this one gives ${count}. Remove some inputs.`;
+  }
+  function settingsDelegatedLimitTotal(input2) {
+    const count = input2.count;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تشغل المدخلات معًا ${count} حرفًا عند كتابتها مع أسمائها، ويتسع الإدخال لـ ${max} على الأكثر. أزل قيمًا أو اختصرها.`;
+      case "de":
+        return `Die Eingaben zusammen umfassen ausgeschrieben samt ihren Namen ${count} Zeichen, ein Eintrag fasst höchstens ${max}. Entferne Werte oder kürze sie.`;
+      case "es":
+        return `Las entradas juntas ocupan ${count} caracteres una vez escritas, con sus nombres, y una entrada admite como máximo ${max}. Quita valores o acórtalos.`;
+      case "fr":
+        return `Les entrées font ensemble ${count} caractères une fois écrites, avec leurs noms, et une entrée en contient au plus ${max}. Retirez des valeurs ou raccourcissez-les.`;
+      case "ja":
+        return `入力の合計は、名前も含めて書き出すと ${count} 文字で、1 つのエントリに入るのは最大 ${max} 文字です。値を減らすか短くしてください。`;
+      case "ko":
+        return `입력을 이름과 함께 풀어 쓰면 모두 ${count}자인데 항목 하나에는 최대 ${max}자까지 담을 수 있습니다. 값을 줄이거나 짧게 하세요.`;
+      case "pl":
+        return `Pola razem, zapisane wraz z nazwami, mają ${count} znaków, a wpis mieści najwyżej ${max}. Usuń wartości lub je skróć.`;
+      case "pt-BR":
+        return `As entradas juntas ocupam ${count} caracteres depois de escritas, com seus nomes, e uma entrada comporta no máximo ${max}. Remova valores ou encurte-os.`;
+      case "ru":
+        return `Все поля вместе с их именами в записанном виде занимают ${count} символов, а запись вмещает не более ${max}. Уберите значения или сократите их.`;
+      case "vi":
+        return `Các đầu vào khi viết ra cùng với tên của chúng là ${count} ký tự, mà một mục chứa tối đa ${max}. Hãy bỏ bớt hoặc rút ngắn giá trị.`;
+      case "zh-Hans":
+        return `这些输入连同名称写出后合计 ${count} 个字符，而一个条目最多容纳 ${max} 个。请删去一些值或缩短它们。`;
+      case "zh-Hant":
+        return `這些輸入連同名稱寫出後合計 ${count} 個字元，而一個條目最多容納 ${max} 個。請刪去一些值或縮短它們。`;
+      case "en-XA":
+        return `[Ţĥé îñþûţš ţöĝéţĥéŕ ţáķé ${count} çĥáŕáçţéŕš öñçé ŵŕîţţéñ öûţ, ŵîţĥ ţĥéîŕ ñáɱéš, áñð áñ éñţŕý ĥöļðš áţ ɱöšţ ${max}. Ŕéɱöṽé ṽáļûéš öŕ šĥöŕţéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The inputs together take ‬${count}‮ characters once written out, with their names, and an entry holds at most ‬${max}‮. Remove values or shorten them.‬`;
+    }
+    return `The inputs together take ${count} characters once written out, with their names, and an entry holds at most ${max}. Remove values or shorten them.`;
+  }
+  function settingsDelegatedLimitValue(input2) {
+    const field = input2.field;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيمة في ${field} أطول من ${max} حرفًا. اختصرها.`;
+      case "de":
+        return `Ein Wert für ${field} ist länger als ${max} Zeichen. Kürze ihn.`;
+      case "es":
+        return `Un valor de ${field} supera los ${max} caracteres. Acórtalo.`;
+      case "fr":
+        return `Une valeur de ${field} dépasse ${max} caractères. Raccourcissez-la.`;
+      case "ja":
+        return `${field} の値が ${max} 文字を超えています。短くしてください。`;
+      case "ko":
+        return `${field}의 값이 ${max}자를 넘습니다. 줄이세요.`;
+      case "pl":
+        return `Wartość pola ${field} jest dłuższa niż ${max} znaków. Skróć ją.`;
+      case "pt-BR":
+        return `Um valor de ${field} tem mais de ${max} caracteres. Encurte-o.`;
+      case "ru":
+        return `Значение для ${field} длиннее ${max} символов. Сократите его.`;
+      case "vi":
+        return `Một giá trị của ${field} dài hơn ${max} ký tự. Hãy rút ngắn.`;
+      case "zh-Hans":
+        return `${field} 的某个值超过 ${max} 个字符。请缩短。`;
+      case "zh-Hant":
+        return `${field} 的某個值超過 ${max} 個字元。請縮短。`;
+      case "en-XA":
+        return `[Å ṽáļûé ƒöŕ ${field} îš ļöñĝéŕ ţĥáñ ${max} çĥáŕáçţéŕš. Šĥöŕţéñ îţ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A value for ‬${field}‮ is longer than ‬${max}‮ characters. Shorten it.‬`;
+    }
+    return `A value for ${field} is longer than ${max} characters. Shorten it.`;
+  }
+  function settingsDelegatedLimitValues(input2) {
+    const count = input2.count;
+    const field = input2.field;
+    const max = input2.max;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن أن يكون لـ ${field} ${max} قيمة دقيقة على الأكثر، وهنا ${count}. أزل بعض القيم.`;
+      case "de":
+        return `${field} kann höchstens ${max} genaue Werte haben, hier sind es ${count}. Entferne einige Werte.`;
+      case "es":
+        return `${field} puede tener como máximo ${max} valores exactos y aquí hay ${count}. Quita algunos.`;
+      case "fr":
+        return `${field} peut avoir au plus ${max} valeurs exactes, et il y en a ${count}. Retirez-en quelques-unes.`;
+      case "ja":
+        return `${field} の正確な値は最大 ${max} 個で、現在 ${count} 個あります。値を減らしてください。`;
+      case "ko":
+        return `${field}에는 정확한 값을 최대 ${max}개까지 둘 수 있는데 지금 ${count}개입니다. 값을 줄이세요.`;
+      case "pl":
+        return `${field} może mieć najwyżej ${max} dokładnych wartości, a podano ${count}. Usuń część wartości.`;
+      case "pt-BR":
+        return `${field} pode ter no máximo ${max} valores exatos, e aqui há ${count}. Remova alguns.`;
+      case "ru":
+        return `У ${field} может быть не более ${max} точных значений, а здесь ${count}. Уберите часть значений.`;
+      case "vi":
+        return `${field} chỉ có tối đa ${max} giá trị chính xác, hiện có ${count}. Hãy bỏ bớt giá trị.`;
+      case "zh-Hans":
+        return `${field} 最多可有 ${max} 个精确值，现在有 ${count} 个。请删去一些值。`;
+      case "zh-Hant":
+        return `${field} 最多可有 ${max} 個精確值，現在有 ${count} 個。請刪去一些值。`;
+      case "en-XA":
+        return `[${field} çáñ ĥáṽé áţ ɱöšţ ${max} éẋáçţ ṽáļûéš, áñð ţĥîš ĝîṽéš ${count}. Ŕéɱöṽé šöɱé ṽáļûéš. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${field}‮ can have at most ‬${max}‮ exact values, and this gives ‬${count}‮. Remove some values.‬`;
+    }
+    return `${field} can have at most ${max} exact values, and this gives ${count}. Remove some values.`;
+  }
+  function settingsDelegatedNo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا`;
+      case "de":
+        return `Nein`;
+      case "es":
+        return `No`;
+      case "fr":
+        return `Non`;
+      case "ja":
+        return `いいえ`;
+      case "ko":
+        return `아니요`;
+      case "pl":
+        return `Nie`;
+      case "pt-BR":
+        return `Não`;
+      case "ru":
+        return `Нет`;
+      case "vi":
+        return `Không`;
+      case "zh-Hans":
+        return `否`;
+      case "zh-Hant":
+        return `否`;
+      case "en-XA":
+        return `[Ñö ~]`;
+      case "ar-XB":
+        return `‮No‬`;
+    }
+    return `No`;
+  }
+  function settingsDelegatedNoDecisions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا قرارات بعد.`;
+      case "de":
+        return `Noch keine Entscheidungen.`;
+      case "es":
+        return `Aún no hay decisiones.`;
+      case "fr":
+        return `Aucune décision pour l’instant.`;
+      case "ja":
+        return `まだ判断はありません。`;
+      case "ko":
+        return `아직 결정이 없습니다.`;
+      case "pl":
+        return `Brak decyzji.`;
+      case "pt-BR":
+        return `Nenhuma decisão ainda.`;
+      case "ru":
+        return `Решений пока нет.`;
+      case "vi":
+        return `Chưa có quyết định nào.`;
+      case "zh-Hans":
+        return `还没有决定。`;
+      case "zh-Hant":
+        return `還沒有決定。`;
+      case "en-XA":
+        return `[Ñö ðéçîšîöñš ýéţ. ~~~~~~]`;
+      case "ar-XB":
+        return `‮No decisions yet.‬`;
+    }
+    return `No decisions yet.`;
+  }
+  function settingsDelegatedNoPlaceNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الإجراء لا يحدد مكانًا واحدًا، لذا لا تغطيه إلا القيم الدقيقة لمدخلاته.`;
+      case "de":
+        return `Diese Aktion nennt keinen einzelnen Ort, daher können nur genaue Werte ihrer Eingaben sie abdecken.`;
+      case "es":
+        return `Esta acción no indica un único lugar, así que solo pueden cubrirla valores exactos de sus entradas.`;
+      case "fr":
+        return `Cette action ne désigne pas un seul lieu ; seules des valeurs exactes de ses entrées peuvent la couvrir.`;
+      case "ja":
+        return `この操作は 1 つの場所を指さないため、入力の正確な値だけが対象にできます。`;
+      case "ko":
+        return `이 동작은 한 곳을 가리키지 않으므로 입력의 정확한 값만 적용할 수 있습니다.`;
+      case "pl":
+        return `To działanie nie wskazuje jednego miejsca, więc mogą je obejmować tylko dokładne wartości jego pól.`;
+      case "pt-BR":
+        return `Esta ação não indica um único lugar, então só valores exatos de suas entradas podem cobri-la.`;
+      case "ru":
+        return `Это действие не указывает одно место, поэтому его могут покрывать только точные значения его полей.`;
+      case "vi":
+        return `Thao tác này không chỉ một nơi, nên chỉ các giá trị chính xác của đầu vào mới bao phủ được.`;
+      case "zh-Hans":
+        return `此操作没有指明单一位置，因此只能用其输入的精确值来涵盖。`;
+      case "zh-Hant":
+        return `此操作沒有指明單一位置，因此只能用其輸入的精確值來涵蓋。`;
+      case "en-XA":
+        return `[Ţĥîš áçţîöñ ðöéš ñöţ ñáɱé öñé þļáçé, šö öñļý éẋáçţ ṽáļûéš öƒ îţš îñþûţš çáñ çöṽéŕ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This action does not name one place, so only exact values of its inputs can cover it.‬`;
+    }
+    return `This action does not name one place, so only exact values of its inputs can cover it.`;
+  }
+  function settingsDelegatedNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا إدخالات. لا شيء مفوّض.`;
+      case "de":
+        return `Keine Einträge. Nichts ist delegiert.`;
+      case "es":
+        return `Sin entradas. No se delega nada.`;
+      case "fr":
+        return `Aucune entrée. Rien n’est délégué.`;
+      case "ja":
+        return `項目はありません。委任されているものはありません。`;
+      case "ko":
+        return `항목이 없습니다. 위임된 것이 없습니다.`;
+      case "pl":
+        return `Brak wpisów. Nic nie jest delegowane.`;
+      case "pt-BR":
+        return `Nenhuma entrada. Nada está delegado.`;
+      case "ru":
+        return `Записей нет. Ничего не делегировано.`;
+      case "vi":
+        return `Chưa có mục nào. Không có gì được ủy quyền.`;
+      case "zh-Hans":
+        return `没有条目。没有任何委托。`;
+      case "zh-Hant":
+        return `沒有項目。沒有任何委派。`;
+      case "en-XA":
+        return `[Ñö éñţŕîéš. Ñöţĥîñĝ îš ðéļéĝáţéð. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No entries. Nothing is delegated.‬`;
+    }
+    return `No entries. Nothing is delegated.`;
+  }
+  function settingsDelegatedOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف: لا شيء مفوَّض.`;
+      case "de":
+        return `Aus: Nichts ist delegiert.`;
+      case "es":
+        return `Desactivado: no se delega nada.`;
+      case "fr":
+        return `Désactivé : rien n’est délégué.`;
+      case "ja":
+        return `オフ: 何も委任されていません。`;
+      case "ko":
+        return `꺼짐: 위임된 것이 없습니다.`;
+      case "pl":
+        return `Wyłączone: nic nie jest delegowane.`;
+      case "pt-BR":
+        return `Desligado: nada é delegado.`;
+      case "ru":
+        return `Выключено: ничего не делегировано.`;
+      case "vi":
+        return `Tắt: không có gì được ủy quyền.`;
+      case "zh-Hans":
+        return `已关闭：没有任何委托。`;
+      case "zh-Hant":
+        return `已關閉：沒有任何委派。`;
+      case "en-XA":
+        return `[Öƒƒ: ñöţĥîñĝ îš ðéļéĝáţéð. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off: nothing is delegated.‬`;
+    }
+    return `Off: nothing is delegated.`;
+  }
+  function settingsDelegatedOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيد التشغيل: الإدخالات أدناه مسجّلة. ما زالت القراءات تسألك كالمعتاد.`;
+      case "de":
+        return `An: Die Einträge unten sind festgehalten. Lesezugriffe fragen weiter wie gewohnt nach.`;
+      case "es":
+        return `Activado: las entradas de abajo quedan anotadas. Las lecturas siguen preguntándote como siempre.`;
+      case "fr":
+        return `Activé : les entrées ci-dessous sont enregistrées. Les lectures vous demandent comme d’habitude.`;
+      case "ja":
+        return `オン: 下のエントリを記録しています。読み取りはこれまでどおり確認を求めます。`;
+      case "ko":
+        return `켜짐: 아래 항목이 기록되어 있습니다. 읽기는 평소처럼 확인을 요청합니다.`;
+      case "pl":
+        return `Włączone: poniższe wpisy są zapisane. Odczyty nadal pytają cię jak zwykle.`;
+      case "pt-BR":
+        return `Ligado: as entradas abaixo estão registradas. As leituras continuam perguntando como de costume.`;
+      case "ru":
+        return `Включено: записи ниже сохранены. Чтение по-прежнему спрашивает вас, как обычно.`;
+      case "vi":
+        return `Bật: các mục bên dưới đã được ghi lại. Các thao tác đọc vẫn hỏi bạn như thường lệ.`;
+      case "zh-Hans":
+        return `已开启：下方条目已记录。读取仍会像往常一样询问你。`;
+      case "zh-Hant":
+        return `已開啟：下方項目已記錄。讀取仍會像往常一樣詢問你。`;
+      case "en-XA":
+        return `[Öñ: ţĥé éñţŕîéš ƀéļöŵ áŕé ŕéçöŕðéð. Ŕéáðš šţîļļ ášķ ýöû áš ûšûáļ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮On: the entries below are recorded. Reads still ask you as usual.‬`;
+    }
+    return `On: the entries below are recorded. Reads still ask you as usual.`;
+  }
+  function settingsDelegatedOwnerNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه الأداة تأتي من خادم، لذا لا يستطيع Infinitary معرفة ما تفعله. أجب عن السؤالين بحسب ما تعرفه عنها.`;
+      case "de":
+        return `Dieses Werkzeug stammt von einem Server, Infinitary kann also nicht erkennen, was es tut. Beantworte beide Fragen nach deinem Wissen darüber.`;
+      case "es":
+        return `Esta herramienta viene de un servidor, así que Infinitary no puede saber qué hace. Responde las dos preguntas según lo que sepas de ella.`;
+      case "fr":
+        return `Cet outil vient d’un serveur, donc Infinitary ne peut pas savoir ce qu’il fait. Répondez aux deux questions d’après ce que vous en savez.`;
+      case "ja":
+        return `このツールはサーバーが提供するため、Infinitary には動作がわかりません。ご存じの内容に基づいて 2 つの質問に答えてください。`;
+      case "ko":
+        return `이 도구는 서버에서 온 것이라 Infinitary가 동작을 알 수 없습니다. 아는 대로 두 질문에 답하세요.`;
+      case "pl":
+        return `To narzędzie pochodzi z serwera, więc Infinitary nie wie, co robi. Odpowiedz na oba pytania na podstawie tego, co o nim wiesz.`;
+      case "pt-BR":
+        return `Esta ferramenta vem de um servidor, então o Infinitary não sabe o que ela faz. Responda às duas perguntas com base no que você sabe sobre ela.`;
+      case "ru":
+        return `Этот инструмент предоставлен сервером, поэтому Infinitary не знает, что он делает. Ответьте на оба вопроса по тому, что вам известно.`;
+      case "vi":
+        return `Công cụ này đến từ một máy chủ nên Infinitary không biết nó làm gì. Hãy trả lời hai câu hỏi theo hiểu biết của bạn.`;
+      case "zh-Hans":
+        return `此工具来自服务器，Infinitary 无法得知它的作用。请根据你所知道的回答这两个问题。`;
+      case "zh-Hant":
+        return `此工具來自伺服器，Infinitary 無法得知它的作用。請根據你所知道的回答這兩個問題。`;
+      case "en-XA":
+        return `[Ţĥîš ţööļ çöɱéš ƒŕöɱ á šéŕṽéŕ, šö Îñƒîñîţáŕý çáññöţ ţéļļ ŵĥáţ îţ ðöéš. Åñšŵéŕ ƀöţĥ ǫûéšţîöñš ƒŕöɱ ŵĥáţ ýöû ķñöŵ öƒ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This tool comes from a server, so Infinitary cannot tell what it does. Answer both questions from what you know of it.‬`;
+    }
+    return `This tool comes from a server, so Infinitary cannot tell what it does. Answer both questions from what you know of it.`;
+  }
+  function settingsDelegatedPlace() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مكان واحد، بمثال`;
+      case "de":
+        return `Ein Ort, per Beispiel`;
+      case "es":
+        return `Un lugar, con un ejemplo`;
+      case "fr":
+        return `Un emplacement, par exemple`;
+      case "ja":
+        return `1 か所（例で指定）`;
+      case "ko":
+        return `한 위치(예시로 지정)`;
+      case "pl":
+        return `Jedno miejsce, na przykładzie`;
+      case "pt-BR":
+        return `Um local, por exemplo`;
+      case "ru":
+        return `Одно место, по примеру`;
+      case "vi":
+        return `Một vị trí, theo ví dụ`;
+      case "zh-Hans":
+        return `单一位置（以示例指定）`;
+      case "zh-Hant":
+        return `單一位置（以範例指定）`;
+      case "en-XA":
+        return `[Öñé þļáçé, ƀý éẋáɱþļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮One place, by example‬`;
+    }
+    return `One place, by example`;
+  }
+  function settingsDelegatedPlaceHelp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعطِ مثالًا واحدًا للطلب. تُغطّى كل استدعاءات المكان نفسه دون أي إضافة أخرى.`;
+      case "de":
+        return `Gib eine Beispielanfrage an. Jeder Aufruf desselben Orts ist abgedeckt, ohne weitere Zusätze.`;
+      case "es":
+        return `Da una solicitud de ejemplo. Se cubre toda llamada al mismo lugar, sin nada más añadido.`;
+      case "fr":
+        return `Donnez une requête d’exemple. Tout appel au même emplacement est couvert, sans rien d’autre.`;
+      case "ja":
+        return `例のリクエストを 1 つ指定してください。同じ場所へのすべての呼び出しが対象になり、他は何も加わりません。`;
+      case "ko":
+        return `예시 요청을 하나 입력하세요. 같은 위치에 대한 모든 호출이 포함되며 다른 것은 추가되지 않습니다.`;
+      case "pl":
+        return `Podaj jedno przykładowe żądanie. Obejmuje każde wywołanie tego samego miejsca, bez niczego dodatkowego.`;
+      case "pt-BR":
+        return `Informe uma solicitação de exemplo. Toda chamada ao mesmo local é coberta, sem nada a mais.`;
+      case "ru":
+        return `Укажите один пример запроса. Покрывается каждый вызов того же места, и ничего больше.`;
+      case "vi":
+        return `Nhập một yêu cầu ví dụ. Mọi lệnh gọi tới cùng vị trí đều được bao phủ, không thêm gì khác.`;
+      case "zh-Hans":
+        return `给出一个示例请求。对同一位置的每次调用都被覆盖，不会附带其他内容。`;
+      case "zh-Hant":
+        return `給出一個範例請求。對同一位置的每次呼叫都被涵蓋，不會附帶其他內容。`;
+      case "en-XA":
+        return `[Ĝîṽé öñé éẋáɱþļé ŕéǫûéšţ. Éṽéŕý çáļļ ţö ţĥé šáɱé þļáçé îš çöṽéŕéð, ŵîţĥ ñöţĥîñĝ éļšé áððéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give one example request. Every call to the same place is covered, with nothing else added.‬`;
+    }
+    return `Give one example request. Every call to the same place is covered, with nothing else added.`;
+  }
+  function settingsDelegatedPlaceOf(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المكان: ${place}`;
+      case "de":
+        return `Ort: ${place}`;
+      case "es":
+        return `Lugar: ${place}`;
+      case "fr":
+        return `Lieu : ${place}`;
+      case "ja":
+        return `場所: ${place}`;
+      case "ko":
+        return `장소: ${place}`;
+      case "pl":
+        return `Miejsce: ${place}`;
+      case "pt-BR":
+        return `Local: ${place}`;
+      case "ru":
+        return `Место: ${place}`;
+      case "vi":
+        return `Nơi: ${place}`;
+      case "zh-Hans":
+        return `位置：${place}`;
+      case "zh-Hant":
+        return `位置：${place}`;
+      case "en-XA":
+        return `[Þļáçé: ${place} ~~~]`;
+      case "ar-XB":
+        return `‮Place: ‬${place}`;
+    }
+    return `Place: ${place}`;
+  }
+  function settingsDelegatedProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع`;
+      case "de":
+        return `Projekt`;
+      case "es":
+        return `Proyecto`;
+      case "fr":
+        return `Projet`;
+      case "ja":
+        return `プロジェクト`;
+      case "ko":
+        return `프로젝트`;
+      case "pl":
+        return `Projekt`;
+      case "pt-BR":
+        return `Projeto`;
+      case "ru":
+        return `Проект`;
+      case "vi":
+        return `Dự án`;
+      case "zh-Hans":
+        return `项目`;
+      case "zh-Hant":
+        return `專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţ ~~~]`;
+      case "ar-XB":
+        return `‮Project‬`;
+    }
+    return `Project`;
+  }
+  function settingsDelegatedProjectChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر مشروعًا`;
+      case "de":
+        return `Projekt wählen`;
+      case "es":
+        return `Elige un proyecto`;
+      case "fr":
+        return `Choisir un projet`;
+      case "ja":
+        return `プロジェクトを選択`;
+      case "ko":
+        return `프로젝트 선택`;
+      case "pl":
+        return `Wybierz projekt`;
+      case "pt-BR":
+        return `Escolha um projeto`;
+      case "ru":
+        return `Выберите проект`;
+      case "vi":
+        return `Chọn một dự án`;
+      case "zh-Hans":
+        return `选择项目`;
+      case "zh-Hant":
+        return `選擇專案`;
+      case "en-XA":
+        return `[Çĥööšé á þŕöĵéçţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose a project‬`;
+    }
+    return `Choose a project`;
+  }
+  function settingsDelegatedRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Supprimer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `삭제`;
+      case "pl":
+        return `Usuń`;
+      case "pt-BR":
+        return `Remover`;
+      case "ru":
+        return `Удалить`;
+      case "vi":
+        return `Xóa`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsDelegatedRemoveLabel(input2) {
+    const action = input2.action;
+    const connection = input2.connection;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${action} على ${connection}`;
+      case "de":
+        return `${action} bei ${connection} entfernen`;
+      case "es":
+        return `Quitar ${action} en ${connection}`;
+      case "fr":
+        return `Supprimer ${action} sur ${connection}`;
+      case "ja":
+        return `${connection} の ${action} を削除`;
+      case "ko":
+        return `${connection}의 ${action} 삭제`;
+      case "pl":
+        return `Usuń ${action} w ${connection}`;
+      case "pt-BR":
+        return `Remover ${action} em ${connection}`;
+      case "ru":
+        return `Удалить ${action} в ${connection}`;
+      case "vi":
+        return `Xóa ${action} trên ${connection}`;
+      case "zh-Hans":
+        return `移除 ${connection} 上的 ${action}`;
+      case "zh-Hant":
+        return `移除 ${connection} 上的 ${action}`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${action} öñ ${connection} ~~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${action}‮ on ‬${connection}`;
+    }
+    return `Remove ${action} on ${connection}`;
+  }
+  function settingsDelegatedSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة الإدخال`;
+      case "de":
+        return `Eintrag hinzufügen`;
+      case "es":
+        return `Añadir entrada`;
+      case "fr":
+        return `Ajouter l’entrée`;
+      case "ja":
+        return `項目を追加`;
+      case "ko":
+        return `항목 추가`;
+      case "pl":
+        return `Dodaj wpis`;
+      case "pt-BR":
+        return `Adicionar entrada`;
+      case "ru":
+        return `Добавить запись`;
+      case "vi":
+        return `Thêm mục`;
+      case "zh-Hans":
+        return `添加条目`;
+      case "zh-Hant":
+        return `新增項目`;
+      case "en-XA":
+        return `[Åðð éñţŕý ~~~]`;
+      case "ar-XB":
+        return `‮Add entry‬`;
+    }
+    return `Add entry`;
+  }
+  function settingsDelegatedStatement() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل يقبل عبارة أو استعلامًا ليشغّله؟`;
+      case "de":
+        return `Nimmt es eine Anweisung oder Abfrage zum Ausführen entgegen?`;
+      case "es":
+        return `¿Acepta una sentencia o consulta para ejecutar?`;
+      case "fr":
+        return `Accepte-t-il une instruction ou une requête à exécuter ?`;
+      case "ja":
+        return `実行する文やクエリを受け取りますか？`;
+      case "ko":
+        return `실행할 구문이나 쿼리를 받나요?`;
+      case "pl":
+        return `Czy przyjmuje instrukcję lub zapytanie do wykonania?`;
+      case "pt-BR":
+        return `Ele aceita uma instrução ou consulta para executar?`;
+      case "ru":
+        return `Принимает ли он инструкцию или запрос для выполнения?`;
+      case "vi":
+        return `Nó có nhận câu lệnh hoặc truy vấn để chạy không?`;
+      case "zh-Hans":
+        return `它是否接受要运行的语句或查询？`;
+      case "zh-Hant":
+        return `它是否接受要執行的陳述式或查詢？`;
+      case "en-XA":
+        return `[Ðöéš îţ ţáķé á šţáţéɱéñţ öŕ á ǫûéŕý ţö ŕûñ? ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Does it take a statement or a query to run?‬`;
+    }
+    return `Does it take a statement or a query to run?`;
+  }
+  function settingsDelegatedSwitch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القراءات المفوّضة`;
+      case "de":
+        return `Delegierte Lesezugriffe`;
+      case "es":
+        return `Lecturas delegadas`;
+      case "fr":
+        return `Lectures déléguées`;
+      case "ja":
+        return `委任された読み取り`;
+      case "ko":
+        return `위임된 읽기`;
+      case "pl":
+        return `Delegowane odczyty`;
+      case "pt-BR":
+        return `Leituras delegadas`;
+      case "ru":
+        return `Делегированное чтение`;
+      case "vi":
+        return `Quyền đọc được ủy quyền`;
+      case "zh-Hans":
+        return `委托读取`;
+      case "zh-Hant":
+        return `委派讀取`;
+      case "en-XA":
+        return `[Ðéļéĝáţéð ŕéáðš ~~~~~]`;
+      case "ar-XB":
+        return `‮Delegated reads‬`;
+    }
+    return `Delegated reads`;
+  }
+  function settingsDelegatedTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القراءات المفوّضة`;
+      case "de":
+        return `Delegierte Lesezugriffe`;
+      case "es":
+        return `Lecturas delegadas`;
+      case "fr":
+        return `Lectures déléguées`;
+      case "ja":
+        return `委任された読み取り`;
+      case "ko":
+        return `위임된 읽기`;
+      case "pl":
+        return `Delegowane odczyty`;
+      case "pt-BR":
+        return `Leituras delegadas`;
+      case "ru":
+        return `Делегированное чтение`;
+      case "vi":
+        return `Quyền đọc được ủy quyền`;
+      case "zh-Hans":
+        return `委托读取`;
+      case "zh-Hant":
+        return `委派讀取`;
+      case "en-XA":
+        return `[Ðéļéĝáţéð ŕéáðš ~~~~~]`;
+      case "ar-XB":
+        return `‮Delegated reads‬`;
+    }
+    return `Delegated reads`;
+  }
+  function settingsDelegatedTurnOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيقاف القراءات المفوّضة`;
+      case "de":
+        return `Delegierte Lesezugriffe ausschalten`;
+      case "es":
+        return `Desactivar las lecturas delegadas`;
+      case "fr":
+        return `Désactiver les lectures déléguées`;
+      case "ja":
+        return `委任された読み取りをオフにする`;
+      case "ko":
+        return `위임된 읽기 끄기`;
+      case "pl":
+        return `Wyłącz delegowane odczyty`;
+      case "pt-BR":
+        return `Desligar as leituras delegadas`;
+      case "ru":
+        return `Выключить делегированное чтение`;
+      case "vi":
+        return `Tắt quyền đọc được ủy quyền`;
+      case "zh-Hans":
+        return `关闭委托读取`;
+      case "zh-Hant":
+        return `關閉委派讀取`;
+      case "en-XA":
+        return `[Ţûŕñ öƒƒ ðéļéĝáţéð ŕéáðš ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn off delegated reads‬`;
+    }
+    return `Turn off delegated reads`;
+  }
+  function settingsDelegatedUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت قراءة السياسة المحفوظة، لذا القراءات المفوّضة متوقفة. شغّلها مجددًا لبدء سياسة جديدة.`;
+      case "de":
+        return `Die gespeicherte Richtlinie ließ sich nicht lesen, deshalb sind delegierte Lesezugriffe aus. Schalte sie wieder ein, um eine neue zu beginnen.`;
+      case "es":
+        return `No se pudo leer la política guardada, así que las lecturas delegadas están desactivadas. Actívalas de nuevo para empezar una nueva.`;
+      case "fr":
+        return `La politique enregistrée est illisible, donc les lectures déléguées sont désactivées. Réactivez-les pour en commencer une nouvelle.`;
+      case "ja":
+        return `保存されたポリシーを読み取れなかったため、委任された読み取りはオフです。もう一度オンにすると新しく始められます。`;
+      case "ko":
+        return `저장된 정책을 읽을 수 없어 위임된 읽기가 꺼져 있습니다. 다시 켜면 새 정책이 시작됩니다.`;
+      case "pl":
+        return `Nie udało się odczytać zapisanej polityki, więc delegowane odczyty są wyłączone. Włącz je ponownie, aby zacząć nową.`;
+      case "pt-BR":
+        return `Não foi possível ler a política salva, então as leituras delegadas estão desativadas. Ative de novo para começar uma nova.`;
+      case "ru":
+        return `Сохранённую политику прочитать не удалось, поэтому делегированное чтение выключено. Включите его снова, чтобы начать новую.`;
+      case "vi":
+        return `Không đọc được chính sách đã lưu nên quyền đọc được ủy quyền đang tắt. Bật lại để bắt đầu chính sách mới.`;
+      case "zh-Hans":
+        return `无法读取已保存的策略，因此委托读取已关闭。重新开启即可开始新的策略。`;
+      case "zh-Hant":
+        return `無法讀取已儲存的政策，因此委派讀取已關閉。重新開啟即可開始新的政策。`;
+      case "en-XA":
+        return `[Ţĥé šáṽéð þöļîçý çöûļð ñöţ ƀé ŕéáð, šö ðéļéĝáţéð ŕéáðš áŕé öƒƒ. Ţûŕñ îţ öñ áĝáîñ ţö šţáŕţ á ñéŵ öñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.‬`;
+    }
+    return `The saved policy could not be read, so delegated reads are off. Turn it on again to start a new one.`;
+  }
+  function settingsDelegatedUnreadableKept() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيقافها يترك الملف كما هو. وتشغيلها مجددًا يحفظ أولًا نسخة منه بجانبه.`;
+      case "de":
+        return `Ausschalten lässt die Datei unverändert. Beim erneuten Einschalten bleibt zuvor eine Kopie daneben erhalten.`;
+      case "es":
+        return `Desactivarlas deja el archivo como está. Al activarlas de nuevo se conserva antes una copia junto a él.`;
+      case "fr":
+        return `Les désactiver laisse le fichier tel quel. Les réactiver conserve d’abord une copie à côté.`;
+      case "ja":
+        return `オフにしてもファイルはそのままです。もう一度オンにすると、先にそのコピーが隣に残されます。`;
+      case "ko":
+        return `끄더라도 파일은 그대로 둡니다. 다시 켜면 먼저 그 사본이 옆에 보관됩니다.`;
+      case "pl":
+        return `Wyłączenie zostawia plik bez zmian. Ponowne włączenie najpierw zachowuje jego kopię obok.`;
+      case "pt-BR":
+        return `Desativar deixa o arquivo como está. Ativar de novo mantém antes uma cópia dele ao lado.`;
+      case "ru":
+        return `Выключение оставляет файл как есть. При повторном включении рядом сначала сохраняется его копия.`;
+      case "vi":
+        return `Tắt không thay đổi tệp này. Bật lại sẽ giữ trước một bản sao của nó bên cạnh.`;
+      case "zh-Hans":
+        return `关闭不会改动该文件；再次开启时会先在旁边保留它的副本。`;
+      case "zh-Hant":
+        return `關閉不會更動該檔案；再次開啟時會先在旁邊保留它的副本。`;
+      case "en-XA":
+        return `[Ţûŕñîñĝ ţĥéɱ öƒƒ ļéáṽéš ţĥáţ ƒîļé áš îţ îš. Ţûŕñîñĝ ţĥéɱ öñ áĝáîñ ķééþš á çöþý öƒ îţ ƀéšîðé îţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.‬`;
+    }
+    return `Turning them off leaves that file as it is. Turning them on again keeps a copy of it beside it first.`;
+  }
+  function settingsDelegatedYes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نعم`;
+      case "de":
+        return `Ja`;
+      case "es":
+        return `Sí`;
+      case "fr":
+        return `Oui`;
+      case "ja":
+        return `はい`;
+      case "ko":
+        return `예`;
+      case "pl":
+        return `Tak`;
+      case "pt-BR":
+        return `Sim`;
+      case "ru":
+        return `Да`;
+      case "vi":
+        return `Có`;
+      case "zh-Hans":
+        return `是`;
+      case "zh-Hant":
+        return `是`;
+      case "en-XA":
+        return `[Ýéš ~]`;
+      case "ar-XB":
+        return `‮Yes‬`;
+    }
+    return `Yes`;
+  }
   function settingsDevicesAbilities() {
     switch (currentLanguage()) {
       case "ar":
@@ -198344,6 +200630,105 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Each decision still waits for you, with the crewmate's default and recommended answers already picked, so one press accepts them.‬`;
     }
     return `Each decision still waits for you, with the crewmate's default and recommended answers already picked, so one press accepts them.`;
+  }
+  function settingsProjectsDelegated() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القراءات المفوّضة`;
+      case "de":
+        return `Delegierte Lesezugriffe`;
+      case "es":
+        return `Lecturas delegadas`;
+      case "fr":
+        return `Lectures déléguées`;
+      case "ja":
+        return `委任された読み取り`;
+      case "ko":
+        return `위임된 읽기`;
+      case "pl":
+        return `Delegowane odczyty`;
+      case "pt-BR":
+        return `Leituras delegadas`;
+      case "ru":
+        return `Делегированное чтение`;
+      case "vi":
+        return `Quyền đọc được ủy quyền`;
+      case "zh-Hans":
+        return `委托读取`;
+      case "zh-Hant":
+        return `委派讀取`;
+      case "en-XA":
+        return `[Ðéļéĝáţéð ŕéáðš ~~~~~]`;
+      case "ar-XB":
+        return `‮Delegated reads‬`;
+    }
+    return `Delegated reads`;
+  }
+  function settingsProjectsDelegatedDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قراءات مسجّلة كقابلة للتفويض في هذا المشروع. غيّرها من الإعدادات ثم التكاملات.`;
+      case "de":
+        return `In diesem Projekt als delegierbar festgehaltene Lesezugriffe. Ändere sie unter Einstellungen, Integrationen.`;
+      case "es":
+        return `Lecturas anotadas como delegables en este proyecto. Cámbialas en Configuración, Integraciones.`;
+      case "fr":
+        return `Lectures notées comme déléguables dans ce projet. Modifiez-les dans Réglages, Intégrations.`;
+      case "ja":
+        return `このプロジェクトで委任可能として記録された読み取りです。設定の「連携」で変更できます。`;
+      case "ko":
+        return `이 프로젝트에서 위임 가능하다고 기록된 읽기입니다. 설정의 연동에서 바꿀 수 있습니다.`;
+      case "pl":
+        return `Odczyty zapisane w tym projekcie jako możliwe do delegowania. Zmienisz je w Ustawieniach, Integracje.`;
+      case "pt-BR":
+        return `Leituras registradas como delegáveis neste projeto. Altere em Ajustes, Integrações.`;
+      case "ru":
+        return `Чтение, записанное в этом проекте как делегируемое. Изменить можно в Настройках, Интеграции.`;
+      case "vi":
+        return `Các thao tác đọc được ghi nhận là có thể ủy quyền trong dự án này. Đổi trong Cài đặt, Tích hợp.`;
+      case "zh-Hans":
+        return `此项目中记录为可委托的读取。可在设置的“集成”中更改。`;
+      case "zh-Hant":
+        return `此專案中記錄為可委派的讀取。可在設定的「整合」中變更。`;
+      case "en-XA":
+        return `[Ŕéáðš ŕéçöŕðéð áš ðéļéĝáƀļé îñ ţĥîš þŕöĵéçţ. Çĥáñĝé ţĥéɱ îñ Šéţţîñĝš, Îñţéĝŕáţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reads recorded as delegable in this project. Change them in Settings, Integrations.‬`;
+    }
+    return `Reads recorded as delegable in this project. Change them in Settings, Integrations.`;
+  }
+  function settingsProjectsDelegatedOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المفتاح متوقف.`;
+      case "de":
+        return `Der Schalter ist aus.`;
+      case "es":
+        return `El interruptor está apagado.`;
+      case "fr":
+        return `L’interrupteur est désactivé.`;
+      case "ja":
+        return `スイッチはオフです。`;
+      case "ko":
+        return `스위치가 꺼져 있습니다.`;
+      case "pl":
+        return `Przełącznik jest wyłączony.`;
+      case "pt-BR":
+        return `A chave está desligada.`;
+      case "ru":
+        return `Переключатель выключен.`;
+      case "vi":
+        return `Công tắc đang tắt.`;
+      case "zh-Hans":
+        return `开关已关闭。`;
+      case "zh-Hant":
+        return `開關已關閉。`;
+      case "en-XA":
+        return `[Ţĥé šŵîţçĥ îš öƒƒ. ~~~~~~]`;
+      case "ar-XB":
+        return `‮The switch is off.‬`;
+    }
+    return `The switch is off.`;
   }
   function settingsProjectsDelivery() {
     switch (currentLanguage()) {
@@ -265197,6 +267582,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferNotNow,
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
+    integrationsDelegatedChanged,
+    integrationsDelegatedDestructive,
+    integrationsDelegatedDuplicate,
+    integrationsDelegatedExample,
+    integrationsDelegatedFreeText,
+    integrationsDelegatedFull,
+    integrationsDelegatedInputsUnread,
+    integrationsDelegatedNoAction,
+    integrationsDelegatedNoConnection,
+    integrationsDelegatedNoEntry,
+    integrationsDelegatedNoPlace,
+    integrationsDelegatedNoProject,
+    integrationsDelegatedNotRead,
+    integrationsDelegatedOwnerAsk,
+    integrationsDelegatedOwnerYes,
+    integrationsDelegatedPlaceNone,
+    integrationsDelegatedUnknownField,
+    integrationsDelegatedValueType,
+    integrationsDelegatedWindowOnly,
+    integrationsDelegatedYieldsCredential,
+    integrationsDelegatedYieldsQuery,
+    integrationsDelegatedYieldsUndeclared,
     integrationsForgeSignInKeyLabel,
     integrationsForgeSignInReadOperation,
     integrationsForgeSignInRenewOperation,
@@ -266940,6 +269347,52 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDecisionsUsesNeedsApproval,
     settingsDecisionsUsesTurnOn,
     settingsDecisionsUsesTurnOnNamed,
+    settingsDelegatedAction,
+    settingsDelegatedActionChoose,
+    settingsDelegatedActionOption,
+    settingsDelegatedAdd,
+    settingsDelegatedAllowed,
+    settingsDelegatedApprovalsNote,
+    settingsDelegatedCancel,
+    settingsDelegatedDecisions,
+    settingsDelegatedDenied,
+    settingsDelegatedEnded,
+    settingsDelegatedEntries,
+    settingsDelegatedEntryLine,
+    settingsDelegatedEntryProject,
+    settingsDelegatedExact,
+    settingsDelegatedFieldHelp,
+    settingsDelegatedFieldText,
+    settingsDelegatedGone,
+    settingsDelegatedKey,
+    settingsDelegatedKind,
+    settingsDelegatedLead,
+    settingsDelegatedLimitFields,
+    settingsDelegatedLimitTotal,
+    settingsDelegatedLimitValue,
+    settingsDelegatedLimitValues,
+    settingsDelegatedNo,
+    settingsDelegatedNoDecisions,
+    settingsDelegatedNoPlaceNote,
+    settingsDelegatedNone,
+    settingsDelegatedOff,
+    settingsDelegatedOn,
+    settingsDelegatedOwnerNote,
+    settingsDelegatedPlace,
+    settingsDelegatedPlaceHelp,
+    settingsDelegatedPlaceOf,
+    settingsDelegatedProject,
+    settingsDelegatedProjectChoose,
+    settingsDelegatedRemove,
+    settingsDelegatedRemoveLabel,
+    settingsDelegatedSave,
+    settingsDelegatedStatement,
+    settingsDelegatedSwitch,
+    settingsDelegatedTitle,
+    settingsDelegatedTurnOff,
+    settingsDelegatedUnreadable,
+    settingsDelegatedUnreadableKept,
+    settingsDelegatedYes,
     settingsDevicesAbilities,
     settingsDevicesAbilityControl,
     settingsDevicesAbilityControlLine,
@@ -268216,6 +270669,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsDecisionCardsConsents,
     settingsProjectsDecisionCardsRecommend,
     settingsProjectsDecisionCardsRecommendDescription,
+    settingsProjectsDelegated,
+    settingsProjectsDelegatedDescription,
+    settingsProjectsDelegatedOff,
     settingsProjectsDelivery,
     settingsProjectsDeliveryNoBatch,
     settingsProjectsDeliveryTitle,
@@ -272313,6 +274769,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferNotNow": [],
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
+    "integrationsDelegatedChanged": ["action"],
+    "integrationsDelegatedDestructive": ["action"],
+    "integrationsDelegatedDuplicate": [],
+    "integrationsDelegatedExample": ["action", "why"],
+    "integrationsDelegatedFreeText": ["action", "fields"],
+    "integrationsDelegatedFull": ["count"],
+    "integrationsDelegatedInputsUnread": ["action"],
+    "integrationsDelegatedNoAction": ["action", "name"],
+    "integrationsDelegatedNoConnection": [],
+    "integrationsDelegatedNoEntry": [],
+    "integrationsDelegatedNoPlace": ["action"],
+    "integrationsDelegatedNoProject": [],
+    "integrationsDelegatedNotRead": ["action"],
+    "integrationsDelegatedOwnerAsk": ["action"],
+    "integrationsDelegatedOwnerYes": ["action"],
+    "integrationsDelegatedPlaceNone": [],
+    "integrationsDelegatedUnknownField": ["action", "field"],
+    "integrationsDelegatedValueType": ["field"],
+    "integrationsDelegatedWindowOnly": [],
+    "integrationsDelegatedYieldsCredential": ["action"],
+    "integrationsDelegatedYieldsQuery": ["action"],
+    "integrationsDelegatedYieldsUndeclared": ["action"],
     "integrationsForgeSignInKeyLabel": ["account", "name"],
     "integrationsForgeSignInReadOperation": ["name"],
     "integrationsForgeSignInRenewOperation": ["name"],
@@ -274056,6 +276534,52 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDecisionsUsesNeedsApproval": ["model"],
     "settingsDecisionsUsesTurnOn": [],
     "settingsDecisionsUsesTurnOnNamed": ["name"],
+    "settingsDelegatedAction": [],
+    "settingsDelegatedActionChoose": [],
+    "settingsDelegatedActionOption": ["action", "connection"],
+    "settingsDelegatedAdd": [],
+    "settingsDelegatedAllowed": ["action", "connection"],
+    "settingsDelegatedApprovalsNote": [],
+    "settingsDelegatedCancel": [],
+    "settingsDelegatedDecisions": [],
+    "settingsDelegatedDenied": ["action", "connection"],
+    "settingsDelegatedEnded": [],
+    "settingsDelegatedEntries": [],
+    "settingsDelegatedEntryLine": ["action", "connection"],
+    "settingsDelegatedEntryProject": ["project"],
+    "settingsDelegatedExact": [],
+    "settingsDelegatedFieldHelp": [],
+    "settingsDelegatedFieldText": ["field"],
+    "settingsDelegatedGone": [],
+    "settingsDelegatedKey": [],
+    "settingsDelegatedKind": [],
+    "settingsDelegatedLead": [],
+    "settingsDelegatedLimitFields": ["count", "max"],
+    "settingsDelegatedLimitTotal": ["count", "max"],
+    "settingsDelegatedLimitValue": ["field", "max"],
+    "settingsDelegatedLimitValues": ["count", "field", "max"],
+    "settingsDelegatedNo": [],
+    "settingsDelegatedNoDecisions": [],
+    "settingsDelegatedNoPlaceNote": [],
+    "settingsDelegatedNone": [],
+    "settingsDelegatedOff": [],
+    "settingsDelegatedOn": [],
+    "settingsDelegatedOwnerNote": [],
+    "settingsDelegatedPlace": [],
+    "settingsDelegatedPlaceHelp": [],
+    "settingsDelegatedPlaceOf": ["place"],
+    "settingsDelegatedProject": [],
+    "settingsDelegatedProjectChoose": [],
+    "settingsDelegatedRemove": [],
+    "settingsDelegatedRemoveLabel": ["action", "connection"],
+    "settingsDelegatedSave": [],
+    "settingsDelegatedStatement": [],
+    "settingsDelegatedSwitch": [],
+    "settingsDelegatedTitle": [],
+    "settingsDelegatedTurnOff": [],
+    "settingsDelegatedUnreadable": [],
+    "settingsDelegatedUnreadableKept": [],
+    "settingsDelegatedYes": [],
     "settingsDevicesAbilities": [],
     "settingsDevicesAbilityControl": [],
     "settingsDevicesAbilityControlLine": [],
@@ -275332,6 +277856,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsDecisionCardsConsents": [],
     "settingsProjectsDecisionCardsRecommend": [],
     "settingsProjectsDecisionCardsRecommendDescription": [],
+    "settingsProjectsDelegated": [],
+    "settingsProjectsDelegatedDescription": [],
+    "settingsProjectsDelegatedOff": [],
     "settingsProjectsDelivery": [],
     "settingsProjectsDeliveryNoBatch": [],
     "settingsProjectsDeliveryTitle": [],
@@ -286436,6 +288963,10 @@ ${FRAME_KEYBOARD_SCRIPT}
     hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
     "integration-key": ["credential", "An integration's key"],
     "integration-check": true,
+    "delegated-reads-off": [
+      "consent",
+      "The owner's policy for letting reads run unasked stays with the owner's own window"
+    ],
     "forge-commit-identity": [
       "consent",
       "Commit attribution requires an explicit identity from the person"
@@ -292431,6 +294962,12 @@ ${startersHtml()}`;
        * (docs/integrations.md, "X").
        */
       xIntegration: literal(true).optional(),
+      /**
+       * The first mate's computer keeps the delegated read policy (the
+       * `delegated-reads` contract change), so Settings → Integrations and
+       * command search offer its box and its turn-off.
+       */
+      delegatedReads: literal(true).optional(),
       homeUsageTaskSort: literal(true).optional(),
       /**
        * What this Mac's cards ask of the first mate there, read from its latest

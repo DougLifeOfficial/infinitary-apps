@@ -72,6 +72,7 @@ import {
   replaceCommand,
   sendingRef,
 } from "./connectionRows";
+import { DelegatedReadsDoor } from "./delegatedDoor";
 import { answerWithMedia, saveDeliveredFile } from "./deliveredFile";
 import { eventShown, eventView } from "./eventViews";
 import { DENIED_TOOL_WORDS, heldFacts } from "./heldWords";
@@ -182,12 +183,20 @@ export class IntegrationsService {
   private readonly keeps: IntegrationPlaceKeeps;
   private readonly grants: PanelGrants;
   private readonly consent: CallConsent;
+  readonly delegatedReads: DelegatedReadsDoor<Row>;
 
   constructor(private readonly options: IntegrationsServiceOptions) {
     this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
     this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
     this.consent = new CallConsent(this.yeses, options);
     this.names = new IntegrationConnectionNames(options.bindings, options.store, () => this.rows());
+    this.delegatedReads = new DelegatedReadsDoor(
+      options,
+      this.yeses,
+      this.names,
+      () => this.rows(),
+      () => this.changed(),
+    );
     this.useOn = new ConnectionUseOnGate({
       store: options.store,
       ...(options.projectOf ? { projectOf: options.projectOf } : {}),
@@ -1686,6 +1695,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     this.names.repairNames(rows, settings);
     const away = reconcileRows(this.options.store, rows);
     this.yeses.prune(rows.map(yesRow), away);
+    this.delegatedReads.settle(rows);
     this.keeps.prune(rows.map((row) => row.ref));
     return rows;
   }

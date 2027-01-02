@@ -754,10 +754,57 @@ A connection with more than `ACTIONS_SHOWN_OPEN` actions starts with its groups 
 A Find an action field shows whenever a group line holds several actions; its words narrow every group to the actions whose name or label holds them and open the groups that still have one; the field only filters what is shown, and a group press still sets the whole group.
 A home without this change sends no `groupRules`, and Settings then draws each action on its own line as before.
 
+## Delegated reads
+
+The owner's delegated read policy records which reads the owner is willing to delegate; it is off until the owner turns it on.
+It only stores the policy: every read still asks as usual until a later part of the plan reads it.
+`IntegrationsService` is the only writer of `integrations/delegated-reads.json` in the user data folder (`DelegatedReadPolicy`, `delegatedReads.ts`): 0600, written whole, and a file that cannot be read or parsed reads as off.
+It holds one switch with its mark, entries, and the last 20 decisions.
+The mark is a fresh id each time the switch or an entry is written, so a later part that binds a decision to the policy sees a change.
+An entry names a project, a connection by its reference, an action by its signature and rule mark, and a resource: exact values of named input fields, or the key of the place a kind's scope names (`scope().key`, drawn in Settings as "Place: key"), never a free-text field.
+An entry binds the action's revision (`actionRevision`, which adds the schema, the `yields` and `scopeBinds` declarations and the MCP tool to the signature) and its rule mark; the form carries the revision it showed back with the request, and the policy refuses the request when the action has changed since.
+It is live only while its connection and action still exist and both still hold, and the action's epoch is on record (`ActionEpochs`); otherwise Settings shows it as ended.
+An entry's exact values, written out with their input names, total at most 8192 characters, so a full policy stays small enough to send whole.
+`delegatedEligibility.ts` refuses an entry, in words that say what passes, unless the action declares `effect: "reads"`, is not `destructive`, declares `yields` as `none` (a kind declares it only for an operation it can show does neither, never for a wrapper that sends any path, so no forge or MCP-resource read is delegable yet; an action that declares nothing is refused, and an MCP tool takes the owner's answers to two questions, whether it takes a statement to run and whether it can return a key), and every free-text input field is bound to exact values.
+An MCP server's parser does not enforce the schema it advertises, so every input of an MCP tool needs exact values, and a schema that names no properties is refused.
+Each exact value must be one its field's schema admits.
+`admits` checks a value against type, `enum`, `const`, `anyOf`, `oneOf` (exactly one branch), `minLength` and `maxLength` (in code points), `minimum`, `maximum` and the exclusive bounds, ignores annotations such as `title` and `default`, and admits nothing under any other keyword (`pattern`, `multipleOf`, `format`, `not`, `$ref`, `items`, a boolean schema) or beside a `oneOf` or `anyOf` branch that uses one, so a field it cannot judge cannot be delegated.
+A `pattern` is never run, because a server supplies the schema and its expression would run in the home process.
+The form takes one value per line, keeps each value as typed and cannot hold an empty or multi-line value; a field whose schema mixes scalar types takes only text values.
+Settings and each project's page show every value in quotes, joined by commas, so spaces and look-alike values stay distinct.
+A call that carries any field outside the action's declared inputs does not match an entry's exact values, so a later match must compare the whole input.
+A place is only offered by an action that declares `scopeBinds`, the free-text fields its scope covers; no shipped kind does yet.
+Turning the switch on, adding an entry and removing one (`inf:integrations:delegated-reads:on`, `:add`, `:remove`, the `OWNER_WINDOW_CHANNELS` of `ipc.ts`) are window-only requests: the dispatcher refuses them from `infinitary-axi api`, `app_change`, a crewmate, a hook, a brief, a branch name, `.infinitary/settings.json`, a connected device and a paired phone or tablet (its actor carries `phone`), and the policy refuses them again when a command asked.
+A paired desktop window may turn it on, as the owner at another computer.
+A project the form names is checked against the projects the person has (`taskProtocol.projects()`).
+Turning it off, the `delegated-reads-off` action, works from any window, `infinitary-axi`, command search (a Turn off delegated reads row beside the setting's own, `SettingsPlace.turnOff`) and the first mate on the owner's words, and moves the switch mark.
+Settings -> Integrations draws the box after Connections (`DelegatedReads.tsx`): the switch, the entries with Remove, the Add form and the recent decisions, all from the keyboard; each project's page lists its entries (`ProjectDelegatedReads`).
+Entries and reads already approved stay as they were; the policy only adds to them.
+An entry ended by a changed action or rule stays listed as history, is labelled ended on the project's page too and does not stop the same read being added again.
+Only a live entry with the same project, connection, action and resource is a duplicate.
+An entry's mark is one 48-character hash of the action's rule mark and its epoch (`ActionEpochs`, `action-epochs.json`), which fits the saved entry's 64-character limit beside a real rule mark.
+The action owner mints a fresh epoch each time a read of the connections finds the action with another revision, so a connector that restores the old words never brings an ended entry back.
+An action whose epoch is not on record, because the file cannot be read or the write failed, has no mark: an entry cannot be added for it and no entry shows live under it.
+A failed epoch write stays inside the action owner and never stops another integration read or the off write.
+A run never trusts the epochs an earlier run saved, since a change that run saw but could not save leaves no trace: its first read that can write gives every present action a fresh epoch and forgets the rest, so entries saved before a restart read as ended and are added again (the owner's choice, "Require fresh entries").
+Nothing binds until that write lands, a record that cannot be read is treated the same once it can be, and a failed write that only adds or prunes records leaves every epoch as it was within the run.
+Ordinary integration reads and turning off do not wait on it.
+The file keeps the actions of the connections present in a read and those a saved entry names, and it is read once and kept in memory.
+One action's metadata that the wire shape cannot carry (a server's field name outside `delegatedFieldNameSchema`, an over-long label) is refused for that action alone (`choiceOf`), with the words for unreadable inputs; the rest of the view is drawn.
+`delegatedLimitOver` names the limit an entry's exact values pass (fields, values per field, value length, total), and the form says so and keeps Add disabled; a place needs an action that declares a scope, and the form says an action without one is covered by exact values only.
+A policy file that cannot be read or parsed stays as it is when delegation is turned off: only a new mark is saved beside it (`delegated-reads.off-mark.json`), and delegation stays off.
+That off and its mark stand until the owner's fresh start commits, whatever happens to the file: if it reads again, it still shows as unreadable, off and without entries, and a saved off that itself cannot be read counts as a saved off.
+The saved off carries an id of its own and stays where it is; a fresh start lands its new policy in one rename with that id recorded in it (`supersedes`), so a start that stops earlier leaves the original file and the saved off in force and is retried as it was.
+Once the new policy names it the saved off is inert, however many later writes move the switch mark and whether or not it can be removed; one that cannot be parsed is rewritten with an id before anything lands.
+A saved off stands, with its mark, while the policy file is missing.
+Turning on or adding is the owner's fresh start: it first keeps a whole copy, 0600, as `delegated-reads.unreadable-<n>.json` beside the file, written to a private temporary file and linked into place so a kept copy is never overwritten (`IntegrationSettingsStore.writeDelegatedReads`).
+The first four copies are kept and the fifth is replaced whole by rename; when no copy can be kept the fresh start is refused and the bytes stay.
+Command search lists the delegated reads rows only where the home lists the `delegated-reads` change (`ThisMac.delegatedReads`, `SettingsPlace.drawnOn`).
+
 ## Settings -> Integrations
 
 The tab sits between Automation and Devices (`IntegrationsTab.tsx`; design skill `components/integrations/IntegrationRow`), and opens from command search as Open Integrations (`settings.integrations`).
-Its boxes come in this order: Where your projects live, Connections, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
+Its boxes come in this order: Where your projects live, Connections, Delegated reads, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
 The tab coordinates the connection state and requests.
 Its action rules and event rows draw in `IntegrationActions.tsx`, write-only key fields in `IntegrationKeys.tsx`, and sign-in notices and return paste in `IntegrationSignInAsides.tsx`.
 `IntegrationInbox.tsx` draws the Infinitary command and its separate delete control in Data.

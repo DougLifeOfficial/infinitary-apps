@@ -104,6 +104,8 @@ export function startHomeIntegrations(options: {
   emit: CoreEventSink;
   /** Where heard directions can let a write go, for Settings (`directionYeses`). */
   directionYeses?: () => NonNullable<IntegrationPlacesView["directions"]>;
+  /** The ids of the projects the person has (`IntegrationsServiceOptions.projects`). */
+  projects?: () => readonly string[];
   /** The computer port, read late because it starts after the integrations. */
   port: () => ComputerPort;
   /** The home's sender of the organization's audit events (`OrgTelemetry.audit`, docs/audit-stream.md). */
@@ -277,6 +279,7 @@ export function startHomeIntegrations(options: {
     },
     // Use on reads a task's project (docs/integrations.md, "Use on").
     projectOf: (taskId) => tasks.get(taskId)?.projectId ?? null,
+    ...(options.projects ? { projects: options.projects } : {}),
     // An unsafe data reader's calls follow its own rule (docs/agents-reach.md).
     readers: {
       is: (taskId) => tasks.get(taskId)?.shape?.unsafe_data_reader === true,

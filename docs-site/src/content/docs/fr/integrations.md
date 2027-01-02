@@ -26,6 +26,8 @@ source:
     "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
     "a2c47461469ea377"
+  "#delegated-reads":
+    "d6368762f8f2d770"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
@@ -376,6 +378,23 @@ Ce que répond une intégration est une information pour votre second et votre �
 Un panneau peut aussi utiliser les intégrations qu’il nomme.
 Ses demandes affichent la même carte, qui nomme le panneau.
 Voir [Panneaux](/fr/panels/).
+
+## Lectures que votre second peut exécuter sans demander {#delegated-reads}
+
+Les lectures déléguées notent les lectures que vous acceptez de déléguer.
+Elles sont désactivées tant que vous ne les activez pas, et pour l’instant chaque lecture vous demande comme d’habitude.
+Ouvrez **Réglages**, puis **Intégrations**, et cherchez **Lectures déléguées** après vos connexions.
+Vous seul pouvez les activer ou modifier les entrées, en appuyant sur une commande dans une fenêtre Infinitary : votre second, un équipier, un panneau, la commande Infinitary et les fichiers d’un projet ne le peuvent pas.
+Les désactiver fonctionne depuis n’importe quelle fenêtre, depuis la recherche de commandes, ou en le demandant à votre second.
+Appuyez sur **Ajouter une entrée**, choisissez le projet, la connexion et l’action, puis donnez les valeurs exactes des entrées, ou, pour la lecture d’un seul emplacement, une requête d’exemple.
+Une entrée est refusée, avec des mots disant ce qui passerait, sauf si l’action ne fait que lire, ne peut pas détruire de données, ne peut pas exécuter une requête que vous n’avez pas écrite ni renvoyer une clé, et si chaque entrée de texte libre a des valeurs exactes.
+Pour un outil d’un serveur MCP, le formulaire vous demande s’il accepte une instruction à exécuter et s’il peut renvoyer une clé, car le serveur ne le dit pas.
+**Décisions récentes** montrera ce que votre second a décidé une fois qu’il utilisera la politique, et la page de chaque projet liste ses entrées.
+Une entrée prend fin quand sa connexion ou son action change et quand Infinitary redémarre, et vous la rajoutez.
+Les lectures que vous avez déjà approuvées ne changent pas, et une entrée ne fait que s’y ajouter.
+Une action qui ne désigne pas un seul lieu ne peut être couverte que par des valeurs exactes de ses entrées, et une entrée qui dépasse une limite dit laquelle.
+Si la politique enregistrée est illisible, les lectures déléguées restent désactivées, les désactiver laisse le fichier tel quel et les réactiver conserve d’abord une copie à côté.
+Une entrée terminée reste dans la liste, et vous pouvez ajouter de nouveau la même lecture.
 
 ## Un équipier qui lit des mots que tout le monde peut écrire {#a-crewmate-that-reads-words-anyone-can-write}
 

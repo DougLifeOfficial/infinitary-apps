@@ -1,7 +1,17 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { type UseOn, useOnSchema } from "@shared/accountUseOn";
+import { type DelegatedReadsFile, delegatedReadsFileSchema } from "@shared/delegatedReads";
 import {
   forgePlaceViewSchema,
   integrationGroupEffectSchema,
@@ -33,6 +43,21 @@ const PLACES_FILE = "place-approvals.json";
 const PLACE_KEEPS_FILE = "place-keeps.json";
 const CHOSEN_ASKS_FILE = "chosen-asks.json";
 const GROUP_RULES_FILE = "group-rules.json";
+const DELEGATED_READS_FILE = "delegated-reads.json";
+/** An unreadable policy file's kept copies (`writeDelegatedReads`). */
+export const UNREADABLE_COPY = (number: number) => `delegated-reads.unreadable-${number}.json`;
+const UNREADABLE_COPIES_MAX = 5;
+const ACTION_EPOCHS_FILE = "action-epochs.json";
+const UNREADABLE_OFF_MARK_FILE = "delegated-reads.off-mark.json";
+
+/** The policy of a data folder with none: off, with no entries and no mark. */
+export const NO_DELEGATED_READS: DelegatedReadsFile = {
+  version: 1,
+  on: false,
+  mark: "",
+  entries: [],
+  decisions: [],
+};
 
 /**
  * A connection's standing group rules (docs/integrations.md, "Group
@@ -374,6 +399,36 @@ export class IntegrationSettingsStore {
   }
 
   /**
+   * Each action's revision as last seen, with the epoch minted when that
+   * revision first appeared (`ActionEpochs`). Undefined when the file is
+   * there but unreadable, so nothing is written over what it held.
+   */
+  actionEpochs(): Record<string, Record<string, { revision: string; epoch: string }>> | undefined {
+    let text: string;
+    try {
+      text = readFileSync(join(this.root, ACTION_EPOCHS_FILE), "utf8");
+    } catch (error) {
+      return error instanceof Error && "code" in error && error.code === "ENOENT" ? {} : undefined;
+    }
+    try {
+      return z
+        .record(
+          z.string(),
+          z.record(z.string(), z.strictObject({ revision: z.string(), epoch: z.string() })),
+        )
+        .parse(JSON.parse(text));
+    } catch {
+      return undefined;
+    }
+  }
+
+  writeActionEpochs(
+    value: Record<string, Record<string, { revision: string; epoch: string }>>,
+  ): void {
+    this.writeFile(ACTION_EPOCHS_FILE, value);
+  }
+
+  /**
    * The actions the person set to Asks you on a connection whose place asks
    * itself (`IntegrationBinding.asksItself`), by connection reference: such
    * an action otherwise starts at Always allowed. A missing file holds none;
@@ -456,6 +511,144 @@ export class IntegrationSettingsStore {
 
   writeUseOn(value: Record<string, SavedUseOn>): void {
     this.writeFile(USE_ON_FILE, value);
+  }
+
+  /**
+   * The owner's delegated read policy (docs/integrations.md, "Delegated
+   * reads"). A missing file is the policy of a fresh data folder: off. One
+   * that is there but unreadable reads as off too, with `readable` false, so
+   * nothing the person never turned on is ever delegated. A turn-off made
+   * over such a file saved its mark beside it (`writeOffOver`); that off and
+   * mark stand, and the file reads as unreadable even if it parses again,
+   * until the owner's fresh start commits a write, which first keeps a copy.
+   */
+  readDelegatedReads(): { file: DelegatedReadsFile; readable: boolean } {
+    // One read of the policy file decides both whether the saved off was superseded and what is returned, so a file replaced meanwhile cannot make them disagree.
+    let text: string | undefined;
+    let missing = false;
+    try {
+      text = readFileSync(join(this.root, DELEGATED_READS_FILE), "utf8");
+    } catch (error) {
+      missing = error instanceof Error && "code" in error && error.code === "ENOENT";
+    }
+    let file: DelegatedReadsFile | undefined;
+    try {
+      if (text !== undefined) file = delegatedReadsFileSchema.parse(JSON.parse(text));
+    } catch {
+      file = undefined;
+    }
+    const off = this.offOver(file?.supersedes);
+    const unreadable = { file: { ...NO_DELEGATED_READS, mark: off?.mark ?? "" }, readable: false };
+    if (missing) {
+      // A turn-off saved while the file is gone stands: the mark moved and must not return to the fresh folder's.
+      return {
+        file: off?.mark === undefined ? NO_DELEGATED_READS : unreadable.file,
+        readable: true,
+      };
+    }
+    return file && !off ? { file, readable: true } : unreadable;
+  }
+
+  /**
+   * The turn-off saved beside the policy file (`writeOffOver`), until a fresh
+   * start commits. It stays where it is and carries its own id: the start's
+   * new policy records that id (`supersedes`), and from then on the marker is
+   * inert however many later writes move the switch mark. A marker that is
+   * there but cannot be read or parsed still counts as a saved off, with no
+   * mark of its own, so the state it held is never taken for absence.
+   */
+  private offOver(supersedes: string | undefined): { mark?: string } | undefined {
+    const saved = this.savedOff();
+    if (saved === "absent") return undefined;
+    return saved.id !== undefined && saved.id === supersedes ? undefined : saved;
+  }
+
+  private savedOff(): { mark?: string; id?: string } | "absent" {
+    let text: string;
+    try {
+      text = readFileSync(join(this.root, UNREADABLE_OFF_MARK_FILE), "utf8");
+    } catch (error) {
+      return error instanceof Error && "code" in error && error.code === "ENOENT" ? "absent" : {};
+    }
+    try {
+      return z
+        .strictObject({ mark: z.string().max(64), id: z.string().min(1).max(64) })
+        .parse(JSON.parse(text));
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * Only `IntegrationsService`, through its policy, writes this file. A file
+   * that is there but cannot be read, or was turned off over while it could
+   * not be (`writeOffOver`), is the person's only copy of whatever it held,
+   * so a write that replaces it (the owner's fresh start: turning on or
+   * adding) first keeps a whole copy beside it, owner-only, and throws
+   * leaving the bytes as they were when none can be kept. The saved off stays
+   * in force until the new policy, which names it, has landed in one rename;
+   * a start that stops earlier is retried as it was.
+   */
+  writeDelegatedReads(value: DelegatedReadsFile): void {
+    const parsed = delegatedReadsFileSchema.parse(value);
+    if (!this.readDelegatedReads().readable) this.keepUnreadable();
+    let saved = this.savedOff();
+    // A marker that cannot be parsed names no id to supersede, so it is rewritten as one that does (same mark, none known) before anything lands.
+    if (saved !== "absent" && !saved.id) {
+      this.writeOffOver(saved.mark ?? "");
+      saved = this.savedOff();
+    }
+    const next = saved !== "absent" && saved.id ? { ...parsed, supersedes: saved.id } : parsed;
+    this.writeFile(DELEGATED_READS_FILE, next);
+    if (saved !== "absent") this.tidySavedOff();
+  }
+
+  private removeSavedOff(): void {
+    rmSync(join(this.root, UNREADABLE_OFF_MARK_FILE), { force: true });
+  }
+
+  /** Tidying only: a marker the new policy names is inert whether or not it is removed. */
+  private tidySavedOff(): void {
+    try {
+      this.removeSavedOff();
+    } catch {
+      // Inert, and it stays inert through later writes.
+    }
+  }
+
+  /**
+   * Turning off over an unreadable file: delegation already reads as off, so
+   * the switch's new mark is saved beside it with an id of its own, and the
+   * bytes stay as they were for the owner's fresh start to keep.
+   */
+  writeOffOver(mark: string): void {
+    this.writeFile(UNREADABLE_OFF_MARK_FILE, { mark, id: randomUUID() });
+  }
+
+  private keepUnreadable(): void {
+    const file = join(this.root, DELEGATED_READS_FILE);
+    try {
+      if (!statSync(file).isFile()) return;
+    } catch {
+      return;
+    }
+    const temp = join(this.root, `delegated-reads.unreadable.${process.pid}.tmp`);
+    try {
+      writeFileSync(temp, readFileSync(file), { mode: 0o600 });
+      // A link fails when its name is taken, so a kept copy is never overwritten and each lands whole.
+      for (let number = 1; number < UNREADABLE_COPIES_MAX; number++) {
+        try {
+          linkSync(temp, join(this.root, UNREADABLE_COPY(number)));
+          return;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        }
+      }
+      // Once the numbered names run out the last copy is replaced whole, by rename.
+      renameSync(temp, join(this.root, UNREADABLE_COPY(UNREADABLE_COPIES_MAX)));
+    } finally {
+      rmSync(temp, { force: true });
+    }
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

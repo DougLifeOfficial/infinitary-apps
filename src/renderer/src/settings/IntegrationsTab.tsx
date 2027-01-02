@@ -34,6 +34,7 @@ import { useFirstMateName } from "../devices/useFirstMatePlace";
 import { googleUpdateThereWords, isView } from "../devices/viewWords";
 import { CommitsAs } from "./CommitsAs";
 import { ComputerGroup } from "./ComputerGroup";
+import { DelegatedReadsBox } from "./DelegatedReads";
 import { landOnForge } from "./forgeLanding";
 import { IntegrationActions, pressKey } from "./IntegrationActions";
 import { InboxDeleteRow, InboxSection } from "./IntegrationInbox";
@@ -1173,6 +1174,8 @@ export function IntegrationsTab() {
           </div>
         )}
       </section>
+      {/* The reads the first mate may allow without your card (docs/integrations.md, "Delegated reads"). */}
+      <DelegatedReadsBox />
       <InboxSection
         inbox={inbox}
         rules={inboxRules}
