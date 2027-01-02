@@ -16,5 +16,7 @@ Only then does it wait for every session the first mate's seats opened to close,
 and for the crew work the quit waits for: sessions it let go of, ready sweeps, starts behind an answer and computer moves.
 None of them then writes into the harness's scratch folder after the file's cleanup removed it, which the run's leftover check would name as `infinitary-agent-*`.
 A writer that never ends holds the test's end until Vitest's hook time limit fails the test at the harness's `onTestFinished`.
-So a test whose own stand-in session closes only when the test says so closes it at the test's end,
-as `firstmateAgent.interrupt.test.ts` does.
+So a test whose own stand-in session or client closes only when the test says so closes it at the test's end,
+as `firstmateAgent.interrupt.test.ts` does,
+and so does a test whose session's own close limit runs on a fake clock the test's end no longer advances,
+as `firstmateInterrupt.integration.test.ts` does.
