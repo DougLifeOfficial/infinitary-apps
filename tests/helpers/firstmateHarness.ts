@@ -11,7 +11,7 @@ import type { PanelMounts } from "@shared/personal/mounts";
 import type { ModelsCatalogView, Slot } from "@shared/quota";
 import { parseServedInput, type ServedWakeOrigin, withoutWordsMarks } from "@shared/servedFrame";
 import { decode } from "@toon-format/toon";
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import { heardFromActor } from "../../src/core/dispatcher/catalogDispatch";
 import type { IntegrationBinding, IntegrationsService } from "../../src/core/integrations";
@@ -726,7 +726,22 @@ export function createTrackedAgent(
   admission.drainInbox = admissionClock.track(admission.drainInbox.bind(agent));
   const seat = admission.seat;
   seat.moveFlagship = admissionClock.track(seat.moveFlagship.bind(seat));
+  onTestFinished(() => quitAsTheAppDoes(agent, options.supervisor));
   return agent;
+}
+
+/**
+ * The app's quit (`src/core/index.ts`) at the test's end, so a seat attach or
+ * a crew start still in flight writes nothing after the file's cleanup removed
+ * the harness folder. A first mate or crew the test already quit is not quit
+ * again, as the app quits each once.
+ */
+async function quitAsTheAppDoes(agent: FirstmateAgent, supervisor: CrewSupervisor): Promise<void> {
+  const alreadyQuit = (held: unknown) => (held as { disposed: boolean }).disposed;
+  await Promise.all([
+    alreadyQuit(agent) ? undefined : agent.dispose(),
+    alreadyQuit(supervisor) ? undefined : supervisor.disposeAll(),
+  ]);
 }
 
 /**
