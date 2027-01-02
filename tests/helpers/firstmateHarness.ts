@@ -11,7 +11,7 @@ import type { PanelMounts } from "@shared/personal/mounts";
 import type { ModelsCatalogView, Slot } from "@shared/quota";
 import { parseServedInput, type ServedWakeOrigin, withoutWordsMarks } from "@shared/servedFrame";
 import { decode } from "@toon-format/toon";
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import { heardFromActor } from "../../src/core/dispatcher/catalogDispatch";
 import type { IntegrationBinding, IntegrationsService } from "../../src/core/integrations";
@@ -34,6 +34,7 @@ import type {
   ModelSession,
   SessionBackend,
   SessionEvent,
+  SessionFactories,
   SessionFactory,
   SessionRenewal,
   SessionResume,
@@ -716,20 +717,84 @@ export function createTrackedAgent(
   options: ConstructorParameters<typeof FirstmateAgent>[0],
   tracking: { silent?: boolean } = {},
 ): FirstmateAgent {
+  const opened: ModelSession[] = [];
+  const seats = options.seats && (tracking.silent ? options.seats : reactingSeats(options.seats));
   const agent = new FirstmateAgent({
     ...options,
-    ...(options.seats && !tracking.silent ? { seats: reactingSeats(options.seats) } : {}),
+    ...(seats ? { seats: keepingSessions(seats, opened) } : {}),
   });
   agent.converse = admissionClock.track(agent.converse.bind(agent));
   // Observe the real private admission seams; do not replace their behavior.
   const admission = agent as unknown as {
     drainInbox(): Promise<void>;
-    seat: { moveFlagship(providerId: string): Promise<void> };
+    seat: {
+      moveFlagship(providerId: string): Promise<void>;
+      creating: Promise<unknown> | undefined;
+      cutting: Promise<void> | undefined;
+      opening: { leaving: Promise<void> | undefined; leftRunning: Set<Promise<unknown>> };
+    };
   };
   admission.drainInbox = admissionClock.track(admission.drainInbox.bind(agent));
   const seat = admission.seat;
   seat.moveFlagship = admissionClock.track(seat.moveFlagship.bind(seat));
+  agent.dispose = once(agent.dispose.bind(agent));
+  const crew = options.supervisor;
+  if (!quitOnce.has(crew)) {
+    quitOnce.add(crew);
+    crew.disposeAll = once(crew.disposeAll.bind(crew));
+  }
+  // The app's quit (`src/core/index.ts`) at the test's end, joining one the test
+  // started. That quit stops waiting after `QUIT_SETTLE_MS` and lets go of a
+  // session without waiting for its last write, so the test's end waits for
+  // each writer itself: first what the seat still has in flight, as its purge
+  // does, until one that settles leaves nothing new behind, then every session
+  // its seats opened, and the crew's work. Nothing lands in the harness folder
+  // after the file's cleanup removed it (`docs/testing/first-mate-harness-test-end.md`).
+  onTestFinished(async () => {
+    await Promise.all([agent.dispose(), crew.disposeAll()]);
+    const waited = new Set<Promise<unknown> | undefined>([undefined]);
+    for (;;) {
+      const { creating, cutting, opening } = seat;
+      const held = [creating, cutting, opening.leaving, ...opening.leftRunning].filter(
+        (writer) => !waited.has(writer),
+      );
+      if (held.length === 0) break;
+      for (const writer of held) waited.add(writer);
+      await Promise.allSettled(held);
+    }
+    await Promise.allSettled([
+      ...opened.map((session) => session.closed()),
+      (crew as unknown as { settled(): Promise<void> }).settled(),
+    ]);
+  });
   return agent;
+}
+
+const quitOnce = new WeakSet<CrewSupervisor>();
+
+function once(start: () => Promise<void>): () => Promise<void> {
+  let started: Promise<void> | undefined;
+  return () => {
+    started ??= start();
+    return started;
+  };
+}
+
+function keepingSessions(seats: SessionFactories, opened: ModelSession[]): SessionFactories {
+  const kept: SessionFactories = { pi: seats.pi };
+  for (const backend of ["pi", "claude", "antigravity"] as const) {
+    const factory = seats[backend];
+    if (!factory) continue;
+    kept[backend] = {
+      ...factory,
+      open: async (spec) => {
+        const session = await factory.open(spec);
+        opened.push(session);
+        return session;
+      },
+    };
+  }
+  return kept;
 }
 
 /**

@@ -16,6 +16,18 @@ export function speak(tag: string) {
   setCurrentLanguage(tag);
 }
 
+/** Whether the sweep reads `el`: it passes over what a person cannot see. */
+export function sweepReads(el: Element): boolean {
+  const view = el.ownerDocument.defaultView;
+  if (!view) throw new Error("No layout window");
+  return (
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !el.closest("[hidden], [inert]") &&
+    // Accessible-only crew names are clipped to zero ink, even with a nonempty layout box.
+    view.getComputedStyle(el).clipPath !== "inset(50%)"
+  );
+}
+
 /** Mark the author's words, never the whole row that also carries app labels. */
 export function inspectScreen(root: Element, authored: ReadonlySet<string> = new Set()) {
   const failures: string[] = [];
@@ -49,15 +61,9 @@ export function inspectScreen(root: Element, authored: ReadonlySet<string> = new
     for (let part = walker.nextNode(); part; part = walker.nextNode()) written.add(part);
   }
   for (const el of [root, ...root.querySelectorAll("*")]) {
-    if (
-      !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
-      el.closest("[hidden], [inert]")
-    )
-      continue;
+    if (!sweepReads(el)) continue;
     const style = doc.defaultView?.getComputedStyle(el);
     if (!style) throw new Error("No layout window");
-    // Accessible-only crew names are clipped to zero ink, even with a nonempty layout box.
-    if (style.clipPath === "inset(50%)") continue;
     const key =
       Array.from(el.attributes).find((a) => a.name.startsWith("data-"))?.name ??
       el.classList.item(0) ??

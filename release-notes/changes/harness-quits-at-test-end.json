@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "harness-quits-at-test-end",
+      "reason": "Tests only: the first mate test harness ends each test with the app's quit of its first mate and crew and waits, with no time bound, for the seat's work in flight, then its sessions' last writes and the crew's work in flight, so none writes into the test's temporary folder after the file removed it; nothing in the app changes."
+    }
+  ]
+}
