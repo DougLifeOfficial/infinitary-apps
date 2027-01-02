@@ -42,6 +42,8 @@ export class LaneHolds {
     private readonly changed: () => void,
     private readonly isServiceRecipient: (recipient: string) => boolean,
     private readonly hash: (words: string) => string,
+    /** `InboxStore.onReturned`'s listeners, told of rows this puts back on their lane. */
+    private readonly returned: (ids: readonly number[]) => void,
   ) {}
 
   /**
@@ -63,7 +65,7 @@ export class LaneHolds {
     const now = this.now();
     const notBefore = options.notBefore ?? 0;
     const refusal = options.refusal !== undefined ? this.hash(options.refusal) : null;
-    return this.db.transaction(() => {
+    const released = this.db.transaction(() => {
       const rows = this.db
         .prepare(
           `SELECT id, failures, refusal, refusals FROM inbox WHERE id IN (${placeholders(ids)})`,
@@ -98,6 +100,8 @@ export class LaneHolds {
       }
       return { failures: highest, refusals: same };
     })();
+    this.returned(ids);
+    return released;
   }
 
   /**
@@ -292,7 +296,7 @@ export class LaneHolds {
   resetInFlight(keep: readonly string[] = [], options: { unexpected?: boolean } = {}): number {
     this.changed();
     const kept = keep.length > 0 ? ` AND recipient NOT IN (${placeholders(keep)})` : "";
-    return this.db.transaction(() => {
+    const { ids, reset } = this.db.transaction(() => {
       const ids = (
         this.db
           .prepare(`SELECT id FROM inbox WHERE delivered_at IS NOT NULL${kept}`)
@@ -313,8 +317,10 @@ export class LaneHolds {
         .prepare(`UPDATE inbox SET ${CUT} WHERE delivered_at IS NOT NULL${kept}`)
         .run(...keep).changes;
       for (const { recipient, crashes } of held) this.holdStuck(recipient, crashes);
-      return reset;
+      return { ids, reset };
     })();
+    this.returned(ids);
+    return reset;
   }
 
   /**
@@ -327,7 +333,7 @@ export class LaneHolds {
   releaseCut(ids: number[], options: { unexpected?: boolean } = {}): { held: boolean } {
     this.changed();
     if (ids.length === 0) return { held: false };
-    return this.db.transaction(() => {
+    const cut = this.db.transaction(() => {
       const inFlight = (
         this.db
           .prepare(
@@ -345,6 +351,8 @@ export class LaneHolds {
       for (const { recipient, crashes } of held) this.holdStuck(recipient, crashes);
       return { held: held.length > 0 };
     })();
+    this.returned(ids);
+    return cut;
   }
 
   /**

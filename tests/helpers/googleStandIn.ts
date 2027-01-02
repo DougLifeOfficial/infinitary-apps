@@ -276,6 +276,8 @@ export async function startGoogleStandIn() {
     onStored: undefined as ((draft: StoredDraft) => void) | undefined,
     /** The stand-in's clock, for Calendar's default window and an event's `updated`. */
     now: () => Date.now(),
+    /** The ids Drive gives the next files it makes, in order; past them, random ones. */
+    madeIds: [] as string[],
   };
   /** The first 429 waiting for `service`'s next request, taken off the list. */
   const takeLimit = (service: StandInService): StandInLimit | undefined => {
@@ -340,6 +342,7 @@ export async function startGoogleStandIn() {
           granted: () => context.authInfo?.scopes ?? [],
           owner: () => knobs.account,
           asks: { knobs, answers },
+          nextId: () => knobs.madeIds.shift(),
         }),
       { legacy: "reject" },
     ),

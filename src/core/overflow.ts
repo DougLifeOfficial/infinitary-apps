@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import {
   fileSizeWords,
   PASTED_TEXT_NAME,
@@ -80,9 +80,32 @@ export function capWithOverflow(
     opts.onFile?.(file);
   }
   const omitted = Math.max(0, text.length - limit);
+  // `CUT_LINE` reads the line under the start kept, so the two change together.
   return keep === "tail"
     ? `[truncated ${omitted} earlier characters; full text: ${file}]\n${cutTextEnd(text, limit).trimStart()}`
     : `${cutText(text, limit).trimEnd()}\n[truncated ${omitted} more characters; full text: ${file}]`;
+}
+
+/**
+ * The line `capWithOverflow` puts under the start of a text it keeps: how
+ * much it cut, then the file with the whole text.
+ */
+const CUT_LINE = /\n\[truncated (\d+) more characters; full text: ([^\n]+)\]$/;
+
+/**
+ * `excerpt` with the line `capWithOverflow` put under the start it kept
+ * naming no file, when that file is one it wrote in this folder under
+ * `tag`; as it is otherwise. The file is neither read nor changed: a turn
+ * may have been handed that line already, and nothing in the excerpt shows
+ * the file is its own, as anyone's words can end in such a line.
+ */
+export function withoutCutFile(excerpt: string, tag: string): string {
+  const line = CUT_LINE.exec(excerpt);
+  const file = line?.[2];
+  if (!line || file === undefined || dirname(file) !== dirFor()) return excerpt;
+  if (!basename(file).startsWith(`${tag}-`) || extname(file) !== ".txt") return excerpt;
+  // i18n-exempt: served to a model, never shown to a person
+  return `${excerpt.slice(0, line.index)}\n[truncated ${line[1]} more characters]`;
 }
 
 /**
@@ -105,6 +128,9 @@ export const PASTED_TEXT_TAG = "pasted-text";
 
 /** What a long command output's file is named by, before its job's id. */
 export const JOB_OUTPUT_TAG = "job-output";
+
+/** What the whole text of guidance set aside unsent is named by, before its own id. */
+export const SET_ASIDE_TAG = "escalate-guidance";
 
 /**
  * Removes the command output that earlier versions wrote to the system's

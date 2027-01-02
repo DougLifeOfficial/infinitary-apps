@@ -382,6 +382,10 @@ export class IntegrationAsks {
     return refused.flatMap(({ ask }) => (ask.kind === "web" ? [ask] : []));
   }
 
+  /** A place's receipt or a kept outcome told again, its keys replaced (`redactKept`). */
+  readonly redactKept = (text: string): string =>
+    this.options.integrations?.redactKept?.(text) ?? text;
+
   /** The captain's rule now for the action a place's question is about, when its connection is still the one asked. */
   private actionRule(ask: IntegrationAsk): IntegrationRule | undefined {
     return this.options.integrations?.actionRule?.(ask.integration, ask.connection, ask.action);
@@ -479,7 +483,7 @@ export class IntegrationAsks {
       task.id,
       stale.map((ask) => {
         const why = ask.kind === "integration" ? reason(ask) : "";
-        const outcome = withRan(ask, { kind: "refused", why });
+        const outcome = withRan(ask, { kind: "refused", why }, this.redactKept);
         return { askId: ask.id, why: outcome.kind === "refused" ? outcome.why : why };
       }),
     );
@@ -681,7 +685,7 @@ export class IntegrationAsks {
       const sent = await send(rowId, took, choice, id === askId ? pick : undefined).catch(
         (caught: unknown): WriteAskSent => {
           const why = caught instanceof Error ? caught.message : String(caught);
-          const unknown = ask && withRan(ask, { kind: "unknown", why });
+          const unknown = ask && withRan(ask, { kind: "unknown", why }, this.redactKept);
           if (unknown) delivery.recordWriteAskOutcome(rowId, id, unknown);
           return {
             ok: false,

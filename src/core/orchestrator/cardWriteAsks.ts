@@ -2,7 +2,7 @@ import { said } from "@shared/i18n/said";
 import { type IntegrationApprovalChoice, NOT_ALLOWED_WHY } from "@shared/integrations";
 import { shareCall } from "@shared/listingShare";
 import { allowanceCovers, type IntegrationAllowance, type WriteAsk } from "@shared/writeAsk";
-import { type IntegrationAskTaken, NOT_NOW_WHY, withRan } from "../integrations";
+import { type IntegrationAskTaken, keptWithRan, NOT_NOW_WHY, withRan } from "../integrations";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
@@ -122,7 +122,11 @@ export class CardWriteAsks {
           : undefined;
       if (why && "ask" in took) {
         const ask = took.ask;
-        const outcome = withRan(ask, { kind: "refused", why, declined: true });
+        const outcome = withRan(
+          ask,
+          { kind: "refused", why, declined: true },
+          this.core.integrationAsks.redactKept,
+        );
         delivery.recordWriteAskOutcome(taskId, id, outcome);
         outcomes.push({
           id,
@@ -169,7 +173,9 @@ export class CardWriteAsks {
       const sent: WriteAskSent = await sending.catch((caught: unknown) => {
         const why = caught instanceof Error ? caught.message : String(caught);
         const ask = "ask" in took ? took.ask : undefined;
-        const unknown = ask ? withRan(ask, { kind: "unknown", why }) : undefined;
+        const unknown = ask
+          ? withRan(ask, { kind: "unknown", why }, this.core.integrationAsks.redactKept)
+          : undefined;
         if (ask && unknown) delivery.recordWriteAskOutcome(taskId, id, unknown);
         return {
           ok: false,
@@ -249,11 +255,13 @@ export class CardWriteAsks {
 
   /**
    * At start, what a stop left untold (`WriteAsk.untold`): the first mate or
-   * crewmate whose rows a press took hears once of every one, a kept outcome
-   * as it is and any other unknown, since its call may have gone out. A
-   * panel's rows get only their timeline lines: it hears as the click lands.
-   * Nothing runs. A message already sent before the stop, or a task closed
-   * since, is told nothing. `cut` is the tasks an earlier run left marked.
+   * crewmate whose rows a press took hears once of every one: a kept outcome
+   * as it is, save any key in an integration's refusal or unknown outcome,
+   * replaced again (`keptWithRan`), and any other unknown, since its call may
+   * have gone out. A panel's rows get only their timeline lines: it hears as
+   * the click lands. Nothing runs. A message already sent before the stop, or
+   * a task closed since, is told nothing. `cut` is the tasks an earlier run
+   * left marked.
    */
   tellCutPresses(cut: readonly TaskRecord[]): void {
     const { tasks, inbox } = this.core.options;
@@ -292,16 +300,21 @@ export class CardWriteAsks {
   /** What the record says came of a taken ask; one with no outcome kept is unknown from here on. */
   private keptSent(taskId: string, ask: WriteAsk): WriteAskSent {
     const share = "share" in ask ? ask.share : undefined;
-    const outcome =
-      ask.outcome ??
-      withRan(ask, {
-        kind: "unknown",
-        // A share keeps the words its crewmate finishes it under (`tellCutShares`).
-        why: share
-          ? CUT_SHARE_WHY
-          : // i18n-exempt: the why the asker's model hears
-            "The app stopped part way through that click, so this may or may not have run",
-      });
+    const { redactKept: redact } = this.core.integrationAsks;
+    const outcome = ask.outcome
+      ? keptWithRan(ask, ask.outcome, redact)
+      : withRan(
+          ask,
+          {
+            kind: "unknown",
+            // A share keeps the words its crewmate finishes it under (`tellCutShares`).
+            why: share
+              ? CUT_SHARE_WHY
+              : // i18n-exempt: the why the asker's model hears
+                "The app stopped part way through that click, so this may or may not have run",
+          },
+          redact,
+        );
     if (!ask.outcome)
       this.core.options.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, outcome);
     const sent: WriteAskSent = {
