@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "接続の設定が保存し直されたため、あらためて渡す必要があります",
   "timelineReachWhyRemoved": "接続が削除または置き換えられました",
   "timelineReachWhyRule": "自動化が、その実行が開始する1件のタスクにこれを与えた",
+  "timelineReachWhyRuleBlocked": "この自動化の前のタスクがまだ接続を持っている",
   "timelineReachWhyRuleChanged": "自動化の接続が変わった",
   "timelineReachWhyRuleRemoved": "自動化が削除された",
   "timelineReachWhySomeChanged": "指定した操作が変更またはオフになりました",

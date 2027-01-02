@@ -116,6 +116,7 @@ export class TaskArchive {
       this.writer.conversations.deleteFor(id);
       this.writer.references.deleteFor(id);
       for (const taskId of this.writer.asks.releaseTask(id)) this.writer.touch(taskId);
+      this.tasks.ruleReachOwners.endTask(id);
       this.writer.store.delete(id);
       this.writer.pending.removed.add(id);
     });

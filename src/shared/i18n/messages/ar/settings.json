@@ -154,8 +154,12 @@
   "settingsAutomationClockThere": "ساعة {where}",
   "settingsAutomationComesWith": "يأتي مع {runbook}",
   "settingsAutomationConnection": "الاتصال",
+  "settingsAutomationConnectionGone": "اتصال أُزيل",
   "settingsAutomationConnectionNone": "بدون",
-  "settingsAutomationConnectionNote": "امنح المهمة الوحيدة التي يبدأها كل تشغيل هذا الاتصال. هذه النافذة وحدها تكتبه، وضمن «الاستخدام في» الخاص بهذا الاتصال فقط.",
+  "settingsAutomationConnectionNotMarked": "{name} غير مقصور على المهام التي مُنح إليها، لذا لا يمكن منحه لمهمة واحدة. يضع القبطان علامته في الإعدادات ← التكاملات.",
+  "settingsAutomationConnectionNote": "امنح المهمة الوحيدة التي يبدأها كل تشغيل هذا الاتصال. الإعدادات وحدها تكتبه. الهاتف ونائب القبطان لا يغيّرانه أبداً، وضمن «الاستخدام في» الخاص بهذا الاتصال فقط.",
+  "settingsAutomationConnectionPastUseOn": "{why} لم يُحفظ شيء: لا يمكن لقاعدة أن تمنح اتصالاً خارج «الاستخدام في» الخاص به.",
+  "settingsAutomationConnectionUnread": "تعذّر قراءة حد {name}، لذا لا يُمنح شيء حتى يحفظ القبطان «الاستخدام في» مرة أخرى.",
   "settingsAutomationCost": "التكلفة",
   "settingsAutomationCostDay": {
     "plural": "count",

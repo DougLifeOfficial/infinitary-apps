@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { savedUseOn } from "@shared/accountUseOn";
-import { type Said, type SaidPart, said } from "@shared/i18n/said";
+import * as m from "@shared/i18n/messages.generated";
+import { englishOf, type Said, type SaidPart, said } from "@shared/i18n/said";
 import {
   type IntegrationSettingsPatch,
   integrationTakesUseOn,
@@ -50,7 +51,7 @@ export const TASKS_GIVEN_WORDS =
 
 const RULE_GIVER_WORDS =
   // i18n-exempt: words served to the first mate and the crew, which stay English
-  "If this task's work needs it, say so in your report so the first mate can give it, or the captain can set it on the Automation rule that started the task. Neither replaces the other's entry.";
+  "If this task's work needs it, say so in your report so the first mate can give it.";
 
 /** What the host keeps of the entries and says of a change. */
 export interface TaskReachHost {
@@ -93,7 +94,21 @@ const WHY = {
   removed: { m: "timelineReachWhyRemoved" },
   allChanged: { m: "timelineReachWhyAllChanged" },
   someChanged: { m: "timelineReachWhySomeChanged" },
+  rule: { m: "timelineReachWhyRule" },
+  ruleChanged: { m: "timelineReachWhyRuleChanged" },
+  ruleRemoved: { m: "timelineReachWhyRuleRemoved" },
 } as const satisfies Record<string, SaidPart>;
+
+function whyWords(why: Why): string {
+  return (typeof why === "string" ? why : englishOf(why)).trim();
+}
+
+/** The three rule reasons, as facts the timeline words where they are shown. */
+export const RULE_TIMELINE_WHY = {
+  gave: WHY.rule,
+  changed: WHY.ruleChanged,
+  removed: WHY.ruleRemoved,
+} as const;
 
 /** What `give` asks for: every action, the reads, or actions by name. */
 export type PickerOpened = NonNullable<IntegrationSettingsPatch["opened"]>;
@@ -538,7 +553,7 @@ export class TaskReachGate {
     connection: string;
     actions: GivenActions;
     by: TaskReachBy;
-    why: string;
+    why: Why;
     /** What the captain approved with a plan (`approvalFacts`); the give is refused once it no longer matches. */
     approved?: { connection: string; actions: { name: string; signature: string }[] };
   }): TaskReachEntry {
@@ -548,7 +563,7 @@ export class TaskReachGate {
     const name = this.options.rowName(row);
     // i18n-exempt: refusals the first mate reads, which stay English
     if (!host) throw new IntegrationRefusal("Tasks are not given connections here.");
-    const why = input.why.trim();
+    const why = whyWords(input.why);
     if (!why)
       throw new IntegrationRefusal(
         // i18n-exempt: a refusal the first mate reads, which stays English
@@ -653,7 +668,14 @@ export class TaskReachGate {
       (now.size < was.size || reach(entry) < reach(earlier));
     // Any change in what it covers, a sideways one too, ends the yeses for what it no longer does.
     if (earlier) this.revokeBeyond(taskId, row, entry);
-    this.said(taskId, row, narrower ? "narrowed" : "given", entry, by, why);
+    this.said(
+      taskId,
+      row,
+      narrower ? "narrowed" : "given",
+      entry,
+      by,
+      typeof input.why === "string" ? why : input.why,
+    );
     return entry;
   }
 
@@ -692,23 +714,26 @@ export class TaskReachGate {
 
   /**
    * Whether a rule may give this connection for its project. A refusal is
-   * the words a save shows; undefined when it may.
+   * the words a save shows; the reference is what a save stores when it may.
    */
-  ruleMayGive(connection: string, projectId: string | undefined): string | undefined {
+  ruleMayGive(
+    connection: string,
+    projectId: string | undefined,
+  ): { connection: string } | { refusal: string } {
     const found = this.options.find(connection);
-    if (!("connection" in found)) return found.text;
+    if (!("connection" in found)) return { refusal: found.text };
     const name = this.options.rowName(found);
     const marked = this.marked(found);
     if (marked !== true)
-      return marked === "unread"
-        ? // i18n-exempt: a refusal the Settings window shows, which stays English until the catalog owns the save error
-          `${name}'s limit could not be read, so nothing is given until the captain saves its Use on again.`
-        : // i18n-exempt: a refusal the Settings window shows
-          `${name} is not limited to tasks given it, so it cannot be given to one task. The captain marks it in Settings → Integrations.`;
+      return {
+        refusal:
+          marked === "unread"
+            ? m.settingsAutomationConnectionUnread({ name })
+            : m.settingsAutomationConnectionNotMarked({ name }),
+      };
     const past = this.options.useOn.refused({ kind: "firstmate" }, found, projectId ?? null);
-    if (!past) return undefined;
-    // i18n-exempt: a refusal the Settings window shows
-    return `${past.text} Nothing was saved: a rule cannot give a connection past its Use on.`;
+    if (!past) return { connection: found.ref };
+    return { refusal: m.settingsAutomationConnectionPastUseOn({ why: past.text }) };
   }
 
   /** Take a connection back from a task. */
@@ -749,16 +774,21 @@ export class TaskReachGate {
   }
 
   /** After the entry is already off the task: end its asks and say so. */
-  release(taskId: string, entry: TaskReachEntry, by: TaskReachBy, why: string): void {
+  release(taskId: string, entry: TaskReachEntry, by: TaskReachBy, why: Why): void {
     const host = this.options.host;
-    if (!host || !why.trim()) return;
+    const words = whyWords(why);
+    if (!host || !words) return;
+    const shown = typeof why === "string" ? words : why;
     host.revoke(taskId, entry.connection, () => false);
     const row = this.options.rows().find((other) => other.ref === entry.connection);
     if (row) {
-      this.said(taskId, row, "withdrawn", entry, by, why);
+      this.said(taskId, row, "withdrawn", entry, by, shown);
       return;
     }
-    host.note(taskId, said("timelineReachWithdrew", { who: WHO[by], name: entry.name, why }));
+    host.note(
+      taskId,
+      said("timelineReachWithdrew", { who: WHO[by], name: entry.name, why: shown }),
+    );
     host.audit(taskId, {
       kind: "unknown",
       connection: entry.name,

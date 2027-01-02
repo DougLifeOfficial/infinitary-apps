@@ -204,7 +204,9 @@ Les demandes propres de votre second, et les automatisations liées à aucun pro
 La page de chaque projet dans Réglages → **Projets** liste les connexions limitées que son travail peut atteindre.
 GitHub, GitLab, GitHub Enterprise et Bitbucket servent toujours tous les projets, et un panneau garde ce que vous avez autorisé sur sa propre carte.
 Sous le sélecteur, cochez **Seulement les tâches à qui elle est donnée** ; une tâche n’atteint alors cette connexion que si votre second la lui donne d’après son brief, avec la raison dans la chronologie de la tâche.
-Une automatisation peut aussi donner cette connexion à la seule tâche que chaque exécution démarre. Vous la réglez dans Réglages → Automatisation, seulement depuis cette fenêtre, et seulement lorsque le projet de l'automatisation est dans le réglage « Utiliser pour » de la connexion. La modifier ou la retirer reprend la connexion à la tâche que cette exécution a démarrée.
+Une automatisation peut aussi donner cette connexion à la seule tâche que chaque exécution démarre.
+Vous la réglez dans Réglages → Automatisation. Seuls les Réglages l'écrivent. Le téléphone et votre second ne la changent jamais, et seulement lorsque le projet de l'automatisation est dans le réglage « Utiliser pour » de la connexion.
+La modifier ou la retirer reprend la connexion à la tâche que cette exécution a démarrée.
 La page de la tâche liste ce qu’elle a reçu, chaque élément avec un bouton **Retirer**, et l’accès prend fin quand vous le retirez ou que la tâche se ferme.
 
 ### Sur un ordinateur géré par votre organisation {#on-a-computer-your-organization-manages}

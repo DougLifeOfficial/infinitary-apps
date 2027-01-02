@@ -10,7 +10,6 @@ The host binds the reservation, the rule's given connection and the task in one 
 A give that is refused rolls that reservation back, and the task still starts.
 
 A completed one-time rule with a held reservation stays in Automation until the reservation ends, so the rule remains available while its task runs.
-An explicit ending matches the run, rule, task and connection; a stale ending cannot end another run's reservation.
 The reservation ends in the same write that drops the rule-given entry from the task,
 including when the rule's connection changes or the rule is removed,
 when the captain removes the entry,

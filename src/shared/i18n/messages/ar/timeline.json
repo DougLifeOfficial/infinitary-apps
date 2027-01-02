@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "أُعيد حفظ إعدادات اتصاله، لذا يجب منحه من جديد",
   "timelineReachWhyRemoved": "أُزيل اتصاله أو استُبدل",
   "timelineReachWhyRule": "تمنح الأتمتة هذا للمهمة الوحيدة التي يبدأها تشغيلها",
+  "timelineReachWhyRuleBlocked": "مهمة سابقة من هذه الأتمتة ما زالت تحتفظ بالاتصال",
   "timelineReachWhyRuleChanged": "تغيّر اتصال الأتمتة",
   "timelineReachWhyRuleRemoved": "أُزيلت الأتمتة",
   "timelineReachWhySomeChanged": "تغيّر إجراء سمّاه أو أُوقف",

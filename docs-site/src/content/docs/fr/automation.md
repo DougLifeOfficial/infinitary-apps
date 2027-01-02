@@ -30,8 +30,8 @@ Choisissez une automatisation pour la lire ou la modifier.
 2. Donnez-lui un **Nom**, comme « Revue hebdomadaire ».
 3. Sous **Quand**, choisissez à quelle fréquence elle s’exécute.
 4. Sous **Projet**, choisissez le projet qu’elle concerne, ou laissez **Aucun projet**.
-5. Sous **Connexion**, vous pouvez donner à la seule tâche que chaque exécution démarre une connexion cochée **Seulement les tâches à qui elle est donnée**, lorsque le réglage « Utiliser pour » de cette connexion inclut le projet de l'automatisation. Seule cette fenêtre l'écrit. Laissez **Aucune** pour ne rien donner. Les suites et les autres tâches ne la reçoivent pas.
-6. Sous **Dites à votre second**, écrivez la consigne.
+5. Sous **Dites à votre second**, écrivez la consigne.
+6. Sous **Connexion**, vous pouvez donner à la seule tâche que chaque exécution démarre une connexion cochée **Seulement les tâches à qui elle est donnée**, lorsque le réglage « Utiliser pour » de cette connexion inclut le projet de l'automatisation. Seuls les Réglages l'écrivent. Le téléphone et votre second ne la changent jamais. Laissez **Aucune** pour ne rien donner. Les suites et les autres tâches ne la reçoivent pas.
 7. Choisissez **Enregistrer le brouillon** pour la garder pour plus tard, ou **Activer…** pour la vérifier et la mettre en marche.
 
 **Aperçu** affiche les trois prochaines exécutions, et la consigne telle que votre second la recevra. Pour une automatisation sur **Sa réponse change**, **Lire une fois** sous **Aperçu** fait sa lecture une seule fois et montre les 10 premières lignes de la réponse et leur nombre total ; rien n’est enregistré.

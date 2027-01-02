@@ -1,7 +1,6 @@
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import { INBOX_WORDS } from "@shared/integrations";
-import type { TaskReachEntry } from "@shared/taskReach";
 import type { DecisionModels } from "../decisions/decisionModel";
 import { EventScreenOffer } from "../decisions/eventScreenOffer";
 import { eventScreen } from "../decisions/homeDecisions";
@@ -24,6 +23,7 @@ import { heartbeatBeat } from "./heartbeat";
 import { type LetWait, letRowsWait } from "./heartbeatHandoffs";
 import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
+import { endRuleGrant } from "./ruleGrants";
 import { Scheduler, type SchedulerOptions } from "./scheduler";
 import { integrationEvents, withTaskEvents } from "./taskEvents";
 import type { WatchGate } from "./watchGate";
@@ -126,21 +126,7 @@ export function startHomeAutomation({
     holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
     givenFits: (connection, projectId) => integrations.reach.ruleMayGive(connection, projectId),
     onRuleGrant: (ruleId, connection, why, write) => {
-      const released: { taskId: string; entry: TaskReachEntry }[] = [];
-      tasks.atomic(
-        () => {
-          write();
-          for (const owner of tasks.ruleReachOwners.heldFor(ruleId)) {
-            if (owner.connection !== connection) continue;
-            const entry = integrations.reach.dropEntry(owner.taskId, connection, "rule");
-            if (entry) released.push({ taskId: owner.taskId, entry });
-          }
-        },
-        () => {
-          for (const { taskId, entry } of released)
-            integrations.reach.release(taskId, entry, "rule", why);
-        },
-      );
+      endRuleGrant(tasks, integrations.reach, ruleId, connection, why, write);
     },
     screen: eventScreen(decisions),
     heartbeat: (at, line) => heartbeatBeat(beatHost, at, line),

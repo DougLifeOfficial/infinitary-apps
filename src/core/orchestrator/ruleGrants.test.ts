@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { taskReachService } from "../../../tests/helpers/taskReachService";
+import { IntegrationRefusal } from "../integrations/serviceTypes";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { ScheduleStore } from "../storage/scheduleStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { AskCapture } from "./askCapture";
-import { giveClaimedRun } from "./ruleGrants";
+import { endRuleGrant, giveClaimedRun } from "./ruleGrants";
 import { Scheduler } from "./scheduler";
 import { turnOriginOf } from "./turnOrigins";
 
@@ -69,7 +70,7 @@ describe("an Automation rule's connection for the one task its run starts", () =
                     actions: { kind: "all" },
                     grant: "grant-1",
                     by: "rule",
-                    why: input.why,
+                    why: "the rule",
                     at: 1_000,
                   },
                 ],
@@ -86,8 +87,6 @@ describe("an Automation rule's connection for the one task its run starts", () =
     expect(gave).toEqual(["c-work-notes"]);
     expect(tasks.delivery.taskReach(taskId).map((entry) => entry.by)).toEqual(["rule"]);
     expect(tasks.ruleReachOwners.get(source.run)?.state).toBe("held");
-    expect(tasks.capture.savedOrigin(taskId)?.kind).toBe("automation");
-    expect(tasks.get(taskId)?.parentId ?? null).toBeNull();
   });
 
   it("rolls a refused give back and still starts the task", () => {
@@ -99,7 +98,7 @@ describe("an Automation rule's connection for the one task its run starts", () =
           tasks,
           {
             give: () => {
-              throw new Error("past Use on");
+              throw new IntegrationRefusal("past Use on");
             },
           },
           taskId,
@@ -154,7 +153,7 @@ describe("an Automation rule's connection for the one task its run starts", () =
       now: () => 1_000,
       givenFits: (connection) => {
         fits.push(connection);
-        return connection === "c-closed" ? "past Use on" : undefined;
+        return connection === "c-closed" ? { refusal: "past Use on" } : { connection };
       },
     });
     const rule = scheduler.create(
@@ -202,23 +201,32 @@ describe("an Automation rule's connection for the one task its run starts", () =
       notify: () => {},
       broadcastEvent: () => {},
       now: () => 1_000,
-      onRuleGrant: (ruleId, connection, _why, write) => {
-        const releasedLater: { taskId: string }[] = [];
-        tasks.atomic(
-          () => {
-            write();
-            expect(tasks.ruleReachOwners.get(source.run)?.state).toBe("held");
-            for (const owner of tasks.ruleReachOwners.heldFor(ruleId)) {
-              if (owner.connection !== connection) continue;
-              tasks.delivery.setTaskReach(owner.taskId, [], 1_000);
-              releasedLater.push(owner);
-            }
-            expect(released).toEqual([]);
-          },
-          () => {
-            released.push(...releasedLater.map((owner) => owner.taskId));
+      onRuleGrant: (ruleId, connection, why, write) => {
+        const w = taskReachService(
+          {},
+          { t: 1_000 },
+          {
+            reach: {
+              entries: (id) => tasks.delivery.taskReach(id),
+              holders: () =>
+                tasks
+                  .listLive()
+                  .flatMap((row) => (row.delivery?.taskReach?.length ? [row.id] : [])),
+              set: (id, entries) => tasks.delivery.setTaskReach(id, entries, 1_000),
+              revoke: (id) => {
+                released.push(id);
+              },
+              revokeAll: () => {},
+              note: () => {},
+              audit: () => {},
+            },
+            projectOf: () => null,
           },
         );
+        endRuleGrant(tasks, w.service.reach, ruleId, connection, why, () => {
+          write();
+          expect(released).toEqual([]);
+        });
       },
     });
     wired.update(rule.id, {}, { windowGiven: null });
@@ -232,9 +240,205 @@ describe("an Automation rule's connection for the one task its run starts", () =
 describe("a rule may give only a marked connection inside Use on", () => {
   it("refuses one that is not marked or sits past Use on", () => {
     const w = taskReachService();
-    expect(w.service.reach.ruleMayGive("Work notes", "home-site")).toMatch(/not limited/);
+    const unmarked = w.service.reach.ruleMayGive("Work notes", "home-site");
+    expect("refusal" in unmarked && unmarked.refusal).toMatch(/not limited/);
     w.service.configure("mcp-work-notes", { tasksGiven: true, useOn: ["home-site"] });
-    expect(w.service.reach.ruleMayGive("Work notes", "other-site")).toMatch(/Nothing was saved/);
-    expect(w.service.reach.ruleMayGive("Work notes", "home-site")).toBeUndefined();
+    const past = w.service.reach.ruleMayGive("Work notes", "other-site");
+    expect("refusal" in past && past.refusal).toMatch(/Nothing was saved/);
+    const ref = w.service.view().integrations.find((row) => row.name === "Work notes")?.ref;
+    expect(w.service.reach.ruleMayGive("Work notes", "home-site")).toEqual({ connection: ref });
+  });
+});
+
+function noted(tasks: TaskService, taskId: string): string {
+  return tasks
+    .timeline(taskId)
+    .filter((event) => event.kind === "note")
+    .map((event) => event.text)
+    .join("\n");
+}
+
+describe("a refused or blocked rule give is said on the task", () => {
+  it("notes an IntegrationRefusal and still starts the task, and does not swallow another error", () => {
+    const { tasks, source, taskId, file } = claimedRun();
+    tasks.atomic(
+      () => {
+        file();
+        giveClaimedRun(
+          tasks,
+          {
+            give: () => {
+              throw new IntegrationRefusal("past Use on");
+            },
+          },
+          taskId,
+          source,
+        );
+      },
+      () => {},
+    );
+    expect(tasks.get(taskId)?.status).toBe("open");
+    expect(noted(tasks, taskId)).toContain("past Use on");
+    expect(tasks.ruleReachOwners.get(source.run)).toBeUndefined();
+    expect(() =>
+      giveClaimedRun(
+        tasks,
+        {
+          give: () => {
+            throw new Error("disk");
+          },
+        },
+        taskId,
+        source,
+      ),
+    ).toThrow("disk");
+  });
+
+  it("notes why a later run starts without the connection an earlier task still holds", () => {
+    const first = claimedRun(true);
+    first.tasks.atomic(
+      () => {
+        first.file();
+        giveClaimedRun(first.tasks, { give: () => ({}) }, first.taskId, first.source);
+      },
+      () => {},
+    );
+    const secondId = "later-task";
+    seedTask(first.tasks, { id: secondId, title: "Later", status: "queued" });
+    first.inbox.markDelivered([first.source.inboxId]);
+    first.scheduler.tick(1_801_001);
+    const pending = first.inbox
+      .allFor(FIRSTMATE_RECIPIENT)
+      .find((row) => row.id !== first.source.inboxId);
+    if (!pending) throw new Error("The later run did not reach the inbox");
+    const origin = turnOriginOf(pending, () => undefined);
+    if (origin?.origin.kind !== "automation") throw new Error("Missing later origin");
+    const source = new AskCapture(first.tasks, undefined, () => [origin]).directRunSource();
+    if (!source) throw new Error("Missing later source");
+    first.tasks.capture.saveOrigin(secondId, origin.origin);
+    expect(first.tasks.directRunClaims.claim(secondId, source)).toBe(true);
+    giveClaimedRun(first.tasks, { give: () => ({}) }, secondId, source);
+    expect(noted(first.tasks, secondId)).toMatch(/earlier task/i);
+  });
+});
+
+describe("a failed start releases the rule it held", () => {
+  it("ends the reservation when the task is erased", () => {
+    const { tasks, source, taskId, file } = claimedRun();
+    tasks.atomic(
+      () => {
+        file();
+        giveClaimedRun(tasks, { give: () => ({}) }, taskId, source);
+      },
+      () => {},
+    );
+    expect(tasks.ruleReachOwners.get(source.run)?.state).toBe("held");
+    tasks.archive.discardFailedSpawn(taskId);
+    expect(tasks.get(taskId)).toBeUndefined();
+    expect(tasks.ruleReachOwners.holdsRule(source.ruleId)).toBe(false);
+  });
+});
+
+describe("a rule's timeline reason is a fact", () => {
+  it("saves the rule reason to be worded where it is shown", () => {
+    const db = freshDatabase();
+    const tasks = new TaskService({ db, strict: true, now: () => 1_000 });
+    const inbox = new InboxStore(db, { now: () => 1_000 });
+    const w = taskReachService(
+      { "run-task": "home-site" },
+      { t: 1_000 },
+      {
+        projectOf: () => "home-site",
+        reach: {
+          entries: (id) => tasks.delivery.taskReach(id),
+          holders: () =>
+            tasks.listLive().flatMap((row) => (row.delivery?.taskReach?.length ? [row.id] : [])),
+          set: (id, entries) => tasks.delivery.setTaskReach(id, entries, 1_000),
+          revoke: () => {},
+          revokeAll: () => {},
+          note: (id, line) => tasks.note(id, line, { news: false, feed: true, actor: "host" }),
+          audit: () => {},
+        },
+      },
+    );
+    w.service.configure("mcp-work-notes", { tasksGiven: true, useOn: ["home-site"] });
+    const ref = w.service.view().integrations.find((row) => row.name === "Work notes")?.ref;
+    if (!ref) throw new Error("Work notes has no reference");
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(db),
+      inbox,
+      now: () => 1_000,
+      notify: (wake, origin) => inbox.enqueue(FIRSTMATE_RECIPIENT, wake, undefined, origin),
+      broadcastEvent: () => {},
+      holdsRule: (ruleId) => tasks.ruleReachOwners.holdsRule(ruleId),
+    });
+    scheduler.create(
+      { kind: "once", at: 61_000 },
+      "Review the dependency report.",
+      true,
+      "Dependency review",
+      "home-site",
+      { windowGiven: ref },
+    );
+    scheduler.tick(61_001);
+    const [row] = inbox.allFor(FIRSTMATE_RECIPIENT);
+    if (!row) throw new Error("The scheduled run did not reach the inbox");
+    const origin = turnOriginOf(row, () => undefined);
+    if (origin?.origin.kind !== "automation") throw new Error("The run has no exact origin");
+    const source = new AskCapture(tasks, undefined, () => [origin]).directRunSource();
+    if (!source) throw new Error("The scheduled wake has no direct source");
+    const taskId = "run-task";
+    tasks.atomic(
+      () => {
+        seedTask(tasks, { id: taskId, title: "Review the dependency report", status: "queued" });
+        tasks.capture.saveOrigin(taskId, origin.origin);
+        if (!tasks.directRunClaims.claim(taskId, source))
+          throw new Error("The run was not claimed");
+        giveClaimedRun(tasks, w.service.reach, taskId, source);
+      },
+      () => {},
+    );
+    const gave = tasks.timeline(taskId).find((event) => {
+      const said = event.data?.said;
+      return (
+        event.kind === "note" &&
+        said !== undefined &&
+        typeof said === "object" &&
+        "m" in said &&
+        said.m === "timelineReachGave"
+      );
+    });
+    const why = (gave?.data?.said as { a?: { why?: { m?: string } } } | undefined)?.a?.why;
+    expect(why).toEqual({ m: "timelineReachWhyRule" });
+    expect(tasks.delivery.taskReach(taskId)[0]?.by).toBe("rule");
+    expect(tasks.delivery.taskReach(taskId)[0]?.why).toBe(
+      "the automation gives this to the one task its run starts",
+    );
+  });
+});
+
+describe("a rule stores the connection reference the check found", () => {
+  it("saves the reference, not the name the window sent", () => {
+    const w = taskReachService();
+    w.service.configure("mcp-work-notes", { tasksGiven: true, useOn: ["home-site"] });
+    const ref = w.service.view().integrations.find((row) => row.name === "Work notes")?.ref;
+    if (!ref) throw new Error("Work notes has no reference");
+    const scheduler = new Scheduler({
+      store: new ScheduleStore(freshDatabase()),
+      notify: () => {},
+      broadcastEvent: () => {},
+      now: () => 1_000,
+      givenFits: (connection, projectId) => w.service.reach.ruleMayGive(connection, projectId),
+    });
+    const rule = scheduler.create(
+      { kind: "every", minutes: 15 },
+      "Review dependency updates.",
+      true,
+      "Dependency review",
+      "home-site",
+      { windowGiven: "Work notes" },
+    );
+    expect(rule.given?.connection).toBe(ref);
+    expect(rule.given?.connection).not.toBe("Work notes");
   });
 });

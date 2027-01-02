@@ -139,8 +139,12 @@
   "settingsAutomationClockThere": "{where} の時計",
   "settingsAutomationComesWith": "「{runbook}」に付属",
   "settingsAutomationConnection": "接続",
+  "settingsAutomationConnectionGone": "削除された接続",
   "settingsAutomationConnectionNone": "なし",
-  "settingsAutomationConnectionNote": "各実行が開始する1件のタスクにこの接続を与えます。このウィンドウだけが書き、その接続の使用先の範囲内だけです。",
+  "settingsAutomationConnectionNotMarked": "{name}は付与されたタスクに限られていないので、1件のタスクには与えられません。船長が設定 → 連携で印を付けます。",
+  "settingsAutomationConnectionNote": "各実行が開始する1件のタスクにこの接続を与えます。設定だけが書きます。電話と一等航海士は変えず、その接続の使用先の範囲内だけです。",
+  "settingsAutomationConnectionPastUseOn": "{why} 何も保存されませんでした。ルールは使用先を外れて接続を与えられません。",
+  "settingsAutomationConnectionUnread": "{name}の制限を読めなかったので、船長が使用先を保存し直すまで何も与えられません。",
   "settingsAutomationCost": "コスト",
   "settingsAutomationCostDay": {
     "plural": "count",

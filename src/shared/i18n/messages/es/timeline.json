@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "los ajustes de su conexión se guardaron de nuevo, así que hay que darla otra vez",
   "timelineReachWhyRemoved": "su conexión se eliminó o se sustituyó",
   "timelineReachWhyRule": "la automatización se lo da a la única tarea que inicia su ejecución",
+  "timelineReachWhyRuleBlocked": "una tarea anterior de esta automatización aún tiene la conexión",
   "timelineReachWhyRuleChanged": "cambió la conexión de la automatización",
   "timelineReachWhyRuleRemoved": "se quitó la automatización",
   "timelineReachWhySomeChanged": "una acción que nombró cambió o se desactivó",

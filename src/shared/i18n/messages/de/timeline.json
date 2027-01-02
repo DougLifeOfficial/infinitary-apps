@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "die Einstellungen seiner Verbindung wurden neu gespeichert, daher muss sie erneut gegeben werden",
   "timelineReachWhyRemoved": "seine Verbindung wurde entfernt oder ersetzt",
   "timelineReachWhyRule": "die Automatisierung gibt dies der einen Aufgabe, die ihr Lauf startet",
+  "timelineReachWhyRuleBlocked": "eine frühere Aufgabe dieser Automatisierung hält die Verbindung noch",
   "timelineReachWhyRuleChanged": "die Verbindung der Automatisierung hat sich geändert",
   "timelineReachWhyRuleRemoved": "die Automatisierung wurde entfernt",
   "timelineReachWhySomeChanged": "eine von ihm genannte Aktion wurde geändert oder ausgeschaltet",

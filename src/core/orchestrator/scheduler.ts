@@ -8,7 +8,6 @@ import {
 } from "@shared/automation";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
-import * as m from "@shared/i18n/messages.generated";
 import type { DecisionRecord } from "@shared/provenance";
 import { cutText } from "@shared/textCut";
 import { inSeatCommands } from "../axi/appToolWords";
@@ -33,9 +32,10 @@ import { type LookHold, LookHolds } from "./lookHolds";
 import { checkNotesPage } from "./notesChecks";
 import {
   type GivenFits,
+  givenForSave,
+  RULE_WHY,
   type RuleGrantEnd,
   requireGivenFits,
-  storedGiven,
   writeRuleGrant,
 } from "./ruleGrants";
 import {
@@ -1069,7 +1069,7 @@ export class Scheduler {
        * rule goes once it stops serving.
        */
       runbook?: string;
-      /** The connection this window gives the run's one task. Absent, the rule gives none. */
+      /** The connection reference Settings → Automation gives the run's one task. Absent, the rule gives none. */
       windowGiven?: string;
     } & SaysChange = {},
   ): ScheduleRecord {
@@ -1091,8 +1091,9 @@ export class Scheduler {
     const saver: WatchSaver = options.task || options.card ? "linked" : (options.by ?? "firstmate");
     const read = watchSave(watch, spec, saver);
     if (read.refused) throw new Error(read.refused);
-    if (options.windowGiven)
-      requireGivenFits({ connection: options.windowGiven }, projectId, this.options.givenFits);
+    const givenConnection = options.windowGiven
+      ? requireGivenFits({ connection: options.windowGiven }, projectId, this.options.givenFits)
+      : undefined;
     const draft =
       options.draft === true ||
       read.draft === true ||
@@ -1113,7 +1114,7 @@ export class Scheduler {
       ...(options.card ? { card: options.card } : {}),
       ...(options.task ? { task: options.task } : {}),
       ...(read.readYes && !draft ? { readYes: read.readYes } : {}),
-      ...(options.windowGiven ? { given: { connection: options.windowGiven } } : {}),
+      ...(givenConnection ? { given: { connection: givenConnection } } : {}),
       ...(runbook ? { runbook: { id: runbook } } : {}),
     };
     this.options.store.insert(record);
@@ -1136,7 +1137,7 @@ export class Scheduler {
     changes: RuleChanges,
     options: {
       enable?: boolean;
-      /** A reference sets the window's connection, null clears it, and absent keeps it. */
+      /** A reference Settings → Automation sends sets it, null clears it, and absent keeps it. */
       windowGiven?: string | null;
     } & SaysChange = {},
   ): ScheduleRecord {
@@ -1209,9 +1210,13 @@ export class Scheduler {
         : {};
     if (read.refused) throw new Error(read.refused);
     const readYes = read.readYes ?? record.readYes;
-    const given = storedGiven(options.windowGiven, record.given);
-    if (given && (given.connection !== record.given?.connection || projectId !== record.projectId))
-      requireGivenFits(given, projectId, this.options.givenFits);
+    const given = givenForSave(
+      options.windowGiven,
+      record.given,
+      projectId,
+      projectId !== record.projectId,
+      this.options.givenFits,
+    );
     const next: ScheduleRecord = {
       id: record.id,
       spec,
@@ -1247,7 +1252,7 @@ export class Scheduler {
       given?.connection,
       id,
       this.options.onRuleGrant,
-      m.timelineReachWhyRuleChanged(),
+      RULE_WHY.changed,
       persist,
     );
     this.announce(
@@ -1392,7 +1397,7 @@ export class Scheduler {
       undefined,
       id,
       this.options.onRuleGrant,
-      m.timelineReachWhyRuleRemoved(),
+      RULE_WHY.removed,
       persist,
     );
     this.announce(automationWords.cancelled(record.prompt), options);

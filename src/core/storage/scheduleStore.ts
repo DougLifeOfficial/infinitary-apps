@@ -494,11 +494,6 @@ function readYesColumns(record: ScheduleRecord): {
 }
 
 /**
- * A runbook rule's columns, as `sourceColumns` gives a file rule's: none on
- * any other rule, so its statements stay those an older schema takes. A
- * rule's runbook never changes, so only `insert` writes them.
- */
-/**
  * A rule's given connection, written only where the rule has one on insert,
  * so a profile from before the column still takes that statement. A save
  * always sets it, including to null, so a window clear does not leave the
@@ -523,6 +518,11 @@ function givenColumns(
   };
 }
 
+/**
+ * A runbook rule's columns, as `sourceColumns` gives a file rule's: none on
+ * any other rule, so its statements stay those an older schema takes. A
+ * rule's runbook never changes, so only `insert` writes them.
+ */
 function runbookColumns(record: ScheduleRecord): {
   names: string;
   marks: string;

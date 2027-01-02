@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "настройки его подключения сохранены заново, поэтому его нужно выдать снова",
   "timelineReachWhyRemoved": "его подключение удалено или заменено",
   "timelineReachWhyRule": "автоматизация даёт это единственной задаче, которую начинает её запуск",
+  "timelineReachWhyRuleBlocked": "более ранняя задача этой автоматизации всё ещё держит подключение",
   "timelineReachWhyRuleChanged": "подключение автоматизации изменилось",
   "timelineReachWhyRuleRemoved": "автоматизация удалена",
   "timelineReachWhySomeChanged": "названное действие изменилось или отключено",

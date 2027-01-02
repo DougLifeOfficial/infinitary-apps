@@ -354,28 +354,6 @@ describe("the approved rule-reach plan's ownership records", () => {
     );
   });
 
-  it("ends only the matching rule reservation", () => {
-    const { tasks, runs } = ownershipFixture();
-    const [first, second] = runs;
-    if (!first || !second) throw new Error("Missing scheduled runs");
-    const owner = tasks.ruleReachOwners.reserve(first.run, first.taskId, "c-work-notes");
-    expect(owner?.state).toBe("held");
-    if (!owner) throw new Error("Missing rule reservation");
-    for (const stale of [
-      { ...owner, ruleId: "other-rule" },
-      { ...owner, taskId: second.taskId },
-      { ...owner, connection: "c-other" },
-      { ...owner, run: second.run },
-    ])
-      expect(tasks.ruleReachOwners.end(stale)).toBe(false);
-    expect(tasks.ruleReachOwners.get(first.run)?.state).toBe("held");
-    expect(tasks.ruleReachOwners.end(owner)).toBe(true);
-    const next = tasks.ruleReachOwners.reserve(second.run, second.taskId, "c-work-notes");
-    expect(next?.state).toBe("held");
-    expect(tasks.ruleReachOwners.end(owner)).toBe(false);
-    expect(tasks.ruleReachOwners.get(second.run)?.state).toBe("held");
-  });
-
   it("consumes a blocked run even after the earlier holder closes", () => {
     const { tasks, runs } = ownershipFixture();
     const [first, second, third] = runs;

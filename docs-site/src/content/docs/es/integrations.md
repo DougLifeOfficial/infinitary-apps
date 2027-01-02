@@ -204,7 +204,9 @@ Las solicitudes propias de tu primer oficial y las automatizaciones sin proyecto
 La página de cada proyecto en Configuración → **Proyectos** lista las conexiones limitadas que su trabajo puede alcanzar.
 GitHub, GitLab, GitHub Enterprise y Bitbucket siempre sirven a todos los proyectos, y un panel conserva lo que permitiste en su propia tarjeta.
 Debajo del selector, marca **Solo tareas a las que se da**; entonces una tarea alcanza esa conexión solo cuando tu primer oficial se la da a partir del encargo de la tarea, con el motivo en su cronología.
-Una automatización también puede dar esa conexión a la única tarea que inicia cada ejecución. Lo fijas en Configuración → Automatización, solo desde esta ventana, y solo cuando el proyecto de la automatización está dentro del «Usar en» de la conexión. Cambiarlo o quitarlo retira la conexión de la tarea que inició esa ejecución.
+Una automatización también puede dar esa conexión a la única tarea que inicia cada ejecución.
+Lo fijas en Configuración → Automatización. Solo Configuración la escribe. El teléfono y tu primer oficial nunca la cambian, y solo cuando el proyecto de la automatización está dentro del «Usar en» de la conexión.
+Cambiarlo o quitarlo retira la conexión de la tarea que inició esa ejecución.
 La página de la tarea lista lo que se le dio, cada cosa con un botón **Quitar**, y el acceso termina cuando lo quitas o la tarea se cierra.
 
 ### En una computadora que administra tu organización {#on-a-computer-your-organization-manages}

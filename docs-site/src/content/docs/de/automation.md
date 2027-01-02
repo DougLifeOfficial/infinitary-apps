@@ -30,8 +30,8 @@ Wähl eine Automatisierung aus, um sie zu lesen oder zu ändern.
 2. Gib ihr einen **Namen**, zum Beispiel „Wöchentlicher Rückblick“.
 3. Wähl unter **Wann**, wie oft sie läuft.
 4. Wähl unter **Projekt** das Projekt, um das es geht, oder lass **Kein Projekt** stehen.
-5. Unter **Verbindung** kannst du der einen Aufgabe, die jeder Lauf startet, eine Verbindung geben, die mit **Nur für Aufgaben, denen sie gegeben wird** markiert ist, wenn „Verwenden für“ dieser Verbindung das Projekt der Automatisierung umfasst. Nur dieses Fenster schreibt sie. Lass **Keine** stehen, um nichts zu geben. Folgeaufgaben und andere Aufgaben erhalten sie nicht.
-6. Schreib unter **Sag deinem ersten Offizier** die Nachricht.
+5. Schreib unter **Sag deinem ersten Offizier** die Nachricht.
+6. Unter **Verbindung** kannst du der einen Aufgabe, die jeder Lauf startet, eine Verbindung geben, die mit **Nur für Aufgaben, denen sie gegeben wird** markiert ist, wenn „Verwenden für“ dieser Verbindung das Projekt der Automatisierung umfasst. Nur Einstellungen schreibt sie. Das Telefon und dein erster Offizier ändern sie nie. Lass **Keine** stehen, um nichts zu geben. Folgeaufgaben und andere Aufgaben erhalten sie nicht.
 7. Wähl **Entwurf speichern**, um sie für später aufzuheben, oder **Einschalten …**, um sie zu prüfen und einzuschalten.
 
 **Vorschau** zeigt die nächsten drei Zeitpunkte, zu denen sie läuft, und die Nachricht, wie dein erster Offizier sie bekommt. Bei einer Automatisierung auf **Die Antwort ändert sich** liest **Einmal lesen** unter **Vorschau** einmal und zeigt die ersten 10 Zeilen der Antwort und wie viele es sind; gespeichert wird nichts.

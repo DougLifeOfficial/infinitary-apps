@@ -11,7 +11,6 @@ import {
   automationZoneWords,
 } from "@shared/automationWords";
 import * as m from "@shared/i18n/messages.generated";
-import type { IntegrationView } from "@shared/integrations";
 import type { ProjectView } from "@shared/tasks";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -128,28 +127,42 @@ function ConnectionField({
   form: RuleForm;
   set: <K extends keyof RuleForm>(key: K, value: RuleForm[K]) => void;
 }) {
+  const [loaded, setLoaded] = useState(false);
   const [rows, setRows] = useState<{ ref: string; name: string; projects?: readonly string[] }[]>(
     [],
   );
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     let gone = false;
     void window.infinitary.integrations.list().then((view) => {
       if (gone) return;
-      setRows(
-        view.integrations.flatMap((row: IntegrationView) =>
-          row.tasksGiven === true && row.ref && !row.useOnUnread
-            ? [{ ref: row.ref, name: row.name, ...(row.useOn ? { projects: row.useOn } : {}) }]
-            : [],
-        ),
-      );
+      const named = new Map<string, string>();
+      const marked: { ref: string; name: string; projects?: readonly string[] }[] = [];
+      for (const row of view.integrations) {
+        if (!row.ref) continue;
+        named.set(row.ref, row.name);
+        if (row.tasksGiven === true && !row.useOnUnread)
+          marked.push({
+            ref: row.ref,
+            name: row.name,
+            ...(row.useOn ? { projects: row.useOn } : {}),
+          });
+      }
+      setNames(named);
+      setRows(marked);
+      setLoaded(true);
     });
     return () => {
       gone = true;
     };
   }, []);
+  // Wait for the list, so a saved choice never draws as its reference. Hide the field until a
+  // marked connection can be chosen, or the rule already gives one.
+  if (!loaded) return null;
   const fits = (row: { projects?: readonly string[] }) =>
     !row.projects || (form.projectId !== "" && row.projects.includes(form.projectId));
   const choices = rows.filter(fits);
+  if (choices.length === 0 && form.given === "") return null;
   const missing = form.given !== "" && !choices.some((row) => row.ref === form.given);
   return (
     <div style={FIELD_STYLE}>
@@ -168,7 +181,11 @@ function ConnectionField({
             {row.name}
           </option>
         ))}
-        {missing && <option value={form.given}>{form.given}</option>}
+        {missing && (
+          <option value={form.given}>
+            {names.get(form.given) ?? m.settingsAutomationConnectionGone()}
+          </option>
+        )}
       </select>
       <p style={NOTE_STYLE}>{m.settingsAutomationConnectionNote()}</p>
     </div>

@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "cài đặt kết nối của nó đã được lưu lại, nên cần cấp lại",
   "timelineReachWhyRemoved": "kết nối của nó đã bị gỡ hoặc thay thế",
   "timelineReachWhyRule": "tự động hóa cấp điều này cho tác vụ duy nhất mà lần chạy của nó bắt đầu",
+  "timelineReachWhyRuleBlocked": "một tác vụ trước đó của tự động hóa này vẫn giữ kết nối",
   "timelineReachWhyRuleChanged": "kết nối của tự động hóa đã đổi",
   "timelineReachWhyRuleRemoved": "tự động hóa đã bị gỡ",
   "timelineReachWhySomeChanged": "một thao tác nó nêu đã đổi hoặc bị tắt",

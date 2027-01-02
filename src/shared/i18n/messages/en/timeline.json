@@ -44,6 +44,7 @@
   "timelineReachWhyRecovered": "its connection's settings were saved again, so it has to be given again",
   "timelineReachWhyRemoved": "its connection was removed or replaced",
   "timelineReachWhyRule": "the automation gives this to the one task its run starts",
+  "timelineReachWhyRuleBlocked": "an earlier task of this automation still holds the connection",
   "timelineReachWhyRuleChanged": "the automation's connection changed",
   "timelineReachWhyRuleRemoved": "the automation was removed",
   "timelineReachWhySomeChanged": "an action it named changed or was turned off",

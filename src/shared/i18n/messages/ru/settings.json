@@ -148,8 +148,12 @@
   "settingsAutomationClockThere": "Часы компьютера {where}",
   "settingsAutomationComesWith": "Из руководства {runbook}",
   "settingsAutomationConnection": "Подключение",
+  "settingsAutomationConnectionGone": "Удалённое подключение",
   "settingsAutomationConnectionNone": "Нет",
-  "settingsAutomationConnectionNote": "Дайте единственной задаче, которую начинает каждый запуск, это подключение. Его записывает только это окно и только в пределах «Использовать в» этого подключения.",
+  "settingsAutomationConnectionNotMarked": "{name} не ограничено задачами, которым оно выдано, поэтому его нельзя дать одной задаче. Капитан отмечает его в Настройках → Интеграции.",
+  "settingsAutomationConnectionNote": "Дайте единственной задаче, которую начинает каждый запуск, это подключение. Его записывают только Настройки. Телефон и старпом никогда его не меняют, и только в пределах «Использовать в» этого подключения.",
+  "settingsAutomationConnectionPastUseOn": "{why} Ничего не сохранено: правило не может дать подключение вне его «Использовать в».",
+  "settingsAutomationConnectionUnread": "Не удалось прочитать ограничение {name}, поэтому ничего не даётся, пока капитан снова не сохранит «Использовать в».",
   "settingsAutomationCost": "Стоимость",
   "settingsAutomationCostDay": {
     "plural": "count",

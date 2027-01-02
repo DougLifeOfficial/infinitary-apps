@@ -148,8 +148,12 @@
   "settingsAutomationClockThere": "Hodiny počítače {where}",
   "settingsAutomationComesWith": "Dodává ji postup {runbook}",
   "settingsAutomationConnection": "Připojení",
+  "settingsAutomationConnectionGone": "Odebrané připojení",
   "settingsAutomationConnectionNone": "Žádné",
-  "settingsAutomationConnectionNote": "Dejte jedinému úkolu, který každý běh spustí, toto připojení. Zapisuje je jen toto okno, a jen v rámci „Použít pro“ tohoto připojení.",
+  "settingsAutomationConnectionNotMarked": "{name} není omezeno na úkoly, kterým je dáno, takže je nelze dát jednomu úkolu. Kapitán je označí v Nastavení → Integrace.",
+  "settingsAutomationConnectionNote": "Dejte jedinému úkolu, který každý běh spustí, toto připojení. Zapisuje je jen Nastavení. Telefon a první důstojník je nikdy nemění, a jen v rámci „Použít pro“ tohoto připojení.",
+  "settingsAutomationConnectionPastUseOn": "{why} Nic se neuložilo: pravidlo nemůže dát připojení mimo jeho „Použít pro“.",
+  "settingsAutomationConnectionUnread": "Limit {name} se nepodařilo přečíst, takže se nic nedává, dokud kapitán znovu neuloží „Použít pro“.",
   "settingsAutomationCost": "Cena",
   "settingsAutomationCostDay": {
     "plural": "count",

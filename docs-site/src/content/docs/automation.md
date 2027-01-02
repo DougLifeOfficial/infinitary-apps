@@ -30,8 +30,8 @@ Pick an automation to read or change it.
 2. Give it a **Name**, such as "Weekly review".
 3. Under **When**, pick how often it runs.
 4. Under **Project**, pick the project it is about, or leave **No project**.
-5. Under **Connection**, you can give the one task each run starts a connection marked **Only tasks given it**, when that connection's Use on includes the automation's project. Only this window writes it. Leave **None** to give nothing. Follow-ups and other tasks do not receive it.
-6. Under **Tell your first mate**, write the prompt.
+5. Under **Tell your first mate**, write the prompt.
+6. Under **Connection**, you can give the one task each run starts a connection marked **Only tasks given it**, when that connection's Use on includes the automation's project. Only Settings writes it. The phone and your first mate never change it. Leave **None** to give nothing. Follow-ups and other tasks do not receive it.
 7. Choose **Save draft** to keep it for later, or **Turn on…** to check it and turn it on.
 
 **Preview** shows the next three times it will run, and the prompt as your first mate will get it. For an automation on **Its answer changes**, **Read it once** under **Preview** makes its read one time and shows the first 10 lines of the answer and how many there are; it saves nothing.
