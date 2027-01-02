@@ -91,7 +91,15 @@ test("the first mate's call by Slack's own name runs nothing while two workspace
   });
   const { page } = launched;
   for (const name of ["Notes", ACCOUNTS_NOTES_NAME])
-    await page.evaluate((server) => window.infinitary.integrations.addMcp(server), { name, runs });
+    await page.evaluate(
+      (server) =>
+        window.infinitary.integrations
+          .addMcp(server)
+          .then((added) =>
+            window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+          ),
+      { name, runs },
+    );
 
   const input = promptInput(page);
   await input.click();

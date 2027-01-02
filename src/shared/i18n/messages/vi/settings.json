@@ -1520,6 +1520,7 @@
   "settingsIntegrationsThroughCli": "qua GitHub CLI",
   "settingsIntegrationsTitle": "Tích hợp",
   "settingsIntegrationsUnreachable": "không thể liên lạc",
+  "settingsIntegrationsUseOnUnchosen": "Chưa chọn. Hãy chọn nơi dùng",
   "settingsIntegrationsUseOnUnread": "Không đọc được. Hãy chọn lại",
   "settingsIntegrationsYourPanel": "bảng của bạn",
   "settingsKeepHomeBoth": "Cả {home} và {other} đều báo đang chạy thuyền phó của bạn với cùng một số.",

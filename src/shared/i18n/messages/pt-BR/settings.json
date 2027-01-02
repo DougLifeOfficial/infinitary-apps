@@ -1594,6 +1594,7 @@
   "settingsIntegrationsThroughCli": "pelo GitHub CLI",
   "settingsIntegrationsTitle": "Integrações",
   "settingsIntegrationsUnreachable": "não foi possível contatar",
+  "settingsIntegrationsUseOnUnchosen": "Ainda não escolhido. Escolha onde",
   "settingsIntegrationsUseOnUnread": "Não foi possível ler. Escolha de novo",
   "settingsIntegrationsYourPanel": "seu painel",
   "settingsKeepHomeBoth": "Tanto {home} quanto {other} dizem que executam seu imediato com o mesmo número.",

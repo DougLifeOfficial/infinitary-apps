@@ -1594,6 +1594,7 @@
   "settingsIntegrationsThroughCli": "a través de GitHub CLI",
   "settingsIntegrationsTitle": "Integraciones",
   "settingsIntegrationsUnreachable": "no se pudo contactar",
+  "settingsIntegrationsUseOnUnchosen": "Aún sin elegir. Elige dónde",
   "settingsIntegrationsUseOnUnread": "No se pudo leer. Elige de nuevo",
   "settingsIntegrationsYourPanel": "tu panel",
   "settingsKeepHomeBoth": "Tanto {home} como {other} dicen que ejecutan a tu primer oficial con el mismo número.",

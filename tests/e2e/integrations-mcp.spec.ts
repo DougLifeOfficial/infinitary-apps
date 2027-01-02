@@ -178,6 +178,14 @@ test("an MCP server added from Settings by keys alone shows its own tools, and a
     const row = tab.locator('[data-integration-row="mcp-notes"]');
     await expect(row).toContainText(INTEGRATIONS_MCP_WORDS.connected, { timeout: 30_000 });
     await expect(form).toHaveCount(0);
+    // A new connection opens Use on with nothing chosen; the captain picks All projects so the crewmate below reaches it.
+    const picker = tab.locator(`[data-use-on="${MCP_NOTES_NAME}"]`);
+    await pressKey(picker.getByRole("radio", { name: m.projectsPickerAll() }), "Space");
+    await pressKey(
+      picker.getByRole("button", { name: m.projectsPickerSave(), exact: true }),
+      "Enter",
+    );
+    await expect(picker).toHaveCount(0);
     await expect(tab.locator('[data-integration-toggle="mcp-notes"]')).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -356,10 +364,18 @@ test("the first mate's own change on an MCP server waits for the app's card, the
   const { page } = launched;
   const view = () => page.evaluate(() => window.infinitary.integrations.list());
   // The first journey adds the server by keys; this one adds it the same way Settings does.
-  await page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-    name: MCP_NOTES_NAME,
-    runs,
-  });
+  await page.evaluate(
+    (server) =>
+      window.infinitary.integrations
+        .addMcp(server)
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
+    {
+      name: MCP_NOTES_NAME,
+      runs,
+    },
+  );
   expect((await view()).integrations[0]?.actions.find((a) => a.name === NOTES_ADD_TOOL)?.rule).toBe(
     "ask",
   );
@@ -406,10 +422,18 @@ test("a crewmate's change allowed for the rest of its task runs its next call wi
   launched = await launchApp({ withMockProvider: true, scenarios: [mcpNotesTwice] });
   const { app, page } = launched;
   const view = () => page.evaluate(() => window.infinitary.integrations.list());
-  await page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-    name: MCP_NOTES_NAME,
-    runs,
-  });
+  await page.evaluate(
+    (server) =>
+      window.infinitary.integrations
+        .addMcp(server)
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
+    {
+      name: MCP_NOTES_NAME,
+      runs,
+    },
+  );
 
   const input = promptInput(page);
   await input.click();
@@ -483,10 +507,18 @@ test("a crewmate's asks to one connection fold into one card, and a row unticked
   const { notes, runs } = notesServer("infinitary-mcp-fold-");
   launched = await launchApp({ withMockProvider: true, scenarios: [mcpNotesThree] });
   const { app, page } = launched;
-  await page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-    name: MCP_NOTES_NAME,
-    runs,
-  });
+  await page.evaluate(
+    (server) =>
+      window.infinitary.integrations
+        .addMcp(server)
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
+    {
+      name: MCP_NOTES_NAME,
+      runs,
+    },
+  );
 
   const input = promptInput(page);
   await input.click();
@@ -921,7 +953,7 @@ test("Slack connects through the team's own app from its setup by keys, and the 
     });
 
     await test.step("the first mate's card for a second workspace opens the setup by its name, with nothing started", async () => {
-      const value = { kind: "mcp", name: "Slack Harbour", runs: SLACK_MCP_ADDRESS };
+      const value = { kind: "mcp", name: "Slack Harbour", runs: SLACK_MCP_ADDRESS, useOn: null };
       const current = await page.evaluate(() => window.infinitary.integrations.list());
       const offer = offeredCard("integration-add", value, current);
       await leaveSettings(page);

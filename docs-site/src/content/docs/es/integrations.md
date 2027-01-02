@@ -198,7 +198,7 @@ Google, GitHub, GitLab, GitHub Enterprise y Bitbucket admiten varias cuentas cad
 
 Cada conexión de **Conexiones** puede servir a todos los proyectos o solo a los que elijas.
 Elige **Usar en** en el menú de su fila y luego **Todos los proyectos** o **Proyectos elegidos**; una fila limitada nombra sus proyectos.
-Cuando conectas una segunda cuenta de un servicio, Infinitary pregunta una vez a qué proyectos sirve la nueva.
+Cuando añades una conexión que no es un alojamiento de código ni la bandeja de entrada, que no tienen Usar en, Infinitary pregunta a qué proyectos sirve, sin nada elegido: no sirve a ningún proyecto hasta que eliges **Todos los proyectos** o **Proyectos elegidos**.
 Un tripulante que trabaja en un proyecto que quedó fuera no ve esa conexión, y sus llamadas se rechazan, sin importar lo que hayas permitido antes.
 Las solicitudes propias de tu primer oficial y las automatizaciones sin proyecto solo alcanzan conexiones con **Todos los proyectos**, así que una automatización sobre una conexión limitada necesita uno de sus proyectos.
 La página de cada proyecto en Configuración → **Proyectos** lista las conexiones limitadas que su trabajo puede alcanzar.

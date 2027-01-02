@@ -76,6 +76,8 @@ export function ProjectsPicker({
   legend,
   projects,
   saved,
+  unchosen = false,
+  returnTo,
   onSave,
   onClose,
 }: {
@@ -90,11 +92,20 @@ export function ProjectsPicker({
   projects: readonly PickerProject[];
   /** The saved list, or undefined for All projects. */
   saved: readonly string[] | undefined;
+  /**
+   * Nothing is chosen as it opens, neither All projects nor Selected, and
+   * Save stays off until one is: a connection just added serves no project
+   * until the person picks.
+   */
+  unchosen?: boolean;
+  /** Where focus goes when the control that opened the picker is gone, as a form is once its connection is added. */
+  returnTo?: () => HTMLElement | null;
   /** Saves null for All projects or the list; a rejection keeps it open with its words. */
   onSave: (projects: string[] | null) => Promise<unknown> | undefined;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState(saved !== undefined);
+  const [answered, setAnswered] = useState(!unchosen);
   const [chosen, setChosen] = useState<string[]>(() => [...(saved ?? [])]);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
@@ -103,7 +114,8 @@ export function ProjectsPicker({
   const allRadio = useRef<HTMLInputElement>(null);
   const selectedRadio = useRef<HTMLInputElement>(null);
   // Where focus was when the picker opened, the row or its button, so
-  // closing it puts focus back there rather than on the page.
+  // closing it puts focus back there; when that control is gone, as a form is
+  // once its connection is added, `returnTo` names the next place.
   const opener = useRef<Element | null>(null);
   useEffect(() => {
     opener.current = document.activeElement;
@@ -116,11 +128,15 @@ export function ProjectsPicker({
   const shown = matchingProjects(ordered, search);
   const listed = new Set(projects.map((project) => project.id));
   const count = chosen.filter((id) => listed.has(id)).length;
-  const empty = selected && count === 0;
+  const empty = !answered || (selected && count === 0);
   const close = () => {
     onClose();
     const back = opener.current;
-    if (back instanceof HTMLElement && back.isConnected) focusWithRing(back);
+    const target =
+      back instanceof HTMLElement && back.isConnected && back !== document.body
+        ? back
+        : returnTo?.();
+    if (target) focusWithRing(target);
   };
   const save = () => {
     if (empty || saving) return;
@@ -171,8 +187,11 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-all=""
-            checked={!selected}
-            onChange={() => setSelected(false)}
+            checked={answered && !selected}
+            onChange={() => {
+              setAnswered(true);
+              setSelected(false);
+            }}
           />
           {m.projectsPickerAll()}
         </label>
@@ -182,13 +201,16 @@ export function ProjectsPicker({
             type="radio"
             name={group}
             data-projects-picker-selected=""
-            checked={selected}
-            onChange={() => setSelected(true)}
+            checked={answered && selected}
+            onChange={() => {
+              setAnswered(true);
+              setSelected(true);
+            }}
           />
           {m.projectsPickerSelected()}
         </label>
       </fieldset>
-      {selected && (
+      {answered && selected && (
         <div
           style={{
             display: "flex",
@@ -317,7 +339,7 @@ export function ProjectsPicker({
           data-projects-picker-save=""
           onClick={save}
           off={empty}
-          note={empty ? m.projectsPickerNone() : undefined}
+          note={empty ? (answered ? m.projectsPickerNone() : m.projectsPickerChoose()) : undefined}
           pending={saving}
         >
           {m.projectsPickerSave()}

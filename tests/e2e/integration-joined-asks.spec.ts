@@ -81,10 +81,18 @@ function clubDesk(facts: Pick<NotesBook, "refuses" | "hangs"> = {}) {
 }
 
 const addDesk = (page: Page, runs: string) =>
-  page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-    name: CLUB_DESK_NAME,
-    runs,
-  });
+  page.evaluate(
+    (server) =>
+      window.infinitary.integrations
+        .addMcp(server)
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
+    {
+      name: CLUB_DESK_NAME,
+      runs,
+    },
+  );
 const noted = ({ action, input }: StandInCall) => toolCallNote(action, input);
 const approvals = (page: Page) =>
   page.evaluate(async () =>

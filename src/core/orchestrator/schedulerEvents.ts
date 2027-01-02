@@ -34,9 +34,10 @@ export type ListenedEvent = {
   /**
    * The connection's Use on, which the rule's project must be on
    * (docs/integrations.md, "Use on"): absent while every project may use
-   * it, `unread` while the app cannot read it.
+   * it, `unread` while the app cannot read it, `unchosen` while a connection
+   * just added has no Use on chosen and serves no project.
    */
-  useOn?: readonly string[] | "unread";
+  useOn?: readonly string[] | "unread" | "unchosen";
   /** The event watches a read's answer: the sign-in it reads through and the read's rule (`watchRules.ts`). */
   watch?: ListenedWatch;
 };

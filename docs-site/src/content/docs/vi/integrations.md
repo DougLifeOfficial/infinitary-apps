@@ -198,7 +198,7 @@ Google, GitHub, GitLab, GitHub Enterprise và Bitbucket đều nhận nhiều t�
 
 Mỗi kết nối trong **Kết nối** có thể phục vụ mọi dự án, hoặc chỉ những dự án bạn chọn.
 Chọn **Dùng cho** trong menu của hàng, rồi chọn **Tất cả dự án** hoặc **Dự án đã chọn**; hàng bị giới hạn sẽ nêu tên các dự án của nó.
-Khi bạn kết nối tài khoản thứ hai của một dịch vụ, Infinitary hỏi một lần tài khoản mới phục vụ những dự án nào.
+Khi bạn thêm một kết nối không phải máy chủ mã nguồn hay hộp thư đến, vốn không có mục Dùng cho, Infinitary hỏi nó phục vụ những dự án nào mà không chọn sẵn: nó không phục vụ dự án nào cho đến khi bạn chọn **Tất cả dự án** hoặc **Dự án đã chọn**.
 Thủy thủ làm việc trong dự án không được chọn sẽ không thấy kết nối đó, và các lệnh gọi của họ bị từ chối, dù trước đó bạn đã cho phép gì.
 Yêu cầu riêng của thuyền phó và các tự động hóa không gắn với dự án nào chỉ đến được các kết nối đặt **Tất cả dự án**, nên tự động hóa trên kết nối bị giới hạn cần một trong các dự án của nó.
 Trang của mỗi dự án trong Cài đặt → **Dự án** liệt kê các kết nối bị giới hạn mà công việc của dự án đó được truy cập.

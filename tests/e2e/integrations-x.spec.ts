@@ -165,6 +165,8 @@ test("X connects through the person's own app from its setup by keys, and its ro
     });
 
     await test.step("a search while X's credits are spent puts the credits line on the row", async () => {
+      // A newly connected X serves no task until its owner picks Use on, and the search must reach it.
+      await page.evaluate(() => window.infinitary.integrations.configure("mcp-x", { useOn: null }));
       await page.evaluate(() =>
         window.infinitary.integrations.rule("mcp-x", "search_posts_all", true),
       );
@@ -223,7 +225,7 @@ test("X connects through the person's own app from its setup by keys, and its ro
     });
 
     await test.step("the first mate's card for a second account opens the setup by its name, the kept app offered and nothing started", async () => {
-      const value = { kind: "mcp", name: "X work", runs: X_MCP_ADDRESS };
+      const value = { kind: "mcp", name: "X work", runs: X_MCP_ADDRESS, useOn: null };
       const current = await page.evaluate(() => window.infinitary.integrations.list());
       const offer = offeredCard("integration-add", value, current);
       await leaveSettings(page);

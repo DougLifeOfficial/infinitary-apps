@@ -71,6 +71,7 @@
   "projectsMoveTitleOwn": "{repositories} を単独のプロジェクトに移動しますか？",
   "projectsPickerAll": "すべてのプロジェクト",
   "projectsPickerCancel": "キャンセル",
+  "projectsPickerChoose": "「すべてのプロジェクト」か「選んだプロジェクト」を選んでください",
   "projectsPickerClear": "クリア",
   "projectsPickerCount": {
     "plural": "count",

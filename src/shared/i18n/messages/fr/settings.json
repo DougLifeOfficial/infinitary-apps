@@ -1594,6 +1594,7 @@
   "settingsIntegrationsThroughCli": "via GitHub CLI",
   "settingsIntegrationsTitle": "Intégrations",
   "settingsIntegrationsUnreachable": "injoignable",
+  "settingsIntegrationsUseOnUnchosen": "Pas encore choisi. Choisissez où",
   "settingsIntegrationsUseOnUnread": "Lecture impossible. Choisissez à nouveau",
   "settingsIntegrationsYourPanel": "votre panneau",
   "settingsKeepHomeBoth": "{home} et {other} indiquent tous deux qu’ils font tourner votre second avec le même numéro.",

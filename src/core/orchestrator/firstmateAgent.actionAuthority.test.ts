@@ -88,7 +88,7 @@ function relayedReport(): TypedWake {
 }
 
 describe("relayed words and a click keep their own authority beside another source", () => {
-  const EU = { kind: "mcp", name: "Acme EU", runs: "https://eu.mcp.acme.example/mcp" };
+  const EU = { kind: "mcp", name: "Acme EU", runs: "https://eu.mcp.acme.example/mcp", useOn: null };
   const view = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
 
   // The hands card a relayed ask asks for goes up only on the action that

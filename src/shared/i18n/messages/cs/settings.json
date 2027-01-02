@@ -1631,6 +1631,7 @@
   "settingsIntegrationsThroughCli": "přes GitHub CLI",
   "settingsIntegrationsTitle": "Integrace",
   "settingsIntegrationsUnreachable": "nepodařilo se spojit",
+  "settingsIntegrationsUseOnUnchosen": "Zatím nevybráno. Vyberte kde",
   "settingsIntegrationsUseOnUnread": "Nepodařilo se načíst. Vyberte znovu",
   "settingsIntegrationsYourPanel": "váš panel",
   "settingsKeepHomeBoth": "Počítače {home} a {other} oba tvrdí, že spouštějí vašeho prvního důstojníka se stejným číslem.",

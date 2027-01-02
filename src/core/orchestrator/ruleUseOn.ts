@@ -29,7 +29,9 @@ export function ruleWordsUnderUseOn(found: Pick<ListenedEvent, "name" | "useOn">
   // i18n-exempt: served to the first mate in English, as every refusal of a rule's save here
   return found.useOn === "unread"
     ? `The app could not read which projects may use ${found.name}, so no rule listens to it until the captain sets its Use on again in Settings → Integrations.`
-    : `${found.name}'s Use on lists only some projects, so a rule that listens to it needs one of them as its project. The captain changes Use on in Settings → Integrations.`;
+    : found.useOn === "unchosen"
+      ? `${found.name} was just added and its Use on is not chosen yet, so no rule listens to it until the captain chooses All projects or some projects in Settings → Integrations.`
+      : `${found.name}'s Use on lists only some projects, so a rule that listens to it needs one of them as its project. The captain changes Use on in Settings → Integrations.`;
 }
 
 /** Whether the connection's Use on lets a rule of `project` listen (docs/integrations.md, "Use on"). */
@@ -37,7 +39,9 @@ export function letsUnderUseOn(
   listened: Pick<ListenedEvent, "useOn">,
   project: string | null,
 ): boolean {
-  return listened.useOn !== "unread" && usedOn(listened.useOn, project);
+  return (
+    listened.useOn !== "unread" && listened.useOn !== "unchosen" && usedOn(listened.useOn, project)
+  );
 }
 
 /**

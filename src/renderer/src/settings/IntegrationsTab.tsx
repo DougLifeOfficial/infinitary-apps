@@ -130,6 +130,9 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
    */
   const [useOnOpen, setUseOnOpen] = useState<string | null>(null);
   const [askUseOn, setAskUseOn] = useState<string | null>(null);
+  // The unchosen connections whose Use on this window has already offered, so
+  // each is asked once however it arrived and a closed picker stays closed.
+  const offered = useRef<Set<string>>(new Set());
   const useOnProjects = useUseOnProjects();
   const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -472,14 +475,39 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
     setOpen(id);
     setAskUseOn(id);
   };
-  // A second account of a service asks once where to use it, as a new AI account does.
+  // One queue asks where to use each connection that needs it: the one a form or
+  // sign-in just finished (a second account of a service asks too, whatever an
+  // older home says of it), then any that is unchosen however it arrived (Discord's
+  // setup, an added Google account, the first mate's MCP add, one made while
+  // Settings was closed). One picker at a time, never over a form, an edit or a
+  // choice in progress; only a row this view draws is asked, and a picker whose
+  // row was removed elsewhere lets the queue go on.
   useEffect(() => {
-    if (askUseOn === null) return;
-    const added = view.integrations.find((integration) => integration.id === askUseOn);
-    if (!added) return;
-    setAskUseOn(null);
-    if (added.several && added.takesUseOn) setUseOnOpen(added.id);
-  }, [askUseOn, view.integrations]);
+    const standing = new Set(view.integrations.map((row) => row.id));
+    for (const id of offered.current) if (!standing.has(id)) offered.current.delete(id);
+    if (useOnOpen !== null && !standing.has(useOnOpen)) {
+      setUseOnOpen(null);
+      return;
+    }
+    if (adding || editing || useOnOpen !== null) return;
+    const asks = (row: IntegrationView) =>
+      row.takesUseOn === true && (!googleOnly || row.kind === "google");
+    const finished = view.integrations.find((row) => row.id === askUseOn);
+    const next =
+      finished &&
+      !offered.current.has(finished.id) &&
+      asks(finished) &&
+      (finished.several || finished.useOnUnchosen)
+        ? finished
+        : view.integrations.find(
+            (row) => asks(row) && row.useOnUnchosen && !offered.current.has(row.id),
+          );
+    if (finished) setAskUseOn(null);
+    if (!next) return;
+    offered.current.add(next.id);
+    setOpen(next.id);
+    setUseOnOpen(next.id);
+  }, [view.integrations, adding, editing, useOnOpen, askUseOn, googleOnly]);
   const formCancel = () => {
     setAdding(false);
     (slackSetup
@@ -854,6 +882,12 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
           <UseOnPanel
             account={integration.name}
             useOn={integration.useOn}
+            unchosen={integration.useOnUnchosen === true}
+            returnTo={() =>
+              document.querySelector<HTMLElement>(
+                `[data-integration-row="${CSS.escape(integration.id)}"] button[aria-haspopup="menu"]`,
+              )
+            }
             offer={{
               projects: choicesForUseOn(useOnProjects, integration.useOn),
               // The write's own refusal rejects, so the picker stays open with its words.

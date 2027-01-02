@@ -71,6 +71,7 @@
   "projectsMoveTitleOwn": "Chuyển {repositories} thành dự án riêng?",
   "projectsPickerAll": "Tất cả dự án",
   "projectsPickerCancel": "Hủy",
+  "projectsPickerChoose": "Chọn Tất cả dự án hoặc Dự án đã chọn",
   "projectsPickerClear": "Xóa chọn",
   "projectsPickerCount": {
     "plural": "count",

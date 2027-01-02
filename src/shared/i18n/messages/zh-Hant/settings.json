@@ -1520,6 +1520,7 @@
   "settingsIntegrationsThroughCli": "透過 GitHub CLI",
   "settingsIntegrationsTitle": "整合",
   "settingsIntegrationsUnreachable": "連不上它",
+  "settingsIntegrationsUseOnUnchosen": "尚未選擇。請選擇使用位置",
   "settingsIntegrationsUseOnUnread": "無法讀取。請重新選擇",
   "settingsIntegrationsYourPanel": "你的面板",
   "settingsKeepHomeBoth": "{home} 和 {other} 都說自己在執行你的大副，編號相同。",

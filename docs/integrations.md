@@ -79,7 +79,8 @@ An ask kept on such a row carries the account (`IntegrationAsk.account`), and it
 
 ## Use on
 
-Each connection of a kind that takes it has Use on, the projects whose work may reach it, as each AI account has (`docs/subscriptions-tab.md`, "Use on"; INF-14501's approved plan, part 4): All projects, the default and what every connection saved before it keeps, or Selected projects.
+Each connection of a kind that takes it has Use on, the projects whose work may reach it, as each AI account has (`docs/subscriptions-tab.md`, "Use on"; INF-14501's approved plan, part 4):
+All projects, which a connection saved before this part keeps when it has no limit and which the captain may pick for any other, or Selected projects.
 The one rule is `usedOn` (`src/shared/accountUseOn.ts`): a task reaches a limited connection only when its project is on the list, and work tied to no project, the first mate's own chat included, reaches only connections on All projects (`servedUnderUseOn`, `src/core/integrations/useOn.ts`).
 The service keeps it by connection id in `userData/integrations/use-on.json`, as it keeps a connection's pause and action switches, apart from `settings.json`, which older builds read strictly: Edit command, a new sign-in on the same row and a connections record read afresh keep the limit, and a removed connection's entry goes with it.
 While that file exists but cannot be read, no caller but a panel reaches a connection that takes Use on, since the limit it held could be any, and its row says so until the captain saves its Use on again; that save writes the file afresh and marks every other such connection `unread`, so each stays refused until it is saved too.
@@ -94,9 +95,81 @@ A code host's connection - GitHub, GitLab, GitHub Enterprise, Bitbucket - takes 
 A panel keeps its own Allow ("How a panel reaches them") and is never refused by Use on.
 
 Settings offers Use on in each connection row's menu, after Paused, with the projects picker AI accounts use, and the row's line shows how many projects it serves while it is limited.
-When a second connection of one service is added ("Several accounts"), the tab opens the new row's picker once, so the person chooses where each account serves.
+A connection of a kind that takes Use on, added from Settings, by the first mate's `integration-add-mcp` or from a new sign-in,
+starts `unchosen` (`useOnUnchosen` on its view row; `use-on.json` keeps it as a list of one id no project has, which the store reads back as `unchosen`): it serves no task, whoever the caller,
+until the captain picks All projects or some projects, a panel's own Allow aside.
+Its refusal names the connection, says it was just added and serves no project until the captain chooses its Use on, and the row's menu says it is not chosen yet;
+a rule listening to it stops with words saying to choose its Use on first, and each project's page counts it among the limited ones, serving none.
+The tab opens the new row's picker as it is added, for the first connection of a service as for a second ("Several accounts"), with nothing chosen:
+neither All projects nor Selected projects is ticked, Save stays off until one is, and Escape or Cancel leaves the row unchosen.
+Only the captain's saved picker replaces `unchosen` with a list or All projects:
+the first mate's `integration-settings` `useOn` is refused for an unchosen row, and an add's `useOn` is only a suggestion.
+A connection saved before keeps the Use on it has, and a sign-in again on an existing row keeps it.
+The first of any overlapping add doors saves the connections there are before it begins, in `use-on-pending.json`,
+leaving out any connection from an earlier add that still waits for its first choice, and an add that cannot save them never starts.
+The doors are the add form,
+a sign-in that can add a connection of a kind that takes Use on,
+and Add on the alternate-account offer,
+Discord's setup and the Secrets handoff that adds a connection;
+a code host's or the inbox's sign-in,
+a known account's own sign-in and Not now take no part.
+A connection that takes Use on and is not in that list came in under an add that has not finished recording its choice,
+so it is unchosen when `use-on.json` holds no entry for it or an `unread` one, or cannot be read,
+through an interruption,
+a failed write and a restart,
+and after the add has finished:
+the file stays until the captain has chosen for every such connection,
+so an unreadable `use-on.json` leaves it unchosen and captain-only while older connections read unread;
+a saved list for it is the captain's choice and wins.
+The door then marks each row that appeared while it ran,
+once each,
+with the `unchosen` entry,
+before the first view that shows the row is pushed,
+and drops the list once no connection waits for its first choice:
+a row waits until the captain saves its choice or it is gone,
+whether or not it has its entry.
+A panel's offer is never marked.
+A provider names a new row's id before it first saves the row (MCP and Discord through the add's `claim`, a Google sign-in or alternate-account Add as it begins),
+and the door saves that row's `unchosen` entry then, before the row exists.
+If the entry cannot be written, because the saved record cannot be read or the write fails, the add stops there with nothing saved and can be tried again.
+Each door owns the ids it reserved, so overlapping doors share only the list:
+a door never takes back, marks or settles another door's row, and a replacement that reuses an id gets its own entry.
+An id reserved for an add that then failed leaves no entry behind.
+A row that survives its removal keeps its entry, and so does an id a running add has reserved for its replacement, whichever removal finishes late.
+An add takes back only a row of its own that still has no entry and is still owed one: a first choice the captain saved while it ran stands.
+The next add, or the next time the door finishes, writes the entry for any row an interruption left without one.
+The captain's choice for such a row is one outcome.
+Selected projects writes its list, which is the entry.
+All projects first makes sure the row's `unchosen` entry is saved (a rebuilt record may hold `unread` or nothing there) and adds the row to the list,
+then drops the entry;
+the row stays unchosen,
+on both readers,
+until that last write,
+and the save reports a failure of any.
+A picker that sends only Use on writes nothing else, and a patch that sends more saves its scope last, after a code host's or the inbox's refusal has been checked first.
+A choice that saved is never reported failed because another setting sent with it could not be saved.
+While `use-on.json` cannot be read, such a row is unchosen and the first mate cannot choose for it; the next save of another row writes it unchosen, not unread.
+A list that cannot be read is treated as no list, so a connection saved before an add keeps the choice it had, and a row added while it is unreadable keeps only the `unchosen` entry.
+If that entry cannot be written, the add stops before the provider saves anything.
+A row an older build or an interruption left without an entry, whose list is also lost or unreadable, reads as All projects on this build.
+The list names connection ids, not row instances, so a readable list protects only the exact row it left out: a replacement that reuses a listed id reads as established.
+A version with Use on but without this part ignores the list and reads each `unchosen` entry as a list naming a project no project has (`UNCHOSEN_PROJECT`),
+so it serves nothing on that row while the entry stands.
+The entry is written before the provider saves the row, so that version reads a new row as limited from the moment it exists.
+Only a row an older build or an interruption left without an entry can read as All projects there;
+this build refuses such a row while a readable list omits its id and no saved choice says otherwise.
+A tab offers each unchosen row's picker once, one at a time, from one queue that never opens over a form, an edit or a choice in progress and moves on when the open row is removed elsewhere,
+whether the row came from the add form, Discord's setup, an added Google account, the first mate's MCP add, or was made while Settings was closed.
+A view that cannot show the empty first choice (`integration-use-on-unchosen`) gets the row as unreadable (limited, `useOnUnread`, with no `takesUseOn`),
+so that window's Projects page shows it limited and none can save it a preselected default.
+That window's Integrations row has no field that shows a limit without acting on a real setting, so it shows the row's real provider health and Pause, with no scope, until the window updates.
+A window from before Use on shows no scope anywhere.
+The first mate's `integration-add` names `useOn` for every kind that takes Use on, the project ids it suggests or null for All projects: one without it is refused with words saying what passes,
+and one for a code host or the inbox is refused as taking none.
+The suggestion is shown on the captain's card by project name, naming any id that matches no project, and chooses nothing, since the picker opens empty (`integration-use-on-unchosen`).
 Each project's page lists the limited connections its work may reach (`ProjectIntegrations.tsx`), and says none while no limited one lists it.
-The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects.
+The first mate sets it with `integration-settings`'s `useOn`, the project ids or null for All projects, on a connection whose Use on the captain has chosen:
+for an unchosen one the change is refused where it is written, whatever the request read when it was made.
 
 ## What an integration can tell
 
@@ -680,7 +753,8 @@ A sign-in whose page never comes back, such as a place that shows an error and s
 The wait belongs to the form that connected: a card or a pick that opens the form again for another server while it waits ends that form's attempt only (`inf:integrations:sign-in-cancel` with its attempt), so the new form offers Connect and never the earlier server's page, a sign-in another window started since goes on, even for the same server, and the replaced form's late answer never closes the new form.
 A window controlling a home too old to know attempts (`thisMac.signInAttempts` absent, the `integration-sign-in-attempts` change) names none and sends no cancel on a refill: the new form still offers Connect and the earlier sign-in goes on until Cancel or its limit.
 The other way round, a home leaves the attempt out of `signingIn` for a view that does not list that change (`unreadLook`'s `signInAttempt`), since such a view reads the wait strictly.
-The first mate's `integration-add-mcp` never opens a browser: such a server is refused with words naming the `integration-add` call, with kind `mcp`, its name and its address, that puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
+The first mate's `integration-add-mcp` never opens a browser: such a server is refused with words naming the `integration-add` call, with kind `mcp`,
+its name, its address and the `useOn` it suggests, that puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
 That offer takes every address the form signs in to: an https address, or a plain http one whose name is this computer's (`localhost`, `127.0.0.1`, `::1` or a `.localhost` name); the form's Connect then holds it to the network rules above.
 Each server's card has its own id, from a 64-bit digest of its name and address, so two servers offered in one turn keep two cards and asking again for one revises its own.
 Like every hands line's card, it goes up on an action that names a source carrying the captain's authority (`docs/task-capture.md`, "Mechanics"): a message of theirs the turn holds, read or accepted as a steer, a scheduled run they asked for, or a crewmate's report passing on the captain's words the host read where the crewmate said they were typed (`captain_words_from`).
@@ -1376,7 +1450,11 @@ the app keeps the call and puts it on its approval card,
 and the first mate emits no card of its own and hears the outcome once as `write-answered` ("The rules").
 That card, or a change or send that ran, counts as what its turn did for answer delivery (`docs/task-capture.md`, "Answer delivery").
 Their words never change with what is connected, so a seat never starts over when an integration comes or goes.
-It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google, with an optional host for either server kind (a sign-in is the captain's to make), refusing a kind this build cannot sign in to, `integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, the call `integration-add-mcp`'s refusal of such a server names, or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`, `integration-check` and `integration-add-mcp` are asked actions.
+It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google,
+with an optional host for either server kind and, for a kind that takes Use on, the `useOn` it suggests (a sign-in is the captain's to make), refusing a kind this build cannot sign in to,
+`integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, the call `integration-add-mcp`'s refusal of such a server names,
+or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`,
+`integration-check` and `integration-add-mcp` are asked actions.
 On the captain’s explicit request, `integration-settings` accepts `changes.runs` alone for a local MCP server: the first mate supplies only the new program and arguments, and the app keeps the saved keys.
 
 ## How a crewmate reaches them

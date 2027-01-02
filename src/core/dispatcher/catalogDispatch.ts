@@ -212,6 +212,11 @@ export function createCatalogDispatch({
                       services.scheduler.saved(id),
                     );
                   }
+                  // The first Use on of a connection just added is the captain's, judged on the row now.
+                  if (asked === "inf:integrations:configure" && actor.kind !== "captain") {
+                    const [id, patch] = callArgs as [string, { useOn?: unknown }];
+                    if (patch.useOn !== undefined) services.integrations.useOn.refuseUnchosen(id);
+                  }
                   return (handlers[asked as keyof CoreHandlers] as (...a: unknown[]) => unknown)(
                     ...callArgs,
                   );

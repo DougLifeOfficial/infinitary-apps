@@ -1,3 +1,4 @@
+import { integrationTakesUseOn } from "@shared/integrations";
 import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { CoreServices } from "../coreServices";
 import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "../signInReturns";
@@ -18,10 +19,14 @@ export function integrationHandlers(
     // Integrations (docs/integrations.md): Settings and app_change alike.
     "inf:integrations:list": () => services.integrations.view(),
     "inf:integrations:add": (server, how) =>
-      services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
+      services.integrations.useOn.addingDoor(() =>
+        services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
+      ),
     "inf:integrations:discord": async (request) => {
       if (request.ask === "add")
-        return services.integrations.add("discord", { token: request.token });
+        return services.integrations.useOn.addingDoor(() =>
+          services.integrations.add("discord", { token: request.token }),
+        );
       if (request.ask === "token")
         await services.integrationDiscord.replaceToken(request.id, request.token);
       else await services.integrationDiscord.chooseYou(request.id, request.member);
@@ -30,7 +35,13 @@ export function integrationHandlers(
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
     "inf:integrations:sign-in": async (kind, consent, target) => {
-      const signedIn = await services.integrations.signIn(kind, consent, target);
+      // Only a sign-in that can add a connection taking Use on waits on its first choice: a code host, the
+      // inbox and a known account's own sign-in add no such row.
+      const signIn = () => services.integrations.signIn(kind, consent, target);
+      const signedIn =
+        integrationTakesUseOn(kind) && !(target && "connection" in target)
+          ? await services.integrations.useOn.addingDoor(signIn)
+          : await signIn();
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
       if (kind === "inbox") services.integrationInbox.added(say);
       return signedIn;
@@ -67,7 +78,10 @@ export function integrationHandlers(
       services.integrations.setSecret(id, slot, value),
     "inf:integrations:client": (kind, file, target) =>
       services.integrations.keepClient(kind, file, target),
-    "inf:integrations:other-account": (kind, { add }) =>
-      services.integrations.answerOtherAccount(kind, add),
+    // Only Add takes the held account in; Not now lets it go and adds nothing.
+    "inf:integrations:other-account": (kind, { add }) => {
+      const answer = () => services.integrations.answerOtherAccount(kind, add);
+      return add ? services.integrations.useOn.addingDoor(answer) : answer();
+    },
   };
 }

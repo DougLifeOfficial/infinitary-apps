@@ -268,10 +268,18 @@ test("a ticket in the captain's tracker hears how its fix ended through that int
     env: github.env,
   });
   const { app, page } = launched;
-  await page.evaluate((server) => window.infinitary.integrations.addMcp(server), {
-    name: "Notes",
-    runs: `'${process.execPath}' '${NOTES_STAND_IN}' stdio modern '${notes}'`,
-  });
+  await page.evaluate(
+    (server) =>
+      window.infinitary.integrations
+        .addMcp(server)
+        .then((added) =>
+          window.infinitary.integrations.configure(added.id, { useOn: null }).then(() => added),
+        ),
+    {
+      name: "Notes",
+      runs: `'${process.execPath}' '${NOTES_STAND_IN}' stdio modern '${notes}'`,
+    },
+  );
 
   await send(page, OUTSIDE_TICKET_ASK);
   const id = await rowTitled(page, OUTSIDE_TICKET_TITLE);

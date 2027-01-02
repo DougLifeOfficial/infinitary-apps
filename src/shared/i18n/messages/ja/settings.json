@@ -1520,6 +1520,7 @@
   "settingsIntegrationsThroughCli": "GitHub CLI 経由",
   "settingsIntegrationsTitle": "連携",
   "settingsIntegrationsUnreachable": "接続できませんでした",
+  "settingsIntegrationsUseOnUnchosen": "まだ選んでいません。使う場所を選んでください",
   "settingsIntegrationsUseOnUnread": "読み取れませんでした。もう一度選んでください",
   "settingsIntegrationsYourPanel": "あなたのパネル",
   "settingsKeepHomeBoth": "{home} と {other} が、同じ番号の一等航海士を実行していると伝えています。",

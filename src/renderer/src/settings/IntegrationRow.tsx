@@ -244,7 +244,12 @@ export function IntegrationRow({
         ) : (
           <Badge tone="ok">{row.badge}</Badge>
         )}
-        {useOn && <UseOnTag useOn={integration.useOn} projects={useOn.projects} />}
+        {useOn && (
+          <UseOnTag
+            useOn={integration.useOnUnchosen ? [] : integration.useOn}
+            projects={useOn.projects}
+          />
+        )}
         <span className="fm-forges-sub">{integrationRowSub(integration, way, place)}</span>
       </span>
       <span className="fm-forges-action">
@@ -294,10 +299,12 @@ export function IntegrationRow({
             },
             ...(useOn && integration.takesUseOn
               ? [
-                  integration.useOnUnread
+                  integration.useOnUnread || integration.useOnUnchosen
                     ? {
                         ...menuItemForUseOn(undefined, useOn.onOpen),
-                        detail: m.settingsIntegrationsUseOnUnread(),
+                        detail: integration.useOnUnread
+                          ? m.settingsIntegrationsUseOnUnread()
+                          : m.settingsIntegrationsUseOnUnchosen(),
                       }
                     : menuItemForUseOn(integration.useOn, useOn.onOpen),
                 ]

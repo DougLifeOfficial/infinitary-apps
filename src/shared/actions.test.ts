@@ -134,7 +134,9 @@ describe("action permissions and channel parity", () => {
       });
     }
     expect(() =>
-      add.offer?.({ kind: "google", host: "code.example.com" }, view, { platform: "darwin" }),
+      add.offer?.({ kind: "google", host: "code.example.com", useOn: null }, view, {
+        platform: "darwin",
+      }),
     ).toThrow("host is used only");
   });
   // INF-950: every action of a new connection, reads included, starts at Asks you.
@@ -166,9 +168,12 @@ describe("action permissions and channel parity", () => {
   it("integration-add's Connect card for Google says Google asks before reads and changes and Infinitary before each send", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [{ kind: "google", name: "Google" }] };
-    expect(add.offer?.({ kind: "google" }, view, { platform: "darwin" })?.paragraphs).toEqual([
+    expect(
+      add.offer?.({ kind: "google", useOn: null }, view, { platform: "darwin" })?.paragraphs,
+    ).toEqual([
       "Your first mate and your crew can then reach Google with your sign-in. Google asks you itself before they read or change what others own or see, and Infinitary asks you on a card before each message they send.",
       "Open Integrations to sign in to Google.",
+      "Your first mate suggests All projects for Use on. You choose where it serves once it is added; until then no project reaches it.",
     ]);
   });
   it("INF-5348: integration-add for the inbox opens the Infinitary command's switch, never a server key form", () => {
@@ -187,7 +192,12 @@ describe("action permissions and channel parity", () => {
   it("integration-add for an MCP server opens the MCP form filled in, never a sign-in", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
-    const value = { kind: "mcp", name: "Linear", runs: "https://mcp.linear.app/mcp" };
+    const value = {
+      kind: "mcp",
+      name: "Linear",
+      runs: "https://mcp.linear.app/mcp",
+      useOn: ["acme-api"],
+    };
     expect(add.value.parse(value)).toEqual(value);
     const offer = add.offer?.(value, view, { platform: "darwin" });
     expect(offer).toMatchObject({
@@ -200,9 +210,13 @@ describe("action permissions and channel parity", () => {
     });
     expect(offer?.arrival).not.toHaveProperty("signIn");
     expect(() =>
-      add.offer?.({ kind: "mcp", name: "Notes", runs: "npx -y @example/notes" }, view, {
-        platform: "darwin",
-      }),
+      add.offer?.(
+        { kind: "mcp", name: "Notes", runs: "npx -y @example/notes", useOn: null },
+        view,
+        {
+          platform: "darwin",
+        },
+      ),
     ).toThrow("https address");
     expect(() =>
       add.offer?.(
@@ -214,33 +228,104 @@ describe("action permissions and channel parity", () => {
       ),
     ).toThrow("already added");
   });
+  // INAF-6 part 4: the first mate's add names Use on, as integration-settings does.
+  it("refuses the first mate's integration-add of a kind that takes Use on without useOn, in words saying what passes", () => {
+    const add = ACTIONS["integration-add"];
+    const view = {
+      integrations: [],
+      addable: [
+        { kind: "google", name: "Google" },
+        { kind: "mcp", name: "MCP server" },
+      ],
+    };
+    expect(add.value.parse({ kind: "google" })).toEqual({ kind: "google" });
+    expect(() => add.offer?.({ kind: "google" }, view, { platform: "darwin" })).toThrow(
+      "Google takes Use on, so name it with useOn: the project ids whose work may reach it, or null for All projects.",
+    );
+    expect(() =>
+      add.offer?.({ kind: "mcp", name: "Linear", runs: "https://mcp.linear.app/mcp" }, view, {
+        platform: "darwin",
+      }),
+    ).toThrow("MCP server takes Use on, so name it with useOn");
+    expect(() => add.value.parse({ kind: "google", useOn: [] })).toThrow();
+    const projects = [
+      { id: "proj-acme", name: "acme-api" },
+      { id: "proj-web", name: "website" },
+    ];
+    expect(
+      add
+        .offer?.({ kind: "google", useOn: ["proj-acme", "proj-web", "proj-gone"] }, view, {
+          platform: "darwin",
+          also: projects,
+        })
+        ?.paragraphs.slice(-2),
+    ).toEqual([
+      "Your first mate suggests limiting it to these projects: acme-api, website. You choose where it serves once it is added; until then no project reaches it.",
+      "proj-gone did not match a project in your list.",
+    ]);
+  });
+  it("refuses the first mate's integration-settings Use on for a connection the captain has not chosen yet", () => {
+    const settings = ACTIONS["integration-settings"];
+    const current = {
+      integrations: [{ id: "mcp-notes", name: "Notes", useOnUnchosen: true, takesUseOn: true }],
+      addable: [],
+    };
+    expect(() =>
+      settings.toRequest({ id: "mcp-notes", changes: { useOn: null } }, current, (p) => p),
+    ).toThrow("Notes has no Use on chosen yet");
+    expect(
+      settings.toRequest({ id: "mcp-notes", changes: { paused: true } }, current, (p) => p),
+    ).toEqual(["mcp-notes", { paused: true }]);
+  });
+  it("refuses useOn on a code host and the inbox, which take no Use on", () => {
+    const add = ACTIONS["integration-add"];
+    const view = {
+      integrations: [],
+      addable: [{ kind: "gitlab", name: "GitLab" }],
+    };
+    expect(() =>
+      add.offer?.({ kind: "gitlab", useOn: null }, view, { platform: "darwin" }),
+    ).toThrow("GitLab takes no Use on; leave useOn out.");
+    expect(() =>
+      add.offer?.({ kind: "inbox", useOn: ["acme-api"] }, view, { platform: "darwin" }),
+    ).toThrow("takes no Use on");
+  });
   // Part 1 of the approved Discord plan: the first mate's integration-add of Discord opens
   // Discord's setup on a card, which takes the bot's token there and never from the first mate.
   it("integration-add for Discord opens Discord's setup, also beside a bot already connected", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [{ kind: "discord", name: "Discord" }] };
-    const offer = add.offer?.({ kind: "discord" }, view, { platform: "darwin" });
+    const offer = add.offer?.({ kind: "discord", useOn: null }, view, { platform: "darwin" });
     expect(offer).toMatchObject({
       cardId: "app-integration-add-discord",
       title: "Connect Discord",
       paragraphs: [
         "Discord connects through a Discord bot you make in Discord's Developer Portal. Its tools then ask you on a card until you choose Always allow.",
         "Open Integrations: Discord's setup opens, and nothing starts until you press Connect.",
+        "Your first mate suggests All projects for Use on. You choose where it serves once it is added; until then no project reaches it.",
       ],
       label: "Open Integrations",
       arrival: { section: "integrations", item: "discord" },
     });
     expect(offer?.arrival).not.toHaveProperty("signIn");
     const connected = { ...view, integrations: [{ kind: "discord", name: "Discord" }] };
-    expect(add.offer?.({ kind: "discord" }, connected, { platform: "darwin" })?.arrival).toEqual({
+    expect(
+      add.offer?.({ kind: "discord", useOn: null }, connected, { platform: "darwin" })?.arrival,
+    ).toEqual({
       section: "integrations",
       item: "discord",
     });
     expect(() =>
-      add.offer?.({ kind: "discord" }, { integrations: [], addable: [] }, { platform: "darwin" }),
+      add.offer?.(
+        { kind: "discord", useOn: null },
+        { integrations: [], addable: [] },
+        { platform: "darwin" },
+      ),
     ).toThrow("cannot be connected in this version");
     expect(() =>
-      add.offer?.({ kind: "discord", host: "discord.com" }, view, { platform: "darwin" }),
+      add.offer?.({ kind: "discord", host: "discord.com", useOn: null }, view, {
+        platform: "darwin",
+      }),
     ).toThrow("takes no host");
   });
   // INF-8274's part 1: the first mate's integration-add of Slack opens Slack's setup on a card and never starts a sign-in.
@@ -248,7 +333,7 @@ describe("action permissions and channel parity", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
     const offer = add.offer?.(
-      { kind: "mcp", name: "Slack Acme", runs: "https://mcp.slack.com/mcp/" },
+      { kind: "mcp", name: "Slack Acme", runs: "https://mcp.slack.com/mcp/", useOn: null },
       view,
       { platform: "darwin" },
     );
@@ -259,7 +344,7 @@ describe("action permissions and channel parity", () => {
     expect(offer?.arrival).not.toHaveProperty("signIn");
     expect(
       add.offer?.(
-        { kind: "mcp", name: "Not Slack", runs: "https://mcp.slack.com.example/mcp" },
+        { kind: "mcp", name: "Not Slack", runs: "https://mcp.slack.com.example/mcp", useOn: null },
         view,
         { platform: "darwin" },
       )?.arrival,

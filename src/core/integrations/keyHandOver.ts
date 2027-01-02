@@ -15,7 +15,7 @@ import type { IntegrationConnectionNames, IntegrationRow as Row } from "./connec
 import { commandRevision } from "./connectionRows";
 import { assertNameFree } from "./nameRefusals";
 import type { IntegrationsServiceOptions } from "./serviceTypes";
-import type { ConnectionUseOnGate } from "./useOn";
+import { type ConnectionUseOnGate, reserveNewRow } from "./useOn";
 
 /** Where a give points: a saved connection by name or reference, or a new one with its line. */
 export type KeyPlaceNamed = { connection: string; runs?: string };
@@ -91,14 +91,18 @@ export class KeyHandOver {
 
   /**
    * Start the program with the key, then save and swap it, or add the new
-   * connection with it; throws with nothing changed when it cannot. The
+   * connection with it; throws with nothing changed when it cannot, except
+   * that an add which cannot save what was there before it begins never starts,
+   * and one whose new connection cannot be denied first (`addingDoor`) saves
+   * nothing. The
    * caller judges `stands` last, right before this.
    */
   async give(target: KeyTarget, key: IntegrationKeyGiven): Promise<void> {
     if ("runs" in target.at) {
+      const { runs } = target.at;
       const kind = this.programs()?.kind;
       if (!kind) throw new Error("No program connection can be added here.");
-      await this.host.add(kind, { name: target.name, runs: target.at.runs }, key);
+      await this.useOn.addingDoor(() => this.host.add(kind, { name: target.name, runs }, key));
     } else {
       const row = this.rowOf(target);
       if (!row?.binding.giveKey) throw new Error("The connection changed.");
@@ -177,13 +181,16 @@ export class KeyHandOver {
         // Held from before the service is asked, so an addition that overlaps
         // this one cannot take the id.
         const by = Symbol(binding.kind);
-        try {
-          await target.give(key, (candidate) => {
+        const give = () =>
+          target.give(key, (candidate) => {
             if (this.names.holder(candidate) || !integrationIdSchema.safeParse(candidate).success)
               return false;
             this.names.claim(candidate, binding.kind, by);
-            return true;
+            // A fresh connection's denial is saved before its row, as every add's is.
+            return reserveNewRow(binding.kind, candidate);
           });
+        try {
+          await (target.adds ? this.useOn.addingDoor(give) : give());
         } finally {
           this.names.release(by);
         }

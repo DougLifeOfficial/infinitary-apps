@@ -48,9 +48,21 @@ const groupRuleSchema = z.strictObject({
 export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
 
 const USE_ON_FILE = "use-on.json";
+const USE_ON_PENDING_FILE = "use-on-pending.json";
 
-/** A connection's saved Use on: its projects, or `unread` (`useOn`). */
-export type SavedUseOn = UseOn | "unread";
+/**
+ * One project id no project has: a connection just added is saved as a list
+ * of it, so a version that does not know `unchosen` reads a limit to a
+ * project that does not exist, serves no one, and still reads every other
+ * connection's saved Use on.
+ */
+export const UNCHOSEN_PROJECT = "infinitary:use-on-unchosen";
+
+/**
+ * A connection's saved Use on: its projects, `unread` (`useOn`), or
+ * `unchosen`, a connection just added whose picker has not been answered.
+ */
+export type SavedUseOn = UseOn | "unread" | "unchosen";
 
 /**
  * One Always choice the app sent to a place's question for the captain
@@ -440,22 +452,70 @@ export class IntegrationSettingsStore {
   readUseOn(): Record<string, SavedUseOn> | undefined {
     let text: string;
     try {
-      text = readFileSync(join(this.root, USE_ON_FILE), "utf8");
+      text = this.readText(USE_ON_FILE);
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "ENOENT") return {};
       return undefined;
     }
     try {
-      return z
+      const saved = z
         .record(z.string().min(1).max(64), z.union([useOnSchema, z.literal("unread")]))
         .parse(JSON.parse(text));
+      return Object.fromEntries(
+        Object.entries(saved).map(([id, useOn]) => [
+          id,
+          Array.isArray(useOn) && useOn.length === 1 && useOn[0] === UNCHOSEN_PROJECT
+            ? ("unchosen" as const)
+            : useOn,
+        ]),
+      );
     } catch {
       return undefined;
     }
   }
 
+  /**
+   * The connections there were when the first of any overlapping adds began,
+   * written before it saves anything: a connection that takes Use on and is
+   * not named here came in under an add, and is unchosen unless a saved list
+   * says otherwise, whether the record has no entry for it, an `unread` one or
+   * cannot be read. Undefined when the file holds no list or cannot be read,
+   * which protects no connection. It names ids, so a replacement that
+   * reuses a listed id reads as established. The file outlives its add:
+   * it stays while any connection waits for the captain's first choice, so a
+   * record that cannot be read still leaves that connection unchosen, and
+   * goes once none waits.
+   */
+  readUseOnPending(): ReadonlySet<string> | undefined {
+    try {
+      const saved = z
+        .object({ before: z.array(z.string().min(1).max(64)).optional() })
+        .parse(JSON.parse(this.readText(USE_ON_PENDING_FILE)));
+      return saved.before ? new Set(saved.before) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Writes the list whole, or with nothing to say (`undefined`) once no connection waits for its first choice. */
+  writeUseOnPending(before: readonly string[] | undefined): void {
+    this.writeFile(USE_ON_PENDING_FILE, before ? { before: [...before] } : {});
+  }
+
   writeUseOn(value: Record<string, SavedUseOn>): void {
-    this.writeFile(USE_ON_FILE, value);
+    this.writeFile(
+      USE_ON_FILE,
+      Object.fromEntries(
+        Object.entries(value).map(([id, useOn]) => [
+          id,
+          useOn === "unchosen" ? [UNCHOSEN_PROJECT] : useOn,
+        ]),
+      ),
+    );
+  }
+
+  private readText(name: string): string {
+    return readFileSync(join(this.root, name), "utf8");
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

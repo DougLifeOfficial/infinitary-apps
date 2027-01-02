@@ -374,9 +374,26 @@ describe("the live places that keep Google and X content", () => {
       { name: "X", runs: X_MCP_ADDRESS },
       { signIn: true, app: { clientId: X_CLIENT } },
     ]);
-    for (const row of services.integrations.view().integrations)
+    for (const row of services.integrations.view().integrations) {
       for (const action of row.actions)
         services.integrations.setRule(row.id, action.name, true, row.runsRevision);
+      // A connection just added serves no project until the captain chooses its Use on,
+      // and the first mate's own request to choose it is refused where the setting is written.
+      expect(row.useOnUnchosen).toBe(true);
+      await expect(
+        core.dispatch("inf:integrations:configure", [row.id, { useOn: null }], {
+          kind: "firstmate",
+          wake: "captain",
+          action: "integration-settings",
+          evidence: "Let every project use it",
+        }),
+      ).rejects.toThrow("has no Use on chosen yet");
+      expect(
+        core.services.integrations.view().integrations.find((one) => one.id === row.id)
+          ?.useOnUnchosen,
+      ).toBe(true);
+      await core.dispatch("inf:integrations:configure", [row.id, { useOn: null }]);
+    }
     await core.dispatch("inf:retention:kept-files:set", ["forever"]);
     const { kept } = await core.dispatch("inf:retention:scope", []);
     expect(new Set(kept?.map(({ label }) => label))).toEqual(new Set(KEPT_LABELS));

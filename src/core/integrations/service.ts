@@ -119,7 +119,7 @@ import {
   type TaskIntegrations,
 } from "./serviceTypes";
 import type { IntegrationSettings } from "./store";
-import { ConnectionUseOnGate, USE_ON_ROSTER_WORDS } from "./useOn";
+import { ConnectionUseOnGate, limitedByUseOn, reserveNewRow, USE_ON_ROSTER_WORDS } from "./useOn";
 import { watchConsent } from "./watchConsent";
 
 /**
@@ -163,7 +163,7 @@ export class IntegrationsService {
   private readonly yeses: IntegrationYeses;
   private readonly names: IntegrationConnectionNames;
   /** Use on (docs/integrations.md, "Use on"), read before any rule or yes. */
-  private readonly useOn: ConnectionUseOnGate;
+  readonly useOn: ConnectionUseOnGate;
   private readonly keeps: IntegrationPlaceKeeps;
   private readonly grants: PanelGrants;
   private readonly consent: CallConsent;
@@ -184,6 +184,7 @@ export class IntegrationsService {
       ...(options.projectOf ? { projectOf: options.projectOf } : {}),
       rowName: (row) => this.names.rowName(row),
       rows: () => this.rows(),
+      discard: (id) => this.remove(id),
     });
     this.grants = new PanelGrants(options.store, {
       find: (name, rows, pinning) => this.find(name, rows, pinning),
@@ -248,7 +249,7 @@ export class IntegrationsService {
           view.account ? `signed in as ${view.account}` : undefined,
           row.shared ? `connection ${row.ref}` : undefined,
           // i18n-exempt: words served to the first mate, which stay English
-          view.useOn || view.useOnUnread ? "limited by Use on" : undefined,
+          limitedByUseOn(view) ? "limited by Use on" : undefined,
           view.paused ? "paused" : undefined,
           heldFacts(view).heldWhy,
           view.renamed ? integrationRenameWords(view.renamed) : undefined,
@@ -259,7 +260,7 @@ export class IntegrationsService {
       .join("; ");
     const notes = [
       rows.some((row) => row.shared) ? SEVERAL_WORDS : undefined,
-      views.some((view) => view.useOn || view.useOnUnread) ? USE_ON_ROSTER_WORDS : undefined,
+      views.some(limitedByUseOn) ? USE_ON_ROSTER_WORDS : undefined,
     ].filter(Boolean);
     return notes.length > 0 ? `${line}. ${notes.join(" ")}` : line;
   }
@@ -294,7 +295,7 @@ export class IntegrationsService {
       ...(view.renamed ? { renamed: view.renamed } : {}),
       ...(view.account ? { account: view.account } : {}),
       ...(row.shared ? { several: SEVERAL_WORDS } : {}),
-      ...(view.useOn || view.useOnUnread ? { useOn: USE_ON_ROSTER_WORDS } : {}),
+      ...(limitedByUseOn(view) ? { useOn: USE_ON_ROSTER_WORDS } : {}),
       ...(view.asker ? { asks: placeAsksWords(view.asker) } : {}),
       health: view.health,
       ...(view.paused ? { paused: true } : {}),
@@ -1283,7 +1284,7 @@ Do not repeat this call; read ${name} to check what happened first.`
           if (this.names.holder(candidate) || !integrationIdSchema.safeParse(candidate).success)
             return false;
           this.names.claim(candidate, kind, by);
-          return true;
+          return reserveNewRow(kind, candidate);
         },
         waiting && app ? { ...waiting.handle, app } : waiting?.handle,
         key,
@@ -1542,6 +1543,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   configure(id: string, patch: IntegrationSettingsPatch): IntegrationsView {
     const row = this.byId(id);
+    if (this.useOn.saveAlone(row, patch)) return this.changed();
     const all = this.options.store.read();
     const next: IntegrationSettings = { ...(all[id] ?? {}) };
     if (patch.name !== undefined) {
@@ -1573,21 +1575,19 @@ Do not repeat this call; read ${name} to check what happened first.`
       if (off.size > 0) next.off = [...off].sort();
       else delete next.off;
     }
-    if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);
+    if (patch.useOn !== undefined) this.useOn.save(row, patch.useOn);
     const view = this.changed();
-    // Only once the switch is saved, since a redrawn question reads it (`actionRule`).
-    if (patch.actions) this.options.ruleChanged?.();
+    if (patch.actions) this.options.ruleChanged?.(); // once the switch is saved: a redrawn question reads it
     return view;
   }
 
   /**
-   * Forget the connection's sign-in and its settings, and for a kind that
-   * keeps words from outside, what agents read through it. The binding first
-   * tells the place to forget it where it can (Google's revocation), and
-   * the row goes whatever the place answered.
+   * Forget the connection's sign-in and its settings, and for a kind that keeps words from outside, what
+   * agents read through it. The binding first tells the place to forget it where it can (Google's
+   * revocation), and the row goes whatever the place answered.
    */
   async remove(id: string): Promise<IntegrationsView> {
     const row = this.byId(id);
@@ -1665,6 +1665,7 @@ Do not repeat this call; read ${name} to check what happened first.`
 
   /** Something a row reads changed (a sign-in, its health): push the whole view. */
   changed(): IntegrationsView {
+    this.useOn.markNew();
     const view = this.view();
     this.options.push?.(view);
     if (this.standing.moved()) this.options.connectionsChanged?.();

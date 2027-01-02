@@ -72371,6 +72371,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "useOnUnchosen": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -73281,6 +73285,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "useOnUnchosen": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -74129,6 +74137,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -74984,6 +74996,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -76229,6 +76245,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "useOnUnchosen": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -77065,6 +77085,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -77920,6 +77944,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -78808,6 +78836,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "useOnUnchosen": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -79674,6 +79706,10 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "useOnUnchosen": {
                       "type": "boolean",
                       "const": true
                     },
@@ -80591,6 +80627,10 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "useOnUnchosen": {
                       "type": "boolean",
                       "const": true
                     },
@@ -81515,6 +81555,10 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "useOnUnchosen": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "several": {
                       "type": "boolean",
                       "const": true
@@ -82357,6 +82401,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -83205,6 +83253,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -84105,6 +84157,10 @@
                       }
                     },
                     "useOnUnread": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "useOnUnchosen": {
                       "type": "boolean",
                       "const": true
                     },
@@ -85012,6 +85068,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "useOnUnchosen": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "several": {
                   "type": "boolean",
                   "const": true
@@ -85841,6 +85901,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },
@@ -225410,6 +225474,10 @@
                   }
                 },
                 "useOnUnread": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "useOnUnchosen": {
                   "type": "boolean",
                   "const": true
                 },

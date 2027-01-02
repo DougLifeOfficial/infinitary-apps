@@ -223,6 +223,8 @@ export const PLACES: Record<string, (h: GiveHome) => Promise<Joined>> = {
       takes: discord.resetToken,
       use: async () => {
         const [bot] = integrations.view().integrations;
+        // A bot added through the hand-over serves no task, and takes no key from one, until its owner picks where it may be used.
+        if (bot?.useOnUnchosen) await integrations.configure(bot.id, { useOn: null });
         if (bot) await integrations.check(bot.id);
         return healthy();
       },
