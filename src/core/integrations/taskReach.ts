@@ -721,7 +721,8 @@ export class TaskReachGate {
     projectId: string | undefined,
   ): { connection: string } | { refusal: string } {
     const found = this.options.find(connection);
-    if (!("connection" in found)) return { refusal: found.text };
+    if (!("connection" in found))
+      return { refusal: m.settingsAutomationConnectionMissing() };
     const name = this.options.rowName(found);
     const marked = this.marked(found);
     if (marked !== true)
@@ -733,7 +734,11 @@ export class TaskReachGate {
       };
     const past = this.options.useOn.refused({ kind: "firstmate" }, found, projectId ?? null);
     if (!past) return { connection: found.ref };
-    return { refusal: m.settingsAutomationConnectionPastUseOn({ why: past.text }) };
+    return {
+      refusal: projectId
+        ? m.settingsAutomationConnectionPastUseOn({ name })
+        : m.settingsAutomationConnectionNoProject({ name }),
+    };
   }
 
   /** Take a connection back from a task. */

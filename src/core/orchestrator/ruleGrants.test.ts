@@ -244,7 +244,17 @@ describe("a rule may give only a marked connection inside Use on", () => {
     expect("refusal" in unmarked && unmarked.refusal).toMatch(/not limited/);
     w.service.configure("mcp-work-notes", { tasksGiven: true, useOn: ["home-site"] });
     const past = w.service.reach.ruleMayGive("Work notes", "other-site");
-    expect("refusal" in past && past.refusal).toMatch(/Nothing was saved/);
+    expect("refusal" in past && past.refusal).toBe(
+      "Work notes's Use on leaves out this automation's project. Nothing was saved: a rule cannot give a connection past its Use on.",
+    );
+    const none = w.service.reach.ruleMayGive("Work notes", undefined);
+    expect("refusal" in none && none.refusal).toBe(
+      "Work notes's Use on lists only some projects, and an automation with no project reaches only connections on All projects. Nothing was saved.",
+    );
+    const gone = w.service.reach.ruleMayGive("c-removed", "home-site");
+    expect("refusal" in gone && gone.refusal).toBe(
+      "This connection was removed or replaced. Nothing was saved.",
+    );
     const ref = w.service.view().integrations.find((row) => row.name === "Work notes")?.ref;
     expect(w.service.reach.ruleMayGive("Work notes", "home-site")).toEqual({ connection: ref });
   });

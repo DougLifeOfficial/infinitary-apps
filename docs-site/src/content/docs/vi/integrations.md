@@ -205,7 +205,7 @@ Trang của mỗi dự án trong Cài đặt → **Dự án** liệt kê các k�
 GitHub, GitLab, GitHub Enterprise và Bitbucket luôn phục vụ mọi dự án, và bảng điều khiển giữ những gì bạn đã cho phép trên thẻ của chính nó.
 Bên dưới bộ chọn, đánh dấu **Chỉ các tác vụ được cấp**; khi đó tác vụ chỉ đến được kết nối đó nếu thuyền phó cấp cho nó từ bản mô tả của tác vụ, kèm lý do trên dòng thời gian của tác vụ.
 Một tự động hóa cũng có thể cấp kết nối đó cho tác vụ duy nhất mà mỗi lần chạy bắt đầu.
-Bạn đặt nó trong Cài đặt → Tự động hóa. Chỉ Cài đặt ghi nó. Điện thoại và thuyền phó của bạn không bao giờ đổi nó, và chỉ khi dự án của tự động hóa nằm trong mục Dùng cho của kết nối.
+Bạn đặt nó trong Cài đặt → Tự động hóa, và chỉ khi dự án của tự động hóa nằm trong mục Dùng cho của kết nối. Chỉ Cài đặt ghi nó. Điện thoại và thuyền phó của bạn không bao giờ đổi nó.
 Đổi hoặc gỡ sẽ lấy lại kết nối từ tác vụ mà lần chạy đó đã bắt đầu.
 Trang của tác vụ liệt kê những gì nó được cấp, mỗi mục có nút **Xóa**, và quyền truy cập kết thúc khi bạn xóa nó hoặc tác vụ đóng.
 
