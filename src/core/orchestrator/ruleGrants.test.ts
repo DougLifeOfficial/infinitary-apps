@@ -412,7 +412,7 @@ describe("a rule's timeline reason is a fact", () => {
       const said = event.data?.said;
       return (
         event.kind === "note" &&
-        said !== undefined &&
+        said != null &&
         typeof said === "object" &&
         "m" in said &&
         said.m === "timelineReachGave"
