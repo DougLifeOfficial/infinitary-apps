@@ -1,4 +1,5 @@
 import { isRepairAssessment } from "@shared/checkRepair";
+import { said } from "@shared/i18n/said";
 import { isPlanCritique } from "@shared/planCritique";
 import { recoveryWay, waitStall } from "@shared/recovery";
 import { capWithOverflow } from "../overflow";
@@ -12,6 +13,7 @@ import { ciFactOf } from "./ciFact";
 import type { CrewCore } from "./crewCore";
 import { leavesTaskAsItWas } from "./crewFacts";
 import type { RelayWoken, TaskRuntime } from "./crewRuntime";
+import { ReviewAlreadyOpen, ReviewOfferSuperseded, ReviewWaitRefused } from "./intakeReviews";
 import {
   type IdleRule,
   type ReportSortFacts,
@@ -141,6 +143,22 @@ const IDLE_RULES: ReadonlySet<string> = new Set<IdleRule>([
   "last-part-card",
 ]);
 
+/** A report wake without the review its version owes, proof it waits on or child it retries. */
+function withoutReviewDirections(wake: TypedWake, openReview = false): TypedWake {
+  return wake.facts.kind === "report"
+    ? {
+        ...wake,
+        facts: {
+          ...wake.facts,
+          ...(openReview ? { review: undefined } : {}),
+          carefulUnreviewed: undefined,
+          proofUnread: undefined,
+          unstartedReview: undefined,
+        },
+      }
+    : wake;
+}
+
 /**
  * A crewmate's report sorted: whose turn it is next, the wake the first
  * mate hears when it is nobody's, and the ledger row that records each sort
@@ -169,6 +187,7 @@ export class ReportSorting {
     report: string,
     turn: TurnActs,
     declared: ReportDeclaration | undefined,
+    reportCall = this.core.options.tasks.turns.reportCallsMade(task.id),
   ): Promise<void> {
     const builder = this.core.options.tasks.get(task.id);
     // Keep ordinary reports synchronous: their sort must precede draining
@@ -180,16 +199,22 @@ export class ReportSorting {
     // the newest version (REVIEW_HANDOFF_NEXT.fix). On Dec 10 a rebuild's
     // reviewer read 6 versions while every builder report named a
     // check-back, and 27 of its 42 rounds read no new code.
-    const runs = this.noteWorkRuns(task, declared, turn.closingText === true);
+    // A retried older sort leaves the live flag to the newer call that set it.
+    const runs =
+      this.core.options.tasks.turns.reportCallsMade(task.id) === reportCall
+        ? this.noteWorkRuns(task, declared, turn.closingText === true)
+        : this.core.tasks.get(task.id)?.workRuns === true;
     const open = builder !== undefined && this.core.openReviewOf(builder.id) !== undefined;
-    const hands = open && !runs;
-    if (builder && open && !hands) {
+    // A newer report call owns the open reviewer's handoff and its held read.
+    const current = () => this.core.options.tasks.turns.reportCallsMade(task.id) === reportCall;
+    const hands = open && !runs && current();
+    if (builder && open && !hands && current()) {
       const held = this.core.reviews.answerReturn(builder, false, turn.heard);
       if (held === "held" || held === "backlog") returned = held;
     }
     if (builder && hands) {
       try {
-        returned = await this.core.reviews.returnToReview(builder, report, turn.heard);
+        returned = await this.core.reviews.returnToReview(builder, report, turn.heard, current);
         if (
           returned === "returned" &&
           !declared?.needsFirstmate &&
@@ -205,26 +230,31 @@ export class ReportSorting {
         )
           return;
       } catch (caught) {
-        // The builder's computer went mid-read: the return waits for it and
-        // goes again by itself, the whole report with it (INF-5142).
-        const lost = this.core.reviews.waitForLostReturn(builder, caught, () =>
-          this.sortReport(task, report, turn, declared),
-        );
-        if (lost?.kind === "waiting") return;
-        const problem =
-          lost?.kind === "twice"
-            ? lost.words
-            : caught instanceof Error
-              ? caught.message
-              : String(caught);
-        declared = {
-          ...declared,
-          needsFirstmate: `The host could not return the fix to its reviewer: ${problem}`,
-        };
+        // A newer report call owns the return: a failed old read neither waits
+        // for the computer nor asks the first mate to recover it, and the
+        // sort goes on with the report's genuine ask and filings.
+        if (current()) {
+          // The builder's computer went mid-read: the return waits for it and
+          // goes again by itself, the whole report with it (INF-5142).
+          const lost = this.core.reviews.waitForLostReturn(builder, caught, () =>
+            this.sortReport(task, report, turn, declared, reportCall),
+          );
+          if (lost?.kind === "waiting") return;
+          const problem =
+            lost?.kind === "twice"
+              ? lost.words
+              : caught instanceof Error
+                ? caught.message
+                : String(caught);
+          declared = {
+            ...declared,
+            needsFirstmate: `The host could not return the fix to its reviewer: ${problem}`,
+          };
+        }
       }
     }
     this.core.options.tasks.readProjection(() =>
-      this.sortReportInProjection(task, report, turn, declared, returned),
+      this.sortReportInProjection(task, report, turn, declared, returned, reportCall),
     );
   }
 
@@ -375,18 +405,20 @@ export class ReportSorting {
     );
     // A report whose work still runs starts no review (row 0e), and when
     // another row wakes on it, its words say so rather than "start its review".
-    // Unread proof keeps the plain words: row 0d wakes on such a report too
-    // and asks for the review that reads the proof, so holding here would
-    // give the first mate both orders in one wake.
+    // Unread proof on such a report leaves the Careful sentence out: row 0d's
+    // own words ask for the review that reads the proof, and the app starts
+    // none for work that still runs.
+    const stillRuns = workStillRuns({
+      ...witnesses,
+      checkBack: declared?.checkBack !== undefined,
+      closingText: closingText === true,
+    });
     const carefulUnreviewed =
       witnesses.carefulUnreviewed &&
-      (!witnesses.proofUnread &&
-      workStillRuns({
-        ...witnesses,
-        checkBack: declared?.checkBack !== undefined,
-        closingText: closingText === true,
-      })
-        ? { ...witnesses.carefulUnreviewed, held: true as const }
+      (stillRuns
+        ? witnesses.proofUnread
+          ? undefined
+          : { ...witnesses.carefulUnreviewed, held: true as const }
         : witnesses.carefulUnreviewed);
     const rule = this.core.ruleNotes()?.pointer(task.id);
     // A wait it declared with nothing on the captain's screen to answer is
@@ -530,7 +562,14 @@ export class ReportSorting {
       ...(task.explicitCall === undefined ? {} : { call: task.explicitCall }),
     };
     this.core.options.tasks.readProjection(() => {
-      const { wake, stall, recoveryWays } = this.reportWake(task, report, turn, declared, true);
+      const parts = this.reportWake(task, report, turn, declared, true);
+      const { stall, recoveryWays } = parts;
+      // The sort and the app's start wait for the turn's end, so the relay says
+      // nothing of the review owed or of proof or a refused child it would
+      // have the first mate start at once: the app starts a plain version's
+      // review then, and what it leaves to the first mate is handed over from
+      // the version read at the report's call (`handOffOwedReview`).
+      const wake = withoutReviewDirections(parts.wake);
       if (this.core.bypassesSupervision(task.id)) {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
         return;
@@ -555,6 +594,7 @@ export class ReportSorting {
     turn: TurnActs,
     declared: ReportDeclaration | undefined,
     returned: ReviewReturn,
+    reportCall: number,
   ): void {
     const { filed, relayed } = turn;
     const needsFirstmate = declared?.needsFirstmate;
@@ -562,7 +602,7 @@ export class ReportSorting {
     // finding 2): the same report with nothing new since sends no second
     // wake. Its wait and recovery facts rode that wake (INF-4497's finding
     // 5), so only facts the relay did not carry wake again.
-    if (
+    const relayedAlready =
       relayed &&
       needsFirstmate === relayed.request &&
       report === relayed.report &&
@@ -570,11 +610,33 @@ export class ReportSorting {
       turn.withdrawn.length === relayed.withdrawn &&
       relayed.recovery !== undefined &&
       relayRecovery(declared) === relayed.recovery &&
-      !declared?.checkBack
-    )
+      !declared?.checkBack;
+    // A newer report call counted while this sort waited (a return or its retry):
+    // that call owns the review directions and the held status, so this sort
+    // carries its other facts, asks and filings and none of the review's.
+    const obsolete = this.core.options.tasks.turns.reportCallsMade(task.id) !== reportCall;
+    const read = this.reportWake(task, report, turn, declared, false, returned);
+    const sorted = this.sortFacts(task, turn, declared, read, returned);
+    // A stopped task starts and hands over no review until a recorded start.
+    const quiet = obsolete || sorted.inBacklog;
+    const parts = quiet ? { ...read, wake: withoutReviewDirections(read.wake, obsolete) } : read;
+    const facts: ReportSortFacts = quiet
+      ? {
+          ...sorted,
+          ...(obsolete ? { reviewReread: false } : {}),
+          carefulUnreviewed: undefined,
+          proofUnread: undefined,
+          unstartedReview: undefined,
+        }
+      : sorted;
+    // The relay woke the first mate for its ask. The version was read at the
+    // report's counted call, but the sort waits for the turn's end, so the
+    // review it owes starts here either way.
+    if (relayedAlready) {
+      this.dispatchCarefulReview(task.id, facts, reportCall);
+      this.handOffOwedReview(task, facts);
       return;
-    const parts = this.reportWake(task, report, turn, declared, false, returned);
-    const facts = this.sortFacts(task, turn, declared, parts, returned);
+    }
     const { programPart } = facts;
     if (this.core.bypassesSupervision(task.id) && !programPart) {
       this.core.hooks().notifyOp(parts.wake, "crewmate-report", task.id);
@@ -592,6 +654,132 @@ export class ReportSorting {
       if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
     });
     if (reads) void this.core.crewPrograms.closeProgramPart(task.id);
+    this.dispatchCarefulReview(task.id, facts, reportCall);
+  }
+
+  /**
+   * The wake's own typed fact starts the review, whichever row sorted the
+   * report, since the wake tells the first mate the app does: a committed
+   * version no pass covers, with no review open, no refused start, no stop
+   * that sent the task back to the backlog and no check-back or closing
+   * words while the work still runs. Unread proof on a plainly ready report
+   * starts it too; with work still running it is row 0d's, started by the
+   * first mate.
+   */
+  private dispatchCarefulReview(taskId: string, facts: ReportSortFacts, call: number): void {
+    const owed = facts.carefulUnreviewed;
+    if (
+      !owed ||
+      owed.effects !== undefined ||
+      facts.unstartedReview !== undefined ||
+      facts.inBacklog ||
+      workStillRuns(facts)
+    )
+      return;
+    // The offer is the call this report was sorted for, counted when the sort
+    // began, so a retried older sort cannot start a review a newer call, even
+    // one at the same version naming a check-back, has superseded.
+    if (this.core.options.tasks.turns.reportCallsMade(taskId) !== call) return;
+    void this.startCarefulReview(taskId, owed.head, call);
+  }
+
+  /**
+   * What a relayed ask's wake could not say, from the version the report read:
+   * the review owed for an exact effect, or a refused review to start, is the
+   * first mate's. It names only that review, never the ask the relay carried.
+   */
+  private handOffOwedReview(task: TaskRuntime, facts: ReportSortFacts): void {
+    const owed = facts.carefulUnreviewed;
+    const proof = owed ? undefined : facts.proofUnread;
+    if (workStillRuns(facts)) return;
+    if (!owed && !proof) return;
+    if (owed && owed.effects === undefined && facts.unstartedReview === undefined) return;
+    this.core.hooks().notifyOp(
+      {
+        facts: {
+          kind: "careful-review-owed",
+          task: { id: task.id, title: task.title },
+          key: task.key || task.id,
+          ...(owed ? { owed } : {}),
+          ...(proof ? { proof } : {}),
+          ...(facts.unstartedReview ? { unstarted: facts.unstartedReview } : {}),
+        },
+      },
+      "crewmate-report",
+      task.id,
+    );
+  }
+
+  /** Whether the ready report's version still owes its review to a task that is open and not stopped. */
+  private offerStands(taskId: string, head: string, call: number): boolean {
+    // A report call counts before its report is recorded at the turn's end,
+    // so the call count, not the record, tells a newer report from this one;
+    // `workRuns` is the same call's own reading of whether the work goes on.
+    if (this.core.options.tasks.turns.reportCallsMade(taskId) !== call) return false;
+    if (this.core.tasks.get(taskId)?.workRuns) return false;
+    if (this.core.openReviewOf(taskId)) return false;
+    const record = this.core.options.tasks.get(taskId);
+    if (!record || TaskService.isClosed(record) || record.backlogSince != null) return false;
+    const owed = this.core.ladder.carefulUnreviewed(record);
+    return owed?.head === head && owed.effects === undefined;
+  }
+
+  /**
+   * The app's own start of a Careful builder's review (row 0e): the same
+   * commission the Review carefully press makes, on the version the ready
+   * report named, briefed with the builder's original words. A review
+   * already open, the first mate's parallel ask having won the race, and an
+   * offer a stop or a newer version replaced are the outcomes wanted, so
+   * they say nothing. Any other refusal is one note on the task and a wake
+   * handing the first mate the start. The checkout is read once, before the
+   * model choice and routing, and must be the reported version then; a
+   * commit made after that read is a newer version a later report offers.
+   */
+  private async startCarefulReview(taskId: string, head: string, call: number): Promise<void> {
+    const builder = this.core.options.tasks.get(taskId);
+    if (!builder || TaskService.isClosed(builder)) return;
+    const stands = () => this.offerStands(taskId, head, call);
+    try {
+      await this.core.intake.commissionReview(
+        {
+          // i18n-exempt: the review task's title, served to its reviewer
+          title: `Review: ${builder.title}`,
+          intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
+          ...(builder.repoId ? { repoId: builder.repoId } : {}),
+          host: { head, stands },
+        },
+        builder.id,
+      );
+    } catch (caught) {
+      if (caught instanceof ReviewAlreadyOpen || caught instanceof ReviewOfferSuperseded) return;
+      // A refusal of an offer a stop, a later report or a review the first
+      // mate filed has since replaced is nobody's to recover.
+      if (!stands()) return;
+      const reason = caught instanceof Error ? caught.message : String(caught);
+      const record = this.core.options.tasks.get(taskId);
+      if (!record) return;
+      // The reason is an English message from whichever step refused; it rides the typed wake, and the note names none.
+      this.core.options.tasks.note(
+        record.id,
+        caught instanceof ReviewWaitRefused
+          ? said("recordNoteCarefulReviewWaiting", { at: head.slice(0, 7), model: caught.model })
+          : said("recordNoteCarefulReviewNotStarted", { at: head.slice(0, 7) }),
+        { news: true },
+      );
+      this.core.hooks().notifyOp(
+        {
+          facts: {
+            kind: "careful-review-refused",
+            task: { id: record.id, title: record.title },
+            key: record.key || record.id,
+            head,
+            reason,
+          },
+        },
+        "crewmate-report",
+        record.id,
+      );
+    }
   }
 
   /**

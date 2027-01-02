@@ -154,12 +154,23 @@ describe("the quiet look on a reviewer waiting for its builder", () => {
       });
     request(builder, taskId, false, options.builderStartsHeard)();
     await reportTurn(builder, taskId, "The meter reads after the flush.");
-    const { taskId: reviewId, started: opened } = await supervisor.intake.commission({
-      title: "Review",
-      intent: intentOf("Fix the meter's first reading"),
-      shape: { review_of: taskId },
-    });
-    await opened;
+    // A builder that planned its proof reports a version the app reviews at once
+    // (docs/report-sort.md, row 0e); the other cases file the review as the first mate does.
+    const filed = () =>
+      tasks.list().find((t) => t.parentId === taskId && t.title.startsWith("Review"));
+    let reviewId: string;
+    if (verdict === "proof") {
+      await vi.waitFor(() => expect(filed()).toBeDefined());
+      reviewId = filed()?.id ?? "";
+    } else {
+      const manual = await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("Fix the meter's first reading"),
+        shape: { review_of: taskId },
+      });
+      await manual.started;
+      reviewId = manual.taskId;
+    }
     await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
     const start = clock.now;
     const ended = request(reviewer, reviewId);

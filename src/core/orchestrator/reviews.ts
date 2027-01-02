@@ -1472,10 +1472,13 @@ export class Reviews {
     reported: TaskRecord,
     excerpt: string,
     heard: number | undefined,
+    // False once a newer report call supersedes this one, which then steers nothing.
+    current: () => boolean = () => true,
   ): Promise<ReviewReturn> {
     if (!this.openReviewOf(reported.id) || !reported.delivery?.reviewedAt) return "none";
     if (reported.status === "active" && reported.backlogSince != null) return "backlog";
     const facts = await this.reviewFacts(reported);
+    if (!current()) return "none";
     this.lostReturns.delete(reported.id);
     // The read waits on git, and the captain's merge click may land
     // meanwhile: it takes the merge card down and keeps its approval on the

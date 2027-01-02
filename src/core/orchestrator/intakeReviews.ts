@@ -42,6 +42,33 @@ import { withBasisVerdict } from "./workShape";
  * the commission of each reviewer crewmate. `TaskIntake` builds it and
  * delegates its two public asks here.
  */
+/**
+ * A review of the builder is already open: the outcome both a first mate's
+ * ask and the app's own start want when the other came first, told by its
+ * type, never by its words.
+ */
+export class ReviewAlreadyOpen extends Error {}
+
+/**
+ * The version the app's own start was offered is no longer the one to
+ * review: the builder moved on, was stopped, or its care or record changed
+ * between the report and the filing. A later report decides what follows.
+ */
+export class ReviewOfferSuperseded extends Error {}
+
+/** A standing direction says to wait for a model that cannot review now; `model` names it for the person's note. */
+export class ReviewWaitRefused extends Error {
+  constructor(
+    message: string,
+    readonly model: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The ready report an app start answers: its version, and whether it still stands. */
+export type HostReviewOffer = { head: string; stands: () => boolean };
+
 export class IntakeReviews {
   constructor(
     private readonly options: CrewSupervisorOptions,
@@ -114,6 +141,13 @@ export class IntakeReviews {
       priority?: number;
       /** The first mate's spawn: answered once the review is recorded (INF-3060). */
       behind?: boolean;
+      /**
+       * The app's own start on a Careful builder's ready report
+       * (`ReportSorting.startCarefulReview`), no press and no first mate: it
+       * reviews only the reported version, and files nothing once the offer
+       * no longer stands, up to the moment the review is created.
+       */
+      host?: HostReviewOffer;
       /** The model the first mate's words named, told beside the one that took it (FI3-444), or the one picked on the card's button. */
       named?: string;
       /** The Difficulty level picked on the card's button: the review routes at it (docs/delivery-rigor.md, "Choosing the model that reviews"). */
@@ -149,15 +183,24 @@ export class IntakeReviews {
     const delivery = this.host.taskDelivery(builder.id) ?? "local-only";
     // The reviewer reads the commit the builder's working copy has checked
     // out and its evidence, including unpublished repairs to an existing PR.
+    if (input.host && !input.host.stands())
+      // i18n-exempt: caught by the app's own start, never shown
+      throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
     const facts = await this.host.reviews.reviewFacts(builder);
     const { headSha, prUrl } = facts;
+    if (input.host && (headSha !== input.host.head || !input.host.stands()))
+      throw new ReviewOfferSuperseded(
+        // i18n-exempt: caught by the app's own start, never shown
+        `${handle}'s checkout moved on from the ready version ${input.host.head.slice(0, 7)}.`,
+      );
     if (input.passAnswers) {
       const pass = await this.passCovering(builder, headSha, facts.changeReading);
       if (pass) throw new Error(`${NOTHING_SPAWNED} ${pass}`);
     }
     const open = this.host.openReviewOf(builder.id);
     if (open) {
-      throw new Error(
+      throw new ReviewAlreadyOpen(
+        // i18n-exempt: served to the first mate as a tool refusal
         `${handle} already has a review open: ${open.key || open.id} "${open.title}". Steer it to re-review at the new head instead of spawning another.`,
       );
     }
@@ -216,11 +259,19 @@ export class IntakeReviews {
           brief,
           shape: leveled,
           route,
-          started: input.behind ? "first-mate" : "click",
+          started: input.behind ? "first-mate" : input.host ? "host" : "click",
         });
+    // The decision model took time: a stop, a later report or a review filed
+    // meanwhile leaves the app's own start silent, wait or not.
+    if (input.host && !input.host.stands()) {
+      // i18n-exempt: caught by the app's own start, never shown
+      throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
+    }
     if (pick?.mode === "wait") {
-      throw new Error(
+      throw new ReviewWaitRefused(
+        // i18n-exempt: served to the first mate in the refusal wake
         `${NOTHING_SPAWNED} A standing direction calls for ${pick.name} to review ${handle} and says to wait for it, and it cannot review now: ${pick.why}. Ask the captain whether to wait, such as until its allowance comes back, or to review on another model: the same call with override_model_id naming a model by its key, such as ${pick.usual ?? "one they choose"}, starts it on that model.`,
+        pick.name,
       );
     }
     const shape = pick ? { ...leveled, review_model: pick.key } : leveled;
@@ -233,10 +284,14 @@ export class IntakeReviews {
         // first mate's spawn - open one review: the second finds the first.
         const raced = this.host.openReviewOf(builder.id);
         if (raced) {
-          throw new Error(
+          throw new ReviewAlreadyOpen(
+            // i18n-exempt: served to the first mate as a tool refusal
             `${handle} already has a review open: ${raced.key || raced.id} "${raced.title}". Steer it to re-review at the new head instead of spawning another.`,
           );
         }
+        if (input.host && !input.host.stands())
+          // i18n-exempt: caught by the app's own start, never shown
+          throw new ReviewOfferSuperseded(`${handle}'s ready report no longer stands.`);
         this.options.tasks.create({
           id: taskId,
           kind: "work",

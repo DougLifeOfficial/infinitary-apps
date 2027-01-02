@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { USER_WORDS_PRECEDENCE } from "../../src/core/orchestrator/briefLines";
 import { carefulReviewStatus } from "../../src/core/orchestrator/carefulReview";
 import { REVIEW_BRIEF_OPENING } from "../../src/core/orchestrator/intentBrief";
 import { carefulUnreviewedText } from "../../src/core/orchestrator/reportWakes";
+import { REVIEW_GOAL_LEAD } from "../../src/core/orchestrator/reviewBrief";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import { openDatabase } from "../../src/core/storage/db";
 import { DecisionStore } from "../../src/core/storage/decisionStore";
@@ -38,7 +40,7 @@ import {
  * so each report reads a newer version. A report naming a check-back, one
  * naming a check-back beside an ask, and a turn's closing words while a
  * background job runs each start no review; the next plain report wakes the
- * first mate to start it at the newest commit, and the review it starts
+ * first mate, and the app starts the review at the newest commit, which
  * reads that version. The builder's crew status the first mate reads says
  * the same (INF-11989): never that the review waits until that plain report.
  *
@@ -47,9 +49,9 @@ import {
  * the builder never reaches since it pushes nothing.
  */
 
-/** The sort's rule that wakes the first mate to start a Careful review (report sort row 0e). */
+/** The sort's rule that wakes the first mate to a Careful review the app starts (report sort row 0e). */
 const CAREFUL_RULE = "rule:careful-unreviewed";
-/** The wake's line asking the first mate to start the review of `head` now. */
+/** The wake's line telling the first mate the app starts the review of `head` now. */
 const startNow = (head: string) => carefulUnreviewedText({ head });
 /** The wake's line telling it to start none while the builder is not done with `head`. */
 const holdBack = (head: string) => carefulUnreviewedText({ head, held: true });
@@ -229,29 +231,41 @@ test("a Careful builder's reports while its work runs start no review; its next 
     }
     expect(await reviewsOf(builder.id)).toEqual([]);
 
-    // 5. One more commit and a plain report: the first mate is woken to
-    //    start the review at the newest commit, and starts it there.
+    // 5. One more commit and a plain report: the app starts the review at
+    //    the newest commit itself, and the first mate is woken to know it.
     const last = commitOnBranch(branch, "fix: read the meter once the suite passes");
     await steer(READY_STEP.steer);
     const ready = await sortedReport(builder.id, READY_STEP.report, last);
     expect(ready.map((row) => row.model)).toEqual([CAREFUL_RULE]);
     expect(ready[0]?.wake).toContain(startNow(last));
+    // The app files this review with the builder's own words as its verbatim words; the basis
+    // section repeats them, so only the words block under the precedence line tells them apart.
+    // The block ends where the goal section begins, so words the host adds after the builder's own fail it.
+    const builderWords = JSON.stringify(
+      `${USER_WORDS_PRECEDENCE}\n${SPAWN_PROMPT_MARKER} ${CAREFUL_CHECK_BACK_TITLE}\n\n${REVIEW_GOAL_LEAD}`,
+    ).slice(1, -1);
     const review = await boardRow((task) => task.reviewOf === builder.id);
     await expect(startedLine(page, review.key)).toBeVisible({ timeout: 30_000 });
     await expect
       .poll(() =>
         (launched.mockProvider?.requestBodies() ?? []).some(
-          (body) => body.includes(REVIEW_BRIEF_OPENING) && body.includes(`head ${last}`),
+          (body) =>
+            body.includes(REVIEW_BRIEF_OPENING) &&
+            body.includes(`head ${last}`) &&
+            body.includes(builderWords),
         ),
       )
       .toBe(true);
 
-    // The first mate was asked to start the review at the newest commit and
-    // never at the three before it, by a wake or its crew status, and one
-    // review stands.
+    // The first mate was told of the review at the newest commit and never at
+    // the three before it, by a wake or its crew status, and one review stands.
+    // The first mate reads its wake on its own turn, independent of the reviewer's start.
+    await expect
+      .poll(() => servedToFirstmate().some((segment) => segment.includes(startNow(last))), {
+        timeout: 60_000,
+      })
+      .toBe(true);
     const served = servedToFirstmate();
-    expect(served.some((segment) => segment.includes(startNow(last)))).toBe(true);
-    expect(served.some((segment) => segment.includes(reviewWaits(last)))).toBe(true);
     for (const earlier of [first, second, third]) {
       expect(served.filter((segment) => segment.includes(startNow(earlier)))).toEqual([]);
       expect(served.filter((segment) => segment.includes(reviewWaits(earlier)))).toEqual([]);

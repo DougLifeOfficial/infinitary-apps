@@ -19,8 +19,8 @@ export type CommittedVersion = { head: string; at: number };
  * Careful work committed with no review open (INF-7116 fix 3): the task's
  * rigor is Careful, its branch held commits of its own at the version its
  * last report read, no passed review covers that version and no review of
- * the task is open. The host starts no Careful review by itself, so only
- * the first mate can start one; this is the typed fact that wakes it. A
+ * the task is open. The host starts the review from this fact
+ * (`ReportSorting.startCarefulReview`) and wakes the first mate with it. A
  * review task reads a change and owes no review of its own.
  *
  * A review started or a verdict recorded since that read judges a later
@@ -125,11 +125,27 @@ export function carefulReviewStatus(
   const { lead, none, refused } = owedWords(owed);
   // i18n-exempt: crew status served to the first mate, stays English
   if (held)
-    return `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it${unstarted ? `, and then start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}`;
+    return `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; the app starts no review now: ${heldNext(owed, unstarted)}`;
   // i18n-exempt: crew status served to the first mate, stays English
   return unstarted
     ? `waiting for its Careful review: ${lead}, ${refused}${unstartedReviewWords(unstarted)}`
     : `waiting for its Careful review: ${lead}, ${none}`;
+}
+
+/**
+ * Who starts a held review once the builder's work stops running, as one
+ * typed outcome for the wake and the crew line: the first mate for an exact
+ * effect or a refused start, the app on the next report without a
+ * check-back for a plain version.
+ */
+export function heldNext(owed: CarefulReviewOwed, unstarted?: UnstartedReview): string {
+  // i18n-exempt: served to the first mate, stays English
+  if (unstarted)
+    return `once its work no longer runs, you start ${unstarted.key}, whose start was refused, rather than filing another review`;
+  // i18n-exempt: served to the first mate, stays English
+  return owed.effects?.length
+    ? "the app starts none for an exact effect, so you start its review with review_of at that version once its work no longer runs"
+    : "its next report without a check-back starts it";
 }
 
 /**

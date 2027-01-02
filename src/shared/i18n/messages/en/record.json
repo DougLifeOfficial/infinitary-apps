@@ -514,6 +514,8 @@
   "recordNoteAwayCopyBackSaved": "{computer} is back: it stopped running this task, and the working copy it left there stays there; what it held that never merged is saved {here} at {ref}",
   "recordNoteAwayCopyRemovedNothing": "The working copy this task left on {computer} is removed there; it held nothing that never merged",
   "recordNoteAwayCopyRemovedSaved": "The working copy this task left on {computer} is removed there; what it held that never merged stays saved {here} at {ref}",
+  "recordNoteCarefulReviewNotStarted": "the app could not start the Careful review of version {at}; the first mate has the reason and starts it",
+  "recordNoteCarefulReviewWaiting": "the app could not start the Careful review of version {at}: a standing direction says to wait for {model}, which cannot review now",
   "recordNoteCrewAnotherComputer": "another computer",
   "recordNoteCrewAnsweredAskAgain": "answered {tool} \"ask again\" for the crewmate: it had no answer for {waited}",
   "recordNoteCrewAnsweringAgain": {

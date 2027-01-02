@@ -43,8 +43,8 @@ import type { CarefulReviewOwed, UnstartedReview } from "./carefulReview";
  *     reader; acceptance's own typed supplier says the reader is missing.
  *  0e. Careful work is committed at a version no passed review covers and
  *     no review of the task is open (INF-7116 fix 3): wake, whatever card
- *     is up or still moves. The host starts no Careful review by itself,
- *     so only the Firstmate starts it; rigor, the committed version and the
+ *     is up or still moves. The host starts the review itself and the
+ *     Firstmate is woken to know it, starting one only if the host could not; rigor, the committed version and the
  *     review record are typed facts, never a reading of words. Not for a
  *     report whose work still runs (`workStillRuns`): its builder is not
  *     done with that version, and its next report without a check-back
@@ -350,7 +350,8 @@ export type Witnesses = {
    * passed review covers it and no review of the task is open (INF-7116
    * fix 3; `IdleLadder.carefulUnreviewed`), or an exact effect asked at its
    * version waits for a review there to clear it, which a carried pass
-   * never does (INF-15068). Only the Firstmate starts the review; the
+   * never does (INF-15068). The app starts the review for a committed
+   * version, and the Firstmate for an exact effect or a refused start; the
    * report's sort reads it.
    */
   carefulUnreviewed?: CarefulReviewOwed;
@@ -541,7 +542,7 @@ function sortRows(facts: ReportSortFacts): ReportSortResult {
       wake: true,
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason:
-        "its recorded proof waits for an independent reader and no review of it is open; the first mate starts one.",
+        "its recorded proof waits for an independent reader and no review of it is open; the first mate starts one when the app starts none.",
     };
   }
   if (facts.carefulUnreviewed && !workStillRuns(facts)) {
@@ -552,7 +553,9 @@ function sortRows(facts: ReportSortFacts): ReportSortResult {
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason: facts.carefulUnreviewed.effects?.length
         ? "its Careful work asks an exact effect no review at its version cleared, and no review of it is open; the first mate starts its review."
-        : "its Careful work is committed with no review open and no pass covering it; the first mate starts its review.",
+        : facts.unstartedReview
+          ? "its Careful work is committed and its review's start was refused; the first mate starts that review when it can."
+          : "its Careful work is committed with no review open and no pass covering it; the app starts its review and wakes the first mate with the outcome.",
     };
   }
   // A finished answer still waits on the captain, but its first mate reads

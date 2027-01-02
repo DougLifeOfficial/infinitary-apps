@@ -30,6 +30,25 @@ Tests:
 `tests/e2e/careful-check-back.spec.ts` (a Careful builder's check-back reports,
 the crew status the first mate reads beside them,
 and the review its next plain report starts),
+`tests/e2e/careful-review-refusal.spec.ts` (two ready reports while the reviewer question is out,
+the late answer for the replaced report leaving nothing,
+and the one note and one wake a wait on a directed model leaves),
+`tests/e2e/careful-review-overlap.spec.ts` (the app's start and the first mate's ask for the same review,
+each order, with one review left; the ask is refused only when the app wins, and an app start that loses is silent;
+a later ready report or a check-back reported while the start waits on its model choice ends that start, and the next plain report files the one review;
+a newer commit reported with an ask while the start waits leaves the ask's wake with no start claim and files the one review at the newer commit;
+a commit landing after the report read its version and before the turn ends leaves that start asking nothing and filing nothing, and the newer commit's own report files the one review;
+the captain sending the builder to the backlog while the start waits on its model choice files no review),
+`tests/e2e/careful-review-retry.spec.ts` (a ready report beside a review whose start was refused,
+which the first mate starts and no second review joins;
+a check-back report beside it leaves the crew status telling the first mate to start that review once the work stops, and starts none;
+with the builder's live proof unread as well,
+a ready report that carries an ask hands the first mate the ask in a wake naming neither the proof nor the refused review,
+and one handoff that starts the same review),
+`tests/e2e/careful-review-start.spec.ts` (a Careful builder's own stop on a ready report with an owed exact-effect review hands the first mate nothing,
+and after the captain's Start the next ready report hands that review over once with no review filed;
+the builder's ask reaches the first mate in its own wake, which carries none of that review's words;
+a check-back report beside the owed effect leaves the crew status saying the app starts none for an exact effect),
 `tests/e2e/idle-ladder.spec.ts`,
 `tests/e2e/relayed-decision.spec.ts`,
 `tests/e2e/sequences.spec.ts`,
@@ -59,8 +78,8 @@ In order; the order IS the rule.
 | 0s | The task has started and went back to the backlog (INF-2062, `docs/task-board.md` "A started task in the backlog"), and the report declares neither finished work nor a filing the first mate reads (row 2) | nobody's: it waits for a Start | no wake | `rule:in-backlog` |
 | 0b | Started work waits on this task through a `blocks` link from it, whoever recorded it (INF-735, INF-3167), unless the report is a turn's closing text while a row 3 witness moves (INF-4667) | the first mate's, which passes on what that work waits for | wake, naming that work; it may ride the next turn | `rule:waited-on` |
 | 0c | The task's open review last returned findings or blocked, and this report made no host handoff, unless it declared a wait on the captain with a card about the task on the stack or put aside (INF-5004), or it names a check-back or is a turn's closing text while a row 3 witness moves (INF-8303) | the first mate reads it for a blocker or decision, not to repeat a handoff | wake, naming the review and what it read; it may ride the next turn | `rule:review-reread` |
-| 0d | The task's latest live validation run waits for an independent reader at the version it last recorded validation for (`proofAwaitingReader`: acceptance names the reviewer as what is missing), and no review of the task is open to read it (INF-6536 finding 3) | the first mate's, which starts that review | wake, naming the run and its version (`proofUnreadText`) | `rule:proof-unread` |
-| 0e | The task's rigor is Careful and no review of the task is open, and either its branch holds commits of its own at the version its latest report call read and no passed review covers that version (`reviewCoversHead`, INF-7116 fix 3), or an exact effect asked at that version, or at the version it last recorded validation for when the branch holds no commits of its own, waits for a review there to clear it (`effectsAwaitingClearance`, INF-15068), as does a validation write approved at an earlier version that is to start there (INF-16179), unless the report names a check-back or is a turn's closing text while a row 3 witness moves (`workStillRuns`, INF-11936) | the first mate's, which starts that review | wake, naming the committed version, or the effects and their version (`carefulUnreviewedText`) | `rule:careful-unreviewed` |
+| 0d | The task's latest live validation run waits for an independent reader at the version it last recorded validation for (`proofAwaitingReader`: acceptance names the reviewer as what is missing), and no review of the task is open to read it (INF-6536 finding 3) | the first mate's, which starts that review unless the app is starting one for the same ready report (row 0e) | wake, naming the run and its version (`proofUnreadText`) unless the same wake already names the review's one owner: the app's start, an exact effect's or a refused child's retry | `rule:proof-unread` |
+| 0e | The task's rigor is Careful and no review of the task is open, and either its branch holds commits of its own at the version its latest report call read and no passed review covers that version (`reviewCoversHead`, INF-7116 fix 3), or an exact effect asked at that version, or at the version it last recorded validation for when the branch holds no commits of its own, waits for a review there to clear it (`effectsAwaitingClearance`, INF-15068), as does a validation write approved at an earlier version that is to start there (INF-16179), unless the report names a check-back or is a turn's closing text while a row 3 witness moves (`workStillRuns`, INF-11936) | the app's for a plain committed version, which wakes the first mate with the outcome; the first mate's for an exact effect or a refused start, which it starts | wake, naming the committed version, or the effects and their version (`carefulUnreviewedText`) | `rule:careful-unreviewed` |
 | 1f | No decision card or declared wait on the captain holds the task, and its saved answer waits for the captain's Done (`answerReady`) or its crewmate declared its work finished while a card of its own is on the stack or put aside by the captain (`finishedCardUp`), unless this wake already went out for the task (`answerHeard`, read from the inbox once-name `answer-up`; INF-8358) | the captain's to end; the first mate reads what it found | wake, saying where the answer waits | `rule:answer-up` |
 | 1 | A **decision** card for the task, or a declared wait with any card about the task, where the card is on the stack or the captain put it aside (FI3-435), or a finished answer row 1f has already woken the first mate for (INF-731) | the captain's | no wake | `rule:captain-card` |
 | 1p | A card of the task was put off by the captain's Not until choice or by its author's reply on the captain's words, the task has not moved on its own since the click or the reply, and the report declares neither finished work nor a filing the first mate reads (row 2; INF-3846, INF-13176, `docs/card-authoring.md` "Not until") | the captain's: the host raises the same card again when its awaited task closes, at its time, when its event arrives or on the captain's word; a close put-off whose awaited task nobody started falls through to row 2a; once the task moves on its own, its reports take the rows below as if nothing were put off | no wake | `rule:put-off` |
@@ -321,8 +340,24 @@ A report that names a check-back, or a turn's closing text, while a row 3 witnes
 On one day 69 wakes during reviews with findings followed a report that named a check-back, and the first mate made no call in 61 of them: the builder's work still ran, and its check-back or the run that moves wakes the builder again.
 A builder that needs the first mate while its work runs says so with `needs_firstmate`, row 0a, and the fix handoff's served words tell it so, and that a report naming a check-back returns to no reviewer (`REVIEW_HANDOFF_NEXT.fix`); with nothing moving, or held only by a cut-off or an unreachable computer, the report still wakes under row 0c.
 Row 0d is recorded proof with no reader started (INF-6536 finding 3): the task's latest live validation run waits for an independent review at the version it last recorded validation for, never the version its checks last read, or at the run's own version while the task has recorded none, and no review of the task is open.
-That is a typed fact the host holds, so the report that recorded the proof wakes the first mate, naming the run and its version, and the first mate starts the review; it sits below row 0c, whose open review already reads it, and above an open card, which a review the captain has not asked for never needs (`IdleLadder.proofUnread`).
-Row 0e is Careful work committed with no review started (INF-7116 fix 3): the host starts no Careful review by itself, so only the first mate can, and a report that a pending notice or any other row 3 witness would file routine still reaches it.
+That is a typed fact the host holds,
+so the report that recorded the proof wakes the first mate,
+naming the run and its version,
+and the first mate starts the review,
+except that a ready report's wake which already names the review's one owner (the app's start,
+an exact effect's start or a refused child's retry) leaves the proof sentence out,
+and a stopped task's names none;
+it sits below row 0c,
+whose open review already reads it,
+and above an open card,
+which a review the captain has not asked for never needs (`IdleLadder.proofUnread`).
+Row 0e is Careful work committed with no review started (INF-7116 fix 3):
+the host starts a plain committed version's review itself (`ReportSorting.startCarefulReview`),
+even beside unread proof;
+the first mate is woken to know it and starts one only when the host could not,
+for an exact effect,
+or to retry a review whose start was refused,
+and a report that a pending notice or any other row 3 witness would file routine still reaches it.
 A report whose work still runs does not (`workStillRuns`, INF-11936): one that names a check-back, or a turn's closing text while a row 3 witness moves, says its builder is not done with that version, so it usually sorts row 3, and the builder's next report without either wakes the first mate for its newest version.
 A check-back counts on its own, as it does for the open review's return, since its timer becomes the moving witness only when the turn ends, after a mid-turn relay has read it.
 When another row still wakes on such a report, such as `needs_firstmate` beside its check-back, the wake says the builder is not done with that version and asks the first mate to start no review until that next report (`held` on its `carefulUnreviewed`).
@@ -331,10 +366,18 @@ A Careful builder's report call reads the version its branch holds commits of it
 Row 0e also owes a review for an exact effect asked at the builder's version, even where a pass carried from an earlier version covers it or the branch holds no commits of its own, as a release's does (INF-15068): only a review at that version clears the effect, so the captain's card, their click and its start stay refused until one does (`docs/delivery-rigor.md`, "Visible validation effects").
 A review started or a verdict recorded since the newest such effect was asked has read it, so it owes nothing more until the builder asks again; an open review gets the builder's report returned with the effect to clear instead (`Reviews.returnToReview`).
 The crew status names the same wait on the builder's row: `waiting for its Careful review: committed at <sha>, no review open and no pass covering it`, or `waiting for its Careful review: exact effect <id> asked at <sha>, which only a review at that version clears, and no review open` (`IdleLadder.carefulUnreviewed`).
-While the builder's newest report said its work still runs, as row 0e reads it, the line says `not ready for its Careful review yet` instead, that the builder is not done with that version, and to start no review until its next report without a check-back (`carefulReviewStatus`, INF-11989).
+While the builder's newest report said its work still runs,
+as row 0e reads it,
+the line says `not ready for its Careful review yet` instead,
+that the builder is not done with that version,
+and that the app starts none now:
+its next report without a check-back starts a plain version's,
+and the first mate starts one for an exact effect or a refused start (`carefulReviewStatus`,
+`heldNext`,
+INF-11989).
 The crewmate's runtime keeps that reading (`workRuns`): set when a report call counts, before any relay wakes the first mate, and again at the turn's end, where closing text while a row 3 witness moves counts; in memory only, as the committed version is.
 Unread proof keeps the plain line, as its wake keeps the plain words.
-Row 0e sits below row 0d, which asks for the same review with the proof named, and above an open card, as row 0d does.
+Row 0e sits below row 0d, which asks for the same review with the proof named when the wake names no other owner, and above an open card, as row 0d does.
 An independent repair assessment's report is not sorted at all: it is the host's own verdict on a kept merge (FI3-663, `docs/delivery-rigor.md`), and the host reads it and closes the assessment.
 
 ## When a wake may wait

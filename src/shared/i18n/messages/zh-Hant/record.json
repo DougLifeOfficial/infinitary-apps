@@ -500,6 +500,8 @@
   "recordNoteAwayCopyBackSaved": "{computer} 已恢復：它已停止執行這項任務，留在那裡的工作副本仍保留在那裡；其中從未合併的內容已{here}儲存到 {ref}",
   "recordNoteAwayCopyRemovedNothing": "這項任務留在 {computer} 上的工作副本已在那裡刪除；其中沒有從未合併的內容",
   "recordNoteAwayCopyRemovedSaved": "這項任務留在 {computer} 上的工作副本已在那裡刪除；其中從未合併的內容仍{here}儲存在 {ref}",
+  "recordNoteCarefulReviewNotStarted": "應用程式無法開始對版本 {at} 的謹慎審查；大副會開始審查",
+  "recordNoteCarefulReviewWaiting": "應用程式無法開始版本 {at} 的審慎審查：一項長期指示要求等待 {model}，而它現在無法審查",
   "recordNoteCrewAnotherComputer": "另一台電腦",
   "recordNoteCrewAnsweredAskAgain": "已替船員以「再問一次」回應 {tool}：它已 {waited} 沒有答覆",
   "recordNoteCrewAnsweringAgain": {
