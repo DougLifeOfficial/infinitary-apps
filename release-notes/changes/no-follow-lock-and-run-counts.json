@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "no-follow-lock-and-run-counts",
+      "kind": "fix",
+      "area": "other",
+      "title": "Git cleanup and Secrets file counts stay inside their own folders",
+      "body": "When a project's git folder holds a link to a folder elsewhere, clearing the locks a stopped git left no longer removes anything behind that link. And when a program run with a secret leaves a link in its private folder, the number of files your crewmate says were removed counts that link once, never the files it leads to.",
+      "noPicture": "No screen changes: git cleanup and the count a crewmate reports.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

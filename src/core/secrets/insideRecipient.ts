@@ -91,8 +91,8 @@ printf '%s\n' "$2" >&2
 shift 2
 exec "$@"`;
 
-/** Every file under a folder, links included and never followed. */
-const LEFT = String.raw`find "$1" ! -type d -exec sh -c 'for file; do printf "%s\000" "$file"; done' sh {} +`;
+/** Every file under a folder, links included and never followed, each after `f` when a plain file and `o` otherwise. */
+const LEFT = String.raw`find "$1" \( -type f -exec sh -c 'for file; do printf "f%s\000" "$file"; done' sh {} + \) -o \( ! -type d -exec sh -c 'for file; do printf "o%s\000" "$file"; done' sh {} + \)`;
 
 const sh = (script: string, ...words: string[]) => ["/bin/sh", "-c", script, "sh", ...words];
 
@@ -391,13 +391,15 @@ export async function prepareInside(
   const left = async (folder: string): Promise<number> => {
     const { code, output } = await printed(environment, sh(LEFT, folder));
     if (code !== 0) return 0;
-    const files = output.toString("utf8").split("\0").slice(0, -1);
+    const entries = output.toString("utf8").split("\0").slice(0, -1);
     const given = new Map(
       written.map((part) => [copyOf(folder, part).join("/"), part.bound.sha256] as const),
     );
     let count = 0;
-    for (const file of files) {
-      const digest = given.get(file);
+    for (const entry of entries) {
+      const file = entry.slice(1);
+      // A link in place of a copy is read as the link it is, never through it.
+      const digest = entry.startsWith("f") ? given.get(file) : undefined;
       if (!digest || (await read(environment, file)).sha256 !== digest) count += 1;
     }
     return count;

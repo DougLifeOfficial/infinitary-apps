@@ -1177,7 +1177,8 @@ A run under a task's allowance is the exception, here or on a computer that runs
 A script that finds its output folder from its own place, or from a file argument's, saves into the use's private folder, which is removed when the use ends; keeping those files could carry a secret out of it.
 A file it saves anywhere else, such as in an absolute folder named as an argument, stays; a folder argument is passed as it is, while an argument naming an existing file becomes a private copy.
 The crew's `check`, and `inject` while the run waits or runs, say so and how to keep files whenever the script or a file argument runs from a private copy (`runsFromPrivateCopy`, `privateCopy: true` in the answer), and not for a run its task's allowance covers, whose script runs where it is.
-As the program ends, the recipient counts what it left in the private folder: every file but its own output files and the unchanged copies it was given, a link counting as one file (`filesLeft` in `recipient.ts`).
+As the program ends, the recipient counts what it left in the private folder: every file but its own output files and the unchanged copies it was given (`filesLeft` in `recipient.ts`).
+A link counts as one file and is never followed, a Windows junction or one in place of the folder itself as well.
 The receipt carries that number as `filesRemoved`, in `status`, in the journal's line for the end and in the crewmate's message when the use ends, never a name or content; a run that left none, or whose folder could not be read or removed, carries no number.
 A program the recipient started that outlives it may save more after the count, and those files go uncounted.
 Settings and Use history do not show the number.
