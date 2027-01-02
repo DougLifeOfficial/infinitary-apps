@@ -195,4 +195,7 @@ it("ends a Claude client that ignores its stop before the same conversation open
   expect(next).toContain(NEXT);
   expect(next).toContain(BY_HAND);
   f.agent.dispose();
+  // This client ignores its input's end, and its session's own limit runs on the
+  // test's clock, which the test's end no longer advances: the client exits here.
+  script.harness().end();
 });
