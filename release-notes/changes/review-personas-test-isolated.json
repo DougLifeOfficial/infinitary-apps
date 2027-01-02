@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "review-personas-test-isolated",
+      "reason": "Test setup only: the review persona tests mock the disk and random-name modules, so they now run in the isolated unit cohort, where no earlier file in the same worker can leave the real modules bound and keep the failures they inject from happening; nothing in the app changes."
+    }
+  ]
+}
