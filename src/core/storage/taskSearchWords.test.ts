@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -19,7 +19,7 @@ function searchOf(reports: Record<string, string>) {
   }
   tasks.searchIndex?.catchUpAll();
   const found = (text: string) => selectTasks(db, { text, limit: 100, skip: 0 }).ids.slice().sort();
-  return { db, found };
+  return { db, found, tasks };
 }
 
 describe("the tasks search's word rules (INF-8383 part 1)", () => {
@@ -45,20 +45,26 @@ describe("the tasks search's word rules (INF-8383 part 1)", () => {
   // INF-8383's approved plan, part 2: a found row shows its snippet on one
   // line cut at the row's end. A Chinese sentence has no space to cut at, and
   // dropping everything up to the next space dropped the match with it.
-  it("keeps the matched word in a snippet cut from a sentence with no spaces", () => {
-    const { db } = searchOf({
-      long: "这份报告说明任务记录里每一部分的内容，以及怎样在很长的句子里面用检索功能找到以前的工作。另外 Done",
-    });
-    const tasks = new TaskService({ db });
-    tasks.close("long", { status: "done", reason: "finished", actor: "host" });
-    const { matches } = selectClosedTasks(db, {
-      text: "检索",
-      recentFrom: Date.parse("2027-01-01T00:00:00.000Z"),
-      limit: 50,
-    });
-    expect(matches.long?.snippet).toMatch(/^….{0,16}检索功能/);
-    db.close();
-  });
+  it.each(["2026-12-31T23:59:59.999Z", "2027-01-02T00:00:00.000Z"])(
+    "keeps the matched word in a snippet cut from a sentence with no spaces (wall time %s)",
+    (wallTime) => {
+      using _clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(wallTime));
+      const { db, tasks } = searchOf({
+        long: "这份报告说明任务记录里每一部分的内容，以及怎样在很长的句子里面用检索功能找到以前的工作。另外 Done",
+      });
+      try {
+        tasks.close("long", { status: "done", reason: "finished", actor: "host" });
+        const { matches } = selectClosedTasks(db, {
+          text: "检索",
+          recentFrom: Date.parse("2027-01-01T00:00:00.000Z"),
+          limit: 50,
+        });
+        expect(matches.long?.snippet).toMatch(/^….{0,16}检索功能/);
+      } finally {
+        db.close();
+      }
+    },
+  );
 
   it("folds letter case and diacritics", () => {
     const { db, found } = searchOf({ meeting: "Moved the meeting to the café downstairs." });
